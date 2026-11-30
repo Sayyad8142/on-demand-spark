@@ -7534,6 +7534,7 @@ export type Database = {
           legacy_payout_id: string | null
           payout_path: string
           platform_fee_inr: number
+          programme: string
           service_earning_inr: number
           status: string
           tip_inr: number
@@ -7550,6 +7551,7 @@ export type Database = {
           legacy_payout_id?: string | null
           payout_path: string
           platform_fee_inr?: number
+          programme?: string
           service_earning_inr?: number
           status?: string
           tip_inr?: number
@@ -7566,6 +7568,7 @@ export type Database = {
           legacy_payout_id?: string | null
           payout_path?: string
           platform_fee_inr?: number
+          programme?: string
           service_earning_inr?: number
           status?: string
           tip_inr?: number
@@ -10425,6 +10428,7 @@ export type Database = {
         Returns: Json
       }
       admin_ops_case_dashboard: { Args: never; Returns: Json }
+      admin_payout_overview: { Args: never; Returns: Json }
       admin_permanent_delete_worker: {
         Args: { p_force?: boolean; p_worker_id: string }
         Returns: Json
