@@ -24,20 +24,17 @@ async function open() {
   return input;
 }
 describe("new-worker passbook review", () => {
-  it("fills signup fields locally but requires manual confirmation before continuing", async () => {
+  it("fills both account fields locally and continues after review", async () => {
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
     await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
     expect(input("signup-acct-name")).toHaveValue(fields.holder);
     expect(input("signup-ifsc")).toHaveValue(fields.ifsc);
     expect(input("signup-bank-name")).toHaveValue(fields.bankName);
-    expect(input("signup-acct-no-confirm")).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(h.otp).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
-    fireEvent.change(input("signup-acct-no-confirm"), { target: { value: fields.account } });
+    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(h.otp).not.toHaveBeenCalled();
     const saved = JSON.stringify(localStorage);
     expect(saved).not.toContain(fields.account);
     expect(saved).not.toContain(fields.ifsc);
@@ -54,6 +51,24 @@ describe("new-worker passbook review", () => {
     resolve(fields);
     await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
     expect(input("signup-acct-name")).toHaveValue("Manual Name");
+    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
+  });
+  it("requires confirmation again after the scanned account is edited", async () => {
+    const input = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
+    await waitFor(() => expect(input("signup-acct-no-confirm")).toHaveValue(fields.account));
+    fireEvent.change(input("signup-acct-no"), { target: { value: "987654321012" } });
     expect(input("signup-acct-no-confirm")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(input("signup-acct-no-confirm-error")).toHaveTextContent("Account numbers do not match");
+    expect(h.toast).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
+  });
+  it("skips optional bank details without sending OTP or storing bank values", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(h.otp).not.toHaveBeenCalled();
+    expect(JSON.stringify(localStorage)).not.toContain(fields.account);
   });
 });

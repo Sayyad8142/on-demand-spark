@@ -14,16 +14,22 @@ describe("scan review and bank submission", () => {
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
     await waitFor(() => expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account));
   };
-  it("does not submit a scanned account without manually typed confirmation", async () => {
-    render(<BankDetailsForm onSubmitted={vi.fn()} />);
+  it("fills both account inputs and submits the reviewed scanned values", async () => {
+    const done = vi.fn(); render(<BankDetailsForm onSubmitted={done} />);
     await scan();
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue(fields.account);
     fireEvent.click(screen.getByRole("button", { name: "Submit bank details" }));
-    expect(mocks.submit).not.toHaveBeenCalled();
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(mocks.submit).toHaveBeenCalledWith({ ...fields, confirmation: fields.account });
   });
-  it("submits only reviewed corrected values, not an image or OCR verification flag", async () => {
+  it("clears confirmation after a manual account edit and submits only matching corrected values", async () => {
     const done = vi.fn(); render(<BankDetailsForm onSubmitted={done} />);
     await scan();
     fireEvent.change(screen.getByLabelText("Bank account number"), { target: { value: "987654321012" } });
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Submit bank details" }));
+    expect(mocks.submit).not.toHaveBeenCalled();
+    expect(screen.getByText("Account numbers do not match")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Confirm account number"), { target: { value: "987654321012" } });
     fireEvent.click(screen.getByRole("button", { name: "Submit bank details" }));
     await waitFor(() => expect(done).toHaveBeenCalledOnce());

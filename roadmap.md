@@ -1,5 +1,13 @@
 # Worker language translation
 
+## Signup Step 2 compact bank redesign — 30 Nov, preview only
+- [x] Compact the signup bank form, scanner, progress and actions at 320/360/375/390/412px without changing registration or payout rules.
+- [x] Investigated `src/lib/utils.ts(8,7)` TS2322: current file has five lines/no number assignment; TypeScript and preview build pass, no speculative edit.
+- [x] Autofill matching account confirmation after OCR in signup and Profile; manual account edits require new confirmation; partial scans and leading zeroes remain supported.
+- [x] 40 focused and 1,136 full tests passed; real browser gallery/camera-file OCR, manual/mismatch/Continue/Skip, en/hi/te and all requested mobile widths checked; build OK.
+- [x] Recorded root cause, changed files, evidence and physical-device limitations in docs/bank-self-service-2026-11-27/SIGNUP-STEP2-REDESIGN-2026-11-30.md; no backend, release or publication changes.
+- [ ] Real worker registration, Cashfree submission and physical Android camera/gallery — blocked: externally managed worker session and no phone/build.
+
 ## Prompt 152 — complete bank flow, no publication
 - [x] Add missing signup passbook scanner and prevent scanning during bank save; preserve manual confirmation and existing registration contract.
 - [x] 1,099 tests passed; real browser OCR on signup and isolated Bank Details, shared status refresh, bank-independent work and mobile-hook regression checked; preview build OK.

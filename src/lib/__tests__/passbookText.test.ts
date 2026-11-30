@@ -7,8 +7,9 @@ describe("private passbook extraction rules", () => {
   it("extracts the four explicitly readable bank fields", () => {
     expect(parsePassbookText(readable)).toEqual({ holder: "Asha Rao", account: "123456789012", ifsc: "HDFC0001234", bankName: "HDFC Bank" });
   });
-  it("requires the worker to type account confirmation, never OCR", () => {
-    expect(scanToForm(parsePassbookText(readable)).confirmation).toBe("");
+  it("copies only the clearly extracted account number into confirmation", () => {
+    expect(scanToForm(parsePassbookText(readable)).confirmation).toBe("123456789012");
+    expect(scanToForm(parsePassbookText("IFSC: HDFC0001234")).confirmation).toBe("");
   });
   it("does not guess missing values from IFSC or unrelated transaction numbers", () => {
     expect(parsePassbookText("Transaction: 123456789012\nIFSC: HDFC0001234")).toEqual({ holder: "", account: "", ifsc: "HDFC0001234", bankName: "" });
@@ -29,6 +30,7 @@ describe("private passbook extraction rules", () => {
   });
   it("retains leading zeroes and removes only visible account spaces", () => {
     expect(parsePassbookText("Account Number: 0012 3456 7890").account).toBe("001234567890");
+    expect(scanToForm(parsePassbookText("Account Number: 0012 3456 7890")).confirmation).toBe("001234567890");
   });
 });
 // Shaped like real Tesseract output from an HDFC cheque photo (test values, not a real account).

@@ -15,6 +15,18 @@ export interface BankInput {
   holder: string; account: string; confirmation: string; ifsc: string; bankName?: string;
 }
 
+export type BankField = "holder" | "account" | "confirmation" | "ifsc" | "bankName";
+
+/** Maps the existing validation message to its input for inline presentation only. */
+export function bankErrorField(error: string | null): BankField | null {
+  if (error === "Account holder name is required") return "holder";
+  if (error === "Account number must be 9–18 digits") return "account";
+  if (error === "Account numbers do not match") return "confirmation";
+  if (error === "Invalid IFSC code (e.g., HDFC0001234)") return "ifsc";
+  if (error === "Bank name is required") return "bankName";
+  return null;
+}
+
 /** True when the worker left every bank field blank (signup "Skip for now"). */
 export function isBankInputEmpty(bank: BankInput | null | undefined): boolean {
   if (!bank) return true;

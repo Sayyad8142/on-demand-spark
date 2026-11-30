@@ -176,7 +176,7 @@ export function mergePassbookReadings(readings: PassbookFields[]): PassbookField
 export const countPassbookFields = (fields: PassbookFields) =>
   (["holder", "account", "ifsc", "bankName"] as const).filter((key) => fields[key]).length;
 
-/** Scan results never fill confirmation, including when replacing an earlier scan. */
+/** A clearly read account fills both inputs; later manual account edits clear confirmation. */
 export function scanToForm(fields: PassbookFields) {
-  return { ...fields, confirmation: "" };
+  return { ...fields, confirmation: fields.account };
 }

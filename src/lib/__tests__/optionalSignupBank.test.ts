@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { registerWorkerV2, validateOptionalSignupBank, parseRegistrationResponse } from "@/lib/bankOnboarding";
+import { bankErrorField, registerWorkerV2, validateOptionalSignupBank, parseRegistrationResponse } from "@/lib/bankOnboarding";
 
 const base = { fullName: "Asha", phone: "9876543210", services: ["maid"], community: "phf" };
 const bank = { holder: "Asha", account: "123456789", confirmation: "123456789", ifsc: "HDFC0001234", bankName: "HDFC" };
@@ -24,6 +24,11 @@ describe("optional signup bank", () => {
     const r = await registerWorkerV2({ ...base, bank }, call);
     expect(call.mock.calls[0][1].p_account_number).toBe("123456789");
     expect(r).toMatchObject({ ok: true, bankDetailsProvided: true });
+  });
+  it("places the mismatch error under confirm account number", () => {
+    const error = validateOptionalSignupBank({ ...bank, confirmation: "987654321" });
+    expect(error).toBe("Account numbers do not match");
+    expect(bankErrorField(error)).toBe("confirmation");
   });
   it("missing flag is treated as not provided", () => {
     expect(parseRegistrationResponse({ ok: true, worker_id: "w1" })).toMatchObject({ bankDetailsProvided: false });

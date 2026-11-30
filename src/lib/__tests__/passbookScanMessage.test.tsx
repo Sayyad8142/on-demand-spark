@@ -12,15 +12,16 @@ describe("partial scan results", () => {
     render(<BankDetailsForm onSubmitted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
   };
-  it("fills the three readable fields and says 3 of 4 were detected", async () => {
+  it("fills the three readable fields and shows the compact review message", async () => {
     await scanWith({ holder: "", account: "50100123456789", ifsc: "HDFC0001234", bankName: "HDFC Bank" });
-    expect(await screen.findByText("3 of 4 bank details detected. Please complete the remaining details.")).toBeInTheDocument();
+    expect(await screen.findByText("Bank details detected. Please review and confirm.")).toBeInTheDocument();
     expect(screen.getByLabelText("IFSC code")).toHaveValue("HDFC0001234");
-    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
+    expect(screen.getByLabelText("Bank account number")).toHaveValue("50100123456789");
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("50100123456789");
   });
   it("fills a single readable field instead of rejecting the scan", async () => {
     await scanWith({ holder: "", account: "", ifsc: "HDFC0001234", bankName: "" });
-    expect(await screen.findByText("1 of 4 bank details detected. Please complete the remaining details.")).toBeInTheDocument();
+    expect(await screen.findByText("Bank details detected. Please review and confirm.")).toBeInTheDocument();
     expect(screen.getByLabelText("IFSC code")).toHaveValue("HDFC0001234");
   });
   it("shows a scan failure only when nothing was read", async () => {
