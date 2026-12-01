@@ -44,3 +44,20 @@
 - Alarm retries require playback ACKs. Why: queued starts may fail.
 - `worker_phone_exists` only after phone-code verification. Why: server answers only for the verified phone.
 - Only `supabase/deploy-allowlist.json` functions may live in `supabase/functions/` (tested). Why: never overwrite Admin functions.
+
+## Development workflow
+
+For every development task in this repository:
+
+1. Check Git status and the current branch. Fetch the latest GitHub changes and fast-forward the base branch when safe. Preserve local work and flag any divergence before proceeding.
+2. Review the existing feature, its callers, and applicable project rules before editing.
+3. Create a separate branch from the synchronized base. Keep changes focused on the requested task.
+4. Run relevant tests and verify the build. Use offline tests by default and report any checks that could not run.
+5. Preserve existing backend connections, secrets, and production configuration.
+6. Open a GitHub pull request for completed changes. Summarize what changed and how it was verified in plain language.
+7. Wait for the repository owner’s explicit approval before merging into `main`.
+8. After an approved merge, confirm the merged revision is on GitHub’s `main` and share the PR link and commit for the owner to verify in the original Lovable Preview.
+
+Explicit approval is required before publishing, deploying Edge Functions, executing database migrations, modifying production data, or disclosing secrets. Merge approval covers the merge only. Keep credentials out of reports, logs, and pull requests.
+
+Keep reports short and clear. State what changed, which checks passed, and what still needs approval or verification.

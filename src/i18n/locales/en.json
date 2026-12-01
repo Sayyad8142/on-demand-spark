@@ -11,7 +11,7 @@
   "auth": {
     "title": "Worker Portal",
     "description": "Sign in or create an account to get started",
-    "signIn": "Sign In",
+    "signIn": "Sign In to Didi Now",
     "signUp": "Sign Up",
     "enterPhone": "Enter your phone number",
     "phoneLabel": "Phone Number",
