@@ -555,7 +555,7 @@ export default function Profile() {
 
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="secondary" size="icon" className="absolute top-4 right-4 h-9 w-9 bg-white hover:bg-gray-100 shadow-lg z-10">
+                <Button variant="default" size="icon" aria-label="Edit profile" className="absolute top-4 right-4 h-10 w-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg ring-2 ring-white z-10">
                   <Pencil className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
