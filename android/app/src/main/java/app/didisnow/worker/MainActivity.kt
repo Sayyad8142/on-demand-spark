@@ -161,11 +161,13 @@ class MainActivity : BridgeActivity() {
             dispatchCancellationAlertToWebView(bookingId ?: "")
         }
         
+        // Only a strict UUID reaches the WebView script.
+        val payoutId = intent?.getStringExtra("payout_id")?.takeIf { Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$").matches(it) } ?: ""
         // Send event to WebView/JS
         bridge?.webView?.post {
             val js = """
                 window.dispatchEvent(new CustomEvent('native:navigate', {
-                  detail: { screen: '$navigateTo', bookingId: '${bookingId ?: ""}' }
+                  detail: { screen: '$navigateTo', bookingId: '${bookingId ?: ""}', payoutId: '$payoutId' }
                 }));
             """.trimIndent()
             bridge?.webView?.evaluateJavascript(js, null)

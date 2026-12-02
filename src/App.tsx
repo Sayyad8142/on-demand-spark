@@ -1,3 +1,4 @@
+import { PAYOUT_SUCCESS_EVENT, payoutTapPath } from "@/lib/payoutSuccessNotification";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Toaster } from "@/components/ui/toaster";
@@ -93,6 +94,10 @@ import {
 import { useActiveJob } from "@/hooks/useActiveJob";
 
 const queryClient = new QueryClient();
+// PAYOUT_SUCCESS (native display only): refresh payout status, history and breakdowns.
+if (typeof window !== "undefined") window.addEventListener(PAYOUT_SUCCESS_EVENT, () => {
+  for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary"]) void queryClient.invalidateQueries({ queryKey: [key] });
+});
 
 function StartupSplash({ label = "Loading..." }: { label?: string }) {
   useWorkerLanguage();
@@ -179,12 +184,15 @@ function NativeNavigationHandler() {
     const handleNativeNavigation = (event: CustomEvent) => {
       console.log("📱 Native navigation event received:", event.detail);
       
-      const { navigateTo, screen, bookingId } = event.detail || {};
+      const { navigateTo, screen, bookingId, payoutId } = event.detail || {};
       const target = navigateTo || screen;
       
       if (target === "home") {
         console.log("🏠 Navigating to home screen", bookingId ? `with booking ${bookingId}` : "");
         navigate("/home");
+      } else if (target === "payouts") {
+        window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: payoutId || null, tapped: true } }));
+        navigate(payoutTapPath(payoutId));
       } else if (target === "test-booking") {
         navigate("/test-booking");
       } else if (target === "bookings" || target === "booking_requests") {

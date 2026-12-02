@@ -34,7 +34,7 @@ export function PayoutHistorySection({ accountId }: { accountId: string }) {
   }, [accountId, client]);
   const rows = history.data?.pages.flatMap(page => page.items) ?? [];
   const unique = rows.filter((row, index) => rows.findIndex(other => other.payoutId === row.payoutId) === index);
-  return <section className="space-y-3">
+  return <section id="payout-history" className="space-y-3 scroll-mt-20">
     <div className="flex items-center justify-between"><h2 className="font-semibold">{displayText("Payout history")}</h2><Button size="icon" variant="ghost" aria-label={displayText("Refresh")} title={displayText("Refresh")} disabled={history.isFetching} onClick={() => void history.refetch()}><RefreshCw className="h-4 w-4" /></Button></div>
     {history.isPending && <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p>}
     {history.isError && <p role="alert" className="text-sm text-destructive">{displayText("Couldn't load your payouts. Please try again.")}</p>}

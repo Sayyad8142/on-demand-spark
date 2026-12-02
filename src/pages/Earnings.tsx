@@ -1,6 +1,6 @@
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -35,6 +35,10 @@ export default function Earnings() {
     toast.success(displayText("₹{{amount}} payout confirmed as paid", { amount: Number(row.payout_amount) || 0 }));
   });
   useEffect(() => { if (!loading && workerId) ready.current = true; }, [loading, workerId]);
+  // Opened from a payout notification: bring payout history into view.
+  const [params] = useSearchParams();
+  const tappedPayout = params.get("payout");
+  useEffect(() => { if (tappedPayout && !loading) document.getElementById("payout-history")?.scrollIntoView({ behavior: "smooth" }); }, [tappedPayout, loading]);
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-10 border-b bg-card">
