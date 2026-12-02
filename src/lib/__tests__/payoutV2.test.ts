@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearSignupUpi, holdSignupUpi, isValidUpi, maskUpi, peekSignupUpi, registerWorkerV2, validateSignupPayment } from "../bankOnboarding";
 import { contractStatusState, createHybridPayoutClient, historyToConsolidated, markConfirmedPayout, parseHistory, parseSummary, payoutHistoryLabel, summaryToDailyView, summaryToInstantView } from "../hybridPayoutApi";
+import { formatIstDateTime, parsePayoutV2Status, saveMyUpi } from "../payoutV2Status";
 import { canSubmitBank, parseBankDetails } from "../bankSelfService";
 import { readinessAllowsBookings } from "../payoutBookingGate";
 import { scanToForm } from "../passbookText";
@@ -20,6 +21,7 @@ const rawSummary = (count: number, extra: Record<string, unknown> = {}) => ({
   bank_payouts_active: false, generated_at: "2026-12-02T09:00:00Z", ...extra,
 });
 afterEach(clearSignupUpi);
+const v2Raw = (extra: Record<string, unknown> = {}) => ({ payout_mode: "instant", successful_instant_count: 3, instant_limit: 10, remaining_allowance: 7, next_scheduled_payout_at: "2026-12-02T14:30:00Z", next_expected_payout: "After eligible booking completion", hold_reason: null, masked_upi_id: null, cashfree_execution_enabled: false, upi_execution_enabled: false, totals_inr: { paid: 0, processing: 0, held: 0, pending: 0, failed: 0, unpaid: 0 }, ...extra });
 
 describe("new-worker payment requirements", () => {
   it("allows bank-only", () => { expect(validateSignupPayment(bank, "")).toBeNull(); });
@@ -40,21 +42,40 @@ describe("new-worker payment requirements", () => {
   it("preserves reliable leading-zero OCR in both inputs", () => { expect(scanToForm({ holder: null, account: "001234567890", ifsc: null, bankName: null })).toMatchObject({ account: "001234567890", confirmation: "001234567890" }); });
   it("keeps UPI in memory through OTP and clears it afterwards", () => { holdSignupUpi(" test@bank "); expect(peekSignupUpi()).toBe("test@bank"); clearSignupUpi(); expect(peekSignupUpi()).toBe(""); });
   it("masks the UPI destination", () => { expect(maskUpi("worker@bank")).toBe("w••••@bank"); });
-  it("refuses UPI when the deployed service would silently discard it", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: { collect_worker_upi: false }, error: null });
-    expect(await registerWorkerV2({ ...base, bank: null, upiId: "worker@bank" }, rpc)).toEqual({ ok: false, error: "upi_save_unavailable" });
-    expect(rpc.mock.calls.map(call => call[0])).toEqual(["get_worker_payout_onboarding_config"]);
+  it("saves UPI-only through save_my_payout_details after registration and confirms it", async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ ...success, data: { ...success.data, bank_details_provided: false } }).mockResolvedValueOnce({ data: v2Raw({ masked_upi_id: "w•••@bank" }), error: null });
+    expect(await registerWorkerV2({ ...base, bank: null, upiId: " Worker@Bank " }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: false, upiSaved: true });
+    expect(rpc.mock.calls.map(c => c[0])).toEqual(["register_worker_v2", "save_my_payout_details"]);
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_upi_id: null, p_account_number: null });
+    expect(rpc.mock.calls[1][1]).toEqual({ p_upi_id: "worker@bank" });
   });
-  it("supports UPI-only when the authenticated collection contract is available", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { collect_worker_upi: true }, error: null }).mockResolvedValueOnce({ ...success, data: { ...success.data, bank_details_provided: false } });
-    expect(await registerWorkerV2({ ...base, bank: null, upiId: "worker@bank" }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: false });
-    expect(rpc.mock.calls[1][1]).toMatchObject({ p_upi_id: "worker@bank", p_account_number: null });
-    expect(rpc.mock.calls.map(call => call[0])).toEqual(["get_worker_payout_onboarding_config", "register_worker_v2"]);
+  it("reports an unsaved UPI instead of claiming success", async () => {
+    const rpc = vi.fn().mockResolvedValueOnce(success).mockResolvedValueOnce({ data: v2Raw({ masked_upi_id: null }), error: null });
+    expect(await registerWorkerV2({ ...base, bank, upiId: "worker@bank" }, rpc)).toMatchObject({ ok: true, upiSaved: false });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_account_number: "001234567890" });
   });
-  it("sends both methods through the existing registration contract only", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { collect_worker_upi: true }, error: null }).mockResolvedValueOnce(success);
-    await registerWorkerV2({ ...base, bank, upiId: "worker@bank" }, rpc);
-    expect(rpc.mock.calls[1][1]).toMatchObject({ p_upi_id: "worker@bank", p_account_number: "001234567890" });
+  it("never sends bank fields through the unified save", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: v2Raw({ masked_upi_id: "w•••@bank" }), error: null });
+    await saveMyUpi("worker@bank", rpc);
+    expect(Object.keys(rpc.mock.calls[0][1])).toEqual(["p_upi_id"]);
+  });
+  it("refuses a contract-invalid UPI without calling the server", async () => {
+    const rpc = vi.fn();
+    expect(await saveMyUpi("-bad@bank", rpc)).toEqual({ ok: false, error: "invalid_upi" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("V2 status parsing", () => {
+  it("reads the held mode and server hold reason as-is", () => {
+    expect(parsePayoutV2Status(v2Raw({ payout_mode: "held", hold_reason: "Bank verification is pending." }))).toMatchObject({ payoutMode: "held", holdReason: "Bank verification is pending." });
+  });
+  it("rejects unknown modes and malformed totals", () => {
+    expect(parsePayoutV2Status(v2Raw({ payout_mode: "paid" }))).toBeNull();
+    expect(parsePayoutV2Status(v2Raw({ totals_inr: { paid: "1" } }))).toBeNull();
+  });
+  it("shows the 8 PM cycle in IST regardless of device timezone", () => {
+    expect(formatIstDateTime("2026-12-02T14:30:00Z")).toMatch(/8:00\s?pm/i);
   });
 });
 

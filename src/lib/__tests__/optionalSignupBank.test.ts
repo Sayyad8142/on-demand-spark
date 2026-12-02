@@ -13,9 +13,9 @@ describe("optional signup bank", () => {
     expect(validateOptionalSignupBank({ holder: "Asha", account: "", confirmation: "", ifsc: "", bankName: "" })).not.toBeNull();
   });
   it("UPI-only registration sends null bank fields and reads bank_details_provided=false", async () => {
-    const call = vi.fn().mockResolvedValueOnce({ data: { collect_worker_upi: true }, error: null }).mockResolvedValueOnce(ok(false));
+    const call = vi.fn().mockResolvedValueOnce(ok(false)).mockResolvedValueOnce({ data: null, error: null });
     const r = await registerWorkerV2({ ...base, bank: null, upiId: "asha@bank" }, call);
-    const args = call.mock.calls[1][1];
+    const args = call.mock.calls[0][1];
     for (const k of ["p_account_holder", "p_account_number", "p_confirm_account_number", "p_ifsc", "p_bank_name"]) expect(args[k]).toBeNull();
     expect(r).toMatchObject({ ok: true, bankDetailsProvided: false });
   });

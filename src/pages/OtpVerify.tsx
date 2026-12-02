@@ -246,6 +246,7 @@ export default function OtpVerify() {
         }
         takeSignupBank();
         clearSignupUpi();
+        if ("upiSaved" in result && result.upiSaved === false) toast({ title: displayText("UPI ID not saved"), description: displayText("Your account is created. Add your UPI ID again in Payment Details."), variant: "destructive" });
         // Bank beneficiary registration for the new worker (fire-and-forget; the
         // server also syncs on its own). Readiness is read back from the server later.
         if ("workerId" in result && result.workerId && result.bankDetailsProvided) void requestOwnBeneficiary(result.workerId);

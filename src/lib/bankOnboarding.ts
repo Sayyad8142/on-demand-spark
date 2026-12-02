@@ -1,3 +1,4 @@
+import { CONTRACT_UPI_RE, saveMyUpi } from "./payoutV2Status";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -39,7 +40,7 @@ export function validateOptionalSignupBank(bank: BankInput): string | null {
 }
 
 /** Syntax validation only — this is not UPI verification. */
-export const isValidUpi = (value: string) => value.trim().length <= 100 && /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(value.trim());
+export const isValidUpi = (value: string) => { const v = value.trim().toLowerCase(); return v.length <= 255 && CONTRACT_UPI_RE.test(v); };
 export function maskUpi(value: string): string {
   const [name, provider] = value.trim().split("@");
   return name && provider ? `${name.slice(0, 1)}••••@${provider}` : "••••";
@@ -133,7 +134,7 @@ export interface RegistrationInput {
   bank: (BankInput & { bankName: string }) | null;
 }
 export type RegistrationResult =
-  | { ok: true; workerId: string; approvalStatus: string; bankDetailsProvided: boolean; payoutReadiness: unknown }
+  | { ok: true; workerId: string; approvalStatus: string; bankDetailsProvided: boolean; payoutReadiness: unknown; upiSaved?: boolean }
   | { ok: false; error: RegistrationError };
 
 /** +91XXXXXXXXXX from any 10-digit / 91-prefixed input. */
@@ -158,9 +159,6 @@ export async function registerWorkerV2(input: RegistrationInput, call: LooseRpc 
   const bank = isBankInputEmpty(input.bank) ? null : input.bank;
   const field = (v: string | undefined) => (bank && v !== undefined ? v.trim() : null);
   try {
-    // The deployed registration RPC discards UPI while collection is OFF.
-    // Check with the verified session, never claim that an unsaved method was saved.
-    if (input.upiId?.trim() && !await readCollectWorkerUpi(call)) return { ok: false, error: "upi_save_unavailable" };
     const { data, error } = await call("register_worker_v2", {
       p_full_name: input.fullName.trim(),
       p_phone: toE164India(input.phone),
@@ -171,13 +169,17 @@ export async function registerWorkerV2(input: RegistrationInput, call: LooseRpc 
       p_bank_name: field(bank?.bankName),
       p_service_types: input.services,
       p_community: input.community,
-      p_upi_id: input.upiId?.trim() ? input.upiId.trim() : null,
+      // UPI is saved afterwards through the V2 save RPC (register_worker_v2 drops it while legacy collection is OFF).
+      p_upi_id: null,
     });
     if (error) {
       const m = `${error.message ?? ""} ${error.code ?? ""}`;
       return { ok: false, error: m.includes("not_signed_in") || m.includes("28000") ? "not_signed_in" : "unknown" };
     }
-    return parseRegistrationResponse(data);
+    const result = parseRegistrationResponse(data);
+    if (!result.ok || !input.upiId?.trim()) return result;
+    const saved = await saveMyUpi(input.upiId, call);
+    return { ...result, upiSaved: saved.ok };
   } catch { return { ok: false, error: "unknown" }; }
 }
 

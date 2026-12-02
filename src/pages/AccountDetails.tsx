@@ -10,9 +10,9 @@ import { toast } from "sonner";
 import { canSubmitBank, failureReasonText, type BankDetails } from "@/lib/bankSelfService";
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import { BankStatusBadge, REVIEW_MESSAGE } from "@/components/bank/BankStatusBadge";
-import { useWorkerProfile } from "@/hooks/useWorkerProfile";
-import { usePayoutReadiness } from "@/hooks/usePayoutReadiness";
-import { maskUpi } from "@/lib/bankOnboarding";
+import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { formatIstDateTime, readMyPayoutV2Status, saveMyUpi, type PayoutV2Status } from "@/lib/payoutV2Status";
 
 /**
  * Bank details from Admin's `get_my_bank_details`; form only when the server's
@@ -24,8 +24,18 @@ export default function AccountDetails() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { bank, loading, refetch } = useBankDetails(user?.id);
-  const { worker } = useWorkerProfile(user?.id);
-  const { readiness } = usePayoutReadiness(user?.id);
+      const [v2, setV2] = useState<PayoutV2Status | null>(null);
+  const [upi, setUpi] = useState("");
+  const [savingUpi, setSavingUpi] = useState(false);
+  useEffect(() => { let live = true; void readMyPayoutV2Status().then(s => { if (live) setV2(s); }); return () => { live = false; }; }, [user?.id, bank]);
+  const onSaveUpi = async (value: string) => {
+    setSavingUpi(true);
+    const r = await saveMyUpi(value);
+    setSavingUpi(false);
+    if (r.ok === false) { toast.error(displayText(r.error === "invalid_upi" ? "Please enter a valid UPI ID" : "Could not save. Please try again.")); return; }
+    setV2(r.status); setUpi("");
+    toast.success(displayText(value.trim() ? "UPI ID saved." : "UPI ID removed."));
+  };
   const status = bank?.status ?? null;
   const setup = bank?.setup ?? null;
   const onSubmitted = async (next: BankDetails | null) => {
@@ -43,13 +53,24 @@ export default function AccountDetails() {
       </header>
       <main className="max-w-2xl mx-auto px-4 py-5 space-y-5">
         <section className="space-y-3 border-b pb-4">
-          <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Current payment method")}</span><span className="font-medium">{bank && bank.setup !== "none" ? displayText("Bank account") : worker?.upi_id ? displayText("UPI — payouts not available") : displayText("No supported payout method")}</span></div>
-          {readiness && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout eligibility")}</span><span className="font-medium">{displayText(readiness.ready ? "Ready for bank payouts" : "Earnings awaiting payout setup")}</span></div>}
-          {worker?.upi_id && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("UPI ID")}</span><span className="break-all font-medium">{maskUpi(worker.upi_id)}</span></div>}
-          <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
-          {worker?.upi_id && bank?.setup === "none" && <p className="text-sm text-muted-foreground">{displayText("Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings.")}</p>}
-          <p className="text-xs text-muted-foreground">{displayText("To manage your saved UPI ID, open Edit Profile. UPI saving depends on Didi Now availability.")}</p>
-          <Button variant="outline" onClick={() => navigate("/profile")}>{displayText("My Profile")}</Button>
+          {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
+          {v2 && <div className="space-y-2" data-testid="payout-v2-status">
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(v2.payoutMode === "instant" ? "Instant payouts" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}</span></div>
+            {v2.payoutMode === "instant" && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Instant payouts used")}</span><span className="font-medium">{v2.successfulInstantCount} / {v2.instantLimit}</span></div>}
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(v2.nextExpectedPayout)}</span></div>
+            {v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
+            {v2.holdReason && <p role="status" className="text-sm text-amber-700" data-testid="payout-hold-reason">{displayText(v2.holdReason)}</p>}
+            {!v2.cashfreeExecutionEnabled && <p className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
+          </div>}
+          <div className="space-y-2 pt-2">
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("UPI ID")}</span><span className="break-all font-medium" data-testid="upi-masked">{v2?.maskedUpiId ?? displayText("Not added")}</span></div>
+            <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
+            {v2 && <div className="flex gap-2">
+              <Input value={upi} onChange={e => setUpi(e.target.value)} placeholder="name@bank" aria-label={displayText("UPI ID")} maxLength={255} autoCapitalize="none" autoCorrect="off" />
+              <Button disabled={savingUpi || !upi.trim()} onClick={() => void onSaveUpi(upi)}>{displayText("Save")}</Button>
+            </div>}
+            {v2?.maskedUpiId && <Button variant="ghost" size="sm" disabled={savingUpi} onClick={() => void onSaveUpi("")}>{displayText("Remove UPI ID")}</Button>}
+          </div>
         </section>
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>

@@ -53,3 +53,9 @@ The requested Admin V2 integration contract was not attached. A question request
 Live bank/UPI signup through phone verification, authenticated worker Payment Details/earnings/history readback, real provider holds/settlements and bank notifications remain unverified. `lovable auth-session --self` refused because this project's worker authentication is externally managed; no credentials requested and no production test account/booking/payout created. Physical Android camera/gallery/ML Kit, keyboard and installed notification behavior also require a worker session and real device.
 
 No new Android release was built or published. Git branch synchronization/PR operations are unavailable under this workspace's repository restrictions; source changes are saved on the current branch without a merge or publication claim.
+## Contract integration (2 Dec 2026, Admin export `WORKER_PAYOUT_V2_CONTRACT.md`)
+- UPI saving: signup and Payment Details now use `save_my_payout_details({p_upi_id})`; registration sends `p_upi_id: null`. Unsaved UPI after signup is reported, not hidden.
+- Payment Details reads `get_my_payout_v2_status`: mode (instant/daily/held), instant count, `next_expected_payout`, 8 PM IST cycle, server `hold_reason`, execution OFF notice.
+- Bank saving stays on `submit_my_bank_details` (unified RPC discards bank errors).
+- No new backend functions/tables. Not built: consolidated breakdown screen (`get_my_payout_v2_breakdown`), push notifications (none exist server-side).
+- NOT VERIFIED: signed-in live readback; physical Android.
