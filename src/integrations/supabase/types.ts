@@ -10221,6 +10221,10 @@ export type Database = {
         Returns: boolean
       }
       _v2_reassess_worker: { Args: { _worker_id: string }; Returns: number }
+      _v2_recover_failed_payouts: {
+        Args: { _worker_id: string }
+        Returns: number
+      }
       _woc_sla_minutes: { Args: { p_esc: string }; Returns: number }
       _worker_bank_ready: { Args: { p_worker_id: string }; Returns: boolean }
       _worker_guard_log: {
