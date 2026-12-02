@@ -10106,6 +10106,7 @@ export type Database = {
       }
     }
     Functions: {
+      _app_version_lt: { Args: { a: string; b: string }; Returns: boolean }
       _bank_gate_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _cash_clear_blocker: { Args: { _payout_id: string }; Returns: string }
       _cashfree_bank_eligible: {
@@ -12349,10 +12350,20 @@ export type Database = {
         Returns: string[]
       }
       get_app_setting: { Args: { k: string }; Returns: string }
-      get_app_update_decision: {
-        Args: { _app: string; _build: number; _platform: string }
-        Returns: Json
-      }
+      get_app_update_decision:
+        | {
+            Args: { _app: string; _build: number; _platform: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _app: string
+              _build: number
+              _platform: string
+              _version: string
+            }
+            Returns: Json
+          }
       get_assigned_worker_info: {
         Args: { booking_id: string }
         Returns: {
