@@ -795,6 +795,9 @@ class BookingAlertActivity : AppCompatActivity() {
                 }
                 
                 if (action == "accepted") {
+                    if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_ANON_KEY)) {
+                        throw IllegalStateException(MandatoryUpdateGate.message(applicationContext))
+                    }
                     // Refresh may consume the last seconds: never send an expired Accept.
                     if (!offerMayAccept()) {
                         withContext(Dispatchers.Main) { closeExpiredOffer() }

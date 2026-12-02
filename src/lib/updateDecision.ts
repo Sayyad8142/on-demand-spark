@@ -1,5 +1,5 @@
 /**
- * Worker App (Android only) update decisions.
+ * Worker App native update decisions (Android and configured iOS).
  * The authority is the Admin Panel RPC `get_app_update_decision` (app=worker, platform=android).
  * This module only validates the server answer and applies local display rules
  * (defer during bookings, "Later" snooze). Never touches availability, bookings or notifications.
@@ -25,6 +25,10 @@ export interface UpdateAnswer {
   minBuild: number | null;
   latestVersion: string | null;
   storeUrl: string; // always the validated official listing
+  platform?: "android" | "ios";
+  updatedAt?: number | null;
+  /** V1 force is emitted only after Admin confirms the published store version. */
+  storeConfirmed?: boolean;
 }
 
 export interface SoftSnooze { build: number; until: number }
@@ -32,8 +36,8 @@ export interface SoftSnooze { build: number; until: number }
 export type UpdateMode = "none" | "soft" | "force" | "force_deferred";
 
 export function toBuild(v: unknown): number | null {
-  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
-  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+  const n = typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : v;
+  return typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= 2100000000 ? n : null;
 }
 
 /** Accepts the server store_url only when it is the official Play listing of this package. */
@@ -41,7 +45,7 @@ export function safeStoreUrl(raw: unknown): string {
   if (typeof raw !== "string") return WORKER_PLAY_STORE_URL;
   try {
     const u = new URL(raw);
-    if (u.protocol === "https:" && u.hostname === "play.google.com" && u.pathname === "/store/apps/details"
+    if (u.protocol === "https:" && u.hostname === "play.google.com" && !u.username && !u.password && !u.port && u.pathname === "/store/apps/details"
         && u.searchParams.get("id") === WORKER_ANDROID_PACKAGE_ID) return raw;
   } catch { /* fall through */ }
   return WORKER_PLAY_STORE_URL;
@@ -51,21 +55,29 @@ export function safeStoreUrl(raw: unknown): string {
  * Parses the RPC response. Malformed, unknown-target, wrong-app or unknown decisions → "none"
  * so a bad answer can never lock workers out.
  */
-export function parseUpdateAnswer(raw: unknown): UpdateAnswer {
+export function parseUpdateAnswer(raw: unknown, platform: "android" | "ios" = "android", installedBuild?: number): UpdateAnswer {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const okTarget = (r.app === undefined || r.app === "worker") && (r.platform === undefined || r.platform === "android");
+  const okTarget = !Array.isArray(raw) && (r.app === undefined || r.app === "worker") && (r.platform === undefined || r.platform === platform)
+    && (r.contract_version === undefined || r.contract_version === 1)
+    && (installedBuild === undefined || r.installed_build === undefined || toBuild(r.installed_build) === installedBuild);
   const d = r.decision;
   let decision: ServerDecision = okTarget && (d === "soft" || d === "force") ? d : "none";
   const minBuild = toBuild(r.min_build);
   const latestBuild = toBuild(r.latest_build);
   // A force answer must name a real minimum build, otherwise ignore it.
-  if (decision === "force" && minBuild === null) decision = "none";
+  if (decision === "force" && (minBuild === null || (latestBuild !== null && latestBuild < minBuild))) decision = "none";
+  const iosUrl = safeIosStoreUrl(r.store_url);
+  if (platform === "ios" && !iosUrl) decision = "none";
+  if (decision === "force" && platform === "android" && r.store_url !== undefined && safeStoreUrl(r.store_url) !== r.store_url) decision = "none";
   return {
     decision,
     minBuild,
     latestBuild,
     latestVersion: typeof r.latest_version === "string" ? r.latest_version : null,
-    storeUrl: safeStoreUrl(r.store_url),
+    storeUrl: platform === "ios" ? iosUrl ?? "" : safeStoreUrl(r.store_url),
+    platform,
+    storeConfirmed: r.contract_version === 1 && decision === "force" && minBuild !== null && latestBuild !== null && latestBuild >= minBuild && typeof r.latest_version === "string" && r.latest_version.length > 0,
+    updatedAt: typeof r.updated_at === "string" && Number.isFinite(Date.parse(r.updated_at)) ? Date.parse(r.updated_at) : null,
   };
 }
 
@@ -84,6 +96,7 @@ export function decideUpdate(args: {
   bookingAlertOpen?: boolean;
   /** False until the active-booking lookup finished; unknown counts as busy. Defaults to true for old callers. */
   bookingLoaded?: boolean;
+  criticalOperation?: boolean;
   /** Current screen; Start/End OTP screens are never interrupted. */
   pathname?: string | null;
   snooze?: SoftSnooze | null;
@@ -95,7 +108,7 @@ export function decideUpdate(args: {
     const required = answer.decision === "force" ? answer.minBuild : answer.latestBuild;
     if (required === null || args.installedBuild >= required) return "none";
   }
-  const busy = workBlockReason({ bookingLoaded, activeBookingStatus, offerVisible: bookingAlertOpen, pathname }) !== null;
+  const busy = workBlockReason({ bookingLoaded, activeBookingStatus, offerVisible: bookingAlertOpen, pathname, criticalOperation: args.criticalOperation }) !== null;
   if (answer.decision === "force") return busy ? "force_deferred" : "force";
   if (answer.decision === "soft" && !busy && !isSoftSnoozed(snooze, answer.latestBuild, now)) return "soft";
   return "none";
@@ -121,4 +134,13 @@ export function offerAlertActive(
   const exp = alert.timeoutAt ? Date.parse(alert.timeoutAt) : NaN;
   const cap = (shownAt ?? now) + OFFER_ALERT_MAX_MS;
   return now < (Number.isFinite(exp) ? Math.min(exp, cap) : cap);
+}
+
+/** The configured worker iOS RPC supplies the official numeric Apple listing; never use Play on iOS. */
+export function safeIosStoreUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.hostname === "apps.apple.com" && !u.username && !u.password && /(?:^|\/)id[1-9]\d*$/.test(u.pathname) ? u.href : null;
+  } catch { return null; }
 }

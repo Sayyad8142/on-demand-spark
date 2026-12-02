@@ -1,3 +1,6 @@
+import { mandatoryAcceptanceBlocked } from "@/lib/updateRuntime";
+import { beginCriticalOperation, holdConfirmedAcceptance } from "@/lib/criticalOperations";
+const finishes = new Map<string, () => void>();
 import { Capacitor } from "@capacitor/core";
 import { beginAcceptance, endAcceptance } from "@/services/bookingAlertCoordinator";
 
@@ -26,14 +29,16 @@ function nativeLock(): NativeAcceptLock | null {
 
 /** Returns true when THIS caller now owns the single acceptance attempt. */
 export async function claimDeviceAcceptance(bookingId: string): Promise<boolean> {
+  if (mandatoryAcceptanceBlocked()) return false;
   if (!beginAcceptance(bookingId)) return false;
+  finishes.set(bookingId, beginCriticalOperation());
   const lock = nativeLock();
   if (!lock?.claimAcceptance) return true;
   try {
     const res = await lock.claimAcceptance({ bookingId });
     if (res?.claimed === false) {
       // The native pop-up/full-screen alert is already accepting this booking.
-      endAcceptance(bookingId);
+      endAcceptance(bookingId); finishes.get(bookingId)?.(); finishes.delete(bookingId);
       return false;
     }
     return true;
@@ -46,7 +51,9 @@ export async function claimDeviceAcceptance(bookingId: string): Promise<boolean>
 /** Releases both claims. `accepted` records a confirmed win on the native side too. */
 export async function releaseDeviceAcceptance(bookingId: string, accepted = false): Promise<void> {
   // The attempt is finished on either result; confirmed ownership is tracked separately.
+  if (accepted) holdConfirmedAcceptance(bookingId);
   endAcceptance(bookingId);
+  finishes.get(bookingId)?.(); finishes.delete(bookingId);
   const lock = nativeLock();
   if (!lock?.releaseAcceptance) return;
   try {

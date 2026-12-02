@@ -41,6 +41,7 @@ import { markOtaBootSuccess, runOtaCycle } from "@/lib/liveUpdate";
 import { OTA_DELIVERY_ENABLED } from "@/lib/otaSafety";
 import { isSafeToInterrupt } from "@/lib/workSafety";
 import { getWorkState, setWorkState } from "@/lib/workStateStore";
+import { holdConfirmedAcceptance, resolveConfirmedAcceptance } from "@/lib/criticalOperations";
 import { logAppHealth } from "@/lib/appHealthLog";
 import { startCancellationVoice, stopCancellationVoice } from "@/lib/cancellationVoice";
 import { startOtpReminderVoice, stopOtpReminderVoice } from "@/lib/otpReminderVoice";
@@ -229,7 +230,7 @@ function NativeNavigationHandler() {
 }
 
 function AppInner() {
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   useAppState(); // Refresh JWT when app comes to foreground
   useFCMTokenSync(session?.user?.id); // Sync any natively-persisted FCM token to backend
   useAutoPushRepair(session?.user?.id); // Auto-heal push token on login, open, and resume
@@ -412,10 +413,30 @@ function AppInner() {
   // active booking in [accepted, on_the_way, started]. Stops as soon as the
   // booking transitions to a terminal state (completed/cancelled/none).
   const { activeJob: trackedJob, checked: activeJobChecked } = useActiveJob(session?.user?.id);
+  useEffect(() => {
+    const accepted = (event: Event) => {
+      const detail = (event as CustomEvent<{ bookingId?: string; booking_id?: string }>).detail;
+      const id = detail?.bookingId ?? detail?.booking_id;
+      if (id && id !== trackedJob?.id) holdConfirmedAcceptance(id);
+    };
+    const ended = (event: Event) => {
+      const id = (event as CustomEvent<{ bookingId?: string }>).detail?.bookingId;
+      if (id) resolveConfirmedAcceptance(id);
+    };
+    window.addEventListener("bookingAccepted", accepted);
+    for (const name of ["bookingCompleted", "bookingCancelledAlert", "bookingReassigned"]) window.addEventListener(name, ended);
+    return () => {
+      window.removeEventListener("bookingAccepted", accepted);
+      for (const name of ["bookingCompleted", "bookingCancelledAlert", "bookingReassigned"]) window.removeEventListener(name, ended);
+    };
+  }, [trackedJob?.id]);
   // Single centralized update decision (Admin Panel builds; deferred during any active work).
   const bookingOfferVisible = useBookingOfferVisible();
-  const bookingLoaded = !session?.user?.id || activeJobChecked;
+  const bookingLoaded = !authLoading && (!session?.user?.id || activeJobChecked);
   const update = useUpdateDecision(trackedJob?.status, bookingOfferVisible, { bookingLoaded, pathname: currentPath });
+  useEffect(() => {
+    if (trackedJob?.id) resolveConfirmedAcceptance(trackedJob.id);
+  }, [trackedJob?.id, update.operationCount]);
   useEffect(() => {
     setWorkState({ bookingLoaded, activeBookingStatus: trackedJob?.status ?? null, offerVisible: bookingOfferVisible, pathname: currentPath });
   }, [bookingLoaded, trackedJob?.status, bookingOfferVisible, currentPath]);

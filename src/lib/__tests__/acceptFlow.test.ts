@@ -19,10 +19,12 @@ vi.mock("@/lib/scheduledBookingGuards", () => ({
   logScheduledOfferDecision: () => {},
 }));
 
+import { resolveConfirmedAcceptance } from "@/lib/criticalOperations";
 import { classifyAcceptResult, canRetryAccept } from "@/lib/acceptOutcome";
 import { claimDeviceAcceptance, releaseDeviceAcceptance } from "@/lib/deviceAcceptLock";
 
 beforeEach(() => {
+  resolveConfirmedAcceptance("b-win");
   native.platform = "web";
   native.isNative = false;
   native.plugin = null;

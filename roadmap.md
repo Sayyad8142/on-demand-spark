@@ -1,3 +1,10 @@
+## Update Manager reliability — no publication
+- [x] Fix launch/resume/periodic and signed-out update checks, authoritative builds, store availability and fresh decisions.
+- [x] Safely defer mandatory blocking during critical work; guard JS/native new acceptance; preserve native alert/OTP lifecycles.
+- [x] 242 focused regressions and 3 native rule tests passed; final 37-test subset and live anonymous/translated mobile checks passed. Report: docs/update-manager-reliability-2026-12-03.md.
+- [ ] iOS activation — blocked: Admin has no Worker iOS update/store entry and this repository has no iOS native target.
+- [ ] Android packaging/real-device checks — blocked: highest Play build confirmation, Android SDK/signing setup, physical phone and real worker session unavailable; 10.0.07/107 remains the release candidate.
+
 ## Revised Payout V2 contract — 3 Dec, Android release preparation
 - [x] Prepare 10.0.07 with candidate code 107; packaging guard requires confirmed highest uploaded Play code.
 - [x] Connect revised status fields and server-controlled bank editing/correction; preserve OCR, UPI and booking safeguards.

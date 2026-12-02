@@ -9,13 +9,14 @@
 export const ACTIVE_WORK_STATUSES = ["assigned", "accepted", "on_the_way", "started", "in_progress"] as const;
 
 /** Screens where an update must never interrupt (Start OTP, End OTP / completion). */
-export const PROTECTED_ROUTE_PREFIXES = ["/start-booking/", "/complete-booking/"] as const;
+export const PROTECTED_ROUTE_PREFIXES = ["/start-booking", "/complete-booking", "/otp-verify"] as const;
 
-export type WorkBlockReason = "booking_loading" | "offer" | "active_booking" | "otp_screen";
+export type WorkBlockReason = "booking_loading" | "offer" | "active_booking" | "otp_screen" | "critical_operation";
 
 export interface WorkState {
   /** False until the active-booking lookup has finished at least once. */
   bookingLoaded: boolean;
+  criticalOperation?: boolean;
   activeBookingStatus?: string | null;
   offerVisible?: boolean;
   pathname?: string | null;
@@ -31,6 +32,7 @@ export function isProtectedRoute(pathname: string | null | undefined): boolean {
 
 /** First reason the worker must not be interrupted, or null when it is safe. */
 export function workBlockReason(s: WorkState): WorkBlockReason | null {
+  if (s.criticalOperation) return "critical_operation";
   if (s.offerVisible) return "offer";
   if (isProtectedRoute(s.pathname)) return "otp_screen";
   if (!s.bookingLoaded) return "booking_loading";

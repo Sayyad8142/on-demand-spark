@@ -1,72 +1,86 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { supabase } from "@/integrations/supabase/client";
-import { CURRENT_VERSION_CODE } from "@/config/version";
 import { loadInstalledVersion } from "@/lib/installedVersion";
 import { logAppHealth } from "@/lib/appHealthLog";
-import { decideUpdate, makeSnooze, parseUpdateAnswer, type SoftSnooze, type UpdateAnswer } from "@/lib/updateDecision";
+import { decideUpdate, makeSnooze, type SoftSnooze } from "@/lib/updateDecision";
+import { criticalOperationCount, subscribeCriticalOperations } from "@/lib/criticalOperations";
+import { confirmWorkerStoreAvailability } from "@/lib/workerStore";
+import { createUpdateChecker, readPublicUpdateDecision, freshUpdateSnapshot, setUpdateSnapshot, UPDATE_CHECK_INTERVAL_MS, UPDATE_DECISION_MAX_AGE_MS, type UpdateSnapshot } from "@/lib/updateRuntime";
 
 const SNOOZE_KEY = "worker_soft_update_snooze_v3";
-
 function readSnooze(): SoftSnooze | null {
-  try { const v = JSON.parse(localStorage.getItem(SNOOZE_KEY) || "null"); return v && typeof v.build === "number" ? v : null; } catch { return null; }
+  try {
+    const v = JSON.parse(localStorage.getItem(SNOOZE_KEY) || "null");
+    return v && Number.isInteger(v.build) && Number.isFinite(v.until) ? v : null;
+  } catch { return null; }
 }
 
-async function installedBuild(): Promise<number> {
-  const v = await loadInstalledVersion(true);
-  return v.build ?? CURRENT_VERSION_CODE;
-}
-
-/**
- * Asks the Admin Panel RPC on start and on every resume (no throttle, so returning
- * from Google Play rechecks immediately). Display only: never changes availability.
- */
+/** One Admin decision stream, independent of login; no permanent/cache-based mandatory lock. */
 export function useUpdateDecision(
   activeBookingStatus: string | null | undefined,
   bookingAlertOpen = false,
   work: { bookingLoaded?: boolean; pathname?: string | null } = {},
 ) {
-  const [answer, setAnswer] = useState<UpdateAnswer | null>(null);
-  const [build, setBuild] = useState<number>(CURRENT_VERSION_CODE);
+  const [result, setResult] = useState<UpdateSnapshot | null>(null);
+  const [now, setNow] = useState(Date.now);
   const [snooze, setSnooze] = useState<SoftSnooze | null>(readSnooze);
-
+  const operationCount = useSyncExternalStore(subscribeCriticalOperations, criticalOperationCount, () => 0);
+  const criticalOperation = operationCount > 0;
+  const checker = useRef(createUpdateChecker({ installed: () => loadInstalledVersion(true), read: readPublicUpdateDecision, available: confirmWorkerStoreAvailability }));
+  const mounted = useRef(false);
   const refresh = useCallback(async () => {
-    const b = await installedBuild();
-    setBuild(b);
-    try {
-      const { data, error } = await supabase.rpc("get_app_update_decision" as never, { _app: "worker", _platform: "android", _build: b } as never);
-      if (!error) setAnswer(parseUpdateAnswer(data));
-    } catch { /* offline: keep last known answer; never block */ }
+    const next = await checker.current.check();
+    if (!mounted.current || next === undefined) return;
+    setUpdateSnapshot(next); setResult(next); setNow(Date.now());
   }, []);
 
   useEffect(() => {
+    mounted.current = true;
     void refresh();
-    const onVis = () => { if (document.visibilityState === "visible") void refresh(); };
-    document.addEventListener("visibilitychange", onVis);
+    const visible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const offline = () => { checker.current.cancel(); setUpdateSnapshot(null); setResult(null); };
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", offline);
+    window.addEventListener("focus", visible);
+    document.addEventListener("visibilitychange", visible);
+    const periodic = setInterval(visible, UPDATE_CHECK_INTERVAL_MS);
+    let disposed = false;
     let remove: (() => void) | undefined;
     if (Capacitor.isNativePlatform()) {
-      CapApp.addListener("resume", () => void refresh()).then((h) => { remove = () => h.remove(); }).catch(() => {});
+      void CapApp.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) void refresh();
+      }).then(h => { if (disposed) void h.remove(); else remove = () => { void h.remove(); }; }).catch(() => {});
     }
-    return () => { document.removeEventListener("visibilitychange", onVis); remove?.(); };
+    return () => {
+      mounted.current = false; disposed = true; checker.current.cancel(); setUpdateSnapshot(null);
+      clearInterval(periodic); remove?.();
+      window.removeEventListener("online", refresh); window.removeEventListener("offline", offline); window.removeEventListener("focus", visible);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [refresh]);
 
-  const mode = decideUpdate({
-    answer, installedBuild: build, activeBookingStatus, bookingAlertOpen, bookingLoaded: work.bookingLoaded, pathname: work.pathname, snooze, now: Date.now(),
-  });
+  useEffect(() => {
+    if (!result) return;
+    const expiry = setTimeout(() => setNow(Date.now()), Math.max(0, result.checkedAt + UPDATE_DECISION_MAX_AGE_MS - Date.now()));
+    return () => clearTimeout(expiry);
+  }, [result]);
 
-  // Local update telemetry: one entry per change of what the worker sees.
+  const fresh = freshUpdateSnapshot(result, now);
+  const answer = fresh?.answer ?? null;
+  const mode = decideUpdate({
+    answer: fresh?.storeAvailable ? answer : null, installedBuild: fresh?.build,
+    activeBookingStatus, bookingAlertOpen, bookingLoaded: work.bookingLoaded, pathname: work.pathname, criticalOperation, snooze, now,
+  });
   useEffect(() => {
     if (mode === "soft" || mode === "force") logAppHealth("update_prompt_shown", mode);
     else if (mode === "force_deferred") logAppHealth("update_deferred");
   }, [mode]);
-
   const later = useCallback(() => {
-    const s = makeSnooze(answer?.latestBuild ?? build + 1, Date.now());
-    try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(s)); } catch {}
-    logAppHealth("update_later");
-    setSnooze(s);
-  }, [answer?.latestBuild, build]);
-
-  return { mode, answer, installedBuild: build, later };
+    if (!answer?.latestBuild) return;
+    const next = makeSnooze(answer.latestBuild, Date.now());
+    try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(next)); } catch {}
+    setSnooze(next); logAppHealth("update_later");
+  }, [answer]);
+  return { mode, answer, installedBuild: fresh?.build ?? 0, later, refresh, operationCount };
 }

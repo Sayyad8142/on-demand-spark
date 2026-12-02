@@ -1,3 +1,4 @@
+import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -274,7 +275,7 @@ export default function Auth() {
     setSignUpStep(2);
   };
 
-  const handleSignInSendOtp = async () => {
+  const handleSignInSendOtpInternal = async () => {
     if (!signInPhone) {
       toast({
         title: displayText("Please enter your phone number"),
@@ -376,7 +377,7 @@ export default function Auth() {
       setLoading(false);
     }
   };
-  const handleSignUpSendOtp = async () => {
+  const handleSignUpSendOtpInternal = async () => {
     if (extractingPassbook || loading) return;
     if (!canContinueSignup || !nameSchema.safeParse(signUpFullName).success || !phoneSchema.safeParse(signUpPhone).success) {
       toast({ title: displayText("Please fill all required fields"), variant: "destructive" }); return;
@@ -414,6 +415,8 @@ export default function Auth() {
       setLoading(false);
     }
   };
+  const handleSignInSendOtp = () => duringCriticalOperation(handleSignInSendOtpInternal);
+  const handleSignUpSendOtp = () => duringCriticalOperation(handleSignUpSendOtpInternal);
   // Each step starts at its heading instead of retaining the previous step's scroll position.
   useEffect(() => {
     document.documentElement.scrollTop = 0;

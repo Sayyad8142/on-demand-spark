@@ -1,3 +1,4 @@
+import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { supabase } from "@/integrations/supabase/client";
 import type { BankInput } from "@/lib/bankOnboarding";
 
@@ -155,7 +156,7 @@ let inFlight: Promise<SubmitBankOutcome> | null = null;
 /** Single-flight: a double tap never sends two submissions. */
 export function submitMyBankDetails(bank: BankInput & { bankName: string }, call: LooseRpc = supabase.rpc.bind(supabase) as unknown as LooseRpc): Promise<SubmitBankOutcome> {
   if (inFlight) return inFlight;
-  inFlight = (async () => {
+  inFlight = duringCriticalOperation(async () => {
     try {
       const { data, error } = await call("submit_my_bank_details", {
         p_account_holder_name: bank.holder.trim(),
@@ -167,6 +168,6 @@ export function submitMyBankDetails(bank: BankInput & { bankName: string }, call
       return parseSubmitBankResponse(data, error);
     } catch { return { ok: false as const, error: "unknown" as const }; }
     finally { inFlight = null; }
-  })();
+  });
   return inFlight;
 }

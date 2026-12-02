@@ -9,24 +9,27 @@ export interface InstalledVersion {
   version: string;
   build: number | null;
   platform: string;
-  source: "native" | "config";
+  source: "native" | "config" | "unknown";
 }
 
 export function parseNativeAppInfo(info: unknown, platform: string): InstalledVersion | null {
   if (!info || typeof info !== "object") return null;
   const r = info as Record<string, unknown>;
   const version = typeof r.version === "string" && r.version.trim() && r.version.length <= 40 ? r.version.trim() : null;
-  const n = typeof r.build === "string" ? Number(r.build) : r.build;
-  const build = typeof n === "number" && Number.isInteger(n) && n > 0 && n < 1e9 ? n : null;
+  const n = typeof r.build === "string" && /^\d+$/.test(r.build.trim()) ? Number(r.build) : r.build;
+  const build = typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= 2100000000 ? n : null;
   if (!version || build === null) return null;
   return { version, build, platform, source: "native" };
 }
 
 export function configVersion(platform: string): InstalledVersion {
-  return { version: CURRENT_VERSION_NAME, build: CURRENT_VERSION_CODE, platform, source: "config" };
+  return platform === "android" || platform === "ios"
+    ? { version: "Unknown", build: null, platform, source: "unknown" }
+    : { version: CURRENT_VERSION_NAME, build: CURRENT_VERSION_CODE, platform, source: "config" };
 }
 
 let cached: InstalledVersion | null = null;
+let generation = 0;
 
 /** Synchronous best-known value (native once loaded, otherwise config). */
 export function getInstalledVersionSync(): InstalledVersion {
@@ -37,17 +40,20 @@ export function getInstalledVersionSync(): InstalledVersion {
 
 export async function loadInstalledVersion(refresh = false): Promise<InstalledVersion> {
   if (cached && !refresh) return cached;
+  const request = ++generation;
+  const remember = (value: InstalledVersion) => { if (request === generation) cached = value; return value; };
   try {
     const { Capacitor } = await import("@capacitor/core");
     const platform = Capacitor.getPlatform();
     if (Capacitor.isNativePlatform()) {
       const { App } = await import("@capacitor/app");
       const parsed = parseNativeAppInfo(await App.getInfo(), platform);
-      if (parsed) return (cached = parsed);
+      if (parsed) return remember(parsed);
     }
-    return (cached = configVersion(platform));
+    return remember(configVersion(platform));
   } catch {
-    return getInstalledVersionSync();
+    const { Capacitor } = await import("@capacitor/core");
+    return remember(configVersion(Capacitor.getPlatform()));
   }
 }
 

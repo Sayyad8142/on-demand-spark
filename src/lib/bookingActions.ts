@@ -1,3 +1,4 @@
+import { mandatoryAcceptanceBlocked } from "@/lib/updateRuntime";
 import { supabase } from "@/integrations/supabase/client";
 import { canShowWorkerBookingOffer, logScheduledOfferDecision } from "@/lib/scheduledBookingGuards";
 import { ackBookingDelivery } from "@/lib/bookingAck";
@@ -41,6 +42,7 @@ export async function tryAccept(
   originalTimeoutAt?: string,
   originalRequestId?: string,
 ): Promise<{ success: boolean; error?: string; acceptanceClosed?: boolean; alreadyAccepted?: boolean }> {
+  if (mandatoryAcceptanceBlocked()) return { success: false, error: "App Update Required" };
   // Ensure valid session before accepting
   const sessionValid = await ensureValidSession();
   if (!sessionValid) {

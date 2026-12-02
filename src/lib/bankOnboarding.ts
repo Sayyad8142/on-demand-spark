@@ -1,3 +1,4 @@
+import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { CONTRACT_UPI_RE, saveMyUpi } from "./payoutV2Status";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -156,7 +157,7 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
 export const signupPaymentSaved = (result: RegistrationResult) =>
   result.ok === true && (result.bankDetailsProvided === true || result.upiSaved === true);
 
-export async function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
+async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
   const validation = validateSignupPayment(input.bank, input.upiId ?? "");
   if (validation) return { ok: false, error: validation === "Please enter a valid UPI ID" ? "invalid_upi" : isBankInputEmpty(input.bank) ? "payment_details_required" : "bank_details_missing" };
   const bank = isBankInputEmpty(input.bank) ? null : input.bank;
@@ -221,4 +222,8 @@ export async function requestOwnBeneficiary(workerId: string, invoke: InvokeFn =
     }
     return classifyBeneficiaryResponse(data, null);
   } catch { return "unavailable"; }
+}
+
+export function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
+  return duringCriticalOperation(() => registerWorkerV2Internal(input, call));
 }

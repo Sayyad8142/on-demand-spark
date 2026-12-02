@@ -10,7 +10,7 @@ import { logAppHealth } from "@/lib/appHealthLog";
 import { openWorkerStore } from "@/lib/workerStore";
 import illustration from "@/assets/worker-update-illustration.png.asset.json";
 
-export function WorkerUpdateScreen({ mandatory, onDismiss }: { mandatory: boolean; onDismiss?: () => void }) {
+export function WorkerUpdateScreen({ mandatory, onDismiss, storeUrl }: { mandatory: boolean; onDismiss?: () => void; storeUrl?: string }) {
   useWorkerLanguage();
   const { t } = useTranslation();
   const [opening, setOpening] = useState(false);
@@ -41,7 +41,7 @@ export function WorkerUpdateScreen({ mandatory, onDismiss }: { mandatory: boolea
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     surface.current?.focus({ preventScroll: true });
     logAppHealth("update_tapped", mandatory ? "force" : "soft");
-    try { await openWorkerStore(); }
+    try { await openWorkerStore(storeUrl); }
     catch { setFailed(true); }
     finally { locked.current = false; setOpening(false); }
   };

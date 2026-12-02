@@ -1,3 +1,4 @@
+import { duringCriticalOperation } from "@/lib/criticalOperations";
 /**
  * Admin Payout V2 contract (WORKER_PAYOUT_V2_CONTRACT.md, exported 2026-12-02).
  * Own-worker reads/saves only through the signed-in session; never sends a worker id,
@@ -67,7 +68,7 @@ export type SaveUpiResult = { ok: true; status: PayoutV2Status } | { ok: false; 
  * UPI-only save (empty string clears). Bank details never go through this unified RPC
  * because it discards bank errors (§2). Success only when the returned status agrees.
  */
-export async function saveMyUpi(value: string, call: LooseRpc = rpc()): Promise<SaveUpiResult> {
+async function saveMyUpiInternal(value: string, call: LooseRpc = rpc()): Promise<SaveUpiResult> {
   const upi = normalizeUpi(value);
   if (upi && (upi.length > 255 || !CONTRACT_UPI_RE.test(upi))) return { ok: false, error: "invalid_upi" };
   try {
@@ -82,4 +83,8 @@ export async function saveMyUpi(value: string, call: LooseRpc = rpc()): Promise<
 /** 8 PM IST etc. — always rendered in Asia/Kolkata regardless of device timezone. */
 export function formatIstDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
+}
+
+export function saveMyUpi(value: string, call: LooseRpc = rpc()): Promise<SaveUpiResult> {
+  return duringCriticalOperation(() => saveMyUpiInternal(value, call));
 }

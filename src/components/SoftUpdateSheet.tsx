@@ -3,8 +3,8 @@ import { displayText, useWorkerLanguage } from "@/i18n/display";
 
 interface Props { open: boolean; onLater: () => void; storeUrl?: string }
 
-export function SoftUpdateSheet({ open, onLater }: Props) {
-  return open ? <WorkerUpdateScreen mandatory={false} onDismiss={onLater} /> : null;
+export function SoftUpdateSheet({ open, onLater, storeUrl }: Props) {
+  return open ? <WorkerUpdateScreen mandatory={false} onDismiss={onLater} storeUrl={storeUrl} /> : null;
 }
 
 export function UpdateAfterJobBanner() {

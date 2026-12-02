@@ -1,3 +1,4 @@
+import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { countPassbookFields, mergePassbookReadings, parsePassbookText, PASSBOOK_FIELD_COUNT, type PassbookFields } from "./passbookText";
 import { binarize, crop, documentBounds, rotate90, sharpen, splitWideGaps, stretchContrast, toGray, type Gray } from "./passbookImage";
@@ -36,7 +37,7 @@ function toCanvas(img: Gray): HTMLCanvasElement {
 }
 
 /** Images never go to Supabase/OCR APIs; only reviewed form values are submitted. */
-export async function scanPassbook(source: PassbookSource, file?: File, signal?: AbortSignal): Promise<PassbookFields> {
+async function scanPassbookInternal(source: PassbookSource, file?: File, signal?: AbortSignal): Promise<PassbookFields> {
   if (hasNativePassbookScanner()) {
     const result = await nativeScanner.scan({ source });
     if (signal?.aborted) throw new Error("cancelled");
@@ -97,4 +98,8 @@ export async function scanPassbook(source: PassbookSource, file?: File, signal?:
     if (worker) await worker.terminate().catch(() => {});
     for (const canvas of canvases) { canvas.width = 0; canvas.height = 0; }
   }
+}
+
+export function scanPassbook(source: PassbookSource, file?: File, signal?: AbortSignal): Promise<PassbookFields> {
+  return duringCriticalOperation(() => scanPassbookInternal(source, file, signal));
 }

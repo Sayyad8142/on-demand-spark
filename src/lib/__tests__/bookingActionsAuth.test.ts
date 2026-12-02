@@ -22,13 +22,16 @@ vi.mock("@/integrations/supabase/client", () => {
   };
 });
 
+import { setUpdateSnapshot } from "@/lib/updateRuntime";
+import { parseUpdateAnswer } from "@/lib/updateDecision";
+import { setWorkState } from "@/lib/workStateStore";
 import { tryAccept, rejectBooking } from "@/lib/bookingActions";
 import { supabase } from "@/integrations/supabase/client";
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.clearAllMocks(); setUpdateSnapshot(null);
   state.session = { expires_at: future(), user: { id: "own-login" } };
   state.offer = { id: "own-request", status: "pending", timeout_at: new Date(Date.now() + 60_000).toISOString() };
   state.readError = null;
@@ -37,6 +40,14 @@ beforeEach(() => {
 });
 
 describe("Worker App accept/reject identity handling", () => {
+  it("fresh mandatory update stops a new Accept without sending booking mutations; OFF restores it", async () => {
+    setWorkState({ bookingLoaded: true, activeBookingStatus: null, pathname: "/home" });
+    setUpdateSnapshot({ answer: parseUpdateAnswer({ decision: "force", min_build: 105, latest_build: 106 }), build: 104, checkedAt: Date.now(), storeAvailable: true });
+    expect((await tryAccept("new-booking")).success).toBe(false);
+    expect(supabase.rpc).not.toHaveBeenCalled();
+    setUpdateSnapshot(null);
+    expect((await tryAccept("new-booking")).success).toBe(true);
+  });
   it('server-confirmed repeated winner returns success with an explicit no-new-effects marker', async () => {
     state.rpc = async () => ({ data: { success: true, already_accepted: true }, error: null });
     expect(await tryAccept('b1')).toEqual({ success: true, alreadyAccepted: true });
