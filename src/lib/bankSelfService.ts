@@ -24,6 +24,10 @@ export interface BankDetails {
   accountNumberMasked: string | null;
   ifsc: string | null;
   bankName: string | null;
+  /** Added only from the authenticated V2 status reader, never legacy verification. */
+  payoutEligible?: boolean;
+  registrationError?: string | null;
+  manualApprovalRequired?: boolean;
 }
 
 const STATUS: Record<string, BankStatus> = { not_submitted: "none", pending: "pending", verified: "verified", verification_failed: "failed" };
@@ -57,11 +61,21 @@ export function parseBankDetails(raw: unknown): BankDetails | null {
     accountNumberMasked: masked,
     ifsc: text(o.ifsc, 11),
     bankName: text(o.bank_name),
+    registrationError: text(o.registration_error, 300),
+    manualApprovalRequired: o.manual_approval_required === true,
   };
 }
 
 export function bankStatusFor(d: BankDetails | null): BankStatus | null { return d?.status ?? null; }
 export function bankSetupFor(d: BankDetails | null): BankSetup | null { return d?.setup ?? null; }
+
+export type BankAccountState = "none" | "registering" | "ready" | "correction";
+/** Display only: registration alone is never proof of payout eligibility. */
+export function bankAccountState(setup: BankSetup, eligible = false): BankAccountState {
+  if (setup === "none") return "none";
+  if (setup === "correction" || setup === "review") return "correction";
+  return eligible === true ? "ready" : "registering";
+}
 
 /** The server permits pending corrections too; verified accounts always remain locked. */
 export const canSubmitBank = (d: BankDetails | null) => !!d && d.canEdit && d.status !== "verified";
@@ -75,7 +89,7 @@ export function failureReasonText(reason: string | null): string {
     case "rejected_by_admin": return "Didi Now could not accept these bank details. Please check and submit again.";
     case "incomplete_or_invalid_details": return "Some bank details are missing or incorrect. Please check and submit again.";
     case "bank_registration_failed": return "The bank could not confirm this account. Please check and submit again.";
-    default: return reason ?? "We could not verify your bank account. Please check and submit again.";
+    default: return reason ?? "Please check your bank details and save them again.";
   }
 }
 

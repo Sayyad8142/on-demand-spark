@@ -16,6 +16,11 @@ describe("deployed Admin bank contract", () => {
     expect(canSubmitBank(parseBankDetails({ ...raw, status: "pending", can_edit: true }))).toBe(true);
     expect(canSubmitBank(parseBankDetails({ ...raw, status: "pending", can_edit: false }))).toBe(false);
   });
+  it("registered unverified accounts remain editable when the updated server permits it", () => {
+    const d = parseBankDetails({ ...raw, status: "pending", bank_setup_status: "registered", payout_registration: "registered", can_edit: true });
+    expect(d?.setup).toBe("registered");
+    expect(canSubmitBank(d)).toBe(true);
+  });
   it("failed verification permits corrections only when can_edit is true", () => {
     expect(canSubmitBank(parseBankDetails({ ...raw, status: "verification_failed", can_edit: true }))).toBe(true);
     expect(canSubmitBank(parseBankDetails({ ...raw, status: "verification_failed", can_edit: false }))).toBe(false);

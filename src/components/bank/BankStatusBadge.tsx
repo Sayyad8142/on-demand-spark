@@ -1,17 +1,17 @@
-import { CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, Landmark, XCircle } from "lucide-react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
-import type { BankSetup } from "@/lib/bankSelfService";
+import { bankAccountState, type BankSetup } from "@/lib/bankSelfService";
 
-/** Label from Admin's `bank_setup_status` only (via `BankDetails.setup`). */
-export function BankStatusBadge({ setup }: { setup: BankSetup }) {
+/** Only the backend's bank eligibility can show Ready for Payouts. */
+export function BankStatusBadge({ setup, eligible = false }: { setup: BankSetup; eligible?: boolean }) {
   useWorkerLanguage();
-  if (setup === "none") return null;
+  const state = bankAccountState(setup, eligible);
   const map = {
-    saved: { icon: CheckCircle2, label: "Bank details saved", cls: "bg-primary/15 text-primary" },
-    registered: { icon: CheckCircle2, label: "Registered", cls: "bg-success/15 text-success" },
-    correction: { icon: XCircle, label: "Correction required", cls: "bg-destructive/15 text-destructive" },
-    review: { icon: ShieldAlert, label: "Under review", cls: "bg-warning/15 text-warning" },
-  }[setup];
+    none: { icon: Landmark, label: "Not Added", cls: "bg-muted text-muted-foreground" },
+    registering: { icon: Clock3, label: "Registering", cls: "bg-warning/15 text-warning" },
+    ready: { icon: CheckCircle2, label: "Ready for Payouts", cls: "bg-success/15 text-success" },
+    correction: { icon: XCircle, label: "Correction Required", cls: "bg-destructive/15 text-destructive" },
+  }[state];
   const Icon = map.icon;
   return <span data-testid="bank-status-badge" data-setup={setup} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${map.cls}`}><Icon className="h-3.5 w-3.5" />{displayText(map.label)}</span>;
 }

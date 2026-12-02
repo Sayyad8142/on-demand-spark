@@ -23,7 +23,7 @@ export function AddBankDetailsCard({ bank, onOpen }: { bank: BankDetails | null;
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold text-base">{displayText(isNone ? "Add Bank Details" : "Bank account")}</h3>
-            <BankStatusBadge setup={setup} />
+            <BankStatusBadge setup={setup} eligible={bank.payoutEligible} />
           </div>
           <p className={`text-sm ${setup === "correction" ? "text-destructive" : "text-muted-foreground"}`} data-testid="add-bank-message">{message}</p>
         </div>

@@ -3,14 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { clearSignupUpi, peekSignupUpi } from "@/lib/bankOnboarding";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Landmark, Phone } from "lucide-react";
+import { ArrowLeft, Landmark, Pencil, RefreshCw } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useBankDetails } from "@/hooks/useBankDetails";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { canSubmitBank, failureReasonText, type BankDetails } from "@/lib/bankSelfService";
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
-import { BankStatusBadge, REVIEW_MESSAGE } from "@/components/bank/BankStatusBadge";
+import { BankStatusBadge } from "@/components/bank/BankStatusBadge";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { formatIstDateTime, readMyPayoutV2Status, saveMyUpi, type PayoutV2Status } from "@/lib/payoutV2Status";
@@ -25,12 +25,14 @@ export default function AccountDetails() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { bank, loading, refetch } = useBankDetails(user?.id);
-      const [v2, setV2] = useState<PayoutV2Status | null>(null);
+  const [v2, setV2] = useState<PayoutV2Status | null>(null);
+  const [editing, setEditing] = useState(false);
   const [params] = useSearchParams();
   const setupRequired = params.get("setup") === "required";
   const [upi, setUpi] = useState(() => (setupRequired ? peekSignupUpi() : ""));
   const [savingUpi, setSavingUpi] = useState(false);
-  useEffect(() => { let live = true; void readMyPayoutV2Status().then(s => { if (live) setV2(s); }); return () => { live = false; }; }, [user?.id, bank]);
+  useEffect(() => { let live = true; setV2(null); void readMyPayoutV2Status().then(s => { if (live) setV2(s); }); return () => { live = false; }; }, [user?.id, bank]);
+  useEffect(() => { setEditing(false); }, [user?.id]);
   const onSaveUpi = async (value: string) => {
     setSavingUpi(true);
     const r = await saveMyUpi(value);
@@ -42,6 +44,7 @@ export default function AccountDetails() {
   const status = bank?.status ?? null;
   const setup = bank?.setup ?? null;
   const onSubmitted = async (next: BankDetails | null) => {
+    setEditing(false);
     toast.success(displayText("Bank details saved."));
     if (next) queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next);
     await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: ["payout-readiness"] })]);
@@ -84,7 +87,7 @@ export default function AccountDetails() {
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>
           <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap"><h2 className="font-semibold">{displayText("Bank account")}</h2>{setup && <BankStatusBadge setup={setup} />}</div>
+            <div className="flex items-center gap-2 flex-wrap"><h2 className="font-semibold">{displayText("Bank account")}</h2>{setup && <BankStatusBadge setup={setup} eligible={bank?.payoutEligible} />}</div>
             <p className="text-sm text-muted-foreground">{displayText("Didi Now sends your payouts to this bank account.")}</p>
           </div>
         </div>
@@ -94,24 +97,22 @@ export default function AccountDetails() {
         {setup === "correction" && <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="bank-failure-reason"><p>{displayText("Please correct your bank details to receive your earnings.")}</p><p>{displayText(failureReasonText(bank?.failureReason ?? null))}</p></div>}
         {setup === "saved" && <p className="text-sm text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}
 
-        {canSubmitBank(bank) && (
-          <BankDetailsForm onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next)} />
-        )}
-
         {bank && status !== "none" && (
           <Card className="p-4 rounded-lg space-y-3" data-testid="bank-status">
             {bank.accountHolderName && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Account holder name")}</span><span className="font-medium text-right break-words">{bank.accountHolderName}</span></div>}
             {bank.bankName && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Bank name")}</span><span className="font-medium text-right break-words">{bank.bankName}</span></div>}
             {bank.accountNumberMasked && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Account")}</span><span className="font-medium tracking-wider" data-testid="bank-masked">•••• {bank.accountNumberMasked.slice(-4)}</span></div>}
             {bank.ifsc && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("IFSC code")}</span><span className="font-medium">{bank.ifsc}</span></div>}
-            {setup !== "correction" && <p className="text-sm" data-testid="bank-setup-message">{displayText(setup === "registered" ? "Your bank account is registered for payouts." : setup === "review" ? REVIEW_MESSAGE : "Bank details saved.")}</p>}
+            {setup !== "correction" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Your bank account is ready for payouts." : "Cashfree registration is being checked. Your earnings are safe.")}</p>}
+            {bank.registrationError && setup !== "correction" && <p className="text-sm text-muted-foreground break-words">{displayText(failureReasonText(bank.registrationError))}</p>}
+            {bank.manualApprovalRequired && <p className="text-sm text-muted-foreground">{displayText("This account needs a provider safety review.")}</p>}
           </Card>
         )}
 
-        {bank && !canSubmitBank(bank) && status !== "none" && <>
-          <p className="text-sm text-muted-foreground">{displayText("To change bank details, please call Didi Now.")}</p>
-          <Button className="w-full h-12 rounded-xl" asChild><a href="tel:8008180018"><Phone className="mr-2 h-4 w-4" />{displayText("Call manager")}</a></Button>
-        </>}
+        {bank && status !== "none" && !editing && <Button variant="outline" className="w-full min-h-12 h-auto py-3 whitespace-normal" disabled={!canSubmitBank(bank)} onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4 shrink-0" />{displayText("Edit Bank Account Details")}</Button>}
+        {canSubmitBank(bank) && bank && (editing || status === "none") && <BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} />}
+        {bank && !canSubmitBank(bank) && status !== "none" && <p role="status" className="text-sm text-muted-foreground">{displayText("The payment service currently does not allow changes to this bank account.")}</p>}
+        {bank && <Button variant="ghost" className="w-full h-11" onClick={() => void refetch()}><RefreshCw className="mr-2 h-4 w-4" />{displayText("Refresh bank status")}</Button>}
       </main>
     </div>
   );

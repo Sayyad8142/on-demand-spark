@@ -10,6 +10,34 @@ beforeEach(() => { vi.clearAllMocks(); mocks.scan.mockResolvedValue(fields); moc
 afterEach(cleanup);
 
 describe("scan review and bank submission", () => {
+  const existing = { status: "pending" as const, setup: "registered" as const, canEdit: true, failureReason: null, accountHolderName: "Old Name", accountNumberMasked: "XXXX9012", ifsc: "SBIN0001234", bankName: "State Bank" };
+  it("editing never copies a masked account into either account input", () => {
+    render(<BankDetailsForm initialBank={existing} onSubmitted={vi.fn()} />);
+    expect(screen.getByLabelText("Bank account number")).toHaveValue("");
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
+    expect(screen.getByLabelText("Account holder name")).toHaveValue("Old Name");
+  });
+  it("a new photo replaces untouched old fields and saves only the reviewed new account", async () => {
+    const done = vi.fn(); render(<BankDetailsForm initialBank={existing} onSubmitted={done} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
+    await waitFor(() => expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(mocks.submit).toHaveBeenCalledWith({ ...fields, confirmation: fields.account });
+  });
+  it("failed update retains the correction and supports an explicit retry", async () => {
+    mocks.submit.mockResolvedValueOnce({ ok: false, error: "unavailable" }).mockResolvedValueOnce({ ok: true, bank: existing });
+    const done = vi.fn(); render(<BankDetailsForm initialBank={existing} onSubmitted={done} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
+    await waitFor(() => expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    expect(done).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account);
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(done).toHaveBeenCalledWith(existing));
+    expect(mocks.submit).toHaveBeenCalledTimes(2);
+  });
   const scan = async () => {
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
     await waitFor(() => expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account));

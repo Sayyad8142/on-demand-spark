@@ -1,5 +1,12 @@
 # Worker language translation
 
+## Cashfree direct bank management — 2 Dec, no publication
+- [x] Add masked-bank editing and correction with existing local OCR and authenticated bank RPC; preserve server locks.
+- [x] Use four translated bank statuses; Ready for Payouts requires backend bank eligibility, not registration or verification alone.
+- [x] Run targeted regressions and isolated mobile checks; report: docs/cashfree-direct-bank-management-2026-12-02.md.
+- [ ] Live worker/physical Android verification — blocked: external worker session unavailable and no phone.
+- [ ] Editing verified/protected accounts — blocked: current Admin bank writer still locks them; revised contract requested, no bypass.
+
 ## Payout V2 Worker experience — 2 Dec, no publication
 - [x] Replace only signup Step 2 with expandable Bank/UPI entry and require at least one valid method; preserve OCR and verified-phone registration.
 - [x] Update supported Payment Details, server-controlled progress/daily/held earnings and consolidated history in English, Hindi and Telugu.

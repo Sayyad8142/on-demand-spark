@@ -2,8 +2,9 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const h = vi.hoisted(() => ({ read: vi.fn(), remove: vi.fn(), foreground: null as null | ((state: { isActive: boolean }) => void) }));
+const h = vi.hoisted(() => ({ read: vi.fn(), payout: vi.fn(), remove: vi.fn(), foreground: null as null | ((state: { isActive: boolean }) => void) }));
 vi.mock("@/lib/bankSelfService", () => ({ readMyBankDetails: h.read }));
+vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: h.payout }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock("@capacitor/app", () => ({ App: { addListener: async (_: string, cb: typeof h.foreground) => { h.foreground = cb; return { remove: h.remove }; } } }));
 import { useBankDetails } from "../useBankDetails";
@@ -13,9 +14,20 @@ function setup(id: string | null = "worker-a") {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, ...renderHook(({ account }) => useBankDetails(account), { wrapper, initialProps: { account: id } }) };
 }
-beforeEach(() => { vi.clearAllMocks(); h.foreground = null; h.read.mockResolvedValue(none); });
+beforeEach(() => { vi.clearAllMocks(); h.foreground = null; h.read.mockResolvedValue(none); h.payout.mockResolvedValue(null); });
 afterEach(cleanup);
 describe("shared own bank status", () => {
+  it("registration alone never confirms payout eligibility", async () => {
+    h.read.mockResolvedValue({ ...none, setup: "registered", status: "pending" });
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(false));
+    h.payout.mockResolvedValue({ bankEligible: true });
+    await act(async () => { await hook.result.current.refetch(); });
+    await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(true));
+    h.payout.mockResolvedValue(null);
+    await act(async () => { await hook.result.current.refetch(); });
+    await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(false));
+  });
   it("publishes the server submission response to all observers for that worker", async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.bank?.status).toBe("none"));

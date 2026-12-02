@@ -3,19 +3,23 @@ import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { readMyBankDetails, type BankDetails } from "@/lib/bankSelfService";
+import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
 
 /** Worker's own bank status from Admin; refreshed whenever a screen using it opens. Display only. */
 export function useBankDetails(accountId: string | null | undefined) {
   const query = useQuery<BankDetails | null>({
     queryKey: ["my-bank-details", accountId ?? "none"],
-    queryFn: () => readMyBankDetails(),
+    queryFn: async () => {
+      const [bank, payout] = await Promise.all([readMyBankDetails(), readMyPayoutV2Status()]);
+      return bank ? { ...bank, payoutEligible: payout?.bankEligible === true } : null;
+    },
     enabled: !!accountId,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    // While Cashfree registration is still running, re-check so "Registered" appears without reopening.
-    refetchInterval: (q) => (q.state.data?.setup === "saved" || q.state.data?.setup === "review" ? 60_000 : false),
+    // Re-check pending Cashfree eligibility without inventing registration or verification.
+    refetchInterval: (q) => (q.state.data && q.state.data.setup !== "none" && q.state.data.setup !== "correction" && !q.state.data.payoutEligible ? 60_000 : false),
   });
   const { refetch } = query;
   useEffect(() => {

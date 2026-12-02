@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,13 +10,14 @@ import { PassbookScanCard } from "./PassbookScanCard";
 import { scanToForm, type PassbookFields } from "@/lib/passbookText";
 
 /** Values live only in this component's state; never stored or logged. */
-export function BankDetailsForm({ onSubmitted, onBankChanged }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void }) {
+export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void }) {
   useWorkerLanguage();
-  const [holder, setHolder] = useState("");
+  const [holder, setHolder] = useState(initialBank?.accountHolderName ?? "");
   const [account, setAccount] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [ifsc, setIfsc] = useState("");
-  const [bankName, setBankName] = useState("");
+  const [ifsc, setIfsc] = useState(initialBank?.ifsc ?? "");
+  const [bankName, setBankName] = useState(initialBank?.bankName ?? "");
+  const edited = useRef({ holder: false, ifsc: false, bankName: false });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -24,14 +25,14 @@ export function BankDetailsForm({ onSubmitted, onBankChanged }: { onSubmitted: (
   const applyScan = (fields: PassbookFields) => {
     const result = scanToForm(fields);
     // Never replace details the worker has already typed while recognition runs.
-    if (result.holder) setHolder((current) => current || result.holder);
+    if (result.holder && !edited.current.holder) setHolder(result.holder);
     if (result.account) {
       const nextAccount = account || result.account;
       setAccount(nextAccount);
       setConfirmation(nextAccount === result.account ? result.confirmation : "");
     }
-    if (result.ifsc) setIfsc((current) => current || result.ifsc);
-    if (result.bankName) setBankName((current) => current || result.bankName);
+    if (result.ifsc && !edited.current.ifsc) setIfsc(result.ifsc);
+    if (result.bankName && !edited.current.bankName) setBankName(result.bankName);
     setError(null);
   };
 
@@ -69,15 +70,16 @@ export function BankDetailsForm({ onSubmitted, onBankChanged }: { onSubmitted: (
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off">
       <PassbookScanCard onDetected={applyScan} onScanningChange={setScanning} disabled={saving} />
-      {field("bank-holder", "Account holder name", <User className="h-4 w-4" />, <Input id="bank-holder" className={cls} value={holder} onChange={(e) => { setHolder(e.target.value); setError(null); }} maxLength={100} />, "holder")}
+      {field("bank-holder", "Account holder name", <User className="h-4 w-4" />, <Input id="bank-holder" className={cls} value={holder} onChange={(e) => { setHolder(e.target.value); edited.current.holder = true; setError(null); }} maxLength={100} />, "holder")}
       {field("bank-account", "Bank account number", <Hash className="h-4 w-4" />, <Input id="bank-account" className={cls} inputMode="numeric" pattern="[0-9]*" value={account} onChange={(e) => { setAccount(e.target.value.replace(/\D/g, "")); setConfirmation(""); setError(null); }} maxLength={18} />, "account")}
       {field("bank-confirm", "Confirm account number", <Hash className="h-4 w-4" />, <Input id="bank-confirm" className={cls} inputMode="numeric" pattern="[0-9]*" value={confirmation} onChange={(e) => { setConfirmation(e.target.value.replace(/\D/g, "")); setError(null); }} maxLength={18} onPaste={(e) => e.preventDefault()} />, "confirmation")}
-      {field("bank-ifsc", "IFSC code", <KeyRound className="h-4 w-4" />, <Input id="bank-ifsc" className={`${cls} uppercase`} value={ifsc} onChange={(e) => { setIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setError(null); }} maxLength={11} placeholder="HDFC0001234" />, "ifsc")}
-      {field("bank-name", "Bank name", <Building2 className="h-4 w-4" />, <Input id="bank-name" className={cls} value={bankName} onChange={(e) => { setBankName(e.target.value); setError(null); }} maxLength={60} />, "bankName")}
+      {field("bank-ifsc", "IFSC code", <KeyRound className="h-4 w-4" />, <Input id="bank-ifsc" className={`${cls} uppercase`} value={ifsc} onChange={(e) => { setIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); edited.current.ifsc = true; setError(null); }} maxLength={11} placeholder="HDFC0001234" />, "ifsc")}
+      {field("bank-name", "Bank name", <Building2 className="h-4 w-4" />, <Input id="bank-name" className={cls} value={bankName} onChange={(e) => { setBankName(e.target.value); edited.current.bankName = true; setError(null); }} maxLength={60} />, "bankName")}
       {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
       <Button type="submit" className="w-full h-11 rounded-lg text-base" disabled={saving || scanning} data-testid="bank-submit">
-        {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText("Submit bank details")}
+        {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(initialBank ? "Save Changes" : "Submit bank details")}
       </Button>
+      {onCancel && <Button type="button" variant="outline" className="w-full h-11" disabled={saving || scanning} onClick={onCancel}>{displayText("Cancel")}</Button>}
     </form>
   );
 }

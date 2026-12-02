@@ -636,7 +636,7 @@ export default function Profile() {
                   <button type="button" className="w-full rounded-2xl bg-card p-4 shadow-sm flex items-center gap-3 text-left min-h-[64px]" onClick={() => { setEditDialogOpen(false); navigate('/account-details'); }} data-testid="edit-bank-row">
                     <span className="h-10 w-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0"><CreditCard className="w-5 h-5" /></span>
                     <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{displayText("Payment Details")}</span>{bankSetup === "none" && <span className="block text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</span>}</span>
-                    {bankSetup && <BankStatusBadge setup={bankSetup} />}
+                    {bankSetup && <BankStatusBadge setup={bankSetup} eligible={bankDetails?.payoutEligible} />}
                     <ChevronRight className="w-5 h-5 text-muted-foreground" />
                   </button>
 
@@ -785,7 +785,7 @@ export default function Profile() {
           </Card>
         </div>
 
-        {bankSetup && bankSetup !== "registered" && (
+        {bankSetup && (
           <div className="px-4 mt-4 space-y-3"><Button variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal" onClick={() => navigate('/account-details')}><span className="flex items-center gap-2"><CreditCard className="h-5 w-5" />{displayText("Payment Details")}</span><ChevronRight className="h-5 w-5 shrink-0" /></Button><AddBankDetailsCard bank={bankDetails} onOpen={() => navigate('/account-details')} /></div>
         )}
 
