@@ -10216,6 +10216,10 @@ export type Database = {
         Returns: undefined
       }
       _tip_booking_open: { Args: { p_booking_id: string }; Returns: boolean }
+      _v2_earning_already_settled: {
+        Args: { _earning_id: string }
+        Returns: boolean
+      }
       _v2_reassess_worker: { Args: { _worker_id: string }; Returns: number }
       _woc_sla_minutes: { Args: { p_esc: string }; Returns: number }
       _worker_bank_ready: { Args: { p_worker_id: string }; Returns: boolean }
