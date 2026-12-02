@@ -1,6 +1,9 @@
 export const bankSelfServiceMessages = {
   en: { Not_Added: "Not Added", Registering: "Registering", Ready_for_Payouts: "Ready for Payouts", Correction_Required: "Correction Required" } as Record<string, string>,
   hi: {
+    UPI_payouts_are_disabled_Add_a_bank_account: "UPI भुगतान बंद हैं। बैंक खाता जोड़ें।",
+    Registered_with_Cashfree: "Cashfree में पंजीकृत",
+    After_bank_registration_with_Cashfree: "Cashfree में बैंक पंजीकरण के बाद",
     Cancel: "रद्द करें",
     Not_Added: "नहीं जोड़ा गया", Registering: "पंजीकरण जारी", Ready_for_Payouts: "भुगतान के लिए तैयार", Correction_Required: "सुधार ज़रूरी",
     Edit_Bank_Account_Details: "बैंक खाते के विवरण बदलें", Refresh_bank_status: "बैंक की स्थिति फिर जाँचें",
@@ -50,6 +53,9 @@ export const bankSelfServiceMessages = {
     Didi_Now_sends_your_payouts_to_this_bank_account: "Didi Now आपका भुगतान इसी बैंक खाते में भेजता है।",
   },
   te: {
+    UPI_payouts_are_disabled_Add_a_bank_account: "UPI చెల్లింపులు నిలిపివేయబడ్డాయి. బ్యాంక్ ఖాతా జోడించండి.",
+    Registered_with_Cashfree: "Cashfreeలో నమోదు అయింది",
+    After_bank_registration_with_Cashfree: "Cashfreeలో బ్యాంక్ నమోదు తర్వాత",
     Cancel: "రద్దు చేయండి",
     Not_Added: "జోడించలేదు", Registering: "నమోదు జరుగుతోంది", Ready_for_Payouts: "చెల్లింపులకు సిద్ధం", Correction_Required: "సవరణ అవసరం",
     Edit_Bank_Account_Details: "బ్యాంక్ ఖాతా వివరాలు మార్చండి", Refresh_bank_status: "బ్యాంక్ స్థితి మళ్లీ చూడండి",

@@ -19,6 +19,9 @@ describe("PAYOUT_SUCCESS notification", () => {
     expect(payoutSuccessText(p, "te").body).toContain("₹1,010");
     expect(payoutSuccessText(p, "hi").title).not.toBe(payoutSuccessText(p, "en").title);
   });
+  it.each([undefined, "INR", "inr"])("accepts deployed daily type with currency %s", currency => {
+    expect(parsePayoutSuccess(msg({ payout_type: "daily", amount_inr: "1010", currency }))).toEqual({ payoutId: id, amount: "1,010", daily: true });
+  });
   it("drops malformed payloads", () => {
     for (const bad of [{ payout_id: "x" }, { amount_inr: "0" }, { amount_inr: "-5" }, { amount_inr: "abc" }, { payout_type: "manual" }, { currency: "USD" }, { type: "BOOKING_ALERT" }])
       expect(parsePayoutSuccess(msg(bad))).toBeNull();

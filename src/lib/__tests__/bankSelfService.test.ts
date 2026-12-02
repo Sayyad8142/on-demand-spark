@@ -9,8 +9,8 @@ describe("deployed Admin bank contract", () => {
   it("not submitted allows manual entry", () => {
     const d = parseBankDetails(raw); expect(bankStatusFor(d)).toBe("none"); expect(canSubmitBank(d)).toBe(true);
   });
-  it("verified shows a locked account even if a malformed permission says true", () => {
-    const d = parseBankDetails({ ...raw, status: "verified" }); expect(bankStatusFor(d)).toBe("verified"); expect(canSubmitBank(d)).toBe(false);
+  it("legacy verification status does not override server can_edit", () => {
+    const d = parseBankDetails({ ...raw, status: "verified" }); expect(bankStatusFor(d)).toBe("verified"); expect(canSubmitBank(d)).toBe(true);
   });
   it("pending respects the server editing permission", () => {
     expect(canSubmitBank(parseBankDetails({ ...raw, status: "pending", can_edit: true }))).toBe(true);

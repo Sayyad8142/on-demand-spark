@@ -1,14 +1,14 @@
 package app.didisnow.worker;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
+
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
  * Pure rules for the Admin Panel PAYOUT_SUCCESS data message (payout_id, amount_inr,
- * payout_type instant|daily_batch, currency). Display only — never touches bookings or payouts.
+ * payout_type instant|daily|daily_batch, optional INR currency). Display only — never touches bookings or payouts.
  * Mirrored by src/lib/payoutSuccessNotification.ts.
  */
 public final class PayoutSuccessRules {
@@ -32,9 +32,9 @@ public final class PayoutSuccessRules {
     String id = data.get("payout_id"), raw = data.get("amount_inr"), type = data.get("payout_type"), cur = data.get("currency");
     if (id == null || !UUID.matcher(id).matches()) return null;
     if (raw == null || !AMOUNT.matcher(raw.trim()).matches()) return null;
-    if (cur != null && !cur.isEmpty() && !"INR".equalsIgnoreCase(cur)) return null;
+    if (cur != null && !cur.isEmpty() && !"INR".equalsIgnoreCase(cur.trim())) return null;
     boolean daily;
-    if ("instant".equals(type)) daily = false; else if ("daily_batch".equals(type)) daily = true; else return null;
+    if ("instant".equals(type)) daily = false; else if ("daily_batch".equals(type) || "daily".equals(type)) daily = true; else return null;
     BigDecimal amount = new BigDecimal(raw.trim());
     if (amount.signum() <= 0) return null;
     return new Payout(id.toLowerCase(Locale.ROOT), formatInr(amount), daily);
@@ -42,10 +42,19 @@ public final class PayoutSuccessRules {
 
   /** Indian grouping, paise only when present: 1010 → "1,010", 1234567.5 → "12,34,567.50". */
   public static String formatInr(BigDecimal amount) {
-    NumberFormat f = NumberFormat.getNumberInstance(new Locale("en", "IN"));
     boolean whole = amount.stripTrailingZeros().scale() <= 0;
-    f.setMinimumFractionDigits(whole ? 0 : 2); f.setMaximumFractionDigits(whole ? 0 : 2);
-    return f.format(amount);
+    String plain = amount.setScale(whole ? 0 : 2).toPlainString();
+    String[] parts = plain.split("\\.");
+    String integer = parts[0];
+    StringBuilder grouped = new StringBuilder();
+    int end = integer.length(), size = 3;
+    while (end > 0) {
+      int start = Math.max(0, end - size);
+      if (grouped.length() > 0) grouped.insert(0, ',');
+      grouped.insert(0, integer.substring(start, end));
+      end = start; size = 2;
+    }
+    return grouped + (parts.length > 1 ? "." + parts[1] : "");
   }
 
   public static String title(String lang) {

@@ -1,3 +1,10 @@
+## Revised Payout V2 contract — 3 Dec, Android release preparation
+- [x] Prepare 10.0.07 with candidate code 107; packaging guard requires confirmed highest uploaded Play code.
+- [x] Connect revised status fields and server-controlled bank editing/correction; preserve OCR, UPI and booking safeguards.
+- [x] Support deployed notification daily/daily_batch types and optional INR currency.
+- [x] 129 targeted regressions, 7 native JVM tests, supervised build checks and 3-width × 3-language browser fixtures passed; report: docs/payout-v2-contract-2026-12-03.md.
+- [ ] Final Android packaging and real worker/device checks — blocked: confirmed highest Play code, Android SDK/signing environment, worker session and physical phone unavailable.
+
 # Worker language translation
 
 ## Cashfree direct bank management — 2 Dec, no publication
@@ -5,7 +12,7 @@
 - [x] Use four translated bank statuses; Ready for Payouts requires backend bank eligibility, not registration or verification alone.
 - [x] Run targeted regressions and isolated mobile checks; report: docs/cashfree-direct-bank-management-2026-12-02.md.
 - [ ] Live worker/physical Android verification — blocked: external worker session unavailable and no phone.
-- [ ] Editing verified/protected accounts — blocked: current Admin bank writer still locks them; revised contract requested, no bypass.
+- [x] Revised 3 Dec contract received; editing follows backend can_edit without inventing locks.
 
 ## Payout V2 Worker experience — 2 Dec, no publication
 - [x] Replace only signup Step 2 with expandable Bank/UPI entry and require at least one valid method; preserve OCR and verified-phone registration.

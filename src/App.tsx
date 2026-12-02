@@ -96,7 +96,7 @@ import { useActiveJob } from "@/hooks/useActiveJob";
 const queryClient = new QueryClient();
 // PAYOUT_SUCCESS (native display only): refresh payout status, history and breakdowns.
 if (typeof window !== "undefined") window.addEventListener(PAYOUT_SUCCESS_EVENT, () => {
-  for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary"]) void queryClient.invalidateQueries({ queryKey: [key] });
+  for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details"]) void queryClient.invalidateQueries({ queryKey: [key] });
 });
 
 function StartupSplash({ label = "Loading..." }: { label?: string }) {

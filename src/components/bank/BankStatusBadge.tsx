@@ -9,7 +9,7 @@ export function BankStatusBadge({ setup, eligible = false }: { setup: BankSetup;
   const map = {
     none: { icon: Landmark, label: "Not Added", cls: "bg-muted text-muted-foreground" },
     registering: { icon: Clock3, label: "Registering", cls: "bg-warning/15 text-warning" },
-    ready: { icon: CheckCircle2, label: "Ready for Payouts", cls: "bg-success/15 text-success" },
+    ready: { icon: CheckCircle2, label: "Registered with Cashfree", cls: "bg-success/15 text-success" },
     correction: { icon: XCircle, label: "Correction Required", cls: "bg-destructive/15 text-destructive" },
   }[state];
   const Icon = map.icon;

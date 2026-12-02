@@ -3,6 +3,8 @@
  * (PayoutProgrammeSummary feeds them from get_my_payout_summary).
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { isBankCorrectionRequired } from "@/lib/bankSelfService";
 import { ChevronDown, Zap, CalendarClock, Clock, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -97,6 +99,7 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
         {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{istTime(payout.paidAt || payout.createdAt || "")}</p>}
         {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
         {(state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {displayText(payout.failureReason)}</p>}
+        {isBankCorrectionRequired(payout.failureReason) && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}
         {payout.bookings.length > 0 && !consolidatedMatches(payout) && <p className="text-xs text-warning">{displayText("Amounts are being checked by Didi Now")}</p>}
         {open && (
           <ul className="space-y-1 border-t pt-2 text-xs">

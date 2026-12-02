@@ -35,10 +35,10 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const t = o.totals_inr as Record<string, unknown> | undefined;
+  const t = (o.totals_inr ?? o.totals) as Record<string, unknown> | undefined;
   const mode = o.payout_mode;
   if (mode !== "instant" && mode !== "daily" && mode !== "held") return null;
-  const next = str(o.next_scheduled_payout_at);
+  const next = str(o.next_scheduled_payout_at ?? o.next_daily_payout_at);
   if (!next || Number.isNaN(Date.parse(next)) || !t || typeof t !== "object") return null;
   const keys = ["paid", "processing", "held", "pending", "failed", "unpaid"] as const;
   const totals = {} as PayoutV2Status["totals"];
@@ -50,7 +50,7 @@ export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
     bankEligible: o.bank_eligible === true, bankVerified: o.bank_verified === true,
     successfulInstantCount: count, instantLimit: limit, remainingAllowance: remaining,
     payoutMode: mode, nextScheduledPayoutAt: next, nextExpectedPayout: str(o.next_expected_payout) ?? "",
-    holdReason: str(o.hold_reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, totals,
+    holdReason: str(o.hold_reason ?? o.reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, totals,
   };
 }
 

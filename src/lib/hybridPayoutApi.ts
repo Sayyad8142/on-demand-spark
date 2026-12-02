@@ -17,8 +17,8 @@ import { parsePayoutReadiness, type PayoutReadiness } from "@/lib/payoutBookingG
 
 export const EARNING_STATUSES = ["awaiting_payout", "prepared", "processing", "paid", "failed", "held", "reversed"] as const;
 export type EarningStatus = (typeof EARNING_STATUSES)[number];
-export type PayoutType = "instant" | "daily_batch" | "manual" | "legacy";
-const PAYOUT_TYPES: PayoutType[] = ["instant", "daily_batch", "manual", "legacy"];
+export type PayoutType = "instant" | "daily_batch" | "daily" | "manual" | "legacy";
+const PAYOUT_TYPES: PayoutType[] = ["instant", "daily_batch", "daily", "manual", "legacy"];
 
 export type HybridErrorCode = "disabled" | "not_a_worker" | "invalid_cursor" | "not_found" | "malformed" | "network";
 export class HybridPayoutError extends Error {
@@ -250,7 +250,7 @@ export const isKnownPayoutType = (t: string): t is PayoutType => (PAYOUT_TYPES a
 
 export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetail | null): ConsolidatedPayoutView {
   return {
-    id: h.payoutId, kind: h.payoutType === "daily_batch" ? "daily" : h.payoutType === "instant" ? "instant" : h.payoutType === "manual" ? "manual" : "legacy", amount: h.amountInr,
+    id: h.payoutId, kind: (h.payoutType === "daily_batch" || h.payoutType === "daily") ? "daily" : h.payoutType === "instant" ? "instant" : h.payoutType === "manual" ? "manual" : "legacy", amount: h.amountInr,
     status: h.status, statusLabel: h.statusLabel, paidAt: h.paidAt, reference: h.reference,
     createdAt: h.createdAt,
     failureReason: detail?.failure?.reason ?? h.failureReason, bookingCount: h.bookingCount,

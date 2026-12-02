@@ -67,6 +67,10 @@ describe("new-worker payment requirements", () => {
 });
 
 describe("V2 status parsing", () => {
+  it("accepts revised status aliases while preserving backend mode and counters", () => {
+    const raw = v2Raw({ totals_inr: undefined, next_scheduled_payout_at: undefined, hold_reason: undefined, totals: { paid: 200, processing: 0, held: 1010, pending: 1010, failed: 0, unpaid: 1010 }, next_daily_payout_at: "2026-12-03T14:30:00Z", reason: "Correction Required: Invalid account", bank_eligible: false });
+    expect(parsePayoutV2Status(raw)).toMatchObject({ bankEligible: false, bankVerified: false, successfulInstantCount: 3, instantLimit: 10, totals: { paid: 200, held: 1010 }, holdReason: "Correction Required: Invalid account", nextScheduledPayoutAt: "2026-12-03T14:30:00Z" });
+  });
   it("reads the held mode and server hold reason as-is", () => {
     expect(parsePayoutV2Status(v2Raw({ payout_mode: "held", hold_reason: "Bank verification is pending." }))).toMatchObject({ payoutMode: "held", holdReason: "Bank verification is pending." });
   });
@@ -116,11 +120,15 @@ describe("payment states and history", () => {
     const parsed = parseBankDetails({ status: "verification_failed", bank_setup_status: "needs_correction", can_edit: true, failure_reason: "incomplete_or_invalid_details" });
     expect(parsed?.setup).toBe("correction"); expect(canSubmitBank(parsed)).toBe(true);
   });
-  it("never unlocks a registered or verified account", () => {
+  it("uses server can_edit rather than a client verification lock", () => {
     expect(canSubmitBank(parseBankDetails({ status: "pending", bank_setup_status: "registered", can_edit: false }))).toBe(false);
-    expect(canSubmitBank(parseBankDetails({ status: "verified", bank_setup_status: "registered", can_edit: true }))).toBe(false);
+    expect(canSubmitBank(parseBankDetails({ status: "verified", bank_setup_status: "registered", can_edit: true }))).toBe(true);
   });
   it("distinguishes registration in progress from bank verification", () => { expect(parseBankDetails({ status: "pending", bank_setup_status: "registering", can_edit: true })?.setup).toBe("saved"); });
+  it("deployed daily history is consolidated, never mislabeled legacy", () => {
+    const item = parseHistory({ items: [{ payout_id: "daily-id", payout_type: "daily", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-03", reference: "TEST", created_at: "2026-12-03T14:30:00Z", paid_at: "2026-12-03T14:35:00Z" }], next_cursor: null }).items[0];
+    expect(historyToConsolidated(item)).toMatchObject({ kind: "daily", amount: 1010, bookingCount: 2 });
+  });
   it("keeps consolidated included earnings supplied by the server", () => {
     const item = parseHistory({ items: [{ payout_id: "p1", payout_type: "daily_batch", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-02", reference: "TEST-REFERENCE", created_at: "2026-12-02T14:30:00Z", paid_at: "2026-12-02T14:35:00Z" }], next_cursor: null }).items[0];
     const detail = { ...item, cutoffAt: null, failure: null, bookings: [400, 610].map((amount, i) => ({ bookingId: `b${i}`, earningInr: amount, completedAt: "2026-12-02T09:00:00Z", serviceEarningInr: amount, tipInr: 0, platformFeeInr: 0, payoutPath: "daily", instantSlotNo: null })) };

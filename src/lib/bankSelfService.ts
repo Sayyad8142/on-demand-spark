@@ -31,7 +31,7 @@ export interface BankDetails {
 }
 
 const STATUS: Record<string, BankStatus> = { not_submitted: "none", pending: "pending", verified: "verified", verification_failed: "failed" };
-const SETUP: Record<string, BankSetup> = { not_submitted: "none", registering: "saved", retrying: "saved", registered: "registered", needs_correction: "correction", review_required: "review" };
+const SETUP: Record<string, BankSetup> = { not_submitted: "none", registering: "saved", retrying: "saved", registered: "registered", needs_correction: "correction", failed: "correction", review_required: "review" };
 /** Older answers without `bank_setup_status`: derive from the legacy fields, never from guesses. */
 function legacySetup(status: BankStatus, registration: unknown): BankSetup {
   if (status === "none") return "none";
@@ -77,8 +77,12 @@ export function bankAccountState(setup: BankSetup, eligible = false): BankAccoun
   return eligible === true ? "ready" : "registering";
 }
 
-/** The server permits pending corrections too; verified accounts always remain locked. */
-export const canSubmitBank = (d: BankDetails | null) => !!d && d.canEdit && d.status !== "verified";
+/** Only the authenticated backend can decide whether the current account is editable. */
+export const canSubmitBank = (d: BankDetails | null) => d?.canEdit === true;
+
+/** Provider transfer failures can require correction even after beneficiary registration. */
+export const isBankCorrectionRequired = (reason: string | null | undefined) =>
+  !!reason && (reason.startsWith("Correction Required:") || reason === "Correct your bank details.");
 
 /** Display text for server failure reasons; free-text Admin notes are shown as received. */
 export function failureReasonText(reason: string | null): string {
@@ -135,10 +139,10 @@ export const SUBMIT_BANK_ERRORS: Record<SubmitBankError, string> = {
   invalid_ifsc: "Invalid IFSC code (e.g., HDFC0001234)",
   account_holder_required: "Account holder name is required",
   bank_name_required: "Bank name is required",
-  verified_account_locked: "Your bank account is verified. To change it, please call manager.",
-  registered_account_locked: "Your bank account is registered for payouts. To change it, please call manager.",
+  verified_account_locked: "The payment service currently does not allow changes to this bank account.",
+  registered_account_locked: "The payment service currently does not allow changes to this bank account.",
   bank_blocked: "Bank changes are locked. Please call manager.",
-  same_details_as_failed: "These details failed verification. Please correct them before submitting.",
+  same_details_as_failed: "Please check your bank details and save them again.",
   too_many_attempts: "Too many attempts. Please try again after 24 hours or call manager.",
   worker_not_found: "Your worker account was not found. Please call manager.",
   not_signed_in: "Please verify your phone number again.",

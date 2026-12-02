@@ -1,11 +1,20 @@
 import { describe, it, expect, vi } from "vitest";
-import { bankErrorField, registerWorkerV2, validateOptionalSignupBank, parseRegistrationResponse } from "@/lib/bankOnboarding";
+import { bankErrorField, registerWorkerV2, validateOptionalSignupBank, parseRegistrationResponse, signupPaymentSaved } from "@/lib/bankOnboarding";
 
 const base = { fullName: "Asha", phone: "9876543210", services: ["maid"], community: "phf" };
 const bank = { holder: "Asha", account: "123456789", confirmation: "123456789", ifsc: "HDFC0001234", bankName: "HDFC" };
 const ok = (bdp: boolean) => ({ data: { ok: true, worker_id: "w1", approval_status: "pending_approval", bank_details_provided: bdp }, error: null });
 
 describe("optional signup bank", () => {
+  it("never completes setup without a successfully saved method", () => {
+    const result = parseRegistrationResponse(ok(false).data);
+    expect(signupPaymentSaved(result)).toBe(false);
+    if (result.ok === true) {
+      expect(signupPaymentSaved({ ...result, upiSaved: false })).toBe(false);
+      expect(signupPaymentSaved({ ...result, upiSaved: true })).toBe(true);
+      expect(signupPaymentSaved({ ...result, bankDetailsProvided: true })).toBe(true);
+    }
+  });
   it("allows all five fields empty", () => {
     expect(validateOptionalSignupBank({ holder: "", account: "", confirmation: "", ifsc: "", bankName: "" })).toBeNull();
   });

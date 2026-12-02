@@ -14,6 +14,20 @@ public class PayoutSuccessRulesTest {
   }
   @Test public void instantText() { assertEquals("₹200 received successfully in your bank account.", PayoutSuccessRules.body(PayoutSuccessRules.parse(msg("200", "instant")), "en")); }
   @Test public void dailyText() { assertEquals("Your daily earnings of ₹1,010 have been paid successfully.", PayoutSuccessRules.body(PayoutSuccessRules.parse(msg("1010", "daily_batch")), "en")); }
+  @Test public void deployedDailyWithoutCurrency() {
+    Map<String, String> m = msg("1010", "daily"); m.remove("currency");
+    PayoutSuccessRules.Payout p = PayoutSuccessRules.parse(m);
+    assertNotNull(p); assertTrue(p.daily);
+    assertEquals("Your daily earnings of ₹1,010 have been paid successfully.", PayoutSuccessRules.body(p, "en"));
+  }
+  @Test public void indianAmountsMatchJavascript() {
+    assertEquals("1,00,000", PayoutSuccessRules.parse(msg("100000", "instant")).amount);
+    assertEquals("12,34,567.50", PayoutSuccessRules.parse(msg("1234567.5", "daily")).amount);
+  }
+  @Test public void currencyCompatibility() {
+    Map<String, String> m = msg("200", "instant"); m.put("currency", "inr"); assertNotNull(PayoutSuccessRules.parse(m));
+    m.put("currency", "USD"); assertNull(PayoutSuccessRules.parse(m));
+  }
   @Test public void malformedDropped() { assertNull(PayoutSuccessRules.parse(msg("0", "instant"))); assertNull(PayoutSuccessRules.parse(msg("10", "manual"))); }
   @Test public void notOtherTypes() { Map<String, String> m = msg("10", "instant"); m.put("type", "BOOKING_ALERT"); assertFalse(PayoutSuccessRules.isType(m)); }
 }

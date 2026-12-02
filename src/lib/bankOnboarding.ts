@@ -153,6 +153,9 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
   return { ok: false, error: (REGISTRATION_ERRORS as readonly string[]).includes(code) ? (code as RegistrationError) : "unknown" };
 }
 
+export const signupPaymentSaved = (result: RegistrationResult) =>
+  result.ok === true && (result.bankDetailsProvided === true || result.upiSaved === true);
+
 export async function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
   const validation = validateSignupPayment(input.bank, input.upiId ?? "");
   if (validation) return { ok: false, error: validation === "Please enter a valid UPI ID" ? "invalid_upi" : isBankInputEmpty(input.bank) ? "payment_details_required" : "bank_details_missing" };

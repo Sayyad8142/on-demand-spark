@@ -1,6 +1,6 @@
 /**
  * PAYOUT_SUCCESS (Admin Panel contract): string data payout_id, amount_inr,
- * payout_type instant|daily_batch, currency. On Android the native
+ * payout_type instant|daily|daily_batch, optional INR currency. On Android the native
  * PayoutSuccessNotifier is the only displayer; JS never shows it again — it only
  * refreshes payout screens. Mirrors android PayoutSuccessRules.java.
  */
@@ -24,9 +24,9 @@ export function parsePayoutSuccess(d: Record<string, unknown> | null | undefined
   const id = d.payout_id, amt = d.amount_inr, type = d.payout_type, cur = d.currency;
   if (typeof id !== "string" || !UUID_RE.test(id)) return null;
   if (typeof amt !== "string" || !AMOUNT_RE.test(amt.trim()) || Number(amt) <= 0) return null;
-  if (cur != null && cur !== "" && (typeof cur !== "string" || cur.toUpperCase() !== "INR")) return null;
-  if (type !== "instant" && type !== "daily_batch") return null;
-  return { payoutId: id.toLowerCase(), amount: formatInr(amt.trim()), daily: type === "daily_batch" };
+  if (cur != null && cur !== "" && (typeof cur !== "string" || cur.trim().toUpperCase() !== "INR")) return null;
+  if (type !== "instant" && type !== "daily_batch" && type !== "daily") return null;
+  return { payoutId: id.toLowerCase(), amount: formatInr(amt.trim()), daily: type === "daily_batch" || type === "daily" };
 }
 
 export function payoutSuccessText(p: PayoutSuccess, lang: string): { title: string; body: string } {

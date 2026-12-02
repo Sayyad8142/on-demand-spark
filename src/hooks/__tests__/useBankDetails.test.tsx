@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ read: vi.fn(), payout: vi.fn(), remove: vi.fn(), foreground: null as null | ((state: { isActive: boolean }) => void) }));
-vi.mock("@/lib/bankSelfService", () => ({ readMyBankDetails: h.read }));
+vi.mock("@/lib/bankSelfService", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/bankSelfService")>(), readMyBankDetails: h.read }));
 vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: h.payout }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock("@capacitor/app", () => ({ App: { addListener: async (_: string, cb: typeof h.foreground) => { h.foreground = cb; return { remove: h.remove }; } } }));
@@ -27,6 +27,15 @@ describe("shared own bank status", () => {
     h.payout.mockResolvedValue(null);
     await act(async () => { await hook.result.current.refetch(); });
     await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(false));
+  });
+  it("provider-confirmed payout failure opens correction even for a registered bank", async () => {
+    h.read.mockResolvedValue({ ...none, setup: "registered", status: "pending", canEdit: true });
+    h.payout.mockResolvedValue({ bankEligible: false, holdReason: "Correction Required: Invalid account" });
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.bank).toMatchObject({ setup: "correction", canEdit: true, payoutEligible: false, failureReason: "Correction Required: Invalid account" }));
+    h.payout.mockResolvedValue({ bankEligible: true, holdReason: null });
+    await act(async () => { await hook.result.current.refetch(); });
+    await waitFor(() => expect(hook.result.current.bank).toMatchObject({ setup: "registered", payoutEligible: true }));
   });
   it("publishes the server submission response to all observers for that worker", async () => {
     const hook = setup();

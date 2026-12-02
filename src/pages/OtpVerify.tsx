@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Phone, Shield, CheckCircle2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { REGISTRATION_ERROR_TEXT, peekSignupBank, peekSignupUpi, clearSignupUpi, registerWorkerV2, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
+import { REGISTRATION_ERROR_TEXT, peekSignupBank, peekSignupUpi, clearSignupUpi, registerWorkerV2, signupPaymentSaved, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
 import { clearAccountBrowserData } from "@/lib/accountDataCleanup";
 
 // @ts-ignore - Capacitor bridge
@@ -247,7 +247,7 @@ export default function OtpVerify() {
         }
         takeSignupBank();
         // Payment setup is complete only when at least one method is confirmed saved.
-        noMethodSaved = "upiSaved" in result && result.upiSaved === false && !result.bankDetailsProvided;
+        noMethodSaved = result.ok === true && !signupPaymentSaved(result);
         if (!noMethodSaved) clearSignupUpi(); // keep the typed UPI in memory for the retry screen
         if ("upiSaved" in result && result.upiSaved === false) toast({ title: displayText("UPI ID not saved"), description: displayText("Your account is created. Add your UPI ID again in Payment Details."), variant: "destructive" });
         // Bank beneficiary registration for the new worker (fire-and-forget; the
