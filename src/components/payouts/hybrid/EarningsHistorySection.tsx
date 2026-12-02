@@ -26,7 +26,9 @@ export function EarningsHistorySection({ accountId, client = liveClient }: { acc
   });
   const rows = q.data?.pages.flatMap((p) => p.items) ?? [];
   const unique = rows.filter((r, i) => rows.findIndex((o) => o.earningId === r.earningId) === i);
-  if (q.isError || unique.length === 0) return null;
+  if (q.isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void q.refetch()}>{displayText("Try again")}</Button></div>;
+  if (q.isPending) return <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p>;
+  if (unique.length === 0) return <p className="text-sm text-muted-foreground">{displayText("No earnings yet")}</p>;
   return (
     <section className="space-y-2" data-testid="earnings-history">
       <h2 className="font-semibold">{displayText("Earnings history")}</h2>
@@ -34,7 +36,7 @@ export function EarningsHistorySection({ accountId, client = liveClient }: { acc
         <Card key={e.earningId} className="p-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">{istDate(e.completedAt)}</p>
-            <p className="text-xs text-muted-foreground">{e.statusLabel}</p>
+            <p className="text-xs text-muted-foreground">{displayText(e.statusLabel)}</p>
             {e.expectedSettlementDateIst && !e.payoutId && (
               <p className="text-xs text-muted-foreground">{displayText("Expected payout date")}: {e.expectedSettlementDateIst}</p>
             )}

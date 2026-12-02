@@ -1,5 +1,12 @@
 # Worker language translation
 
+## Payout V2 Worker experience — 2 Dec, no publication
+- [x] Replace only signup Step 2 with expandable Bank/UPI entry and require at least one valid method; preserve OCR and verified-phone registration.
+- [x] Update supported Payment Details, server-controlled progress/daily/held earnings and consolidated history in English, Hindi and Telugu.
+- [x] Inspect live contracts; 1,175 full tests passed, real local browser OCR, all signup combinations, five phone widths/three languages and isolated payout cards checked; no transfers, backend writes or release. Report: docs/worker-payout-v2-2026-12-02.md.
+- [ ] Complete UPI saving, 8 PM activation, precise held reasons, historical masked destinations and durable bank/payout notifications — blocked: current Admin UPI collection OFF, schedule 7 PM/IMPS OFF, required V2 contract/interfaces absent; no invented Worker-side engine.
+- [ ] Authenticated real signup/payment readback and physical Android checks — blocked: worker session/device and missing Admin V2 interfaces where identified.
+
 ## Signup Step 2 compact bank redesign — 30 Nov, preview only
 - [x] Compact the signup bank form, scanner, progress and actions at 320/360/375/390/412px without changing registration or payout rules.
 - [x] Investigated `src/lib/utils.ts(8,7)` TS2322: current file has five lines/no number assignment; TypeScript and preview build pass, no speculative edit.

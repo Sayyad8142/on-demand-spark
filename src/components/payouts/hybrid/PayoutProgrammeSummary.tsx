@@ -4,24 +4,28 @@
  * failure or malformed response; never calculates counts or amounts.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { createHybridPayoutClient, summaryToDailyView, summaryToInstantView, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
-import { DailyPayoutSchedule, InstantPayoutProgress } from "./HybridPayoutCards";
+import { DailyPayoutSchedule, InstantPayoutProgress, PendingEarningsCard } from "./HybridPayoutCards";
 
 const liveClient = createHybridPayoutClient(undefined, true);
 
-export function PayoutProgrammeSummary({ accountId, client = liveClient }: { accountId: string; client?: HybridPayoutClient }) {
+export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client = liveClient }: { accountId: string; hasSavedUpi?: boolean; client?: HybridPayoutClient }) {
   useWorkerLanguage();
-  const { data: summary } = useQuery({
+  const navigate = useNavigate();
+  const { data: summary, isError, isPending, refetch } = useQuery({
     queryKey: ["payout-programme-summary", accountId],
     queryFn: () => client.getSummary(),
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     retry: 1,
+    gcTime: 0,
   });
-  if (!summary) return null;
+  if (isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
+  if (!summary) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
   const daily = summaryToDailyView(summary);
   return (
     <section className="space-y-3" data-testid="payout-programme-summary">
@@ -29,15 +33,21 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
         ? <InstantPayoutProgress {...summaryToInstantView(summary)} />
         : <DailyPayoutSchedule {...daily} />}
       {summary.payoutMode === "instant" && summary.nextSettlement && daily.settlementAmount ? <DailyPayoutSchedule {...daily} /> : null}
-      {summary.pendingEarningsInr !== null && (
-        <Card className="p-3 flex items-center justify-between" data-testid="pending-earnings-total">
-          <span className="text-sm text-muted-foreground">{displayText("Pending earnings")}</span>
-          <span className="text-lg font-bold">₹{summary.pendingEarningsInr}</span>
-        </Card>
-      )}
+      <PendingEarningsCard today={summary.today.earnedInr} awaiting={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={summary.totalsInr.processing} paid={summary.totalsInr.paid} />
+      {summary.totalsInr.held > 0 && <div className="space-y-2 border-l-2 border-warning pl-3" data-testid="held-earnings">
+        <p className="text-sm font-semibold">{displayText("Held earnings")}: ₹{summary.totalsInr.held}</p>
+        <p className="text-xs text-muted-foreground">{displayText("Your held earnings remain unpaid. Check Payment Details and each payout for the reason.")}</p>
+        <Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Payment Details")}</Button>
+      </div>}
+      {summary.readiness && <div className="space-y-2 text-sm">
+        <p>{displayText("Current payment method")}: {displayText(summary.readiness.hasBankDetails ? "Bank account" : hasSavedUpi ? "UPI — payouts not available" : "No supported payout method")}</p>
+        <p>{displayText("Payout eligibility")}: {displayText(summary.readiness.ready ? "Ready for bank payouts" : "Earnings awaiting payout setup")}</p>
+        {!summary.readiness.hasBankDetails && <><p className="text-xs text-muted-foreground">{displayText(hasSavedUpi ? "Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings." : "Add your bank account to receive your earnings.")}</p><Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Add bank details")}</Button></>}
+        {summary.readiness.hasBankDetails && !summary.readiness.beneficiaryRegistered && <p className="text-xs text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}
+      </div>}
       {!summary.bankPayoutsActive && (
         <p className="text-xs text-muted-foreground" data-testid="manual-mode-note">
-          {displayText("Payouts are being sent manually by Didi Now. Your earnings are recorded.")}
+          {displayText("Automatic bank payouts are currently paused. Your earnings remain recorded.")}
         </p>
       )}
     </section>

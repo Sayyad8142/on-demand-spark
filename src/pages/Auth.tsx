@@ -13,13 +13,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
 import { Capacitor } from '@capacitor/core';
 import { useTranslation } from "react-i18next";
-import { AtSign, Check, ChevronLeft, ChevronRight, FileText, Landmark, Phone, QrCode, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
+import { AtSign, Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Phone, QrCode, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
 import jsQR from "jsqr";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import maidServiceIcon from "@/assets/service-maid.png";
 import bathroomServiceIcon from "@/assets/service-bathroom.png";
 import { CommunityPicker } from "@/components/CommunityPicker";
-import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, readCollectWorkerUpi, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
+import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, holdSignupUpi, isBankInputEmpty, validateOptionalSignupBank, validateSignupPayment, type BankField } from "@/lib/bankOnboarding";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
 import { scanToForm, type PassbookFields } from "@/lib/passbookText";
 
@@ -102,19 +102,10 @@ export default function Auth() {
   const [extractingPassbook, setExtractingPassbook] = useState(false);
   const [decodingUpiQr, setDecodingUpiQr] = useState(false);
   const [upiQrFilledFrom, setUpiQrFilledFrom] = useState<string | null>(null);
-  const [upiEntryMode, setUpiEntryMode] = useState<'qr' | 'manual'>('qr');
+  const [upiEntryMode, setUpiEntryMode] = useState<'qr' | 'manual'>('manual');
   const [signUpStep, setSignUpStep] = useState(1);
   const [showBankDetails, setShowBankDetails] = useState(true);
-  // Selected payout method on Step 2. UPI is the default and recommended path.
-  const [payoutMethod, setPayoutMethod] = useState<'upi' | 'bank'>('upi');
-  // Collapsible bank fallback section on Step 2.
-  const [showBankFallback, setShowBankFallback] = useState(false);
-  const [collectUpi, setCollectUpi] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void readCollectWorkerUpi().then(value => { if (!cancelled) setCollectUpi(value); });
-    return () => { cancelled = true; };
-  }, []);
+  const [showUpiDetails, setShowUpiDetails] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const passbookInputRef = useRef<HTMLInputElement>(null);
   const upiQrInputRef = useRef<HTMLInputElement>(null);
@@ -190,7 +181,6 @@ export default function Auth() {
       if (typeof draft.signInPhone === "string") setSignInPhone(draft.signInPhone);
       if (typeof draft.signUpFullName === "string") setSignUpFullName(draft.signUpFullName);
       if (typeof draft.signUpPhone === "string") setSignUpPhone(draft.signUpPhone);
-      if (typeof draft.signUpUpiId === "string") setSignUpUpiId(draft.signUpUpiId);
       if (typeof draft.signUpCommunity === "string") setSignUpCommunity(draft.signUpCommunity);
       if (Array.isArray(draft.signUpServices)) setSignUpServices(draft.signUpServices.filter((service: unknown) => typeof service === "string"));
     } catch (error) {
@@ -209,7 +199,6 @@ export default function Auth() {
       signInPhone,
       signUpFullName,
       signUpPhone,
-      signUpUpiId,
       signUpCommunity,
       signUpServices,
     }));
@@ -219,7 +208,6 @@ export default function Auth() {
     signInPhone,
     signUpFullName,
     signUpPhone,
-    signUpUpiId,
     signUpCommunity,
     signUpServices,
   ]);
@@ -248,13 +236,7 @@ export default function Auth() {
 
   const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
   const signupBankError = () => validateOptionalSignupBank(signupBankInput());
-  const skipSignupBank = () => {
-    if (extractingPassbook || loading) return;
-    setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber("");
-    setSignUpIfscCode(""); setSignUpBankName(""); setShowSignupBankErrors(false);
-    if (collectUpi && signUpUpiId.trim() && !upiSchema.safeParse(signUpUpiId.trim()).success) setSignUpUpiId("");
-    setSignUpStep(3);
-  };
+  const signupPaymentError = () => validateSignupPayment(signupBankInput(), signUpUpiId);
   const applySignupScan = (fields: PassbookFields) => {
     const result = scanToForm(fields);
     if (result.holder) setSignUpAccountHolderName(current => current || result.holder);
@@ -269,13 +251,12 @@ export default function Auth() {
   };
   const goToSignupStepThree = () => {
     if (extractingPassbook || loading) return;
-    const error = signupBankError();
+    const error = signupPaymentError();
     if (error) {
       setShowSignupBankErrors(true);
+      if (bankErrorField(error)) setShowBankDetails(true);
+      if (error === "Please enter a valid UPI ID") setShowUpiDetails(true);
       return;
-    }
-    if (collectUpi && signUpUpiId.trim() && !upiSchema.safeParse(signUpUpiId.trim()).success) {
-      toast({ title: displayText("Invalid UPI ID"), variant: "destructive" }); return;
     }
     setShowSignupBankErrors(false);
     setSignUpStep(3);
@@ -400,7 +381,7 @@ export default function Auth() {
     if (!canContinueSignup || !nameSchema.safeParse(signUpFullName).success || !phoneSchema.safeParse(signUpPhone).success) {
       toast({ title: displayText("Please fill all required fields"), variant: "destructive" }); return;
     }
-    if (signupBankError()) { goToSignupStepThree(); return; }
+    if (signupPaymentError()) { setSignUpStep(2); setShowSignupBankErrors(true); return; }
     try {
       setLoading(true);
       const phone = normalizePhone(signUpPhone);
@@ -411,6 +392,7 @@ export default function Auth() {
       if (error) throw error;
       // Bank details stay in memory only; register_worker_v2 runs after OTP.
       { const bank = signupBankInput(); if (isBankInputEmpty(bank)) holdSignupBank(null); else holdSignupBank(bank); }
+      holdSignupUpi(signUpUpiId);
       localStorage.removeItem(AUTH_DRAFT_KEY);
       navigate("/otp-verify", {
         state: {
@@ -418,7 +400,7 @@ export default function Auth() {
           mode: 'signup',
           signUpData: {
             fullName: signUpFullName.trim(),
-            upiId: collectUpi ? signUpUpiId.trim() : "",
+            upiId: "", // payment details stay in memory, never persisted with OTP navigation
             community: signUpCommunity,
             services: validSignupServices,
             cuisineTags: [],
@@ -623,39 +605,47 @@ export default function Auth() {
                       <ChevronLeft className="h-5 w-5" />
                     </Button>
                     <div className="min-w-0">
-                      <h2 className="text-lg font-bold leading-tight">{displayText("Bank Details")}</h2>
-                      <p className="text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</p>
+                      <h2 className="text-lg font-bold leading-tight">{displayText("Receive your earnings")}</h2>
+                      <p className="text-xs text-muted-foreground">{displayText("Add at least one payment method to continue.")}</p>
                     </div>
                   </div>
+                  <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal text-left" aria-expanded={showBankDetails} disabled={loading || extractingPassbook} onClick={() => setShowBankDetails(value => !value)}>
+                    <span className="flex min-w-0 items-center gap-2"><Landmark className="h-5 w-5 shrink-0" /><span>{displayText("Bank account")} <span className="text-xs text-primary">· {displayText("Recommended")}</span></span></span><ChevronDown className={`h-4 w-4 shrink-0 ${showBankDetails ? "rotate-180" : ""}`} />
+                  </Button>
+                  {showBankDetails && <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground">{displayText("Receive your earnings directly in your bank account.")}</p>
                   <PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />
                   <div className="space-y-2.5">
                     <div className="space-y-1">
                       <Label htmlFor="signup-acct-name" className="text-sm">{displayText("Account Holder Name")}</Label>
                       <Input id="signup-acct-name" className="h-11 rounded-lg" value={signUpAccountHolderName} onChange={e => setSignUpAccountHolderName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("holder")} aria-describedby={fieldError("holder") ? "signup-acct-name-error" : undefined} />
-                      {fieldError("holder") && <p id="signup-acct-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("holder")!)}</p>}
+                      {fieldError("holder") && <p id="signup-acct-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("holder") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-acct-no" className="text-sm">{displayText("Account Number")}</Label>
                       <Input id="signup-acct-no" className="h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpBankAccountNumber} onChange={e => { setSignUpBankAccountNumber(e.target.value.replace(/\D/g, "")); setSignUpConfirmAccountNumber(""); }} autoComplete="off" aria-invalid={!!fieldError("account")} aria-describedby={fieldError("account") ? "signup-acct-no-error" : undefined} />
-                      {fieldError("account") && <p id="signup-acct-no-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("account")!)}</p>}
+                      {fieldError("account") && <p id="signup-acct-no-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("account") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-acct-no-confirm" className="text-sm">{displayText("Confirm Account Number")}</Label>
                       <Input id="signup-acct-no-confirm" className="h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpConfirmAccountNumber} onChange={e => setSignUpConfirmAccountNumber(e.target.value.replace(/\D/g, ""))} onPaste={e => e.preventDefault()} autoComplete="off" aria-invalid={!!fieldError("confirmation")} aria-describedby={fieldError("confirmation") ? "signup-acct-no-confirm-error" : undefined} />
-                      {fieldError("confirmation") && <p id="signup-acct-no-confirm-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("confirmation")!)}</p>}
+                      {fieldError("confirmation") && <p id="signup-acct-no-confirm-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("confirmation") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-ifsc" className="text-sm">{displayText("IFSC Code")}</Label>
                       <Input id="signup-ifsc" className="h-11 rounded-lg uppercase" maxLength={11} value={signUpIfscCode} onChange={e => setSignUpIfscCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} autoComplete="off" aria-invalid={!!fieldError("ifsc")} aria-describedby={fieldError("ifsc") ? "signup-ifsc-error" : undefined} />
-                      {fieldError("ifsc") && <p id="signup-ifsc-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("ifsc")!)}</p>}
+                      {fieldError("ifsc") && <p id="signup-ifsc-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("ifsc") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-bank-name" className="text-sm">{displayText("Bank Name")}</Label>
                       <Input id="signup-bank-name" className="h-11 rounded-lg" maxLength={80} value={signUpBankName} onChange={e => setSignUpBankName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("bankName")} aria-describedby={fieldError("bankName") ? "signup-bank-name-error" : undefined} />
-                      {fieldError("bankName") && <p id="signup-bank-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("bankName")!)}</p>}
+                      {fieldError("bankName") && <p id="signup-bank-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("bankName") ?? "")}</p>}
                     </div>
                   </div>
-                  {collectUpi && <div className="space-y-3">
+                  </div>}
+                  <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between whitespace-normal" aria-expanded={showUpiDetails} disabled={loading || extractingPassbook || decodingUpiQr} onClick={() => setShowUpiDetails(value => !value)}><span className="flex items-center gap-2"><AtSign className="h-5 w-5" />{displayText("UPI ID")}</span><ChevronDown className={`h-4 w-4 ${showUpiDetails ? "rotate-180" : ""}`} /></Button>
+                  {showUpiDetails && <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
                   <div className="grid grid-cols-2 gap-3" role="group" aria-label={displayText("UPI Details")}>
                     {(['qr', 'manual'] as const).map(mode => (
                       <Button
@@ -665,10 +655,10 @@ export default function Auth() {
                         aria-pressed={upiEntryMode === mode}
                         onClick={() => setUpiEntryMode(mode)}
                         disabled={loading || decodingUpiQr}
-                        className={`relative h-auto min-h-36 min-w-0 flex-col gap-3 whitespace-normal rounded-lg border-2 px-3 py-4 text-center hover:bg-muted hover:text-foreground ${upiEntryMode === mode ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-foreground'}`}
+                        className={`relative h-auto min-h-12 min-w-0 gap-2 whitespace-normal rounded-lg border-2 px-2 py-3 text-center hover:bg-muted hover:text-foreground ${upiEntryMode === mode ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-foreground'}`}
                       >
-                        <span className={`flex h-14 w-14 items-center justify-center rounded-lg ${upiEntryMode === mode ? 'bg-primary/10' : 'bg-muted'}`}>
-                          {mode === 'qr' ? <QrCode className="!h-9 !w-9" strokeWidth={1.5} /> : <AtSign className="!h-9 !w-9" strokeWidth={1.5} />}
+                        <span className="shrink-0">
+                          {mode === 'qr' ? <QrCode className="h-4 w-4" /> : <AtSign className="h-4 w-4" />}
                         </span>
                         <span className="w-full break-words text-sm font-semibold leading-snug">{displayText(mode === 'qr' ? 'Upload QR code' : 'Enter UPI ID')}</span>
                         {upiEntryMode === mode && <Check aria-hidden className="absolute right-2 top-2 text-primary" />}
@@ -706,7 +696,8 @@ export default function Auth() {
                         <Input
                           id="signup-upi"
                           type="text"
-                          required
+                          maxLength={100}
+                          autoComplete="off"
                           placeholder="yourname@okaxis"
                           value={signUpUpiId}
                           onChange={e => { setSignUpUpiId(e.target.value); if (upiQrFilledFrom && e.target.value !== upiQrFilledFrom) setUpiQrFilledFrom(null); }}
@@ -728,19 +719,16 @@ export default function Auth() {
 
                   </div>}
                   {/* Normal-flow actions stay clear of the mobile keyboard and safe area. */}
-                  <div className="space-y-1 pt-1 text-center">
+                  <div className="sticky bottom-0 z-10 space-y-1 bg-card pt-2 pb-[env(safe-area-inset-bottom)] text-center">
                     <Button
                       type="button"
                       onClick={goToSignupStepThree}
                       disabled={loading || extractingPassbook}
                       className="h-11 w-full rounded-lg text-base font-semibold"
                     >
-                      {displayText("Continue")}
+                      {displayText("Save & Continue")}
                     </Button>
-                    <Button type="button" variant="ghost" onClick={skipSignupBank} disabled={loading || extractingPassbook} className="h-9 w-full text-sm font-medium text-primary">
-                      {displayText("Skip for now")}
-                    </Button>
-                    <p className="px-2 text-xs leading-snug text-muted-foreground">{displayText("You can add bank details later to receive payments.")}</p>
+                    {showSignupBankErrors && signupPaymentError() && !bankErrorField(signupPaymentError()) && <p role="alert" className="text-xs text-destructive">{displayText(signupPaymentError() ?? "")}</p>}
                   </div>
                 </div>
                 );
@@ -765,7 +753,8 @@ export default function Auth() {
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Phone")}</span><span className="text-right font-semibold">{signUpPhone || displayText("Not entered")}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Community")}</span><span className="text-right font-semibold">{selectedCommunityName}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Service")}</span><span className="text-right font-semibold">{selectedServiceLabels.length ? selectedServiceLabels.join(", ") : displayText("Not selected")}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("Not entered")}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("UPI ID")}{signUpUpiId.trim() && signUpBankAccountNumber.length >= 4 ? ` + ${displayText("UPI ID")}` : ""}</span></div>
+                    {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings.")}</p>}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

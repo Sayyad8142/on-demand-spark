@@ -16,6 +16,7 @@ export interface InstantProgressView {
   slotsSettled: number;    // confirmed paid, supplied by server
   slotsRemaining?: number; // supplied by server; never total minus allocated locally
   slotsReserved?: number;  // server reserved_count: pending/processing instant transfers, not successes
+  settlementTimeIst?: string | null;
 }
 
 export interface DailyScheduleView {
@@ -38,6 +39,7 @@ export interface ConsolidatedPayoutView {
   statusLabel?: string;      // server label (contract v1); shown verbatim when present
   bookingCount?: number;     // server count; bookings list loads on demand
   paidAt: string | null;
+  createdAt?: string;
   reference: string | null;
   failureReason: string | null;
   bookings: { bookingId: string; amount: number }[];

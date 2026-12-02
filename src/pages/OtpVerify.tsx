@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Phone, Shield, CheckCircle2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { REGISTRATION_ERROR_TEXT, peekSignupBank, registerWorkerV2, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
+import { REGISTRATION_ERROR_TEXT, peekSignupBank, peekSignupUpi, clearSignupUpi, registerWorkerV2, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
 import { clearAccountBrowserData } from "@/lib/accountDataCleanup";
 
 // @ts-ignore - Capacitor bridge
@@ -225,18 +225,19 @@ export default function OtpVerify() {
         // validates bank details, creates the worker (OFF, pending approval)
         // and registers the Cashfree beneficiary. No direct workers writes.
         const bank = peekSignupBank();
-        // No held bank = worker skipped bank details (optional at signup).
+        // UPI-only signup has no held bank; missing both methods is refused.
         const result = await registerWorkerV2({
               fullName: state.signUpData.fullName,
               phone: state.phone,
               services: state.signUpData.services,
               community: state.signUpData.community,
-              upiId: state.signUpData.upiId || null,
+              upiId: peekSignupUpi() || state.signUpData.upiId || null,
               bank,
             });
         if ("error" in result && result.error !== "login_already_linked") {
           // Leave no half-registered session behind; the worker retries from sign-up.
           await supabase.auth.signOut().catch(() => undefined);
+          takeSignupBank(); clearSignupUpi();
           try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
           clearAccountBrowserData();
           toast({ title: displayText("Registration not completed"), description: displayText(REGISTRATION_ERROR_TEXT[result.error]), variant: "destructive" });
@@ -244,6 +245,7 @@ export default function OtpVerify() {
           return;
         }
         takeSignupBank();
+        clearSignupUpi();
         // Bank beneficiary registration for the new worker (fire-and-forget; the
         // server also syncs on its own). Readiness is read back from the server later.
         if ("workerId" in result && result.workerId && result.bankDetailsProvided) void requestOwnBeneficiary(result.workerId);

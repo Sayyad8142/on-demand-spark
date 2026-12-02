@@ -28,3 +28,5 @@
 - Bank display reads use `useBankDetails` with account-keyed, in-memory `get_my_bank_details` responses refreshed on mount/focus; Home, ON and offers have no bank gate. Why: status display and work access must be independent.
 
 - Worker bank submission uses the deployed `submit_my_bank_details` exact parameter names through `bankSelfService.ts`; parser requires `success`/`outcome`, respects `can_edit`, and never calls Cashfree. Why: Admin owns validation, duplicate handling, throttling and verification.
+- New signup validation uses bankOnboarding.ts; payment values stay memory-only through OTP and UPI checks the authenticated collection contract before registration. Why: never silently discard a method or invent a provider transaction.
+- Earnings V2 reads only existing own-worker summary/earnings/history RPCs; unavailable destination, hold and notification interfaces remain blockers. Why: no parallel booking estimates or invented Admin contracts.

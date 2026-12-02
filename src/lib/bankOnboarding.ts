@@ -38,6 +38,24 @@ export function validateOptionalSignupBank(bank: BankInput): string | null {
   return isBankInputEmpty(bank) ? null : validateBankInput(bank);
 }
 
+/** Syntax validation only — this is not UPI verification. */
+export const isValidUpi = (value: string) => value.trim().length <= 100 && /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(value.trim());
+export function maskUpi(value: string): string {
+  const [name, provider] = value.trim().split("@");
+  return name && provider ? `${name.slice(0, 1)}••••@${provider}` : "••••";
+}
+
+/** New signup requires one complete method; a partially-entered bank is never ignored. */
+export function validateSignupPayment(bank: BankInput | null, upiId: string): string | null {
+  if (bank && !isBankInputEmpty(bank)) {
+    const error = validateBankInput(bank);
+    if (error) return error;
+  }
+  if (upiId.trim() && !isValidUpi(upiId)) return "Please enter a valid UPI ID";
+  if (isBankInputEmpty(bank) && !upiId.trim()) return "Add at least one payment method to continue.";
+  return null;
+}
+
 export function validateBankInput(bank: BankInput): string | null {
   if (bank.holder.trim().length < 2) return "Account holder name is required";
   if (!/^\d{9,18}$/.test(bank.account.trim())) return "Account number must be 9–18 digits";
@@ -72,6 +90,10 @@ export async function submitSecureBankDetails(): Promise<never> {
 
 /** In-memory only: bank details never touch localStorage/sessionStorage/navigation state. */
 let pendingBank: (BankInput & { bankName: string }) | null = null;
+let pendingUpi = "";
+export function holdSignupUpi(upi: string) { pendingUpi = upi.trim(); }
+export function peekSignupUpi() { return pendingUpi; }
+export function clearSignupUpi() { pendingUpi = ""; }
 export function holdSignupBank(bank: (BankInput & { bankName: string }) | null) { pendingBank = bank ? { ...bank } : null; }
 export function takeSignupBank(): (BankInput & { bankName: string }) | null { const b = pendingBank; pendingBank = null; return b; }
 export function peekSignupBank() { return pendingBank; }
@@ -81,7 +103,7 @@ export const REGISTRATION_ERRORS = [
   "invalid_account", "account_mismatch", "invalid_ifsc", "bank_name_required", "service_required",
   "community_required", "phone_already_registered", "login_already_linked",
 ] as const;
-export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "unknown";
+export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "payment_details_required" | "invalid_upi" | "upi_save_unavailable" | "unknown";
 
 /** Worker-friendly English source text (translated via displayText). */
 export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
@@ -99,6 +121,9 @@ export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
   phone_already_registered: "This number is already registered. Please sign in.",
   login_already_linked: "This number is already registered. Please sign in.",
   bank_details_missing: "Please enter your bank details again.",
+  payment_details_required: "Add at least one payment method to continue.",
+  invalid_upi: "Please enter a valid UPI ID",
+  upi_save_unavailable: "UPI saving is currently unavailable. Please add bank details or try again later.",
   unknown: BANK_SERVICE_UNAVAILABLE,
 };
 
@@ -128,9 +153,14 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
 }
 
 export async function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
+  const validation = validateSignupPayment(input.bank, input.upiId ?? "");
+  if (validation) return { ok: false, error: validation === "Please enter a valid UPI ID" ? "invalid_upi" : isBankInputEmpty(input.bank) ? "payment_details_required" : "bank_details_missing" };
   const bank = isBankInputEmpty(input.bank) ? null : input.bank;
   const field = (v: string | undefined) => (bank && v !== undefined ? v.trim() : null);
   try {
+    // The deployed registration RPC discards UPI while collection is OFF.
+    // Check with the verified session, never claim that an unsaved method was saved.
+    if (input.upiId?.trim() && !await readCollectWorkerUpi(call)) return { ok: false, error: "upi_save_unavailable" };
     const { data, error } = await call("register_worker_v2", {
       p_full_name: input.fullName.trim(),
       p_phone: toE164India(input.phone),

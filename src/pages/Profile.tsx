@@ -30,7 +30,7 @@ import { getInstalledVersionSync, loadInstalledVersion, versionLabel } from "@/l
 
 import PriorityScoreCard from "@/components/profile/PriorityScoreCard";
 import ServicePricingEntry from '@/components/profile/ServicePricingEntry';
-import { readCollectWorkerUpi } from '@/lib/bankOnboarding';
+import { readCollectWorkerUpi, isValidUpi } from '@/lib/bankOnboarding';
 import { useBankDetails } from '@/hooks/useBankDetails';
 import { bankSetupFor } from '@/lib/bankSelfService';
 import { AddBankDetailsCard } from '@/components/bank/AddBankDetailsCard';
@@ -349,10 +349,10 @@ export default function Profile() {
       });
       return;
     }
-    if (collectUpi && upiId.trim() && !upiId.includes("@")) {
+    if (collectUpi && upiId.trim() && !isValidUpi(upiId)) {
       toast({
         title: displayText("UPI ID Required"),
-        description: "Please enter a valid UPI ID (must contain '@'). Example: name@paytm",
+        description: displayText("Please enter a valid UPI ID"),
         variant: "destructive"
       });
       return;
@@ -617,6 +617,7 @@ export default function Profile() {
                       <CreditCard className="w-4 h-4" />
                       {displayText("Payment Details")}
                     </Label>
+                    <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
                     
                     {/* Manual UPI ID Input */}
                     <div className="space-y-2">
@@ -624,6 +625,7 @@ export default function Profile() {
                       <Input 
                         id="edit-upi" 
                         type="text" 
+                        maxLength={100}
                         placeholder={t('auth.upiPlaceholder', 'e.g., name@paytm')} 
                         value={upiId} 
                         onChange={e => setUpiId(e.target.value)} 
@@ -633,7 +635,7 @@ export default function Profile() {
 
                   <button type="button" className="w-full rounded-2xl bg-card p-4 shadow-sm flex items-center gap-3 text-left min-h-[64px]" onClick={() => { setEditDialogOpen(false); navigate('/account-details'); }} data-testid="edit-bank-row">
                     <span className="h-10 w-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0"><CreditCard className="w-5 h-5" /></span>
-                    <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{displayText("Bank Details")}</span>{bankSetup === "none" && <span className="block text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</span>}</span>
+                    <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{displayText("Payment Details")}</span>{bankSetup === "none" && <span className="block text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</span>}</span>
                     {bankSetup && <BankStatusBadge setup={bankSetup} />}
                     <ChevronRight className="w-5 h-5 text-muted-foreground" />
                   </button>
@@ -784,7 +786,7 @@ export default function Profile() {
         </div>
 
         {bankSetup && bankSetup !== "registered" && (
-          <div className="px-4 mt-4"><AddBankDetailsCard bank={bankDetails} onOpen={() => navigate('/account-details')} /></div>
+          <div className="px-4 mt-4 space-y-3"><Button variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal" onClick={() => navigate('/account-details')}><span className="flex items-center gap-2"><CreditCard className="h-5 w-5" />{displayText("Payment Details")}</span><ChevronRight className="h-5 w-5 shrink-0" /></Button><AddBankDetailsCard bank={bankDetails} onOpen={() => navigate('/account-details')} /></div>
         )}
 
         {/* Language Selection */}

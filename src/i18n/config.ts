@@ -7,6 +7,7 @@ import { bankOnboardingMessages } from './bankOnboardingMessages';
 import { bankSelfServiceMessages } from './bankSelfServiceMessages';
 import { serviceTrainingMessages } from './serviceTrainingMessages';
 import { servicePricingMessages } from './servicePricingMessages';
+import { payoutV2Messages } from './payoutV2Messages';
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 
@@ -17,9 +18,9 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: { ...en, worker: { ...en.worker, ...serviceTrainingMessages.en, ...servicePricingMessages.en, ...bankOnboardingMessages.en, ...bankSelfServiceMessages.en, App_Update_Required: 'App Update Required', Call_Support: 'Call Support' } } },
-      hi: { translation: { ...hi, worker: { ...hi.worker, ...serviceTrainingMessages.hi, ...servicePricingMessages.hi, ...bankOnboardingMessages.hi, ...bankSelfServiceMessages.hi, App_Update_Required: 'ऐप अपडेट ज़रूरी है', Call_Support: 'सहायता के लिए कॉल करें' } } },
-      te: { translation: { ...te, worker: { ...te.worker, ...serviceTrainingMessages.te, ...servicePricingMessages.te, ...bankOnboardingMessages.te, ...bankSelfServiceMessages.te, App_Update_Required: 'యాప్ అప్‌డేట్ అవసరం', Call_Support: 'సహాయం కోసం కాల్ చేయండి' } } }
+      en: { translation: { ...en, worker: { ...en.worker, ...serviceTrainingMessages.en, ...servicePricingMessages.en, ...bankOnboardingMessages.en, ...bankSelfServiceMessages.en, ...payoutV2Messages.en, App_Update_Required: 'App Update Required', Call_Support: 'Call Support' } } },
+      hi: { translation: { ...hi, worker: { ...hi.worker, ...serviceTrainingMessages.hi, ...servicePricingMessages.hi, ...bankOnboardingMessages.hi, ...bankSelfServiceMessages.hi, ...payoutV2Messages.hi, App_Update_Required: 'ऐप अपडेट ज़रूरी है', Call_Support: 'सहायता के लिए कॉल करें' } } },
+      te: { translation: { ...te, worker: { ...te.worker, ...serviceTrainingMessages.te, ...servicePricingMessages.te, ...bankOnboardingMessages.te, ...bankSelfServiceMessages.te, ...payoutV2Messages.te, App_Update_Required: 'యాప్ అప్‌డేట్ అవసరం', Call_Support: 'సహాయం కోసం కాల్ చేయండి' } } }
     },
     lng: saved && supported.includes(saved) ? saved : 'en',
     supportedLngs: supported,

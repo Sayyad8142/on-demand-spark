@@ -13,6 +13,7 @@ import {
   type InstantProgressView, type DailyScheduleView, type ConsolidatedPayoutView, type ManualPayoutView,
 } from "@/lib/hybridPayout";
 import type { PayoutDisplayState } from "@/lib/payoutDisplay";
+import { parsePayoutReadiness, type PayoutReadiness } from "@/lib/payoutBookingGate";
 
 export const EARNING_STATUSES = ["awaiting_payout", "prepared", "processing", "paid", "failed", "held", "reversed"] as const;
 export type EarningStatus = (typeof EARNING_STATUSES)[number];
@@ -37,6 +38,7 @@ export interface PayoutSummary {
   pendingEarningsInr: number | null;
   nextSettlement: { batchDateIst: string; cutoffAt: string; label: string | null; timeIst: string | null; estimatedAmountInr: number; estimated: boolean } | null;
   bankPayoutsActive: boolean;
+  readiness?: PayoutReadiness | null;
   generatedAt: string;
 }
 export interface PayoutHistoryItem {
@@ -98,6 +100,7 @@ export function parseSummary(raw: unknown): PayoutSummary {
     },
     nextSettlement: ns && { batchDateIst: str(ns, "batch_date_ist"), cutoffAt: iso(ns, "cutoff_at"), label: strOrNull(ns, "label"), timeIst: strOrNull(ns, "time_ist"), estimatedAmountInr: inr(ns, "estimated_amount_inr"), estimated: ns.estimated !== false },
     bankPayoutsActive: o.bank_payouts_active as boolean,
+    readiness: parsePayoutReadiness(o.payout_readiness),
     generatedAt: iso(o, "generated_at"),
   };
 }
@@ -200,7 +203,7 @@ export async function fetchAllCursorPages<T>(load: (cursor: string | null) => Pr
 /** Colour/icon only; the text shown is always the server's status_label. Paid needs paid_at. */
 export function contractStatusState(status: string, paidAt: string | null): PayoutDisplayState {
   switch (status) {
-    case "paid": return paidAt ? "paid" : "processing";
+    case "paid": return paidAt && Number.isFinite(Date.parse(paidAt)) ? "paid" : "processing";
     case "initiating": case "processing": return "processing";
     case "held": return "on_hold";
     case "failed": case "retry_scheduled": return "failed";
@@ -209,8 +212,21 @@ export function contractStatusState(status: string, paidAt: string | null): Payo
   }
 }
 
+/** A contradictory/free-text label can never turn an unconfirmed payout into Paid. */
+export function payoutHistoryLabel(status: string, paidAt: string | null): string {
+  const state = contractStatusState(status, paidAt);
+  return state === "paid" ? "Paid" : state === "processing" ? "Processing" : state === "on_hold" ? "Held" : state === "failed" ? "Failed" : state === "reversed" ? "Reversed" : ["prepared", "created", "scheduled", "pending", "awaiting_payout"].includes(status) ? "Scheduled" : "Awaiting payout";
+}
+
+/** Dedupes confirmed foreground notices only; never sends a notification or transfer. */
+export function markConfirmedPayout(seen: Set<string>, id: string, status: string, paidAt: string | null): boolean {
+  if (!id || contractStatusState(status, paidAt) !== "paid" || seen.has(id)) return false;
+  seen.add(id);
+  return true;
+}
+
 export const summaryToInstantView = (s: PayoutSummary): InstantProgressView =>
-  ({ slotsTotal: s.instantSlots.limit, slotsAllocated: s.successfulCount + s.reservedCount, slotsSettled: s.successfulCount, slotsRemaining: s.remainingCount, slotsReserved: s.reservedCount });
+  ({ slotsTotal: s.instantSlots.limit, slotsAllocated: s.successfulCount + s.reservedCount, slotsSettled: s.successfulCount, slotsRemaining: s.remainingCount, slotsReserved: s.reservedCount, settlementTimeIst: s.nextSettlement?.timeIst ?? null });
 
 export const summaryToDailyView = (s: PayoutSummary): DailyScheduleView =>
   ({ nextPayoutAt: s.nextSettlement?.cutoffAt ?? null, transfersActive: s.bankPayoutsActive, settlementAmount: s.nextSettlement?.estimatedAmountInr, settlementTimeIst: s.nextSettlement?.timeIst ?? null, settlementEstimated: s.nextSettlement?.estimated ?? true });
@@ -221,6 +237,7 @@ export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetai
   return {
     id: h.payoutId, kind: h.payoutType === "daily_batch" ? "daily" : h.payoutType === "instant" ? "instant" : h.payoutType === "manual" ? "manual" : "legacy", amount: h.amountInr,
     status: h.status, statusLabel: h.statusLabel, paidAt: h.paidAt, reference: h.reference,
+    createdAt: h.createdAt,
     failureReason: detail?.failure?.reason ?? h.failureReason, bookingCount: h.bookingCount,
     bookings: detail ? detail.bookings.map((b) => ({ bookingId: b.bookingId, amount: b.earningInr })) : [],
   };

@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { displayText, displayLocale, useWorkerLanguage } from "@/i18n/display";
-import { contractStatusState } from "@/lib/hybridPayoutApi";
+import { contractStatusState, payoutHistoryLabel } from "@/lib/hybridPayoutApi";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import {
   normalizeInstantProgress, instantSlotsExhausted, consolidatedMatches,
@@ -25,11 +25,12 @@ export function InstantPayoutProgress(props: InstantProgressView) {
   return (
     <Card data-testid="instant-progress">
       <CardContent className="p-4 space-y-2">
-        <div className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-primary" />{displayText("Instant payout")}</div>
+        <div className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-primary" />{displayText("Instant payouts")}</div>
         <Progress value={v.slotsTotal ? (v.slotsSettled / v.slotsTotal) * 100 : 0} />
-        <p className="text-sm">{displayText("{{used}} of {{total}} IMPS payouts completed", { used: v.slotsSettled, total: v.slotsTotal })}</p>
+        <p className="text-sm">{displayText("{{used}} of {{total}} instant payouts completed", { used: v.slotsSettled, total: v.slotsTotal })}</p>
         {v.slotsRemaining !== undefined && <p className="text-xs text-muted-foreground">{displayText("{{remaining}} instant payouts remaining", { remaining: v.slotsRemaining })}</p>}
         {!!v.slotsReserved && <p className="text-xs text-muted-foreground" data-testid="instant-reserved">{displayText("{{reserved}} instant payout processing", { reserved: v.slotsReserved })}</p>}
+        <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Your first {{total}} eligible booking payouts are transferred individually after booking completion.", { total: v.slotsTotal })} {formatSettlementTime(props.settlementTimeIst) ? displayText("After that, your eligible earnings are scheduled together every day at {{time}} IST.", { time: formatSettlementTime(props.settlementTimeIst) ?? "" }) : displayText("After that, your eligible earnings are scheduled together every day.")}</p>
       </CardContent>
     </Card>
   );
@@ -39,7 +40,7 @@ export function InstantPayoutProgress(props: InstantProgressView) {
 export function formatSettlementTime(timeIst: string | null | undefined): string | null {
   const m = /^(\d{1,2}):(\d{2})/.exec(timeIst ?? "");
   if (!m) return null;
-  const h = Number(m[1]); if (h > 23) return null;
+  const h = Number(m[1]); if (h > 23 || Number(m[2]) > 59) return null;
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
@@ -48,9 +49,11 @@ export function DailyPayoutSchedule({ nextPayoutAt, transfersActive, settlementA
   return (
     <Card data-testid="daily-schedule">
       <CardContent className="p-4 space-y-1">
-        <div className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />{formatSettlementTime(settlementTimeIst) ? `${displayText("Daily payout")} — ${formatSettlementTime(settlementTimeIst)} IST` : displayText("Daily Payout — 7:00 PM IST")}</div>
+        <div className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />{displayText("Daily payouts")}{formatSettlementTime(settlementTimeIst) ? ` · ${formatSettlementTime(settlementTimeIst)} IST` : ""}</div>
         {nextPayoutAt && <p className="text-sm">{displayText("Next payout:")} {istTime(nextPayoutAt)}</p>}
         {settlementAmount !== undefined && <p className="text-sm">{displayText(settlementEstimated === false ? "Upcoming settlement" : "Estimated next payout")}: ₹{settlementAmount}</p>}
+        <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Your eligible earnings will be transferred together in one payment.")}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{displayText("This is the scheduled processing time, not a guarantee of bank credit.")}</p>
         {!transfersActive && (
           <p className="text-xs text-muted-foreground">{displayText("Bank transfers are paused. Didi Now will pay you; status shows Paid only after it is confirmed.")}</p>
         )}
@@ -61,7 +64,7 @@ export function DailyPayoutSchedule({ nextPayoutAt, transfersActive, settlementA
 
 export function PendingEarningsCard({ today, awaiting, processing, paid }: { today: number; awaiting: number; processing: number; paid: number }) {
   useWorkerLanguage();
-  const cells: [string, number][] = [["Today's Earnings", today], ["Awaiting payout", awaiting], ["Processing", processing], ["Paid", paid]];
+  const cells: [string, number][] = [["Today's Earnings", today], ["Pending earnings", awaiting], ["Processing", processing], ["Paid", paid]];
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="pending-earnings">
       {cells.map(([label, amt]) => (
@@ -89,10 +92,11 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
               {displayText(payout.kind === "daily" ? "Daily payout" : payout.kind === "legacy" ? "Legacy payout" : payout.kind === "manual" ? "Paid by Didi Now team" : "Instant payout")} · {displayText("{{count}} bookings", { count })}
             </span>
           </span>
-          <span className="flex items-center gap-1"><PayoutStatusBadge state={state} label={payout.status === "paid" && !payout.paidAt ? undefined : payout.statusLabel} /><ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} /></span>
+          <span className="flex shrink-0 items-center gap-1"><PayoutStatusBadge state={state} label={payoutHistoryLabel(payout.status, payout.paidAt)} /><ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} /></span>
         </Button>
-        {state === "paid" && payout.reference && <p className="text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
-        {(state === "failed" || state === "reversed") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {payout.failureReason}</p>}
+        {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{istTime(payout.paidAt || payout.createdAt || "")}</p>}
+        {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
+        {(state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {displayText(payout.failureReason)}</p>}
         {payout.bookings.length > 0 && !consolidatedMatches(payout) && <p className="text-xs text-warning">{displayText("Amounts are being checked by Didi Now")}</p>}
         {open && (
           <ul className="space-y-1 border-t pt-2 text-xs">

@@ -32,7 +32,7 @@ describe("new-worker passbook review", () => {
     expect(input("signup-ifsc")).toHaveValue(fields.ifsc);
     expect(input("signup-bank-name")).toHaveValue(fields.bankName);
     expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
     expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
     const saved = JSON.stringify(localStorage);
@@ -45,7 +45,7 @@ describe("new-worker passbook review", () => {
     const input = await open();
     fireEvent.change(input("signup-acct-name"), { target: { value: "Manual Name" } });
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /Confirm$/ }));
     expect(screen.getByRole("button", { name: "Take Photo" })).toBeInTheDocument();
     resolve(fields);
@@ -59,16 +59,15 @@ describe("new-worker passbook review", () => {
     await waitFor(() => expect(input("signup-acct-no-confirm")).toHaveValue(fields.account));
     fireEvent.change(input("signup-acct-no"), { target: { value: "987654321012" } });
     expect(input("signup-acct-no-confirm")).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
     expect(input("signup-acct-no-confirm-error")).toHaveTextContent("Account numbers do not match");
     expect(h.toast).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
   });
-  it("skips optional bank details without sending OTP or storing bank values", async () => {
+  it("refuses new signup without either method without sending OTP", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
     expect(h.otp).not.toHaveBeenCalled();
-    expect(JSON.stringify(localStorage)).not.toContain(fields.account);
+    expect(screen.queryByRole("button", { name: "Send OTP" })).toBeNull();
   });
 });
