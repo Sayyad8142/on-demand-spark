@@ -4702,6 +4702,39 @@ export type Database = {
           },
         ]
       }
+      payout_success_notifications: {
+        Row: {
+          created_at: string
+          enqueue_error: string | null
+          payout_id: string
+          request_id: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enqueue_error?: string | null
+          payout_id: string
+          request_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enqueue_error?: string | null
+          payout_id?: string
+          request_id?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_success_notifications_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_v2_allowances: {
         Row: {
           created_at: string
@@ -12275,6 +12308,10 @@ export type Database = {
       dispatch_booking: { Args: { p_booking_id: string }; Returns: undefined }
       dispatch_health_probe: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      enqueue_payout_success_notification: {
+        Args: { _payout_id: string }
         Returns: undefined
       }
       ensure_worker_profile: { Args: Record<PropertyKey, never>; Returns: Json }
