@@ -9971,6 +9971,33 @@ export type Database = {
     }
     Functions: {
       _bank_gate_on: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _cash_clear_blocker: { Args: { _payout_id: string }; Returns: string }
+      _cashfree_bank_eligible: {
+        Args: { _worker_id: string }
+        Returns: boolean
+      }
+      _cashfree_hold_reason: {
+        Args: { _payout_id: string; _worker_id: string }
+        Returns: string
+      }
+      _cashfree_in_period: {
+        Args: {
+          cutoff: string
+          p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _cashfree_needs_transfer_review: {
+        Args: { _payout_id: string; _worker_id: string }
+        Returns: boolean
+      }
+      _cashfree_record_payout_hold: {
+        Args: { _payout_id: string }
+        Returns: undefined
+      }
       _create_worker_payout_core: {
         Args: { p_booking_id: string; p_note: string }
         Returns: undefined
@@ -10276,6 +10303,10 @@ export type Database = {
       admin_classify_inactive_worker: {
         Args: { p_worker_id: string }
         Returns: string
+      }
+      admin_clear_payouts_in_cash: {
+        Args: { _note: string; _paid_on: string; _payout_ids: string[] }
+        Returns: Json
       }
       admin_clear_stale_requests: {
         Args: Record<PropertyKey, never>
@@ -10687,6 +10718,22 @@ export type Database = {
         Returns: Json
       }
       admin_payout_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_pending_cash_settlements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_inr: number
+          bank_status: string
+          booking_id: string
+          completed_at: string
+          created_at: string
+          payout_id: string
+          status: string
+          worker_id: string
+          worker_name: string
+          worker_phone: string
+          worker_photo_url: string
+        }[]
+      }
       admin_permanent_delete_worker: {
         Args: { p_force?: boolean; p_worker_id: string }
         Returns: Json
@@ -11757,6 +11804,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      apply_cashfree_status_with_evidence: {
+        Args: {
+          _detail: Json
+          _event_key: string
+          _reason: string
+          _status: string
+          _transfer_ref: string
+          _utr: string
+        }
+        Returns: Json
+      }
+      apply_razorpayx_status_only: {
+        Args: { _ref: string; _status: string }
+        Returns: Json
+      }
       approve_worker_payout: {
         Args: { p_admin_notes?: string; p_payout_id: string }
         Returns: Json
@@ -11972,6 +12034,22 @@ export type Database = {
         Returns: number
       }
       check_payout_eligibility: { Args: { p_payout_id: string }; Returns: Json }
+      claim_cashfree_imps_transfer: {
+        Args: {
+          _admin_explicit: boolean
+          _amount_paise: number
+          _available_paise: number
+          _beneficiary: string
+          _fee_paise: number
+          _gst_paise: number
+          _payout_id: string
+        }
+        Returns: {
+          attempt_id: string
+          attempt_no: number
+          idempotency_key: string
+        }[]
+      }
       claim_payout_for_initiation: {
         Args: { _payout_id: string; _source: string }
         Returns: {
@@ -13206,6 +13284,7 @@ export type Database = {
           payout_type: string
         }[]
       }
+      imps_refresh_payout_holds: { Args: { _limit?: number }; Returns: number }
       imps_status_backoff: { Args: { _seconds: number }; Returns: undefined }
       increment_worker_failure: {
         Args: { _cooldown_until: string; _worker_id: string }
@@ -13607,6 +13686,18 @@ export type Database = {
       repair_worker_push_health: {
         Args: { p_new_token: string; p_worker_id: string }
         Returns: undefined
+      }
+      report_app_client_event: {
+        Args: {
+          _app: string
+          _app_version: string
+          _build: number
+          _details?: Json
+          _event: string
+          _install_id: string
+          _platform: string
+        }
+        Returns: Json
       }
       reserve_imps_instant_slot: {
         Args: { _worker_id: string }
