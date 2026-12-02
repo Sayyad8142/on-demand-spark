@@ -2,4 +2,4 @@
 export const CURRENT_VERSION_CODE = 107;
 export const CURRENT_VERSION_NAME = '10.0.07';
 
-// Candidate build code: Android packaging must confirm it exceeds all Play uploads.
+// Release 107 exceeds the owner's confirmed highest Play upload, 106.

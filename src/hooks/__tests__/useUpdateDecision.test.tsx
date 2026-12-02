@@ -23,7 +23,7 @@ describe("Update Manager launch, resume and ongoing synchronization", () => {
   it("checks on signed-out launch and removes mandatory immediately after Admin OFF", async () => {
     const hook = start();
     await waitFor(() => expect(hook.result.current.mode).toBe("force"));
-    expect(mocks.read).toHaveBeenCalledWith("android", 104);
+    expect(mocks.read).toHaveBeenCalledWith("android", 104, "10.0.04");
     mocks.read.mockResolvedValue({ ...force, decision: "none" });
     await act(async () => { await hook.result.current.refresh(); });
     expect(hook.result.current.mode).toBe("none");
@@ -34,7 +34,7 @@ describe("Update Manager launch, resume and ongoing synchronization", () => {
     mocks.read.mockResolvedValue({ ...force, installed_build: 106, decision: "none" });
     act(() => mocks.resume?.({ isActive: true }));
     await waitFor(() => expect(hook.result.current.mode).toBe("none"));
-    expect(mocks.read).toHaveBeenLastCalledWith("android", 106);
+    expect(mocks.read).toHaveBeenLastCalledWith("android", 106, "10.0.06");
     hook.unmount(); expect(mocks.remove).toHaveBeenCalledOnce();
   });
   it("checks periodically without requiring navigation or login", async () => {

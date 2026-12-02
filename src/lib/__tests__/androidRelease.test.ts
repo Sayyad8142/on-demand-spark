@@ -9,13 +9,13 @@ import { NEXT_BOOKING_LIVE_ENABLED } from "@/lib/nextBooking";
 const temporary: string[] = [];
 afterEach(() => { for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-function check(args: string[], configCode = 105) {
+function check(args: string[], configCode = 107) {
   const root = mkdtempSync(join(tmpdir(), "worker-release-"));
   temporary.push(root);
   for (const folder of ["scripts", "android/app", "src/config"]) mkdirSync(join(root, folder), { recursive: true });
   writeFileSync(join(root, "scripts/android-release-check.sh"), readFileSync("scripts/android-release-check.sh"));
-  writeFileSync(join(root, "android/app/build.gradle"), 'versionCode 105\nversionName "10.0.05"\ntargetSdk 36\n');
-  writeFileSync(join(root, "src/config/version.ts"), `export const CURRENT_VERSION_CODE = ${configCode};\nexport const CURRENT_VERSION_NAME = '10.0.05';\n`);
+  writeFileSync(join(root, "android/app/build.gradle"), 'versionCode 107\nversionName "10.0.07"\ntargetSdk 36\n');
+  writeFileSync(join(root, "src/config/version.ts"), `export const CURRENT_VERSION_CODE = ${configCode};\nexport const CURRENT_VERSION_NAME = '10.0.07';\n`);
   return spawnSync("bash", [join(root, "scripts/android-release-check.sh"), ...args], { cwd: root, encoding: "utf8" });
 }
 
@@ -41,18 +41,20 @@ function bundleCheck({ hasDist = true, differs = false, delayedStyles = true, ex
 }
 
 describe("Android release guards", () => {
-  it("keeps requested version 10.0.06 build 106", () => {
-    expect(CURRENT_VERSION_NAME).toBe("10.0.06");
-    expect(CURRENT_VERSION_CODE).toBe(106);
+  it("keeps requested versionName 10.0.07", () => {
+    expect(CURRENT_VERSION_NAME).toBe("10.0.07");
   });
-  it("accepts candidate 106 only when the confirmed highest upload is lower", () => {
-    expect(check(["103"]).status).toBe(0);
+  it("keeps requested versionCode 107", () => {
+    expect(CURRENT_VERSION_CODE).toBe(107);
   });
-  it("refuses reused build 106", () => {
-    expect(check(["106"]).status).toBe(1);
+  it("accepts candidate 107 when the confirmed highest upload is 106", () => {
+    expect(check(["106"]).status).toBe(0);
+  });
+  it("refuses reused build 107", () => {
+    expect(check(["107"]).status).toBe(1);
   });
   it("refuses a candidate below a previously uploaded build", () => {
-    expect(check(["105"]).status).toBe(1);
+    expect(check(["108"]).status).toBe(1);
   });
   it("refuses unknown Play upload history", () => {
     expect(check([]).status).toBe(1);

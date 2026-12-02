@@ -30,14 +30,18 @@ export function mandatoryAcceptanceBlocked(work: WorkState = getWorkState(), now
 }
 
 /** Public Admin RPC; use anonymous credentials deliberately so expired login cannot break signed-out checks. */
-export async function readPublicUpdateDecision(platform: "android" | "ios", build: number): Promise<unknown> {
+export async function readPublicUpdateDecision(platform: "android" | "ios", build: number, version?: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPDATE_REQUEST_TIMEOUT_MS);
   try {
     const key = getSupabaseAnonKey();
     const response = await fetch(`${getSupabaseUrl()}/rest/v1/rpc/get_app_update_decision`, {
       method: "POST", cache: "no-store", signal: controller.signal,
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json",
+        // Supabase's supported metadata header preserves the existing RPC parameter contract.
+        "x-client-info": `didi-now-worker/${version && /^\d+(\.\d+){1,3}$/.test(version) ? version : "unknown"} (${platform}; build=${build})`,
+      },
       body: JSON.stringify({ _app: "worker", _platform: platform, _build: build }),
     });
     if (!response.ok) throw new Error("Update check unavailable");
@@ -57,7 +61,7 @@ async function bounded<T>(operation: Promise<T>): Promise<T> {
 /** Latest request wins, including OFF/error answers; late or old-policy replies never re-lock the app. */
 export function createUpdateChecker(deps: {
   installed: () => Promise<InstalledVersion>;
-  read: (platform: "android" | "ios", build: number) => Promise<unknown>;
+  read: (platform: "android" | "ios", build: number, version?: string) => Promise<unknown>;
   available: (answer: UpdateAnswer) => Promise<boolean>;
   now?: () => number;
 }) {
@@ -72,7 +76,7 @@ export function createUpdateChecker(deps: {
         const installed = await bounded(deps.installed());
         if (request !== generation) return undefined;
         if (installed.source !== "native" || installed.build === null || (installed.platform !== "android" && installed.platform !== "ios")) return null;
-        const answer = parseUpdateAnswer(await bounded(deps.read(installed.platform, installed.build)), installed.platform, installed.build);
+        const answer = parseUpdateAnswer(await bounded(deps.read(installed.platform, installed.build, installed.version)), installed.platform, installed.build);
         if (request !== generation) return undefined;
         if (answer.updatedAt !== null && answer.updatedAt !== undefined) {
           if (answer.updatedAt < latestPolicyAt) return null;
