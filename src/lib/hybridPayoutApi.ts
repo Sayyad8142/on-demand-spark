@@ -138,6 +138,21 @@ export function parseDetail(raw: unknown): PayoutDetail {
   };
 }
 
+/** V2 consolidated breakdown (contract §7): active allocated items only; amount_inr is the booking's contribution. */
+export function parseBreakdown(raw: unknown): PayoutDetail {
+  const o = obj(raw, "breakdown");
+  return {
+    payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), status: str(o, "status"), statusLabel: strOrNull(o, "status_label") ?? "",
+    amountInr: inr(o, "amount_inr"), batchDateIst: strOrNull(o, "batch_date_ist"), cutoffAt: null,
+    reference: strOrNull(o, "utr"), paidAt: isoOrNull(o, "paid_at"), createdAt: iso(o, "created_at"), failure: null,
+    bookings: arr(o, "bookings").map((b) => {
+      const x = obj(b, "booking");
+      const amount = inr(x, "amount_inr");
+      return { bookingId: str(x, "booking_id"), completedAt: iso(x, "completed_at"), serviceEarningInr: amount, tipInr: 0, platformFeeInr: 0, earningInr: amount, payoutPath: "", instantSlotNo: null };
+    }),
+  };
+}
+
 export const parseEarnings = (raw: unknown) => parsePage(raw, (v): EarningItem => {
   const o = obj(v, "earning");
   return {
@@ -178,7 +193,7 @@ export function createHybridPayoutClient(rpc: RpcFn = defaultRpc, enabled: boole
     getSummary: () => call("get_my_payout_summary", undefined, parseSummary),
     getHistory: (cursor: string | null = null, limit?: number) =>
       call("get_my_payout_history", { p_cursor: cursor, p_limit: clampLimit(limit) }, parseHistory),
-    getDetail: (payoutId: string) => call("get_my_payout_detail", { p_payout_id: payoutId }, parseDetail),
+    getDetail: (payoutId: string) => call("get_my_payout_v2_breakdown", { p_payout_id: payoutId }, parseBreakdown),
     getEarnings: (status: EarningStatus | null = null, cursor: string | null = null, limit?: number) => {
       if (status !== null && !EARNING_STATUSES.includes(status)) throw new HybridPayoutError("malformed", "bad status filter");
       return call("get_my_earnings", { p_status: status, p_cursor: cursor, p_limit: clampLimit(limit) }, parseEarnings);
@@ -239,7 +254,7 @@ export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetai
     status: h.status, statusLabel: h.statusLabel, paidAt: h.paidAt, reference: h.reference,
     createdAt: h.createdAt,
     failureReason: detail?.failure?.reason ?? h.failureReason, bookingCount: h.bookingCount,
-    bookings: detail ? detail.bookings.map((b) => ({ bookingId: b.bookingId, amount: b.earningInr })) : [],
+    bookings: detail ? detail.bookings.map((b) => ({ bookingId: b.bookingId, amount: b.earningInr, completedAt: b.completedAt })) : [],
   };
 }
 

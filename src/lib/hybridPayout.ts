@@ -42,7 +42,7 @@ export interface ConsolidatedPayoutView {
   createdAt?: string;
   reference: string | null;
   failureReason: string | null;
-  bookings: { bookingId: string; amount: number }[];
+  bookings: { bookingId: string; amount: number; completedAt?: string }[];
 }
 
 export interface ManualPayoutView {

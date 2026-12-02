@@ -23,9 +23,9 @@ const item = (o: Record<string, unknown> = {}) => ({
   batch_date_ist: "2026-11-09", reference: "UTR123", created_at: "2026-11-09T13:30:00Z", paid_at: "2026-11-09T14:00:00Z", failure_reason: null, ...o,
 });
 const detail = {
-  payout_id: "p1", payout_type: "daily_batch", status: "paid", status_label: "Paid", amount_inr: 1350, batch_date_ist: "2026-11-09",
-  cutoff_at: "2026-11-09T13:30:00Z", reference: "UTR123", paid_at: "2026-11-09T14:00:00Z", created_at: "2026-11-09T13:30:00Z", failure: null,
-  bookings: [400, 450, 500].map((e, i) => ({ booking_id: `b${i}aaaaaaa`, completed_at: "2026-11-09T05:00:00Z", service_earning_inr: e, tip_inr: 0, platform_fee_inr: 0, earning_inr: e, payout_path: "daily", instant_slot_no: null })),
+  payout_id: "p1", worker_id: "w1", payout_type: "daily_batch", status: "paid", amount_inr: 1350, provider: "cashfree", provider_reference: "INT1", utr: "UTR123",
+  created_at: "2026-11-09T13:30:00Z", paid_at: "2026-11-09T14:00:00Z", updated_at: null, batch_date_ist: "2026-11-09",
+  bookings: [400, 450, 500].map((e, i) => ({ booking_id: `b${i}aaaaaaa`, earning_id: `e${i}`, amount_inr: e, completed_at: "2026-11-09T05:00:00Z" })),
 };
 const mockRpc = (map: Record<string, unknown | ((a?: Record<string, unknown>) => unknown)>): RpcFn =>
   vi.fn(async (name, args) => {
@@ -43,7 +43,7 @@ describe("hybrid payout adapter", () => {
   });
 
   it("never sends a worker id", async () => {
-    const rpc = mockRpc({ get_my_payout_summary: summary(), get_my_payout_history: { items: [], next_cursor: null }, get_my_payout_detail: detail, get_my_earnings: { items: [], next_cursor: null } });
+    const rpc = mockRpc({ get_my_payout_summary: summary(), get_my_payout_history: { items: [], next_cursor: null }, get_my_payout_v2_breakdown: detail, get_my_earnings: { items: [], next_cursor: null } });
     const c = createHybridPayoutClient(rpc, true);
     await c.getSummary(); await c.getHistory(); await c.getDetail("p1"); await c.getEarnings("awaiting_payout");
     for (const [, args] of (rpc as ReturnType<typeof vi.fn>).mock.calls) expect(JSON.stringify(args ?? {})).not.toMatch(/worker/);
@@ -80,7 +80,7 @@ describe("hybrid payout adapter", () => {
   });
 
   it("maps server error codes", async () => {
-    const c = createHybridPayoutClient(mockRpc({ get_my_payout_summary: new Error("not_a_worker"), get_my_payout_detail: new Error("not_found"), get_my_payout_history: new Error("invalid_cursor") }), true);
+    const c = createHybridPayoutClient(mockRpc({ get_my_payout_summary: new Error("not_a_worker"), get_my_payout_v2_breakdown: new Error("not_found"), get_my_payout_history: new Error("invalid_cursor") }), true);
     await expect(c.getSummary()).rejects.toMatchObject({ code: "not_a_worker" });
     await expect(c.getDetail("other")).rejects.toMatchObject({ code: "not_found" });
     await expect(c.getHistory("junk")).rejects.toMatchObject({ code: "invalid_cursor" });
@@ -96,11 +96,13 @@ describe("hybrid payout adapter", () => {
   });
 
   it("payout breakdown uses server per-booking earnings", async () => {
-    const d = await createHybridPayoutClient(mockRpc({ get_my_payout_detail: detail }), true).getDetail("p1");
+    const d = await createHybridPayoutClient(mockRpc({ get_my_payout_v2_breakdown: detail }), true).getDetail("p1");
     const v = historyToConsolidated((await createHybridPayoutClient(mockRpc({ get_my_payout_history: { items: [item()], next_cursor: null } }), true).getHistory()).items[0], d);
     expect(v.bookings.map((b) => b.amount)).toEqual([400, 450, 500]);
     expect(v.bookingCount).toBe(3);
     expect(v.amount).toBe(1350);
+    expect(v.bookings[0].completedAt).toBe("2026-11-09T05:00:00Z");
+    expect(d.reference).toBe("UTR123"); // UTR, never the internal provider reference
   });
 
   it("manual payment verified only when paid with paid_at", async () => {
@@ -129,7 +131,7 @@ describe("hybrid payout section", () => {
   const client = () => createHybridPayoutClient(mockRpc({
     get_my_payout_summary: summary({ bank_payouts_active: false }),
     get_my_payout_history: (a) => (a?.p_cursor ? { items: [item({ payout_id: "p2", payout_type: "manual" })], next_cursor: null } : { items: [item()], next_cursor: "c1" }),
-    get_my_payout_detail: detail,
+    get_my_payout_v2_breakdown: detail,
   }), true);
 
   it("renders nothing when disabled", () => {

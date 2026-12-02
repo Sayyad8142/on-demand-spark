@@ -103,8 +103,9 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
             {detailLoading && <li>{displayText("Loading...")}</li>}
             {detailError && <li><Button variant="outline" size="sm" onClick={onRetry}>{displayText("Retry")}</Button></li>}
             {payout.bookings.map((b) => (
-              <li key={b.bookingId} className="flex justify-between"><span className="font-mono">#{b.bookingId.slice(0, 8)}</span><span>₹{b.amount}</span></li>
+              <li key={b.bookingId} className="flex justify-between gap-2" data-testid="breakdown-booking"><span className="min-w-0"><span className="font-mono">#{b.bookingId.slice(0, 8)}</span>{b.completedAt && <span className="block text-muted-foreground">{istTime(b.completedAt)}</span>}</span><span className="shrink-0">₹{b.amount}</span></li>
             ))}
+            {payout.bookings.length > 0 && <li className="flex justify-between border-t pt-1 font-semibold" data-testid="breakdown-total"><span>{displayText("Total payout")}</span><span>₹{payout.amount}</span></li>}
           </ul>
         )}
       </CardContent>

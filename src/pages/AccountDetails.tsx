@@ -1,5 +1,6 @@
 import { displayText, useWorkerLanguage } from "@/i18n/display";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { clearSignupUpi, peekSignupUpi } from "@/lib/bankOnboarding";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, Landmark, Phone } from "lucide-react";
@@ -25,7 +26,9 @@ export default function AccountDetails() {
   const queryClient = useQueryClient();
   const { bank, loading, refetch } = useBankDetails(user?.id);
       const [v2, setV2] = useState<PayoutV2Status | null>(null);
-  const [upi, setUpi] = useState("");
+  const [params] = useSearchParams();
+  const setupRequired = params.get("setup") === "required";
+  const [upi, setUpi] = useState(() => (setupRequired ? peekSignupUpi() : ""));
   const [savingUpi, setSavingUpi] = useState(false);
   useEffect(() => { let live = true; void readMyPayoutV2Status().then(s => { if (live) setV2(s); }); return () => { live = false; }; }, [user?.id, bank]);
   const onSaveUpi = async (value: string) => {
@@ -33,7 +36,7 @@ export default function AccountDetails() {
     const r = await saveMyUpi(value);
     setSavingUpi(false);
     if (r.ok === false) { toast.error(displayText(r.error === "invalid_upi" ? "Please enter a valid UPI ID" : "Could not save. Please try again.")); return; }
-    setV2(r.status); setUpi("");
+    setV2(r.status); setUpi(""); clearSignupUpi();
     toast.success(displayText(value.trim() ? "UPI ID saved." : "UPI ID removed."));
   };
   const status = bank?.status ?? null;
@@ -52,15 +55,21 @@ export default function AccountDetails() {
         </div>
       </header>
       <main className="max-w-2xl mx-auto px-4 py-5 space-y-5">
+        {setupRequired && (() => { const done = !!(v2?.maskedUpiId || v2?.maskedBankAccount || (bank && bank.setup !== "none")); return (
+          <div role={done ? "status" : "alert"} data-testid="payment-setup-recovery" className={`rounded-xl border p-3 space-y-2 text-sm ${done ? "border-primary/40" : "border-destructive/40 text-destructive"}`}>
+            <p className="font-medium">{displayText(done ? "Payment method saved." : "Your payment method was not saved. Save a UPI ID or bank account to finish setup.")}</p>
+            {done && <Button className="w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Continue")}</Button>}
+          </div>); })()}
         <section className="space-y-3 border-b pb-4">
           {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
           {v2 && <div className="space-y-2" data-testid="payout-v2-status">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(v2.payoutMode === "instant" ? "Instant payouts" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}</span></div>
             {v2.payoutMode === "instant" && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Instant payouts used")}</span><span className="font-medium">{v2.successfulInstantCount} / {v2.instantLimit}</span></div>}
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(v2.nextExpectedPayout)}</span></div>
-            {v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
+            {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Sent right after each completed booking")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
+            {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.holdReason && <p role="status" className="text-sm text-amber-700" data-testid="payout-hold-reason">{displayText(v2.holdReason)}</p>}
-            {!v2.cashfreeExecutionEnabled && <p className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
+            {!v2.cashfreeExecutionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
           </div>}
           <div className="space-y-2 pt-2">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("UPI ID")}</span><span className="break-all font-medium" data-testid="upi-masked">{v2?.maskedUpiId ?? displayText("Not added")}</span></div>

@@ -203,6 +203,7 @@ export default function OtpVerify() {
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
+      let noMethodSaved = false;
 
       if (state.mode === 'signin') {
         // Sign In flow: the server alone links this login to a worker record.
@@ -245,7 +246,9 @@ export default function OtpVerify() {
           return;
         }
         takeSignupBank();
-        clearSignupUpi();
+        // Payment setup is complete only when at least one method is confirmed saved.
+        noMethodSaved = "upiSaved" in result && result.upiSaved === false && !result.bankDetailsProvided;
+        if (!noMethodSaved) clearSignupUpi(); // keep the typed UPI in memory for the retry screen
         if ("upiSaved" in result && result.upiSaved === false) toast({ title: displayText("UPI ID not saved"), description: displayText("Your account is created. Add your UPI ID again in Payment Details."), variant: "destructive" });
         // Bank beneficiary registration for the new worker (fire-and-forget; the
         // server also syncs on its own). Readiness is read back from the server later.
@@ -277,7 +280,7 @@ export default function OtpVerify() {
       // react-router navigate is occasionally swallowed by the auth-state
       // change re-render on native webview (toast shows "Signed in" but
       // the page stays on /otp-verify until the app is reopened).
-      const target = state.mode === 'signup' ? '/availability?from=signup' : '/home';
+      const target = state.mode === 'signup' ? (noMethodSaved ? '/account-details?setup=required' : '/availability?from=signup') : '/home';
       navigate(target, { replace: true });
       setTimeout(() => {
         if (window.location.pathname.startsWith('/otp')) {

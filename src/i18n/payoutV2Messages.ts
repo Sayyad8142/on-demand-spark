@@ -1,5 +1,10 @@
 /** Worker-facing copy only; never translate payment identifiers or server inputs. */
 const messages = [
+  ["Total payout", "कुल भुगतान", "మొత్తం చెల్లింపు"],
+  ["Payment method saved.", "भुगतान तरीका सहेजा गया।", "చెల్లింపు పద్ధతి సేవ్ అయింది."],
+  ["Your payment method was not saved. Save a UPI ID or bank account to finish setup.", "आपका भुगतान तरीका सहेजा नहीं गया। सेटअप पूरा करने के लिए UPI आईडी या बैंक खाता सहेजें।", "మీ చెల్లింపు పద్ధతి సేవ్ కాలేదు. సెటప్ పూర్తి చేయడానికి UPI ఐడీ లేదా బ్యాంకు ఖాతాను సేవ్ చేయండి."],
+  ["Continue", "आगे बढ़ें", "కొనసాగండి"],
+  ["Sent right after each completed booking", "हर पूरी बुकिंग के तुरंत बाद भेजा जाता है", "ప్రతి బుకింగ్ పూర్తయిన వెంటనే పంపబడుతుంది"],
   ["We could not check your payout status. Please try again.", "भुगतान स्थिति नहीं जाँच सके। फिर कोशिश करें।", "చెల్లింపు స్థితిని చూడలేకపోయాము. మళ్లీ ప్రయత్నించండి."],
   ["Payout mode", "भुगतान का तरीका", "చెల్లింపు విధానం"],
   ["Instant payouts", "तुरंत भुगतान", "తక్షణ చెల్లింపులు"],

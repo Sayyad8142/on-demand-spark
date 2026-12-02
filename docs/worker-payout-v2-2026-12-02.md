@@ -59,3 +59,9 @@ No new Android release was built or published. Git branch synchronization/PR ope
 - Bank saving stays on `submit_my_bank_details` (unified RPC discards bank errors).
 - No new backend functions/tables. Not built: consolidated breakdown screen (`get_my_payout_v2_breakdown`), push notifications (none exist server-side).
 - NOT VERIFIED: signed-in live readback; physical Android.
+
+## Follow-up (2 Dec 2026)
+- Payout history detail now uses `get_my_payout_v2_breakdown` (booking, completion date IST, contribution, total).
+- UPI-only signup with failed UPI save → Payment Details recovery screen (typed UPI kept in memory, retry, Continue only after a saved method shows).
+- Execution display: OFF → existing "not being sent yet" note; ON → instant/daily mode with processing time.
+- Notifications: BLOCKED — contract §9 states no Payout V2 worker push event exists; nothing built.
