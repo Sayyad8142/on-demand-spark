@@ -4702,6 +4702,109 @@ export type Database = {
           },
         ]
       }
+      payout_v2_allowances: {
+        Row: {
+          created_at: string
+          graduated_at: string | null
+          reserved_count: number
+          success_count: number
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          graduated_at?: string | null
+          reserved_count?: number
+          success_count?: number
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          graduated_at?: string | null
+          reserved_count?: number
+          success_count?: number
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_v2_allowances_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: true
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_v2_allowances_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: true
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payout_v2_reservations: {
+        Row: {
+          created_at: string
+          earning_id: string
+          payout_id: string
+          state: string
+          transfer_ref: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          earning_id: string
+          payout_id: string
+          state?: string
+          transfer_ref?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          earning_id?: string
+          payout_id?: string
+          state?: string
+          transfer_ref?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_v2_reservations_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_v2_reservations_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_v2_reservations_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_v2_reservations_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_webhook_events: {
         Row: {
           created_at: string
@@ -10080,6 +10183,7 @@ export type Database = {
         Returns: undefined
       }
       _tip_booking_open: { Args: { p_booking_id: string }; Returns: boolean }
+      _v2_reassess_worker: { Args: { _worker_id: string }; Returns: number }
       _woc_sla_minutes: { Args: { p_esc: string }; Returns: number }
       _worker_bank_ready: { Args: { p_worker_id: string }; Returns: boolean }
       _worker_guard_log: {
@@ -10718,6 +10822,14 @@ export type Database = {
         Returns: Json
       }
       admin_payout_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_payout_v2_breakdown: {
+        Args: { p_payout_id: string }
+        Returns: Json
+      }
+      admin_payout_v2_overview: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       admin_pending_cash_settlements: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -12622,6 +12734,14 @@ export type Database = {
         Returns: Json
       }
       get_my_payout_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_payout_v2_breakdown: {
+        Args: { p_payout_id: string }
+        Returns: Json
+      }
+      get_my_payout_v2_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_my_priority_score: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_service_pricing: {
         Args: Record<PropertyKey, never>
@@ -13286,6 +13406,7 @@ export type Database = {
       }
       imps_refresh_payout_holds: { Args: { _limit?: number }; Returns: number }
       imps_status_backoff: { Args: { _seconds: number }; Returns: undefined }
+      imps_v2_reassess: { Args: Record<PropertyKey, never>; Returns: Json }
       increment_worker_failure: {
         Args: { _cooldown_until: string; _worker_id: string }
         Returns: undefined
@@ -13722,6 +13843,17 @@ export type Database = {
           p_amount_delta: number
           p_min_balance?: number
           p_user_id: string
+        }
+        Returns: Json
+      }
+      save_my_payout_details: {
+        Args: {
+          p_account_holder_name?: string
+          p_account_number?: string
+          p_account_number_confirm?: string
+          p_bank_name?: string
+          p_ifsc?: string
+          p_upi_id?: string
         }
         Returns: Json
       }
@@ -14193,6 +14325,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      worker_id_for_login: { Args: Record<PropertyKey, never>; Returns: string }
       worker_payout_readiness_core: {
         Args: { p_worker_id: string }
         Returns: Json
