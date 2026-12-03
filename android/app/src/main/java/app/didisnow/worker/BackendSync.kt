@@ -24,11 +24,9 @@ import java.net.URL
 object BackendSync {
     private const val SUPABASE_URL = "https://paywwbuqycovjopryele.supabase.co"
     // Public anon key (already shipped in JS bundle / .env).
-    const val ANON_KEY_PUBLIC =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
+    const val PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
         "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBheXd3YnVxeWNvdmpvcHJ5ZWxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkyNjksImV4cCI6MjA3MDc0NTI2OX0." +
         "js1MaTBkjuGlaDfQjrZpZ9_G8Jy9ygNAB8KpNDiQg8o"
-    private const val ANON_KEY = ANON_KEY_PUBLIC
 
     private const val ENDPOINT = "$SUPABASE_URL/functions/v1/worker-boot-ping"
 
@@ -273,7 +271,7 @@ object BackendSync {
                 readTimeout = 8_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", ANON_KEY)
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
             }
             c.outputStream.use { it.write(JSONObject().put("refresh_token", refreshToken).toString().toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
@@ -319,7 +317,7 @@ object BackendSync {
             readTimeout = 8_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("apikey", ANON_KEY)
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $auth")
         }
         c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -365,11 +363,13 @@ object BackendSync {
                 readTimeout = 8_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", ANON_KEY)
-                // No signed token: the verified worker login is the proof of identity.
-                val primaryAuth = freshSessionJwt(ctx) ?: if (ackToken.isNullOrBlank()) null else ANON_KEY
-                    ?: run { disconnect(); return AckResult.RETRY } // no login, no token: wait for sign-in
-                setRequestProperty("Authorization", "Bearer $primaryAuth")
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                val jwt = freshSessionJwt(ctx)
+                if (jwt == null && ackToken.isNullOrBlank()) {
+                    disconnect()
+                    return AckResult.RETRY
+                }
+                if (jwt != null) setRequestProperty("Authorization", "Bearer $jwt")
             }
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             var code = conn.responseCode
@@ -682,7 +682,7 @@ object BackendSync {
                 readTimeout = 8_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", ANON_KEY)
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
                 setRequestProperty("Authorization", "Bearer $auth")
             }
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }

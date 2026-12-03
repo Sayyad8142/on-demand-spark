@@ -13,6 +13,11 @@ def signingValue = { String prop, String env -> keystoreProps.getProperty(prop) 
 def releaseStoreFile = signingValue("storeFile", "DIDI_KEYSTORE_FILE")
 def hasReleaseSigning = releaseStoreFile && file(releaseStoreFile).exists()
 
+def supabasePublicConfig = new groovy.json.JsonSlurper().parse(rootProject.file("../src/config/worker-supabase-public.json"))
+if (!(supabasePublicConfig.publishableKey ==~ /sb_publishable_[A-Za-z0-9_-]+/)) {
+    throw new GradleException("Worker Supabase config must contain a public application key")
+}
+
 android {
     namespace "app.didisnow.worker"
     compileSdk 36
@@ -36,6 +41,7 @@ android {
 
     defaultConfig {
         applicationId "app.didisnow.worker"
+        buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", groovy.json.JsonOutput.toJson(supabasePublicConfig.publishableKey)
         minSdk 24
         targetSdk 36
         // Release 107 exceeds the owner's confirmed highest Play upload, 106.

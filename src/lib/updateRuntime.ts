@@ -38,7 +38,7 @@ export async function readPublicUpdateDecision(platform: "android" | "ios", buil
     const response = await fetch(`${getSupabaseUrl()}/rest/v1/rpc/get_app_update_decision`, {
       method: "POST", cache: "no-store", signal: controller.signal,
       headers: {
-        apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json",
+        apikey: key, "Content-Type": "application/json",
         // Supabase's supported metadata header preserves the existing RPC parameter contract.
         "x-client-info": `didi-now-worker/${version && /^\d+(\.\d+){1,3}$/.test(version) ? version : "unknown"} (${platform}; build=${build})`,
       },

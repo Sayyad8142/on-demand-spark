@@ -76,7 +76,7 @@ class BookingAlertActivity : AppCompatActivity() {
     
     companion object {
         private const val SUPABASE_URL = "https://paywwbuqycovjopryele.supabase.co"
-        private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBheXd3YnVxeWNvdmpvcHJ5ZWxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkyNjksImV4cCI6MjA3MDc0NTI2OX0.js1MaTBkjuGlaDfQjrZpZ9_G8Jy9ygNAB8KpNDiQg8o"
+        private const val SUPABASE_PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -455,8 +455,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 connection.doOutput = true
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
-                connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                connection.setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { it.write("""{"p_booking_id":"$bookingId"}""".toByteArray()) }
                 if (connection.responseCode != 200) return true
@@ -658,7 +657,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 10000
                 connection.readTimeout = 10000
-                connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.doOutput = true
                 
@@ -712,7 +711,7 @@ class BookingAlertActivity : AppCompatActivity() {
             conn.requestMethod = "POST"
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
-            conn.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+            conn.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
             conn.setRequestProperty("Authorization", "Bearer $jwt")
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
@@ -795,7 +794,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 }
                 
                 if (action == "accepted") {
-                    if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_ANON_KEY)) {
+                    if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)) {
                         throw IllegalStateException(MandatoryUpdateGate.message(applicationContext))
                     }
                     // Refresh may consume the last seconds: never send an expired Accept.
@@ -804,7 +803,7 @@ class BookingAlertActivity : AppCompatActivity() {
                         return@launch
                     }
                     try {
-                        offerDeadline = minOf(offerDeadline, OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId))
+                        offerDeadline = minOf(offerDeadline, OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, jwt, bookingId, ackRequestId))
                     } catch (e: Exception) {
                         withContext(Dispatchers.Main) {
                             acceptInFlight = false
@@ -821,7 +820,7 @@ class BookingAlertActivity : AppCompatActivity() {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 8000
                     connection.readTimeout = 8000
-                    connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                     connection.setRequestProperty("Authorization", "Bearer $jwt")
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.doOutput = true

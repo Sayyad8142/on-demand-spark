@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 /** Read-only preflight, off the UI thread. No cache, auth change, transfer or update trigger. */
 object MandatoryUpdateGate {
-    fun required(context: Context, baseUrl: String, anonKey: String): Boolean {
+    fun required(context: Context, baseUrl: String, publishableKey: String): Boolean {
         var connection: HttpURLConnection? = null
         return try {
             val build = BuildConfig.VERSION_CODE
@@ -20,8 +20,7 @@ object MandatoryUpdateGate {
             http.requestMethod = "POST"
             http.connectTimeout = 2500
             http.readTimeout = 2500
-            http.setRequestProperty("apikey", anonKey)
-            http.setRequestProperty("Authorization", "Bearer $anonKey")
+            http.setRequestProperty("apikey", publishableKey)
             http.setRequestProperty("Content-Type", "application/json")
             http.setRequestProperty("Cache-Control", "no-cache")
             http.doOutput = true

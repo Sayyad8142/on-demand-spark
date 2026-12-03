@@ -1,18 +1,11 @@
-// Single source of truth for Supabase connection config
-const DEFAULT_URL = "https://paywwbuqycovjopryele.supabase.co";
-const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBheXd3YnVxeWNvdmpvcHJ5ZWxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkyNjksImV4cCI6MjA3MDc0NTI2OX0.js1MaTBkjuGlaDfQjrZpZ9_G8Jy9ygNAB8KpNDiQg8o";
+import publicConfig from "./worker-supabase-public.json";
 
 export function getSupabaseUrl(): string {
-  const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  // Use env var only if it points to our project URL
-  if (envUrl && envUrl.includes("paywwbuqycovjopryele")) {
-    return envUrl;
-  }
-  return DEFAULT_URL;
+  return import.meta.env.MODE === "test" ? "http://127.0.0.1:9" : publicConfig.url;
 }
 
 export function getSupabaseAnonKey(): string {
-  return (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string) || ANON_KEY;
+  return import.meta.env.MODE === "test" ? "offline-placeholder" : publicConfig.publishableKey;
 }
 
 /** Non-blocking connectivity check – call once at startup. Only runs when DEBUG_SUPABASE_CONNECTION is set. */
