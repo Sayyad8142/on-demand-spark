@@ -49,7 +49,14 @@ public class StartOtpAlarmTest {
         p.edit().putLong("server",123456).putLong("elapsed",SystemClock.elapsedRealtime()).commit();
         StartOtpAlarmEngine.INSTANCE.boot(c); assertEquals(0,StartOtpAlarmEngine.INSTANCE.serverNow(c));
     }
-    @Test public void missedFiniteClipsAreNotQueued() { assertEquals(1201000,StartOtpAlarmRules.nextAt(1000,1001000)); }
+    @Test public void missedFiniteClipsAreNotQueued() {
+        long acceptedAt = 1000L;
+        long afterClip = acceptedAt + 750000L;
+        long continuousAt = acceptedAt + 900000L;
+        assertFalse(StartOtpAlarmRules.shouldPlay(acceptedAt, afterClip, false));
+        assertEquals(continuousAt, StartOtpAlarmRules.nextAt(acceptedAt, afterClip));
+        assertTrue(StartOtpAlarmRules.shouldPlay(acceptedAt, continuousAt, true));
+    }
     @Test public void offlineSilenceIsFiveMinutesNotAStop() {
         p.edit().putLong("server",1000000).putLong("elapsed",SystemClock.elapsedRealtime()).putString("rows","[{\"id\":\"b\"}]").commit();
         StartOtpAlarmEngine.INSTANCE.silence(c);

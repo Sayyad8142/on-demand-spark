@@ -105,7 +105,7 @@ class BookingOverlayService : Service() {
     
     companion object {
         private const val SUPABASE_URL = "https://paywwbuqycovjopryele.supabase.co"
-        private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBheXd3YnVxeWNvdmpvcHJ5ZWxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkyNjksImV4cCI6MjA3MDc0NTI2OX0.js1MaTBkjuGlaDfQjrZpZ9_G8Jy9ygNAB8KpNDiQg8o"
+        private const val SUPABASE_PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
         private const val NOTIFICATION_CHANNEL_ID = "booking_overlay_channel"
         private const val NOTIFICATION_ID = 9001
     }
@@ -929,8 +929,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 connection.doOutput = true
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
-                connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                connection.setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use {
                     it.write("""{"p_booking_id":"$bookingId"}""".toByteArray())
@@ -1055,7 +1054,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 10000
                 connection.readTimeout = 10000
-                connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.doOutput = true
                 
@@ -1149,13 +1148,13 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             android.util.Log.d("BookingOverlay", "✅ Using token: present=${!jwt.isNullOrEmpty()}")
             
             if (action == "accepted") {
-                if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_ANON_KEY)) {
+                if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)) {
                     throw IllegalStateException(MandatoryUpdateGate.message(applicationContext))
                 }
                 if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
                     throw IllegalStateException("Server rejected: offer-expired")
                 }
-                val authoritativeDeadline = OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId)
+                val authoritativeDeadline = OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, jwt, bookingId, currentBookingRequestId)
                 // A read may shorten the timer, never extend the original alert.
                 offerDeadline = minOf(offerDeadline, authoritativeDeadline)
                 val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${OfferAcceptanceContract.rpc()}")
@@ -1165,7 +1164,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 8000
                     connection.readTimeout = 8000
-                    connection.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
                     connection.setRequestProperty("Authorization", "Bearer $jwt")
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.doOutput = true
@@ -1306,7 +1305,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             conn.requestMethod = "POST"
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
-            conn.setRequestProperty("apikey", SUPABASE_ANON_KEY)
+            conn.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
             conn.setRequestProperty("Authorization", "Bearer $jwt")
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true

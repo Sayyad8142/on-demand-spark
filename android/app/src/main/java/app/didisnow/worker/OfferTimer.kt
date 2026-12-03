@@ -18,7 +18,7 @@ object OfferTimer {
             val jwt = BackendSync.sessionJwt(ctx) ?: return false
             val bookingId = intent.getStringExtra("booking_id")?.takeIf { it.isNotBlank() } ?: return false
             val deadline = OwnOfferPreflight.deadline("https://paywwbuqycovjopryele.supabase.co",
-                BackendSync.ANON_KEY_PUBLIC, jwt, bookingId, intent.getStringExtra("booking_request_id"))
+                BackendSync.PUBLISHABLE_KEY, jwt, bookingId, intent.getStringExtra("booking_request_id"))
             intent.putExtra("expires_at", deadline)
             remainingSecondsFrom(intent) > 0
         } catch (_: Exception) { false }

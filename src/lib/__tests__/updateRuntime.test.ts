@@ -75,7 +75,7 @@ describe("fresh public update checks", () => {
   it("uses the existing anonymous RPC, independently of any signed-in session", async () => {
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(answer()), { status: 200 }));
     await readPublicUpdateDecision("android", 104);
-    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/rest/v1/rpc/get_app_update_decision", expect.objectContaining({ cache: "no-store", body: JSON.stringify({ _app: "worker", _platform: "android", _build: 104 }), headers: expect.objectContaining({ Authorization: "Bearer public-test-key" }) }));
+    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/rest/v1/rpc/get_app_update_decision", expect.objectContaining({ cache: "no-store", body: JSON.stringify({ _app: "worker", _platform: "android", _build: 104 }), headers: { apikey: "public-test-key", "Content-Type": "application/json", "x-client-info": "didi-now-worker/unknown (android; build=104)" } }));
   });
   it("does not report a guessed source build on a phone", async () => {
     const read = vi.fn();

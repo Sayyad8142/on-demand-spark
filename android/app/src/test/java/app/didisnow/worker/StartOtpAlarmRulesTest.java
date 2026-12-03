@@ -1,9 +1,14 @@
 package app.didisnow.worker;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 /** JVM tests of the actual native rules; not Android audio/device verification. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 28)
 public class StartOtpAlarmRulesTest {
     private static final long ACCEPTED = 1000L;
     @Test public void onlyCompletionOtpSpeechYieldsNotCancellationVoice() {

@@ -65,9 +65,9 @@ object TelemetryProbe {
                 val c = (URL("$BASE/$fn").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"; connectTimeout = 8_000; readTimeout = 8_000; doOutput = true
                     setRequestProperty("Content-Type", "application/json")
-                    setRequestProperty("apikey", BackendSync.ANON_KEY_PUBLIC)
+                    setRequestProperty("apikey", BackendSync.PUBLISHABLE_KEY)
                     // The signed ack_token is the proof; the login is added when present.
-                    setRequestProperty("Authorization", "Bearer ${jwt ?: BackendSync.ANON_KEY_PUBLIC}")
+                    if (jwt != null) setRequestProperty("Authorization", "Bearer $jwt")
                 }
                 c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                 c.responseCode.also { c.disconnect() }
