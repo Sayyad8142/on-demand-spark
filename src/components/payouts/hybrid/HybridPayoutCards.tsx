@@ -82,7 +82,11 @@ export function PendingEarningsCard({ today, awaiting, processing, paid }: { tod
 export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailError, onRetry }: { payout: ConsolidatedPayoutView; onOpen?: () => void; detailLoading?: boolean; detailError?: boolean; onRetry?: () => void }) {
   useWorkerLanguage();
   const [open, setOpen] = useState(false);
-  const state = contractStatusState(payout.status, payout.paidAt);
+  const historyLabel = payout.historicalDisposition === "cash_settled" ? "Settled in cash"
+    : payout.historicalDisposition === "transfer_review" ? "Historical transfer under review"
+    : payoutHistoryLabel(payout.status, payout.paidAt);
+  const state = payout.historicalDisposition === "cash_settled" ? "earned"
+    : payout.historicalDisposition === "transfer_review" ? "on_hold" : contractStatusState(payout.status, payout.paidAt);
   const count = payout.bookingCount ?? payout.bookings.length;
   return (
     <Card>
@@ -94,12 +98,12 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
               {displayText(payout.kind === "daily" ? "Daily payout" : payout.kind === "legacy" ? "Legacy payout" : payout.kind === "manual" ? "Paid by Didi Now team" : "Instant payout")} · {displayText("{{count}} bookings", { count })}
             </span>
           </span>
-          <span className="flex shrink-0 items-center gap-1"><PayoutStatusBadge state={state} label={payoutHistoryLabel(payout.status, payout.paidAt)} /><ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} /></span>
+          <span className="flex shrink-0 items-center gap-1"><PayoutStatusBadge state={state} label={historyLabel} /><ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} /></span>
         </Button>
         {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{istTime(payout.paidAt || payout.createdAt || "")}</p>}
         {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
         {(state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {displayText(payout.failureReason)}</p>}
-        {isBankCorrectionRequired(payout.failureReason) && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}
+        {!payout.historicalDisposition && isBankCorrectionRequired(payout.failureReason) && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}
         {payout.bookings.length > 0 && !consolidatedMatches(payout) && <p className="text-xs text-warning">{displayText("Amounts are being checked by Didi Now")}</p>}
         {open && (
           <ul className="space-y-1 border-t pt-2 text-xs">

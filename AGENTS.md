@@ -5,7 +5,7 @@
 - Final favorite-v1 uses UUID/null generation equal to committed request_id, pending-only actionable status, and explicit favorite_state/offer_state; repeated winner responses suppress new-win effects. Why: delivery states and replayed success must not authorize or replay work.
 <!-- LOVABLE:END -->
 
-- Signup QR/manual selection is presentation-only and shares the existing UPI value, decoder and validation. Why: changing the visible option must not change payout or signup requirements.
+- Worker payout signup offers optional bank details only. No bank details may gate work. Preserve previously saved UPI IDs.
 
 - Worker localization uses i18next resources and display-only helpers in `src/i18n/display.ts`; never translate stored IDs, RPC inputs, comparison strings or server contracts. Why: language selection must not change booking, payout or authentication behavior.
 - Worker language is subscribed through React and persisted in localStorage plus Capacitor Preferences before initial rendering. Why: switching must be immediate and survive logout and native restarts.

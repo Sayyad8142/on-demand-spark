@@ -47,8 +47,8 @@ export function useOnboardingStatus(workerId: string | undefined, worker: any): 
   const hasServiceTypes = !!(worker?.service_types && worker.service_types.length > 0);
   const hasCommunity = !!(worker?.selected_community_id || (worker?.communities && worker.communities.length > 0));
   const payoutStatus = getBankSetupStatus(worker);
-  // Payout setup is complete with UPI alone (bank details optional).
-  const hasBankDetails = payoutStatus.isComplete;
+  // Bank setup is a payout reminder, separate from work readiness.
+  const hasBankDetails = payoutStatus.hasBankDetails;
 
   return {
     hasServiceTypes,
@@ -56,7 +56,7 @@ export function useOnboardingStatus(workerId: string | undefined, worker: any): 
     hasAvailabilitySlots: hasSlots,
     availabilitySlotsKnown: slotsKnown,
     hasBankDetails,
-    isComplete: hasServiceTypes && hasCommunity && hasSlots && hasBankDetails,
+    isComplete: hasServiceTypes && hasCommunity && hasSlots,
   };
 }
 
@@ -70,7 +70,7 @@ export function OnboardingChecklist({ workerId, worker, onStatusChange }: Onboar
   }, [status.isComplete, onStatusChange]);
 
   // If complete, don't show anything — worker is ready
-  if (status.isComplete) return null;
+  if (status.isComplete && status.hasBankDetails) return null;
 
   const steps = [
     {
@@ -84,7 +84,7 @@ export function OnboardingChecklist({ workerId, worker, onStatusChange }: Onboar
       action: () => navigate("/profile"),
     },
     {
-      label: displayText("Add UPI ID for payouts"),
+      label: displayText("Add bank details for payouts"),
       done: status.hasBankDetails,
       action: () => navigate("/account-details"),
     },
@@ -102,7 +102,7 @@ export function OnboardingChecklist({ workerId, worker, onStatusChange }: Onboar
       <div className="space-y-3">
         <div>
           <h3 className="font-bold text-sm text-blue-900 dark:text-blue-100">
-            {displayText("Complete setup to receive bookings")}
+            {displayText("Complete your setup")}
           </h3>
           <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
             {completedCount}/{steps.length} {displayText("steps done")}

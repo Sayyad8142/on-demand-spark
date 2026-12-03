@@ -1,4 +1,3 @@
-import { duringCriticalOperation } from "@/lib/criticalOperations";
 /**
  * Admin Payout V2 contract (WORKER_PAYOUT_V2_CONTRACT.md, exported 2026-12-02).
  * Own-worker reads/saves only through the signed-in session; never sends a worker id,
@@ -10,7 +9,6 @@ type LooseRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data
 const rpc = (): LooseRpc => supabase.rpc.bind(supabase) as unknown as LooseRpc;
 
 /** Exact server regex after trim + lowercase (§2). */
-export const CONTRACT_UPI_RE = /^[a-z0-9][a-z0-9._-]{1,127}@[a-z0-9][a-z0-9.-]{1,63}$/;
 export const normalizeUpi = (v: string) => v.trim().toLowerCase();
 
 export type PayoutV2Mode = "instant" | "daily" | "held";
@@ -20,6 +18,7 @@ export interface PayoutV2Status {
   bankEligible: boolean;
   bankVerified: boolean;
   successfulInstantCount: number;
+  instantBookingsUsed?: number;
   instantLimit: number;
   remainingAllowance: number;
   payoutMode: PayoutV2Mode;
@@ -50,7 +49,7 @@ export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
   return {
     maskedBankAccount: str(o.masked_bank_account), maskedUpiId: str(o.masked_upi_id),
     bankEligible: o.bank_eligible === true, bankVerified: o.bank_verified === true,
-    successfulInstantCount: count, instantLimit: limit, remainingAllowance: remaining,
+    successfulInstantCount: count, instantBookingsUsed: o.policy === "cashfree_imps_fresh" ? num(o.instant_bookings_used) ?? undefined : undefined, instantLimit: limit, remainingAllowance: remaining,
     payoutMode: mode, nextScheduledPayoutAt: next, nextExpectedPayout: str(o.next_expected_payout) ?? "",
     holdReason: str(o.hold_reason ?? o.reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, upiExecutionEnabled: o.upi_execution_enabled === true, totals,
   };
@@ -63,29 +62,6 @@ export async function readMyPayoutV2Status(call: LooseRpc = rpc()): Promise<Payo
   } catch { return null; }
 }
 
-export type SaveUpiResult = { ok: true; status: PayoutV2Status } | { ok: false; error: "invalid_upi" | "unavailable" };
-
-/**
- * UPI-only save (empty string clears). Bank details never go through this unified RPC
- * because it discards bank errors (§2). Success only when the returned status agrees.
- */
-async function saveMyUpiInternal(value: string, call: LooseRpc = rpc()): Promise<SaveUpiResult> {
-  const upi = normalizeUpi(value);
-  if (upi && (upi.length > 255 || !CONTRACT_UPI_RE.test(upi))) return { ok: false, error: "invalid_upi" };
-  try {
-    const { data, error } = await call("save_my_payout_details", { p_upi_id: upi });
-    if (error) return { ok: false, error: `${error.message ?? ""}`.includes("invalid_upi_id") ? "invalid_upi" : "unavailable" };
-    const status = parsePayoutV2Status(data);
-    if (!status || (upi ? !status.maskedUpiId : status.maskedUpiId)) return { ok: false, error: "unavailable" };
-    return { ok: true, status };
-  } catch { return { ok: false, error: "unavailable" }; }
-}
-
-/** Server payout times — always rendered in Asia/Kolkata regardless of device timezone. */
 export function formatIstDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
-}
-
-export function saveMyUpi(value: string, call: LooseRpc = rpc()): Promise<SaveUpiResult> {
-  return duringCriticalOperation(() => saveMyUpiInternal(value, call));
 }

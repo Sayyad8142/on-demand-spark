@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { collectWorkerUpi, validateBankInput, submitSecureBankDetails } from "../bankOnboarding";
+import { validateBankInput, submitSecureBankDetails } from "../bankOnboarding";
 import { clearAccountBrowserData, confirmedMissingWorker, ACCOUNT_STORAGE_KEYS } from "../accountDataCleanup";
 import { summaryToInstantView, summaryToDailyView, parseSummary } from "../hybridPayoutApi";
 
@@ -11,10 +11,6 @@ describe("approved bank-first onboarding", () => {
   });
   it("requires matching confirmation", () => {
     expect(validateBankInput({ ...bank, confirmation: "999999999" })).toBe("Account numbers do not match");
-  });
-  it("defaults UPI collection OFF unless the Admin explicitly enables it", () => {
-    for (const value of [null, {}, { bank_required: true, collect_worker_upi: false }, { bank_required: true, collect_worker_upi: "true" }]) expect(collectWorkerUpi(value)).toBe(false);
-    expect(collectWorkerUpi({ bank_required: true, collect_worker_upi: true })).toBe(true);
   });
   it("never falls back to unsafe saving when the secure Admin writer is missing", async () => {
     await expect(submitSecureBankDetails()).rejects.toThrow("Bank setup is temporarily unavailable");

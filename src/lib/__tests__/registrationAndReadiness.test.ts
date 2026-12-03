@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { registerWorkerV2, parseRegistrationResponse, toE164India, REGISTRATION_ERROR_TEXT, readCollectWorkerUpi, holdSignupBank, takeSignupBank, peekSignupBank } from "../bankOnboarding";
+import { registerWorkerV2, parseRegistrationResponse, toE164India, REGISTRATION_ERROR_TEXT, holdSignupBank, takeSignupBank, peekSignupBank } from "../bankOnboarding";
 import { parsePayoutReadiness, readinessAllowsBookings } from "../payoutBookingGate";
 import { parseSummary, summaryToInstantView, summaryToDailyView } from "../hybridPayoutApi";
 import { formatSettlementTime } from "@/components/payouts/hybrid/HybridPayoutCards";
@@ -38,14 +38,6 @@ describe("register_worker_v2", () => {
     expect(peekSignupBank()).toEqual(bank);
     expect(takeSignupBank()).toEqual(bank);
     expect(peekSignupBank()).toBeNull();
-  });
-});
-
-describe("Admin-controlled UPI", () => {
-  it("shows UPI only when Admin returns collect_worker_upi true", async () => {
-    expect(await readCollectWorkerUpi(vi.fn().mockResolvedValue({ data: { collect_worker_upi: false, bank_required: true }, error: null }))).toBe(false);
-    expect(await readCollectWorkerUpi(vi.fn().mockResolvedValue({ data: { collect_worker_upi: true, bank_required: true }, error: null }))).toBe(true);
-    expect(await readCollectWorkerUpi(vi.fn().mockResolvedValue({ data: null, error: { message: "x" } }))).toBe(false);
   });
 });
 

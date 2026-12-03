@@ -37,6 +37,7 @@ export interface PayoutSummary {
   /** Pending/processing instant slots — separate from successes. */
   reservedCount: number;
   pendingEarningsInr: number | null;
+  historicalCloseout?: { cutoffAt: string; pendingInr: number } | null;
   nextSettlement: { batchDateIst: string; cutoffAt: string; label: string | null; timeIst: string | null; estimatedAmountInr: number; estimated: boolean } | null;
   bankPayoutsActive: boolean;
   readiness?: PayoutReadiness | null;
@@ -48,6 +49,7 @@ export interface PayoutHistoryItem {
   payoutId: string; payoutType: PayoutType | string; status: string; statusLabel: string;
   amountInr: number; bookingCount: number; batchDateIst: string | null; reference: string | null;
   createdAt: string; paidAt: string | null; failureReason: string | null;
+  historicalDisposition?: "cash_settled" | "transfer_review" | null;
 }
 export interface PayoutDetailBooking {
   bookingId: string; completedAt: string; serviceEarningInr: number; tipInr: number;
@@ -88,12 +90,14 @@ export function parseSummary(raw: unknown): PayoutSummary {
   const ns = o.next_settlement == null ? null : obj(o.next_settlement, "next_settlement");
   if (typeof o.bank_payouts_active !== "boolean") bad("bank_payouts_active");
   const settled = inr(s, "settled"), remaining = inr(s, "remaining");
+  const closeout = o.historical_closeout == null ? null : obj(o.historical_closeout, "historical_closeout");
   return {
     // Contract 2026-11-26: explicit top-level counters only; legacy instant_slots is compatibility data.
     successfulCount: inr(o, "successful_count"),
     remainingCount: inr(o, "remaining_count"),
     reservedCount: inr(o, "reserved_count"),
     pendingEarningsInr: o.pending_earnings_inr == null ? null : inr(o, "pending_earnings_inr"),
+    historicalCloseout: closeout && { cutoffAt: iso(closeout, "cutoff_at"), pendingInr: inr(closeout, "pending_inr") },
     payoutMode: mode,
     instantSlots: { limit: inr(s, "limit"), allocated: inr(s, "allocated"), settled, remaining },
     today: { dateIst: str(t, "date_ist"), earnedInr: inr(t, "earned_inr"), bookings: inr(t, "bookings") },
@@ -113,6 +117,7 @@ const parseHistoryItem = (v: unknown): PayoutHistoryItem => {
   const o = obj(v, "history item");
   return {
     payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), status: str(o, "status"), statusLabel: str(o, "status_label"),
+    historicalDisposition: o.historical_disposition === "cash_settled" || o.historical_disposition === "transfer_review" ? o.historical_disposition : null,
     amountInr: inr(o, "amount_inr"), bookingCount: inr(o, "booking_count"), batchDateIst: strOrNull(o, "batch_date_ist"),
     reference: strOrNull(o, "reference"), createdAt: iso(o, "created_at"), paidAt: isoOrNull(o, "paid_at"), failureReason: strOrNull(o, "failure_reason"),
   };
@@ -256,6 +261,7 @@ export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetai
   return {
     id: h.payoutId, kind: (h.payoutType === "daily_batch" || h.payoutType === "daily") ? "daily" : h.payoutType === "instant" ? "instant" : h.payoutType === "manual" ? "manual" : "legacy", amount: h.amountInr,
     status: h.status, statusLabel: h.statusLabel, paidAt: h.paidAt, reference: h.reference,
+    historicalDisposition: h.historicalDisposition,
     createdAt: h.createdAt,
     failureReason: detail?.failure?.reason ?? h.failureReason, bookingCount: h.bookingCount,
     bookings: detail ? detail.bookings.map((b) => ({ bookingId: b.bookingId, amount: b.earningInr, completedAt: b.completedAt })) : [],

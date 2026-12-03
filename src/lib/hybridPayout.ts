@@ -32,6 +32,7 @@ export interface DailyScheduleView {
 }
 
 export interface ConsolidatedPayoutView {
+  historicalDisposition?: "cash_settled" | "transfer_review" | null;
   id: string;
   kind: "instant" | "daily" | "legacy" | "manual";
   amount: number;
