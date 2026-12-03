@@ -4555,6 +4555,7 @@ export type Database = {
           max_transfer_paise: number
           min_transfer_paise: number
           razorpayx_enabled: boolean
+          razorpayx_owner_hold: boolean
           require_bank_beneficiary_for_dispatch: boolean
           rollout_mode: string
           settlement_time_ist: string
@@ -4585,6 +4586,7 @@ export type Database = {
           max_transfer_paise?: number
           min_transfer_paise?: number
           razorpayx_enabled?: boolean
+          razorpayx_owner_hold?: boolean
           require_bank_beneficiary_for_dispatch?: boolean
           rollout_mode?: string
           settlement_time_ist?: string
@@ -4614,6 +4616,7 @@ export type Database = {
           max_transfer_paise?: number
           min_transfer_paise?: number
           razorpayx_enabled?: boolean
+          razorpayx_owner_hold?: boolean
           require_bank_beneficiary_for_dispatch?: boolean
           rollout_mode?: string
           settlement_time_ist?: string
@@ -8900,6 +8903,40 @@ export type Database = {
         }
         Relationships: []
       }
+      worker_payout_notifications: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          enqueue_error: string | null
+          event_type: string
+          payload: NonNullable<Json>
+          payout_id: string | null
+          request_id: number | null
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          enqueue_error?: string | null
+          event_type: string
+          payload?: NonNullable<Json>
+          payout_id?: string | null
+          request_id?: number | null
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          enqueue_error?: string | null
+          event_type?: string
+          payload?: NonNullable<Json>
+          payout_id?: string | null
+          request_id?: number | null
+          worker_id?: string
+        }
+        Relationships: []
+      }
       worker_payouts: {
         Row: {
           admin_notes: string | null
@@ -10212,10 +10249,15 @@ export type Database = {
         Args: { _payout_id: string; _worker_id: string }
         Returns: boolean
       }
+      _cashfree_payout_eligible: {
+        Args: { _worker_id: string }
+        Returns: boolean
+      }
       _cashfree_record_payout_hold: {
         Args: { _payout_id: string }
         Returns: undefined
       }
+      _cashfree_upi_eligible: { Args: { _worker_id: string }; Returns: boolean }
       _create_worker_payout_core: {
         Args: { p_booking_id: string; p_note: string }
         Returns: undefined
@@ -10266,6 +10308,18 @@ export type Database = {
         Returns: undefined
       }
       _my_worker_id: { Args: Record<PropertyKey, never>; Returns: string }
+      _notify_worker_payout_event: {
+        Args: {
+          _body: string
+          _data: Json
+          _dedupe: string
+          _payout: string
+          _title: string
+          _type: string
+          _worker: string
+        }
+        Returns: undefined
+      }
       _payout_label: { Args: { s: string }; Returns: string }
       _payout_retry_safe: { Args: { _payout_id: string }; Returns: boolean }
       _payout_trusted_caller: {
@@ -10298,6 +10352,10 @@ export type Database = {
         Returns: undefined
       }
       _tip_booking_open: { Args: { p_booking_id: string }; Returns: boolean }
+      _upi_after_outcome_notify: {
+        Args: { _outcome: string; _payout_id: string }
+        Returns: undefined
+      }
       _upi_hold_text: { Args: { _code: string }; Returns: string }
       _upi_try_reserve: {
         Args: {
@@ -13017,6 +13075,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_payout_onboarding_policy: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_payout_reliability_metrics: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -14036,6 +14098,7 @@ export type Database = {
         }
         Returns: Json
       }
+      save_my_payout_upi: { Args: { p_upi_id: string }; Returns: Json }
       schedule_assignment_timeout: {
         Args: { p_assignment_id: string; p_expires_at: string }
         Returns: undefined
@@ -14372,6 +14435,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      upi_kick_unclaimed: { Args: { _limit?: number }; Returns: number }
       upsert_payment_wallet_resolution: {
         Args: {
           p_booking_id: string
