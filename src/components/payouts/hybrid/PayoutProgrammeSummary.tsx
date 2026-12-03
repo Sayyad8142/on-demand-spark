@@ -44,6 +44,11 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
         </p>
       )}
       <PendingEarningsCard today={summary.today.earnedInr} awaiting={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={summary.totalsInr.processing} paid={summary.totalsInr.paid} />
+      {summary.historicalCloseout?.pendingInr === 0 && (
+        <p className="text-sm" data-testid="historical-earnings-closeout">
+          {displayText("Earlier earnings were settled in cash. Historical pending balance ₹{{amount}}", { amount: summary.historicalCloseout.pendingInr })}
+        </p>
+      )}
       {summary.totalsInr.held > 0 && <div className="space-y-2 border-l-2 border-warning pl-3" data-testid="held-earnings">
         <p className="text-sm font-semibold">{displayText("Held earnings")}: ₹{summary.totalsInr.held}</p>
         <p className="text-xs text-muted-foreground">{displayText("Your held earnings remain unpaid. Check Payment Details and each payout for the reason.")}</p>

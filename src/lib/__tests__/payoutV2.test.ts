@@ -129,3 +129,21 @@ describe("payment states and history", () => {
     expect(markConfirmedPayout(seen, "p1", "paid", "2026-12-02T14:35:00Z")).toBe(false);
   });
 });
+describe("historical cash closeout", () => {
+  it("reads zero historical pending separately from new unpaid earnings", () => {
+    const cutoff = "2026-01-10T00:00:00Z";
+    const result = parseSummary(rawSummary(0, { historical_closeout: { cutoff_at: cutoff, pending_inr: 0 }, pending_earnings_inr: 95 }));
+    expect(result.historicalCloseout).toEqual({ cutoffAt: cutoff, pendingInr: 0 });
+    expect(result.pendingEarningsInr).toBe(95);
+  });
+  it("preserves an unresolved transfer's provider status and receipt reference", () => {
+    const { items } = parseHistory({ items: [{ payout_id: "legacy1", payout_type: "legacy",
+      status: "processing", status_label: "Processing", historical_disposition: "transfer_review",
+      amount_inr: 200, booking_count: 1, reference: "fixture-reference",
+      created_at: "2026-12-03T18:00:00Z", paid_at: null }], next_cursor: null });
+    expect(historyToConsolidated(items[0])).toMatchObject({
+      historicalDisposition: "transfer_review", status: "processing", reference: "fixture-reference",
+    });
+    expect(markConfirmedPayout(new Set(), items[0].payoutId, items[0].status, items[0].paidAt)).toBe(false);
+  });
+});
