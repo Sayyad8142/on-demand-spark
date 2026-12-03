@@ -25,8 +25,6 @@ object BackendSync {
     private const val SUPABASE_URL = "https://paywwbuqycovjopryele.supabase.co"
     // Public anon key (already shipped in JS bundle / .env).
     const val PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
-        "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBheXd3YnVxeWNvdmpvcHJ5ZWxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkyNjksImV4cCI6MjA3MDc0NTI2OX0." +
-        "js1MaTBkjuGlaDfQjrZpZ9_G8Jy9ygNAB8KpNDiQg8o"
 
     private const val ENDPOINT = "$SUPABASE_URL/functions/v1/worker-boot-ping"
 
