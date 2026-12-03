@@ -14,13 +14,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
 import { Capacitor } from '@capacitor/core';
 import { useTranslation } from "react-i18next";
-import { AtSign, Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Phone, QrCode, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
-import jsQR from "jsqr";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Phone, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import maidServiceIcon from "@/assets/service-maid.png";
 import bathroomServiceIcon from "@/assets/service-bathroom.png";
 import { CommunityPicker } from "@/components/CommunityPicker";
-import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, holdSignupUpi, isBankInputEmpty, validateOptionalSignupBank, validateSignupPayment, type BankField } from "@/lib/bankOnboarding";
+import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
 import { scanToForm, type PassbookFields } from "@/lib/passbookText";
 
@@ -44,7 +43,6 @@ const SERVICES = [{
 // SECURITY: Input validation schemas
 const phoneSchema = z.string().regex(/^[6-9]\d{9}$/, 'Invalid phone number. Must be 10 digits starting with 6-9').length(10, 'Phone number must be exactly 10 digits');
 const nameSchema = z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name must not exceed 100 characters').regex(/^[a-zA-Z\s]+$/, 'Name can only contain letters and spaces');
-const upiSchema = z.string().regex(/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/, 'Invalid UPI ID format (e.g., name@bank)');
 const otpSchema = z.string().regex(/^\d{6}$/, 'OTP must be exactly 6 digits').length(6);
 const ifscSchema = z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC code (e.g., HDFC0001234)');
 const accountNumberSchema = z.string().regex(/^\d{9,18}$/, 'Account number must be 9–18 digits');
@@ -89,7 +87,6 @@ export default function Auth() {
   // Sign Up state
   const [signUpFullName, setSignUpFullName] = useState("");
   const [signUpPhone, setSignUpPhone] = useState("");
-  const [signUpUpiId, setSignUpUpiId] = useState("");
   const [signUpCommunity, setSignUpCommunity] = useState("");
   const [signUpServices, setSignUpServices] = useState<string[]>([]);
   // Bank account details (optional during signup)
@@ -101,68 +98,10 @@ export default function Auth() {
   const [showSignupBankErrors, setShowSignupBankErrors] = useState(false);
   const [signUpPassbookFile, setSignUpPassbookFile] = useState<File | null>(null);
   const [extractingPassbook, setExtractingPassbook] = useState(false);
-  const [decodingUpiQr, setDecodingUpiQr] = useState(false);
-  const [upiQrFilledFrom, setUpiQrFilledFrom] = useState<string | null>(null);
-  const [upiEntryMode, setUpiEntryMode] = useState<'qr' | 'manual'>('manual');
   const [signUpStep, setSignUpStep] = useState(1);
   const [showBankDetails, setShowBankDetails] = useState(true);
-  const [showUpiDetails, setShowUpiDetails] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const passbookInputRef = useRef<HTMLInputElement>(null);
-  const upiQrInputRef = useRef<HTMLInputElement>(null);
-
-  const decodeUpiFromQrFile = (file: File): Promise<string | null> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return resolve(null);
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height);
-          const payload = code?.data || "";
-          URL.revokeObjectURL(img.src);
-          if (!payload) return resolve(null);
-          const paMatch = payload.match(/[?&]pa=([^&]+)/i);
-          if (paMatch) return resolve(decodeURIComponent(paMatch[1]));
-          if (/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(payload)) return resolve(payload);
-          resolve(null);
-        } catch {
-          resolve(null);
-        }
-      };
-      img.onerror = () => resolve(null);
-      img.src = URL.createObjectURL(file);
-    });
-  };
-
-  const handleUpiQrSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (event.target) event.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast({ title: displayText("Invalid file"), description: displayText("Please upload a QR code image"), variant: "destructive" });
-      return;
-    }
-    setDecodingUpiQr(true);
-    try {
-      const upi = await decodeUpiFromQrFile(file);
-      if (!upi) {
-        toast({ title: displayText("Could not read QR"), description: displayText("Try a clearer photo of your UPI QR"), variant: "destructive" });
-        return;
-      }
-      setSignUpUpiId(upi);
-      setUpiQrFilledFrom(upi);
-      toast({ title: displayText("UPI ID added"), description: upi });
-    } finally {
-      setDecodingUpiQr(false);
-    }
-  };
-  
 
   // Auto OTP detection moved to OtpVerify page
   // Community list is loaded and cached by <CommunityPicker/>; it reports
@@ -232,12 +171,10 @@ export default function Auth() {
     const service = SERVICES.find(item => item.value === serviceValue);
     return service ? t(service.label) : serviceValue;
   });
-  const hasPayoutDetails = !!(signUpAccountHolderName.trim() || signUpBankAccountNumber.trim() || signUpConfirmAccountNumber.trim() || signUpIfscCode.trim() || signUpBankName.trim() || signUpPassbookFile || signUpUpiId.trim());
   const canContinueSignup = !!signUpFullName && !!signUpPhone && !!signUpCommunity && signUpServices.length > 0;
 
   const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
   const signupBankError = () => validateOptionalSignupBank(signupBankInput());
-  const signupPaymentError = () => validateSignupPayment(signupBankInput(), signUpUpiId);
   const applySignupScan = (fields: PassbookFields) => {
     const result = scanToForm(fields);
     if (result.holder) setSignUpAccountHolderName(current => current || result.holder);
@@ -252,11 +189,10 @@ export default function Auth() {
   };
   const goToSignupStepThree = () => {
     if (extractingPassbook || loading) return;
-    const error = signupPaymentError();
+    const error = signupBankError();
     if (error) {
       setShowSignupBankErrors(true);
       if (bankErrorField(error)) setShowBankDetails(true);
-      if (error === "Please enter a valid UPI ID") setShowUpiDetails(true);
       return;
     }
     setShowSignupBankErrors(false);
@@ -382,7 +318,7 @@ export default function Auth() {
     if (!canContinueSignup || !nameSchema.safeParse(signUpFullName).success || !phoneSchema.safeParse(signUpPhone).success) {
       toast({ title: displayText("Please fill all required fields"), variant: "destructive" }); return;
     }
-    if (signupPaymentError()) { setSignUpStep(2); setShowSignupBankErrors(true); return; }
+    if (signupBankError()) { setSignUpStep(2); setShowSignupBankErrors(true); return; }
     try {
       setLoading(true);
       const phone = normalizePhone(signUpPhone);
@@ -393,7 +329,6 @@ export default function Auth() {
       if (error) throw error;
       // Bank details stay in memory only; register_worker_v2 runs after OTP.
       { const bank = signupBankInput(); if (isBankInputEmpty(bank)) holdSignupBank(null); else holdSignupBank(bank); }
-      holdSignupUpi(signUpUpiId);
       localStorage.removeItem(AUTH_DRAFT_KEY);
       navigate("/otp-verify", {
         state: {
@@ -401,7 +336,6 @@ export default function Auth() {
           mode: 'signup',
           signUpData: {
             fullName: signUpFullName.trim(),
-            upiId: "", // payment details stay in memory, never persisted with OTP navigation
             community: signUpCommunity,
             services: validSignupServices,
             cuisineTags: [],
@@ -596,9 +530,6 @@ export default function Auth() {
               )}
 
               {signUpStep === 2 && (() => {
-                const trimmedUpi = signUpUpiId.trim();
-                const upiValid = upiSchema.safeParse(trimmedUpi).success;
-                const upiShowError = trimmedUpi.length > 0 && !upiValid;
                 const bankValidationError = showSignupBankErrors ? signupBankError() : null;
                 const fieldError = (field: BankField) => bankErrorField(bankValidationError) === field ? bankValidationError : null;
                 return (
@@ -646,81 +577,7 @@ export default function Auth() {
                     </div>
                   </div>
                   </div>}
-                  <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between whitespace-normal" aria-expanded={showUpiDetails} disabled={loading || extractingPassbook || decodingUpiQr} onClick={() => setShowUpiDetails(value => !value)}><span className="flex items-center gap-2"><AtSign className="h-5 w-5" />{displayText("UPI ID")}</span><ChevronDown className={`h-4 w-4 ${showUpiDetails ? "rotate-180" : ""}`} /></Button>
-                  {showUpiDetails && <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground">{displayText("You can join with only a UPI ID. Your first instant payouts go to your UPI ID once instant UPI payouts are active; until then your earnings stay safe and pending. Add a bank account any time for one daily payout. The Payment Details screen shows the current limits and payout time.")}</p>
-                  <div className="grid grid-cols-2 gap-3" role="group" aria-label={displayText("UPI Details")}>
-                    {(['qr', 'manual'] as const).map(mode => (
-                      <Button
-                        key={mode}
-                        type="button"
-                        variant="outline"
-                        aria-pressed={upiEntryMode === mode}
-                        onClick={() => setUpiEntryMode(mode)}
-                        disabled={loading || decodingUpiQr}
-                        className={`relative h-auto min-h-12 min-w-0 gap-2 whitespace-normal rounded-lg border-2 px-2 py-3 text-center hover:bg-muted hover:text-foreground ${upiEntryMode === mode ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-foreground'}`}
-                      >
-                        <span className="shrink-0">
-                          {mode === 'qr' ? <QrCode className="h-4 w-4" /> : <AtSign className="h-4 w-4" />}
-                        </span>
-                        <span className="w-full break-words text-sm font-semibold leading-snug">{displayText(mode === 'qr' ? 'Upload QR code' : 'Enter UPI ID')}</span>
-                        {upiEntryMode === mode && <Check aria-hidden className="absolute right-2 top-2 text-primary" />}
-                      </Button>
-                    ))}
-                  </div>
-
-                  {upiEntryMode === 'qr' ? (
-                    <div className="space-y-3">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => upiQrInputRef.current?.click()}
-                        disabled={loading || decodingUpiQr}
-                        className="h-auto min-h-28 w-full flex-col gap-2 whitespace-normal rounded-lg border-dashed bg-muted/30 px-4 py-5 hover:bg-muted hover:text-foreground"
-                      >
-                        {decodingUpiQr ? <Loader2 className="!h-7 !w-7 animate-spin text-primary motion-reduce:animate-none" /> : upiQrFilledFrom ? <Check className="!h-7 !w-7 text-primary" /> : <Upload className="!h-7 !w-7 text-primary" />}
-                        <span className="text-sm font-semibold">{displayText(decodingUpiQr ? 'Reading your QR...' : upiQrFilledFrom ? 'Replace QR code' : 'Upload QR code')}</span>
-                        <span className="text-xs text-muted-foreground">PhonePe · GPay · Paytm</span>
-                      </Button>
-                      {trimmedUpi && (
-                        <p role="status" className="flex items-start gap-2 break-all text-sm text-foreground">
-                          {upiValid && <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
-                          {trimmedUpi}
-                        </p>
-                      )}
-                      {upiShowError && <p role="alert" className="text-xs text-destructive">{displayText("Please enter a valid UPI ID")}</p>}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-upi" className="text-sm font-semibold">
-                        {displayText("Enter UPI ID")}
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="signup-upi"
-                          type="text"
-                          maxLength={100}
-                          autoComplete="off"
-                          placeholder="yourname@okaxis"
-                          value={signUpUpiId}
-                          onChange={e => { setSignUpUpiId(e.target.value); if (upiQrFilledFrom && e.target.value !== upiQrFilledFrom) setUpiQrFilledFrom(null); }}
-                          disabled={loading}
-                          aria-invalid={upiShowError}
-                          aria-describedby={upiShowError ? 'signup-upi-error' : undefined}
-                          className={`h-12 rounded-lg pr-10 text-base ${upiShowError ? 'border-destructive' : upiValid ? 'border-primary' : ''}`}
-                        />
-                        {upiValid && (
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-primary">
-                            <Check className="h-3.5 w-3.5" />
-                          </span>
-                        )}
-                      </div>
-                      {upiShowError && <p id="signup-upi-error" role="alert" className="text-xs text-destructive">{displayText("Please enter a valid UPI ID")}</p>}
-                    </div>
-                  )}
-                  <input ref={upiQrInputRef} type="file" accept="image/*" onChange={handleUpiQrSelect} aria-label={displayText("Upload QR code")} className="hidden" />
-
-                  </div>}
+                  <p className="text-sm text-muted-foreground">{displayText("UPI payouts are currently unavailable. You can add a bank account now or later in Payment Details.")}</p>
                   {/* Normal-flow actions stay clear of the mobile keyboard and safe area. */}
                   <div className="sticky bottom-0 z-10 space-y-1 bg-card pt-2 pb-[env(safe-area-inset-bottom)] text-center">
                     <Button
@@ -729,9 +586,9 @@ export default function Auth() {
                       disabled={loading || extractingPassbook}
                       className="h-11 w-full rounded-lg text-base font-semibold"
                     >
-                      {displayText("Save & Continue")}
+                      {displayText(isBankInputEmpty(signupBankInput()) ? "Skip for now" : "Save & Continue")}
                     </Button>
-                    {showSignupBankErrors && signupPaymentError() && !bankErrorField(signupPaymentError()) && <p role="alert" className="text-xs text-destructive">{displayText(signupPaymentError() ?? "")}</p>}
+                    {showSignupBankErrors && signupBankError() && !bankErrorField(signupBankError()) && <p role="alert" className="text-xs text-destructive">{displayText(signupBankError() ?? "")}</p>}
                   </div>
                 </div>
                 );
@@ -756,7 +613,7 @@ export default function Auth() {
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Phone")}</span><span className="text-right font-semibold">{signUpPhone || displayText("Not entered")}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Community")}</span><span className="text-right font-semibold">{selectedCommunityName}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Service")}</span><span className="text-right font-semibold">{selectedServiceLabels.length ? selectedServiceLabels.join(", ") : displayText("Not selected")}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("UPI ID")}{signUpUpiId.trim() && signUpBankAccountNumber.length >= 4 ? ` + ${displayText("UPI ID")}` : ""}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("Bank account not added")}</span></div>
                     {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings.")}</p>}
                   </div>
 

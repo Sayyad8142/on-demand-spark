@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearSignupUpi, holdSignupUpi, isValidUpi, maskUpi, peekSignupUpi, registerWorkerV2, validateSignupPayment } from "../bankOnboarding";
+import { describe, expect, it, vi } from "vitest";
+import { registerWorkerV2, validateOptionalSignupBank } from "../bankOnboarding";
 import { contractStatusState, createHybridPayoutClient, historyToConsolidated, markConfirmedPayout, parseHistory, parseSummary, payoutHistoryLabel, summaryToDailyView, summaryToInstantView } from "../hybridPayoutApi";
-import { formatIstDateTime, parsePayoutV2Status, saveMyUpi } from "../payoutV2Status";
+import { formatIstDateTime, parsePayoutV2Status } from "../payoutV2Status";
 import { canSubmitBank, parseBankDetails } from "../bankSelfService";
 import { readinessAllowsBookings } from "../payoutBookingGate";
 import { scanToForm } from "../passbookText";
@@ -20,48 +20,25 @@ const rawSummary = (count: number, extra: Record<string, unknown> = {}) => ({
   next_settlement: { batch_date_ist: "2026-12-02", cutoff_at: "2026-12-02T14:30:00Z", time_ist: "20:00:00", estimated_amount_inr: 400, estimated: true },
   bank_payouts_active: false, generated_at: "2026-12-02T09:00:00Z", ...extra,
 });
-afterEach(clearSignupUpi);
 const v2Raw = (extra: Record<string, unknown> = {}) => ({ payout_mode: "instant", successful_instant_count: 3, instant_limit: 10, remaining_allowance: 7, next_scheduled_payout_at: "2026-12-02T14:30:00Z", next_expected_payout: "After eligible booking completion", hold_reason: null, masked_upi_id: null, cashfree_execution_enabled: false, upi_execution_enabled: false, totals_inr: { paid: 0, processing: 0, held: 0, pending: 0, failed: 0, unpaid: 0 }, ...extra });
 
-describe("new-worker payment requirements", () => {
-  it("allows bank-only", () => { expect(validateSignupPayment(bank, "")).toBeNull(); });
-  it("allows UPI-only", () => { expect(validateSignupPayment(blank, "worker@bank")).toBeNull(); });
-  it("allows both methods", () => { expect(validateSignupPayment(bank, "worker@bank")).toBeNull(); });
-  it("refuses neither method", async () => {
-    expect(validateSignupPayment(blank, " ")).not.toBeNull();
+describe("new-worker bank setup", () => {
+  it("registers without bank or UPI and does not call a payout settings RPC", async () => {
+    const rpc = vi.fn().mockResolvedValue({ ...success, data: { ...success.data, bank_details_provided: false } });
+    expect(validateOptionalSignupBank(blank)).toBeNull();
+    expect(await registerWorkerV2({ ...base, bank: null }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: false });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("register_worker_v2", expect.objectContaining({ p_upi_id: null, p_account_number: null }));
+  });
+  it("keeps a bank account's leading zero and never sends a UPI value", async () => {
+    const rpc = vi.fn().mockResolvedValue(success);
+    expect(await registerWorkerV2({ ...base, bank }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: true });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("register_worker_v2", expect.objectContaining({ p_upi_id: null, p_account_number: "001234567890" }));
+    expect(scanToForm({ holder: null, account: bank.account, ifsc: null, bankName: null })).toMatchObject({ account: bank.account, confirmation: bank.account });
+  });
+  it("refuses a partially filled or mismatched bank before making an RPC", async () => {
     const rpc = vi.fn();
-    expect(await registerWorkerV2({ ...base, bank: null }, rpc)).toEqual({ ok: false, error: "payment_details_required" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-  it("does not ignore partially entered bank details even with valid UPI", () => { expect(validateSignupPayment({ ...blank, holder: "Test Worker" }, "worker@bank")).toBe("Account number must be 9–18 digits"); });
-  it("requires matching bank confirmation", () => { expect(validateSignupPayment({ ...bank, confirmation: "999999999999" }, "")).toBe("Account numbers do not match"); });
-  it("does not treat malformed UPI as a valid method", () => {
-    for (const value of ["worker", "worker@", "@bank", "worker @bank"]) expect(isValidUpi(value)).toBe(false);
-    expect(validateSignupPayment(bank, "worker@")).toBe("Please enter a valid UPI ID");
-  });
-  it("preserves reliable leading-zero OCR in both inputs", () => { expect(scanToForm({ holder: null, account: "001234567890", ifsc: null, bankName: null })).toMatchObject({ account: "001234567890", confirmation: "001234567890" }); });
-  it("keeps UPI in memory through OTP and clears it afterwards", () => { holdSignupUpi(" test@bank "); expect(peekSignupUpi()).toBe("test@bank"); clearSignupUpi(); expect(peekSignupUpi()).toBe(""); });
-  it("masks the UPI destination", () => { expect(maskUpi("worker@bank")).toBe("w••••@bank"); });
-  it("saves UPI-only through save_my_payout_details after registration and confirms it", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ ...success, data: { ...success.data, bank_details_provided: false } }).mockResolvedValueOnce({ data: v2Raw({ masked_upi_id: "w•••@bank" }), error: null });
-    expect(await registerWorkerV2({ ...base, bank: null, upiId: " Worker@Bank " }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: false, upiSaved: true });
-    expect(rpc.mock.calls.map(c => c[0])).toEqual(["register_worker_v2", "save_my_payout_details"]);
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_upi_id: null, p_account_number: null });
-    expect(rpc.mock.calls[1][1]).toEqual({ p_upi_id: "worker@bank" });
-  });
-  it("reports an unsaved UPI instead of claiming success", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce(success).mockResolvedValueOnce({ data: v2Raw({ masked_upi_id: null }), error: null });
-    expect(await registerWorkerV2({ ...base, bank, upiId: "worker@bank" }, rpc)).toMatchObject({ ok: true, upiSaved: false });
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_account_number: "001234567890" });
-  });
-  it("never sends bank fields through the unified save", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: v2Raw({ masked_upi_id: "w•••@bank" }), error: null });
-    await saveMyUpi("worker@bank", rpc);
-    expect(Object.keys(rpc.mock.calls[0][1])).toEqual(["p_upi_id"]);
-  });
-  it("refuses a contract-invalid UPI without calling the server", async () => {
-    const rpc = vi.fn();
-    expect(await saveMyUpi("-bad@bank", rpc)).toEqual({ ok: false, error: "invalid_upi" });
+    expect(validateOptionalSignupBank({ ...bank, confirmation: "999999999999" })).toBe("Account numbers do not match");
+    expect(await registerWorkerV2({ ...base, bank: { ...blank, holder: "Test Worker" } }, rpc)).toMatchObject({ ok: false });
     expect(rpc).not.toHaveBeenCalled();
   });
 });

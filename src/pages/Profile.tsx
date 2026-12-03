@@ -30,7 +30,6 @@ import { getInstalledVersionSync, loadInstalledVersion, versionLabel } from "@/l
 
 import PriorityScoreCard from "@/components/profile/PriorityScoreCard";
 import ServicePricingEntry from '@/components/profile/ServicePricingEntry';
-import { readCollectWorkerUpi, isValidUpi } from '@/lib/bankOnboarding';
 import { useBankDetails } from '@/hooks/useBankDetails';
 import { bankSetupFor } from '@/lib/bankSelfService';
 import { AddBankDetailsCard } from '@/components/bank/AddBankDetailsCard';
@@ -91,14 +90,6 @@ export default function Profile() {
   const bankSetup = bankSetupFor(bankDetails);
   useEffect(() => { if (editDialogOpen && user?.id && !isGuestMode) void refetchBank(); }, [editDialogOpen, user?.id, isGuestMode, refetchBank]);
   const [phone, setPhone] = useState("");
-  const [upiId, setUpiId] = useState("");
-  const [collectUpi, setCollectUpi] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void readCollectWorkerUpi().then(value => { if (!cancelled) setCollectUpi(value); });
-    return () => { cancelled = true; };
-  }, [user?.id, editDialogOpen]);
-  const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const payoutReady = !!(worker as any)?.payout_ready;
@@ -170,8 +161,6 @@ export default function Profile() {
     if (worker) {
       setFullName(worker.full_name || "");
       setPhone(worker.phone || "");
-      setUpiId(worker.upi_id || "");
-      setUpiQrUrl(worker.upi_qr_url || null);
       setSelectedServices((worker.service_types || []).filter((service: string) => SERVICE_VALUES.has(service)));
       setSelectedCommunities(worker.communities || (worker.community ? [worker.community] : []));
       setPhotoUrl(worker.photo_url || null);
@@ -349,20 +338,11 @@ export default function Profile() {
       });
       return;
     }
-    if (collectUpi && upiId.trim() && !isValidUpi(upiId)) {
-      toast({
-        title: displayText("UPI ID Required"),
-        description: displayText("Please enter a valid UPI ID"),
-        variant: "destructive"
-      });
-      return;
-    }
     try {
       setUpdating(true);
       const validServices = selectedServices.filter(service => SERVICE_VALUES.has(service));
       await updateWorker({
         full_name: fullName,
-        ...(collectUpi ? { upi_id: upiId.trim() || null } : {}),
         service_types: validServices,
         communities: selectedCommunities,
       } as any);
@@ -610,28 +590,6 @@ export default function Profile() {
                       <p className="text-xs text-muted-foreground">{displayText("Phone number cannot be changed")}</p>
                     </div>
                   </section>
-
-                  {/* Payment Details Section */}
-                  {collectUpi && <div className="space-y-3">
-                    <Label className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4" />
-                      {displayText("Payment Details")}
-                    </Label>
-                    <p className="text-xs text-muted-foreground">{displayText("You can join with only a UPI ID. Your first instant payouts go to your UPI ID once instant UPI payouts are active; until then your earnings stay safe and pending. Add a bank account any time for one daily payout. The Payment Details screen shows the current limits and payout time.")}</p>
-                    
-                    {/* Manual UPI ID Input */}
-                    <div className="space-y-2">
-                      <Label htmlFor="edit-upi">{t('auth.upiIdLabel', 'UPI ID')} · {displayText("Optional")}</Label>
-                      <Input 
-                        id="edit-upi" 
-                        type="text" 
-                        maxLength={100}
-                        placeholder={t('auth.upiPlaceholder', 'e.g., name@paytm')} 
-                        value={upiId} 
-                        onChange={e => setUpiId(e.target.value)} 
-                      />
-                    </div>
-                  </div>}
 
                   <button type="button" className="w-full rounded-2xl bg-card p-4 shadow-sm flex items-center gap-3 text-left min-h-[64px]" onClick={() => { setEditDialogOpen(false); navigate('/account-details'); }} data-testid="edit-bank-row">
                     <span className="h-10 w-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0"><CreditCard className="w-5 h-5" /></span>

@@ -64,10 +64,12 @@ describe("new-worker passbook review", () => {
     expect(h.toast).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
   });
-  it("refuses new signup without either method without sending OTP", async () => {
+  it("lets the worker skip payout setup without presenting any UPI input", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
+    expect(screen.getByText(/UPI payouts are currently unavailable/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /UPI/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Send OTP" })).toBeNull();
   });
 });

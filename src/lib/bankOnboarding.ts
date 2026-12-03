@@ -1,5 +1,4 @@
 import { duringCriticalOperation } from "@/lib/criticalOperations";
-import { CONTRACT_UPI_RE, saveMyUpi } from "./payoutV2Status";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -40,24 +39,6 @@ export function validateOptionalSignupBank(bank: BankInput): string | null {
   return isBankInputEmpty(bank) ? null : validateBankInput(bank);
 }
 
-/** Syntax validation only — this is not UPI verification. */
-export const isValidUpi = (value: string) => { const v = value.trim().toLowerCase(); return v.length <= 255 && CONTRACT_UPI_RE.test(v); };
-export function maskUpi(value: string): string {
-  const [name, provider] = value.trim().split("@");
-  return name && provider ? `${name.slice(0, 1)}••••@${provider}` : "••••";
-}
-
-/** New signup requires one complete method; a partially-entered bank is never ignored. */
-export function validateSignupPayment(bank: BankInput | null, upiId: string): string | null {
-  if (bank && !isBankInputEmpty(bank)) {
-    const error = validateBankInput(bank);
-    if (error) return error;
-  }
-  if (upiId.trim() && !isValidUpi(upiId)) return "Please enter a valid UPI ID";
-  if (isBankInputEmpty(bank) && !upiId.trim()) return "Add at least one payment method to continue.";
-  return null;
-}
-
 export function validateBankInput(bank: BankInput): string | null {
   if (bank.holder.trim().length < 2) return "Account holder name is required";
   if (!/^\d{9,18}$/.test(bank.account.trim())) return "Account number must be 9–18 digits";
@@ -67,21 +48,8 @@ export function validateBankInput(bank: BankInput): string | null {
   return null;
 }
 
-/** UPI is collected only when Admin explicitly says so; anything else hides it. */
-export function collectWorkerUpi(raw: unknown): boolean {
-  return !!raw && typeof raw === "object" && !Array.isArray(raw)
-    && (raw as Record<string, unknown>).collect_worker_upi === true;
-}
-
 type LooseRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
 const rpc = (): LooseRpc => supabase.rpc as unknown as LooseRpc;
-
-export async function readCollectWorkerUpi(call: LooseRpc = rpc()): Promise<boolean> {
-  try {
-    const { data, error } = await call("get_worker_payout_onboarding_config");
-    return !error && collectWorkerUpi(data);
-  } catch { return false; }
-}
 
 /** Fail closed: no bank update endpoint exists for already-registered workers. */
 export async function submitSecureBankDetails(): Promise<never> {
@@ -92,10 +60,6 @@ export async function submitSecureBankDetails(): Promise<never> {
 
 /** In-memory only: bank details never touch localStorage/sessionStorage/navigation state. */
 let pendingBank: (BankInput & { bankName: string }) | null = null;
-let pendingUpi = "";
-export function holdSignupUpi(upi: string) { pendingUpi = upi.trim(); }
-export function peekSignupUpi() { return pendingUpi; }
-export function clearSignupUpi() { pendingUpi = ""; }
 export function holdSignupBank(bank: (BankInput & { bankName: string }) | null) { pendingBank = bank ? { ...bank } : null; }
 export function takeSignupBank(): (BankInput & { bankName: string }) | null { const b = pendingBank; pendingBank = null; return b; }
 export function peekSignupBank() { return pendingBank; }
@@ -105,7 +69,7 @@ export const REGISTRATION_ERRORS = [
   "invalid_account", "account_mismatch", "invalid_ifsc", "bank_name_required", "service_required",
   "community_required", "phone_already_registered", "login_already_linked",
 ] as const;
-export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "payment_details_required" | "invalid_upi" | "upi_save_unavailable" | "unknown";
+export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "unknown";
 
 /** Worker-friendly English source text (translated via displayText). */
 export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
@@ -123,19 +87,16 @@ export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
   phone_already_registered: "This number is already registered. Please sign in.",
   login_already_linked: "This number is already registered. Please sign in.",
   bank_details_missing: "Please enter your bank details again.",
-  payment_details_required: "Add at least one payment method to continue.",
-  invalid_upi: "Please enter a valid UPI ID",
-  upi_save_unavailable: "UPI saving is currently unavailable. Please add bank details or try again later.",
   unknown: BANK_SERVICE_UNAVAILABLE,
 };
 
 export interface RegistrationInput {
-  fullName: string; phone: string; services: string[]; community: string; upiId?: string | null;
+  fullName: string; phone: string; services: string[]; community: string;
   /** null or all-empty = worker skipped bank details (sent as nulls). */
   bank: (BankInput & { bankName: string }) | null;
 }
 export type RegistrationResult =
-  | { ok: true; workerId: string; approvalStatus: string; bankDetailsProvided: boolean; payoutReadiness: unknown; upiSaved?: boolean }
+  | { ok: true; workerId: string; approvalStatus: string; bankDetailsProvided: boolean; payoutReadiness: unknown }
   | { ok: false; error: RegistrationError };
 
 /** +91XXXXXXXXXX from any 10-digit / 91-prefixed input. */
@@ -154,12 +115,8 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
   return { ok: false, error: (REGISTRATION_ERRORS as readonly string[]).includes(code) ? (code as RegistrationError) : "unknown" };
 }
 
-export const signupPaymentSaved = (result: RegistrationResult) =>
-  result.ok === true && (result.bankDetailsProvided === true || result.upiSaved === true);
-
 async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc()): Promise<RegistrationResult> {
-  const validation = validateSignupPayment(input.bank, input.upiId ?? "");
-  if (validation) return { ok: false, error: validation === "Please enter a valid UPI ID" ? "invalid_upi" : isBankInputEmpty(input.bank) ? "payment_details_required" : "bank_details_missing" };
+  if (input.bank && validateOptionalSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
   const bank = isBankInputEmpty(input.bank) ? null : input.bank;
   const field = (v: string | undefined) => (bank && v !== undefined ? v.trim() : null);
   try {
@@ -173,17 +130,13 @@ async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc
       p_bank_name: field(bank?.bankName),
       p_service_types: input.services,
       p_community: input.community,
-      // UPI is saved afterwards through the V2 save RPC (register_worker_v2 drops it while legacy collection is OFF).
       p_upi_id: null,
     });
     if (error) {
       const m = `${error.message ?? ""} ${error.code ?? ""}`;
       return { ok: false, error: m.includes("not_signed_in") || m.includes("28000") ? "not_signed_in" : "unknown" };
     }
-    const result = parseRegistrationResponse(data);
-    if (!result.ok || !input.upiId?.trim()) return result;
-    const saved = await saveMyUpi(input.upiId, call);
-    return { ...result, upiSaved: saved.ok };
+    return parseRegistrationResponse(data);
   } catch { return { ok: false, error: "unknown" }; }
 }
 

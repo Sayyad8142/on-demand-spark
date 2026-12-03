@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Phone, Shield, CheckCircle2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { REGISTRATION_ERROR_TEXT, peekSignupBank, peekSignupUpi, clearSignupUpi, registerWorkerV2, signupPaymentSaved, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
+import { REGISTRATION_ERROR_TEXT, peekSignupBank, registerWorkerV2, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
 import { clearAccountBrowserData } from "@/lib/accountDataCleanup";
 
 // @ts-ignore - Capacitor bridge
@@ -24,7 +24,6 @@ interface OtpVerifyState {
   mode: 'signin' | 'signup';
   signUpData?: {
     fullName: string;
-    upiId: string;
     community: string;
     services: string[];
     cuisineTags: string[];
@@ -203,7 +202,6 @@ export default function OtpVerify() {
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
-      let noMethodSaved = false;
 
       if (state.mode === 'signin') {
         // Sign In flow: the server alone links this login to a worker record.
@@ -226,19 +224,17 @@ export default function OtpVerify() {
         // validates bank details, creates the worker (OFF, pending approval)
         // and registers the Cashfree beneficiary. No direct workers writes.
         const bank = peekSignupBank();
-        // UPI-only signup has no held bank; missing both methods is refused.
         const result = await registerWorkerV2({
               fullName: state.signUpData.fullName,
               phone: state.phone,
               services: state.signUpData.services,
               community: state.signUpData.community,
-              upiId: peekSignupUpi() || state.signUpData.upiId || null,
               bank,
             });
         if ("error" in result && result.error !== "login_already_linked") {
           // Leave no half-registered session behind; the worker retries from sign-up.
           await supabase.auth.signOut().catch(() => undefined);
-          takeSignupBank(); clearSignupUpi();
+          takeSignupBank();
           try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
           clearAccountBrowserData();
           toast({ title: displayText("Registration not completed"), description: displayText(REGISTRATION_ERROR_TEXT[result.error]), variant: "destructive" });
@@ -246,10 +242,6 @@ export default function OtpVerify() {
           return;
         }
         takeSignupBank();
-        // Payment setup is complete only when at least one method is confirmed saved.
-        noMethodSaved = result.ok === true && !signupPaymentSaved(result);
-        if (!noMethodSaved) clearSignupUpi(); // keep the typed UPI in memory for the retry screen
-        if ("upiSaved" in result && result.upiSaved === false) toast({ title: displayText("UPI ID not saved"), description: displayText("Your account is created. Add your UPI ID again in Payment Details."), variant: "destructive" });
         // Bank beneficiary registration for the new worker (fire-and-forget; the
         // server also syncs on its own). Readiness is read back from the server later.
         if ("workerId" in result && result.workerId && result.bankDetailsProvided) void requestOwnBeneficiary(result.workerId);
@@ -280,7 +272,7 @@ export default function OtpVerify() {
       // react-router navigate is occasionally swallowed by the auth-state
       // change re-render on native webview (toast shows "Signed in" but
       // the page stays on /otp-verify until the app is reopened).
-      const target = state.mode === 'signup' ? (noMethodSaved ? '/account-details?setup=required' : '/availability?from=signup') : '/home';
+      const target = state.mode === 'signup' ? '/availability?from=signup' : '/home';
       navigate(target, { replace: true });
       setTimeout(() => {
         if (window.location.pathname.startsWith('/otp')) {
