@@ -35,3 +35,14 @@
 
 - Update decisions use anonymous `get_app_update_decision` through `updateRuntime.ts`, fresh native builds, latest-request wins, bounded failures and short memory-only leases; native store availability must confirm the required build. Why: expired login, old responses and delayed store rollout must never strand workers.
 - `criticalOperations.ts` protects accept-to-booking-read, bank submission, UPI saving and local OCR; only server booking/read/end signals release confirmed acceptance. Why: update prompts must not interrupt work or expose sensitive values.
+
+
+# Moved from root
+
+- Worker reachability rules (connection vs availability vs eligibility, proposed watchdog/dispatch rules) live as pure display-only functions in `src/lib/workerReachability.ts`; backend changes are specified in docs handoffs, never edited under `supabase/functions/` from this project. Why: saving a function file auto-deploys it to production.
+- Worker Focus diagnostics rules live as pure functions in `src/lib/workerDiagnostics.ts`; events queue on the phone in `src/lib/diagnosticsSync.ts` and stay local until `DIAGNOSTICS_SERVER_SYNC_ENABLED` is turned on after the staged receiver is approved. Why: diagnostics must never write to production or change availability before backend approval.
+- Mandatory-availability rules (what counts as a real slot, ON gating, setup redirect) live as pure functions in `src/lib/availabilityGate.ts`; the ON switch re-reads saved slots at tap time and placeholder values never count. Why: a worker must never go ON without real saved slots, and cached or junk data must not decide it.
+- Worker reconnection reminder rules live as pure functions in `src/lib/reconnectReminder.ts` behind `RECONNECT_REMINDER_ENABLED`; only true foreground opens count, token problems go to admin follow-up, and nothing may change availability. Why: reminders must never alter dispatch and background wakes must not fake an app open.
+- Notification health rules: `src/lib/pushHealth.ts`; phone/server token mismatch = unhealthy. Why: stale tokens silently miss alerts.
+- Home display: `src/lib/homeSummary.ts`; cards read-only, hide failing parts. Why: no unconfirmed readiness/money.
+- Revised UPI-then-bank payout policy display lives in `src/lib/upiPayoutPolicy.ts` behind `UPI_POLICY_UI_ENABLED` (off) and renders only when Admin's `get_my_payout_summary` reports an enabled `upi_programme` (provider razorpayx) with server counts. Why: the live backend still runs Cashfree-only first-ten/8 PM; the app must never announce a policy the backend does not execute.
