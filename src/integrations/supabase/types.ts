@@ -4560,6 +4560,16 @@ export type Database = {
           settlement_time_ist: string
           updated_at: string
           updated_by: string | null
+          upi_activated_at: string | null
+          upi_activated_by: string | null
+          upi_bank_approval_ref: string | null
+          upi_daily_count: number
+          upi_daily_paise: number
+          upi_instant_limit: number
+          upi_live_enabled: boolean
+          upi_max_txn_paise: number
+          upi_monthly_count: number
+          upi_monthly_paise: number
         }
         ComputedFields: never
         Insert: {
@@ -4580,6 +4590,16 @@ export type Database = {
           settlement_time_ist?: string
           updated_at?: string
           updated_by?: string | null
+          upi_activated_at?: string | null
+          upi_activated_by?: string | null
+          upi_bank_approval_ref?: string | null
+          upi_daily_count?: number
+          upi_daily_paise?: number
+          upi_instant_limit?: number
+          upi_live_enabled?: boolean
+          upi_max_txn_paise?: number
+          upi_monthly_count?: number
+          upi_monthly_paise?: number
         }
         Update: {
           cashfree_imps_enabled?: boolean
@@ -4599,6 +4619,16 @@ export type Database = {
           settlement_time_ist?: string
           updated_at?: string
           updated_by?: string | null
+          upi_activated_at?: string | null
+          upi_activated_by?: string | null
+          upi_bank_approval_ref?: string | null
+          upi_daily_count?: number
+          upi_daily_paise?: number
+          upi_instant_limit?: number
+          upi_live_enabled?: boolean
+          upi_max_txn_paise?: number
+          upi_monthly_count?: number
+          upi_monthly_paise?: number
         }
         Relationships: []
       }
@@ -4742,6 +4772,8 @@ export type Database = {
           reserved_count: number
           success_count: number
           updated_at: string
+          upi_reserved_count: number
+          upi_success_count: number
           worker_id: string
         }
         ComputedFields: never
@@ -4751,6 +4783,8 @@ export type Database = {
           reserved_count?: number
           success_count?: number
           updated_at?: string
+          upi_reserved_count?: number
+          upi_success_count?: number
           worker_id: string
         }
         Update: {
@@ -4759,6 +4793,8 @@ export type Database = {
           reserved_count?: number
           success_count?: number
           updated_at?: string
+          upi_reserved_count?: number
+          upi_success_count?: number
           worker_id?: string
         }
         Relationships: [
@@ -6474,6 +6510,51 @@ export type Database = {
             columns: ["worker_id"]
             isOneToOne: false
             referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upi_payout_reservations: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          earning_id: string
+          ist_date: string
+          payout_id: string
+          state: string
+          transfer_ref: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          earning_id: string
+          ist_date: string
+          payout_id: string
+          state?: string
+          transfer_ref?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          earning_id?: string
+          ist_date?: string
+          payout_id?: string
+          state?: string
+          transfer_ref?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upi_payout_reservations_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
             referencedColumns: ["id"]
           },
         ]
@@ -10217,6 +10298,16 @@ export type Database = {
         Returns: undefined
       }
       _tip_booking_open: { Args: { p_booking_id: string }; Returns: boolean }
+      _upi_hold_text: { Args: { _code: string }; Returns: string }
+      _upi_try_reserve: {
+        Args: {
+          _amount_paise: number
+          _earning_id: string
+          _payout_id: string
+          _worker_id: string
+        }
+        Returns: string
+      }
       _v2_earning_already_settled: {
         Args: { _earning_id: string }
         Returns: boolean
@@ -10275,6 +10366,10 @@ export type Database = {
           worker_name: string
           worker_phone: string
         }[]
+      }
+      admin_activate_upi_live: {
+        Args: { p_approval_ref: string; p_confirm: string }
+        Returns: Json
       }
       admin_app_version_summary: {
         Args: { _app: string; _days?: number }
@@ -10524,6 +10619,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_deactivate_upi_live: { Args: { p_reason: string }; Returns: Json }
       admin_debit_wallet: {
         Args: {
           p_amount: number
@@ -11263,6 +11359,17 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_set_upi_limits: {
+        Args: {
+          p_daily_count: number
+          p_daily_inr: number
+          p_monthly_count: number
+          p_monthly_inr: number
+          p_per_txn_inr: number
+          p_reason: string
+        }
+        Returns: Json
+      }
       admin_set_web_version: {
         Args: { force?: boolean; new_version: string }
         Returns: undefined
@@ -11388,6 +11495,10 @@ export type Database = {
           p_release: string
           p_status: string
         }
+        Returns: Json
+      }
+      admin_upi_payout_settings: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       admin_upsert_worker:
@@ -12220,6 +12331,14 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      claim_upi_payout_for_initiation: {
+        Args: { _payout_id: string }
+        Returns: {
+          attempt_id: string
+          attempt_no: number
+          idempotency_key: string
+        }[]
       }
       cleanup_old_booking_requests: {
         Args: Record<PropertyKey, never>
@@ -13568,6 +13687,10 @@ export type Database = {
         Args: { p_thread_id: string }
         Returns: undefined
       }
+      mark_upi_payout_uncertain: {
+        Args: { _detail: string; _payout_id: string }
+        Returns: undefined
+      }
       mark_worker_payout_failed: {
         Args: {
           p_admin_notes?: string
@@ -14244,6 +14367,10 @@ export type Database = {
       update_worker_location: {
         Args: { p_lat: number; p_lng: number }
         Returns: Json
+      }
+      upi_execution_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       upsert_payment_wallet_resolution: {
         Args: {
