@@ -17,10 +17,10 @@ const rawSummary = (count: number, extra: Record<string, unknown> = {}) => ({
   instant_slots: { limit: 10, allocated: count, settled: count, remaining: 10 - count },
   today: { date_ist: "2026-12-02", earned_inr: 1010, bookings: 6 },
   totals_inr: { awaiting_payout: 400, prepared: 0, processing: 200, paid: 500, failed: 0, held: 410 }, pending_earnings_inr: 1010,
-  next_settlement: { batch_date_ist: "2026-12-02", cutoff_at: "2026-12-02T14:30:00Z", time_ist: "20:00:00", estimated_amount_inr: 400, estimated: true },
+  next_settlement: { batch_date_ist: "2026-12-02", cutoff_at: "2026-12-02T13:30:00Z", time_ist: "19:00:00", estimated_amount_inr: 400, estimated: true },
   bank_payouts_active: false, generated_at: "2026-12-02T09:00:00Z", ...extra,
 });
-const v2Raw = (extra: Record<string, unknown> = {}) => ({ payout_mode: "instant", successful_instant_count: 3, instant_limit: 10, remaining_allowance: 7, next_scheduled_payout_at: "2026-12-02T14:30:00Z", next_expected_payout: "After eligible booking completion", hold_reason: null, masked_upi_id: null, cashfree_execution_enabled: false, upi_execution_enabled: false, totals_inr: { paid: 0, processing: 0, held: 0, pending: 0, failed: 0, unpaid: 0 }, ...extra });
+const v2Raw = (extra: Record<string, unknown> = {}) => ({ payout_mode: "instant", successful_instant_count: 3, instant_limit: 10, remaining_allowance: 7, next_scheduled_payout_at: "2026-12-02T13:30:00Z", next_expected_payout: "After eligible booking completion", hold_reason: null, masked_upi_id: null, cashfree_execution_enabled: false, upi_execution_enabled: false, totals_inr: { paid: 0, processing: 0, held: 0, pending: 0, failed: 0, unpaid: 0 }, ...extra });
 
 describe("new-worker bank setup", () => {
   it("registers without bank or UPI and does not call a payout settings RPC", async () => {
@@ -52,8 +52,8 @@ describe("V2 status parsing", () => {
       ?.instantBookingsUsed).toBeUndefined();
   });
   it("accepts revised status aliases while preserving backend mode and counters", () => {
-    const raw = v2Raw({ totals_inr: undefined, next_scheduled_payout_at: undefined, hold_reason: undefined, totals: { paid: 200, processing: 0, held: 1010, pending: 1010, failed: 0, unpaid: 1010 }, next_daily_payout_at: "2026-12-03T14:30:00Z", reason: "Correction Required: Invalid account", bank_eligible: false });
-    expect(parsePayoutV2Status(raw)).toMatchObject({ bankEligible: false, bankVerified: false, successfulInstantCount: 3, instantLimit: 10, totals: { paid: 200, held: 1010 }, holdReason: "Correction Required: Invalid account", nextScheduledPayoutAt: "2026-12-03T14:30:00Z" });
+    const raw = v2Raw({ totals_inr: undefined, next_scheduled_payout_at: undefined, hold_reason: undefined, totals: { paid: 200, processing: 0, held: 1010, pending: 1010, failed: 0, unpaid: 1010 }, next_daily_payout_at: "2026-12-03T13:30:00Z", reason: "Correction Required: Invalid account", bank_eligible: false });
+    expect(parsePayoutV2Status(raw)).toMatchObject({ bankEligible: false, bankVerified: false, successfulInstantCount: 3, instantLimit: 10, totals: { paid: 200, held: 1010 }, holdReason: "Correction Required: Invalid account", nextScheduledPayoutAt: "2026-12-03T13:30:00Z" });
   });
   it("reads the held mode and server hold reason as-is", () => {
     expect(parsePayoutV2Status(v2Raw({ payout_mode: "held", hold_reason: "Bank verification is pending." }))).toMatchObject({ payoutMode: "held", holdReason: "Bank verification is pending." });
@@ -62,8 +62,8 @@ describe("V2 status parsing", () => {
     expect(parsePayoutV2Status(v2Raw({ payout_mode: "paid" }))).toBeNull();
     expect(parsePayoutV2Status(v2Raw({ totals_inr: { paid: "1" } }))).toBeNull();
   });
-  it("shows the 8 PM cycle in IST regardless of device timezone", () => {
-    expect(formatIstDateTime("2026-12-02T14:30:00Z")).toMatch(/8:00\s?pm/i);
+  it("shows the 7 PM cycle in IST regardless of device timezone", () => {
+    expect(formatIstDateTime("2026-12-02T13:30:00Z")).toMatch(/7:00\s?pm/i);
   });
 });
 
@@ -80,17 +80,17 @@ describe("server-controlled payout progress and schedule", () => {
     expect(summaryToInstantView(s)).toMatchObject({ slotsSettled: 9, slotsRemaining: 1, slotsReserved: 1 });
     expect(s.payoutMode).toBe("instant");
   });
-  it("displays the backend's 8 PM processing schedule", () => {
+  it("displays the backend's 7 PM processing schedule", () => {
     const view = summaryToDailyView(parseSummary(rawSummary(10)));
-    expect(view.nextPayoutAt).toBe("2026-12-02T14:30:00Z");
-    expect(formatSettlementTime(view.settlementTimeIst)).toBe("8:00 PM");
+    expect(view.nextPayoutAt).toBe("2026-12-02T13:30:00Z");
+    expect(formatSettlementTime(view.settlementTimeIst)).toBe("7:00 PM");
     expect(view.settlementEstimated).toBe(true);
   });
   it("uses the next day's server cycle after cutoff, not the phone date", () => {
-    const summary = parseSummary(rawSummary(10, { next_settlement: { batch_date_ist: "2026-12-03", cutoff_at: "2026-12-03T14:30:00Z", time_ist: "20:00:00", estimated_amount_inr: 1010 } }));
-    expect(summaryToDailyView(summary).nextPayoutAt).toBe("2026-12-03T14:30:00Z");
+    const summary = parseSummary(rawSummary(10, { next_settlement: { batch_date_ist: "2026-12-03", cutoff_at: "2026-12-03T13:30:00Z", time_ist: "19:00:00", estimated_amount_inr: 1010 } }));
+    expect(summaryToDailyView(summary).nextPayoutAt).toBe("2026-12-03T13:30:00Z");
   });
-  it("never defaults a missing server time to 7 or 8 PM", () => { expect(formatSettlementTime(null)).toBeNull(); expect(formatSettlementTime("20:99")).toBeNull(); });
+  it("never supplies a default for missing or invalid server time", () => { expect(formatSettlementTime(null)).toBeNull(); expect(formatSettlementTime("20:99")).toBeNull(); });
   it("retains held and pending balances separately from paid", () => { expect(parseSummary(rawSummary(3))).toMatchObject({ pendingEarningsInr: 1010, totalsInr: { held: 410, paid: 500 } }); });
   it("leaves existing workers eligible to work without payout details", () => { expect(readinessAllowsBookings({ workerId: "w", ready: false, enforced: true, hasBankDetails: false, beneficiaryRegistered: false, adminApproved: true, missing: ["bank_details"], verificationStatus: null, accountLast4: null, bankName: null })).toBe(true); });
   it("does not manufacture a zero balance on a backend error", async () => {
@@ -110,11 +110,11 @@ describe("payment states and history", () => {
   });
   it("distinguishes registration in progress from bank verification", () => { expect(parseBankDetails({ status: "pending", bank_setup_status: "registering", can_edit: true })?.setup).toBe("saved"); });
   it("deployed daily history is consolidated, never mislabeled legacy", () => {
-    const item = parseHistory({ items: [{ payout_id: "daily-id", payout_type: "daily", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-03", reference: "TEST", created_at: "2026-12-03T14:30:00Z", paid_at: "2026-12-03T14:35:00Z" }], next_cursor: null }).items[0];
+    const item = parseHistory({ items: [{ payout_id: "daily-id", payout_type: "daily", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-03", reference: "TEST", created_at: "2026-12-03T13:30:00Z", paid_at: "2026-12-03T14:35:00Z" }], next_cursor: null }).items[0];
     expect(historyToConsolidated(item)).toMatchObject({ kind: "daily", amount: 1010, bookingCount: 2 });
   });
   it("keeps consolidated included earnings supplied by the server", () => {
-    const item = parseHistory({ items: [{ payout_id: "p1", payout_type: "daily_batch", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-02", reference: "TEST-REFERENCE", created_at: "2026-12-02T14:30:00Z", paid_at: "2026-12-02T14:35:00Z" }], next_cursor: null }).items[0];
+    const item = parseHistory({ items: [{ payout_id: "p1", payout_type: "daily_batch", status: "paid", status_label: "Paid", amount_inr: 1010, booking_count: 2, batch_date_ist: "2026-12-02", reference: "TEST-REFERENCE", created_at: "2026-12-02T13:30:00Z", paid_at: "2026-12-02T14:35:00Z" }], next_cursor: null }).items[0];
     const detail = { ...item, cutoffAt: null, failure: null, bookings: [400, 610].map((amount, i) => ({ bookingId: `b${i}`, earningInr: amount, completedAt: "2026-12-02T09:00:00Z", serviceEarningInr: amount, tipInr: 0, platformFeeInr: 0, payoutPath: "daily", instantSlotNo: null })) };
     expect(historyToConsolidated(item, detail)).toMatchObject({ kind: "daily", amount: 1010, reference: "TEST-REFERENCE", bookings: [{ bookingId: "b0", amount: 400 }, { bookingId: "b1", amount: 610 }] });
   });
