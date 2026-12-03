@@ -36,6 +36,13 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
         ? <InstantPayoutProgress {...summaryToInstantView(summary)} />
         : <DailyPayoutSchedule {...daily} />}
       {summary.payoutMode === "instant" && bankReady && summary.nextSettlement && daily.settlementAmount ? <DailyPayoutSchedule {...daily} /> : null}
+      {v2?.instantBookingsUsed !== undefined && (
+        <p className="text-sm" data-testid="instant-bookings-used">
+          {displayText("New programme · {{used}} of {{total}} instant booking slots used · {{remaining}} remaining", {
+            used: v2.instantBookingsUsed, total: v2.instantLimit, remaining: v2.remainingAllowance,
+          })}
+        </p>
+      )}
       <PendingEarningsCard today={summary.today.earnedInr} awaiting={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={summary.totalsInr.processing} paid={summary.totalsInr.paid} />
       {summary.totalsInr.held > 0 && <div className="space-y-2 border-l-2 border-warning pl-3" data-testid="held-earnings">
         <p className="text-sm font-semibold">{displayText("Held earnings")}: ₹{summary.totalsInr.held}</p>

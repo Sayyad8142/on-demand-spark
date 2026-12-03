@@ -44,6 +44,13 @@ describe("new-worker bank setup", () => {
 });
 
 describe("V2 status parsing", () => {
+  it("displays the server's zero fresh slots even if legacy payout counts are nonzero", () => {
+    const raw = v2Raw({ policy: "cashfree_imps_fresh", instant_bookings_used: 0,
+      successful_instant_count: 0, remaining_allowance: 10 });
+    expect(parsePayoutV2Status(raw)).toMatchObject({ instantBookingsUsed: 0, remainingAllowance: 10 });
+    expect(parsePayoutV2Status({ ...raw, policy: "cashfree_imps_existing", instant_bookings_used: 7 })
+      ?.instantBookingsUsed).toBeUndefined();
+  });
   it("accepts revised status aliases while preserving backend mode and counters", () => {
     const raw = v2Raw({ totals_inr: undefined, next_scheduled_payout_at: undefined, hold_reason: undefined, totals: { paid: 200, processing: 0, held: 1010, pending: 1010, failed: 0, unpaid: 1010 }, next_daily_payout_at: "2026-12-03T14:30:00Z", reason: "Correction Required: Invalid account", bank_eligible: false });
     expect(parsePayoutV2Status(raw)).toMatchObject({ bankEligible: false, bankVerified: false, successfulInstantCount: 3, instantLimit: 10, totals: { paid: 200, held: 1010 }, holdReason: "Correction Required: Invalid account", nextScheduledPayoutAt: "2026-12-03T14:30:00Z" });

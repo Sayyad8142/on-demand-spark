@@ -49,7 +49,7 @@ export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
   return {
     maskedBankAccount: str(o.masked_bank_account), maskedUpiId: str(o.masked_upi_id),
     bankEligible: o.bank_eligible === true, bankVerified: o.bank_verified === true,
-    successfulInstantCount: count, instantBookingsUsed: num(o.instant_bookings_used) ?? undefined, instantLimit: limit, remainingAllowance: remaining,
+    successfulInstantCount: count, instantBookingsUsed: o.policy === "cashfree_imps_fresh" ? num(o.instant_bookings_used) ?? undefined : undefined, instantLimit: limit, remainingAllowance: remaining,
     payoutMode: mode, nextScheduledPayoutAt: next, nextExpectedPayout: str(o.next_expected_payout) ?? "",
     holdReason: str(o.hold_reason ?? o.reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, upiExecutionEnabled: o.upi_execution_enabled === true, totals,
   };
