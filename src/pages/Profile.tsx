@@ -617,7 +617,7 @@ export default function Profile() {
                       <CreditCard className="w-4 h-4" />
                       {displayText("Payment Details")}
                     </Label>
-                    <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
+                    <p className="text-xs text-muted-foreground">{displayText("You can join with only a UPI ID. Your first instant payouts go to your UPI ID once instant UPI payouts are active; until then your earnings stay safe and pending. Add a bank account any time for one daily payout. The Payment Details screen shows the current limits and payout time.")}</p>
                     
                     {/* Manual UPI ID Input */}
                     <div className="space-y-2">

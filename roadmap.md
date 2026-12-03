@@ -496,3 +496,8 @@
 - [x] Read HDFC-style cheques: mid-line RTGS/NEFT IFSC, A/c No. variants, signature-area name, visible bank name; each field fills on its own.
 - [x] Photo clean-up (crop, sideways turn, contrast, sharpening, pattern removal) in browser and Android; green "N of 4 detected" message; failure only when nothing is read.
 - [ ] Try camera and gallery scanning on a physical Android phone (needs a device build) — blocked on device testing.
+
+## Payout V2 rev. 3 Dec 2026 (UPI + 7 PM)
+- Done: UPI card wired to `upi_instant`, automatic display, UPI status labels, 7 PM/server times, signup explanation, en/hi/te.
+- Open (backend): no anonymous onboarding-policy RPC (`get_worker_payout_onboarding_config` needs login and still reports `bank_required: true`), no UPI verification field, only PAYOUT_SUCCESS notification exists (other five not in contract).
+- Open: live worker + physical device checks; Android 10.0.07/107 packaging (confirm 107 still unused on Play).

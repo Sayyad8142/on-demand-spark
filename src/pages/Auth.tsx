@@ -648,7 +648,7 @@ export default function Auth() {
                   </div>}
                   <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between whitespace-normal" aria-expanded={showUpiDetails} disabled={loading || extractingPassbook || decodingUpiQr} onClick={() => setShowUpiDetails(value => !value)}><span className="flex items-center gap-2"><AtSign className="h-5 w-5" />{displayText("UPI ID")}</span><ChevronDown className={`h-4 w-4 ${showUpiDetails ? "rotate-180" : ""}`} /></Button>
                   {showUpiDetails && <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground">{displayText("UPI payouts are coming soon. Add your bank account to receive your earnings now.")}</p>
+                  <p className="text-xs text-muted-foreground">{displayText("You can join with only a UPI ID. Your first instant payouts go to your UPI ID once instant UPI payouts are active; until then your earnings stay safe and pending. Add a bank account any time for one daily payout. The Payment Details screen shows the current limits and payout time.")}</p>
                   <div className="grid grid-cols-2 gap-3" role="group" aria-label={displayText("UPI Details")}>
                     {(['qr', 'manual'] as const).map(mode => (
                       <Button

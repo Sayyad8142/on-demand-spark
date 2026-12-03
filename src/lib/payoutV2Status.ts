@@ -27,6 +27,7 @@ export interface PayoutV2Status {
   nextExpectedPayout: string;
   holdReason: string | null;
   cashfreeExecutionEnabled: boolean;
+  upiExecutionEnabled: boolean;
   totals: { paid: number; processing: number; held: number; pending: number; failed: number; unpaid: number };
 }
 
@@ -51,7 +52,7 @@ export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
     bankEligible: o.bank_eligible === true, bankVerified: o.bank_verified === true,
     successfulInstantCount: count, instantLimit: limit, remainingAllowance: remaining,
     payoutMode: mode, nextScheduledPayoutAt: next, nextExpectedPayout: str(o.next_expected_payout) ?? "",
-    holdReason: str(o.hold_reason ?? o.reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, totals,
+    holdReason: str(o.hold_reason ?? o.reason), cashfreeExecutionEnabled: o.cashfree_execution_enabled === true, upiExecutionEnabled: o.upi_execution_enabled === true, totals,
   };
 }
 
@@ -80,7 +81,7 @@ async function saveMyUpiInternal(value: string, call: LooseRpc = rpc()): Promise
   } catch { return { ok: false, error: "unavailable" }; }
 }
 
-/** 8 PM IST etc. — always rendered in Asia/Kolkata regardless of device timezone. */
+/** Server payout times — always rendered in Asia/Kolkata regardless of device timezone. */
 export function formatIstDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
 }

@@ -1,5 +1,5 @@
 /**
- * First-ten IMPS progress, daily payout schedule and pending earnings — read
+ * Instant-payout progress, daily payout schedule and pending earnings — read
  * only from the Admin `get_my_payout_summary()` RPC. Renders nothing on any
  * failure or malformed response; never calculates counts or amounts.
  */
@@ -9,6 +9,7 @@ import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Button } from "@/components/ui/button";
 import { createHybridPayoutClient, summaryToDailyView, summaryToInstantView, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
 import { UpiPayoutPolicyCard } from "./UpiPayoutPolicyCard";
+import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
 import { DailyPayoutSchedule, InstantPayoutProgress, PendingEarningsCard } from "./HybridPayoutCards";
 
 const liveClient = createHybridPayoutClient(undefined, true);
@@ -25,10 +26,12 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
     retry: 1,
     gcTime: 0,
   });
+  const { data: v2 } = useQuery({ queryKey: ["payout-v2-status", accountId], queryFn: () => readMyPayoutV2Status(), staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 });
   if (isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
   if (!summary) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
   const daily = summaryToDailyView(summary);
-  if (summary.upiProgramme) return <UpiPayoutPolicyCard upi={summary.upiProgramme} bankAdded={!!summary.readiness?.hasBankDetails} bankReady={!!summary.readiness?.ready} pendingInr={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} nextPayout={summary.nextSettlement?.label ?? null} />;
+  const bankReady = v2 ? v2.bankEligible : !!summary.readiness?.ready;
+  if (summary.upiProgramme && !bankReady) return <UpiPayoutPolicyCard upi={summary.upiProgramme} maskedUpiId={v2?.maskedUpiId ?? null} holdReason={v2?.holdReason ?? null} bankAdded={!!(v2?.maskedBankAccount || summary.readiness?.hasBankDetails)} bankReady={bankReady} pendingInr={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} nextPayout={v2?.nextExpectedPayout || null} dailyTimeIst={summary.nextSettlement?.timeIst ?? null} />;
   return (
     <section className="space-y-3" data-testid="payout-programme-summary">
       {summary.payoutMode === "instant"

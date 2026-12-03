@@ -1,3 +1,4 @@
+import { UPI_STATE_TEXT, upiState } from "@/lib/upiPayoutPolicy";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { clearSignupUpi, peekSignupUpi } from "@/lib/bankOnboarding";
@@ -36,6 +37,7 @@ export default function AccountDetails() {
   const setupRequired = params.get("setup") === "required";
   const [upi, setUpi] = useState(() => (setupRequired ? peekSignupUpi() : ""));
   const [savingUpi, setSavingUpi] = useState(false);
+  const [upiRejected, setUpiRejected] = useState(false);
   useEffect(() => { if (user?.id) void queryClient.invalidateQueries({ queryKey: ["payout-v2-status", user.id] }); }, [user?.id, bank, queryClient]);
   useEffect(() => { if (params.get("edit") === "bank" && canSubmitBank(bank)) setEditing(true); }, [params, bank]);
   useEffect(() => { setEditing(false); }, [user?.id]);
@@ -43,6 +45,7 @@ export default function AccountDetails() {
     setSavingUpi(true);
     const r = await saveMyUpi(value);
     setSavingUpi(false);
+    setUpiRejected(r.ok === false && r.error === "invalid_upi");
     if (r.ok === false) { toast.error(displayText(r.error === "invalid_upi" ? "Please enter a valid UPI ID" : "Could not save. Please try again.")); return; }
     queryClient.setQueryData(v2Key, r.status); setUpi(""); clearSignupUpi();
     toast.success(displayText(value.trim() ? "UPI ID saved." : "UPI ID removed."));
@@ -74,7 +77,7 @@ export default function AccountDetails() {
           {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
           {v2 && <div className="space-y-2" data-testid="payout-v2-status">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(v2.payoutMode === "instant" ? "Instant payouts" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}</span></div>
-            {v2.payoutMode === "instant" && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Instant payouts used")}</span><span className="font-medium">{v2.successfulInstantCount} / {v2.instantLimit}</span></div>}
+            {v2.payoutMode === "instant" && !v2.bankEligible && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Instant UPI payouts used")}</span><span className="font-medium">{v2.successfulInstantCount} / {v2.instantLimit}</span></div>}
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(v2.nextExpectedPayout === "After bank verification and registration" ? "After bank registration with Cashfree" : v2.nextExpectedPayout)}</span></div>
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Sent right after each completed booking")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
@@ -84,7 +87,7 @@ export default function AccountDetails() {
           </div>}
           <div className="space-y-2 pt-2">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("UPI ID")}</span><span className="break-all font-medium" data-testid="upi-masked">{v2?.maskedUpiId ?? displayText("Not added")}</span></div>
-            <p className="text-xs text-muted-foreground">{displayText("UPI payouts are disabled. Add a bank account.")}</p>
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("UPI status")}</span><span className={`font-medium text-right ${upiRejected ? "text-destructive" : ""}`} data-testid="upi-state">{displayText(UPI_STATE_TEXT[upiState(v2?.maskedUpiId ?? null, !!v2?.upiExecutionEnabled, upiRejected)])}</span></div>
             {v2 && <div className="flex gap-2">
               <Input value={upi} onChange={e => setUpi(e.target.value)} placeholder="name@bank" aria-label={displayText("UPI ID")} maxLength={255} autoCapitalize="none" autoCorrect="off" />
               <Button disabled={savingUpi || !upi.trim()} onClick={() => void onSaveUpi(upi)}>{displayText("Save")}</Button>
