@@ -61,3 +61,4 @@ For every development task in this repository:
 Explicit approval is required before publishing, deploying Edge Functions, executing database migrations, modifying production data, or disclosing secrets. Merge approval covers the merge only. Keep credentials out of reports, logs, and pull requests.
 
 Keep reports short and clear. State what changed, which checks passed, and what still needs approval or verification.
+- Revised UPI-then-bank payout policy display lives in `src/lib/upiPayoutPolicy.ts` behind `UPI_POLICY_UI_ENABLED` (off) and renders only when Admin's `get_my_payout_summary` reports an enabled `upi_programme` (provider razorpayx) with server counts. Why: the live backend still runs Cashfree-only first-ten/8 PM; the app must never announce a policy the backend does not execute.

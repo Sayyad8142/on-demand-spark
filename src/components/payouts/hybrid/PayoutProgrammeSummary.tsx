@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Button } from "@/components/ui/button";
 import { createHybridPayoutClient, summaryToDailyView, summaryToInstantView, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
+import { UpiPayoutPolicyCard } from "./UpiPayoutPolicyCard";
 import { DailyPayoutSchedule, InstantPayoutProgress, PendingEarningsCard } from "./HybridPayoutCards";
 
 const liveClient = createHybridPayoutClient(undefined, true);
@@ -27,6 +28,7 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
   if (isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
   if (!summary) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
   const daily = summaryToDailyView(summary);
+  if (summary.upiProgramme) return <UpiPayoutPolicyCard upi={summary.upiProgramme} bankAdded={!!summary.readiness?.hasBankDetails} bankReady={!!summary.readiness?.ready} pendingInr={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} nextPayout={summary.nextSettlement?.label ?? null} />;
   return (
     <section className="space-y-3" data-testid="payout-programme-summary">
       {summary.payoutMode === "instant"
