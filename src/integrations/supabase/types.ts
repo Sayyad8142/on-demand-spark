@@ -3673,6 +3673,72 @@ export type Database = {
           },
         ]
       }
+      internal_test_payouts: {
+        Row: {
+          account_holder: string | null
+          amount_inr: number
+          authorised_reference: string
+          bank_last4: string
+          beneficiary_id: string
+          claimed_at: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string
+          id: string
+          one_shot: boolean
+          payout_id: string
+          transfer_id: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder?: string | null
+          amount_inr: number
+          authorised_reference?: string
+          bank_last4: string
+          beneficiary_id: string
+          claimed_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          one_shot?: boolean
+          payout_id: string
+          transfer_id?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          account_holder?: string | null
+          amount_inr?: number
+          authorised_reference?: string
+          bank_last4?: string
+          beneficiary_id?: string
+          claimed_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          one_shot?: boolean
+          payout_id?: string
+          transfer_id?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internal_test_payouts_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount_inr: number
@@ -10873,6 +10939,10 @@ export type Database = {
         Args: { p_booking_id: string; p_otp: string }
         Returns: Json
       }
+      admin_confirm_internal_test_payout: {
+        Args: { _confirm: string }
+        Returns: Json
+      }
       admin_confirm_manual_payout: {
         Args: { _confirm_utr: string; _payout_id: string }
         Returns: boolean
@@ -11130,6 +11200,10 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: Json
       }
+      admin_internal_test_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_late_start_state: { Args: { p_before?: number }; Returns: Json }
       admin_list_admins_for_assignment: {
         Args: Record<PropertyKey, never>
@@ -11303,6 +11377,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }[]
+      }
+      admin_prepare_internal_test_payout: {
+        Args: { _confirm: string }
+        Returns: Json
       }
       admin_prepare_next_release: {
         Args: { p_app: string; p_platform: string; p_version: string }
@@ -12638,6 +12716,15 @@ export type Database = {
         Returns: {
           attempt_id: string
           attempt_no: number
+          idempotency_key: string
+        }[]
+      }
+      claim_internal_test_payout: {
+        Args: { _payout_id: string }
+        Returns: {
+          amount_paise: number
+          attempt_id: string
+          beneficiary_id: string
           idempotency_key: string
         }[]
       }
