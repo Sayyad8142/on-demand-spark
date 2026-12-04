@@ -496,8 +496,8 @@ export default function Availability() {
               {showSurge && surgeMap.has(slot.start) && (() => {
                 const amt = surgeMap.get(slot.start)!;
                 return amt > 0
-                  ? <span className="mt-0.5 text-[10px] font-bold text-orange-500">+₹{amt}</span>
-                  : <span className="mt-0.5 text-[10px] font-medium text-red-400">−₹{Math.abs(amt)}</span>;
+                  ? <span className="mt-0.5 text-[10px] font-bold text-green-600">+₹{amt}</span>
+                  : <span className="mt-0.5 text-[10px] font-bold text-red-600">−₹{Math.abs(amt)}</span>;
               })()}
             </button>
           ))}
