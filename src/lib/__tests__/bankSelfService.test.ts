@@ -59,7 +59,7 @@ describe("deployed Admin bank contract", () => {
     expect(parseSubmitBankResponse({ success: true, outcome: "new" }, null)).toMatchObject({ ok: false });
   });
   it("keeps the Supabase receiver", async () => {
-    vi.mocked(supabase.rpc).mockImplementationOnce(function (this: typeof supabase) {
+    (supabase.rpc as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function (this: unknown) {
       expect(this).toBe(supabase); return Promise.resolve({ data: { success: true, outcome: "submitted", bank: raw }, error: null }) as never;
     });
     expect(await submitMyBankDetails(bank)).toMatchObject({ ok: true });
