@@ -7,11 +7,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { getBankSetupStatus } from "@/lib/bankSetup";
+import { bankAccountState, type BankAccountState, type BankDetails } from "@/lib/bankSelfService";
 
 interface OnboardingChecklistProps {
   workerId: string;
   worker: any;
   onStatusChange?: (complete: boolean) => void;
+  /** Same backend bank status as Payment Details (useBankDetails). */
+  bank?: BankDetails | null;
 }
 
 export interface OnboardingStatus {
@@ -19,12 +22,14 @@ export interface OnboardingStatus {
   hasCommunity: boolean;
   hasAvailabilitySlots: boolean;
   hasBankDetails: boolean;
+  /** Backend bank state; null until Admin's answer arrives. */
+  bankState?: BankAccountState | null;
   isComplete: boolean;
   /** true only after the saved slots were actually read from the backend */
   availabilitySlotsKnown?: boolean;
 }
 
-export function useOnboardingStatus(workerId: string | undefined, worker: any): OnboardingStatus {
+export function useOnboardingStatus(workerId: string | undefined, worker: any, bank?: BankDetails | null): OnboardingStatus {
   const [hasSlots, setHasSlots] = useState(true); // optimistic default
   const [slotsKnown, setSlotsKnown] = useState(false);
 
@@ -46,9 +51,11 @@ export function useOnboardingStatus(workerId: string | undefined, worker: any): 
 
   const hasServiceTypes = !!(worker?.service_types && worker.service_types.length > 0);
   const hasCommunity = !!(worker?.selected_community_id || (worker?.communities && worker.communities.length > 0));
-  const payoutStatus = getBankSetupStatus(worker);
-  // Bank setup is a payout reminder, separate from work readiness.
-  const hasBankDetails = payoutStatus.hasBankDetails;
+  // Bank setup is a payout reminder, separate from work readiness. The
+  // backend answer (bank_eligible = payout-ready with Cashfree) wins; profile
+  // columns are only a fallback when that answer is unavailable.
+  const bankState = bank ? bankAccountState(bank.setup, bank.payoutEligible) : null;
+  const hasBankDetails = bankState ? bankState === "ready" : getBankSetupStatus(worker).hasBankDetails;
 
   return {
     hasServiceTypes,
@@ -56,14 +63,15 @@ export function useOnboardingStatus(workerId: string | undefined, worker: any): 
     hasAvailabilitySlots: hasSlots,
     availabilitySlotsKnown: slotsKnown,
     hasBankDetails,
+    bankState,
     isComplete: hasServiceTypes && hasCommunity && hasSlots,
   };
 }
 
-export function OnboardingChecklist({ workerId, worker, onStatusChange }: OnboardingChecklistProps) {
+export function OnboardingChecklist({ workerId, worker, onStatusChange, bank }: OnboardingChecklistProps) {
   useWorkerLanguage();
   const navigate = useNavigate();
-  const status = useOnboardingStatus(workerId, worker);
+  const status = useOnboardingStatus(workerId, worker, bank);
 
   useEffect(() => {
     onStatusChange?.(status.isComplete);
@@ -84,7 +92,7 @@ export function OnboardingChecklist({ workerId, worker, onStatusChange }: Onboar
       action: () => navigate("/profile"),
     },
     {
-      label: displayText("Add bank details for payouts"),
+      label: displayText(status.bankState === "registering" ? "Bank registration in progress" : status.bankState === "correction" ? "Correct bank details" : "Add bank details for payouts"),
       done: status.hasBankDetails,
       action: () => navigate("/account-details"),
     },

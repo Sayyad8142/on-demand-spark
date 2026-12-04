@@ -1,4 +1,5 @@
 import { useBankDetails } from "@/hooks/useBankDetails";
+import { bankAccountState } from "@/lib/bankSelfService";
 import { AddBankDetailsCard } from "@/components/bank/AddBankDetailsCard";
 import { shouldRedirectToSetup } from "@/lib/availabilityGate";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
@@ -74,7 +75,8 @@ export default function Home() {
   // Onboarding status: checks service_types, community, availability slots
   const onboarding = useOnboardingStatus(
     isGuestMode ? undefined : worker?.id,
-    isGuestMode ? null : worker
+    isGuestMode ? null : worker,
+    isGuestMode ? null : bank
   );
 
   const slotsStatus: boolean | null = onboarding.availabilitySlotsKnown ? onboarding.hasAvailabilitySlots : null;
@@ -330,7 +332,7 @@ export default function Home() {
 
       <HomeTrainingVideoSlot isGuest={isGuestMode} hasActiveJob={!!activeJob} hasWorker={!!worker} />
 
-      {!isGuestMode && worker && !activeJob && bank && bank.setup !== "registered" && (
+      {!isGuestMode && worker && !activeJob && bank && bankAccountState(bank.setup, bank.payoutEligible) !== "ready" && (
         <AddBankDetailsCard bank={bank} onOpen={() => navigate('/account-details')} />
       )}
 
@@ -342,6 +344,7 @@ export default function Home() {
           <OnboardingChecklist
             workerId={worker.id}
             worker={worker}
+            bank={bank}
           />
         </div>
       )}
