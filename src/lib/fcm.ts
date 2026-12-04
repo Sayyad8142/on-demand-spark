@@ -1,4 +1,4 @@
-import { PAYOUT_SUCCESS_EVENT, isPayoutSuccess, parsePayoutSuccess } from '@/lib/payoutSuccessNotification';
+import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, isBankRegistered, isPayoutSuccess, parsePayoutSuccess } from '@/lib/payoutSuccessNotification';
 /**
  * FCM initialization module.
  *
@@ -35,7 +35,11 @@ export async function initFCM() {
   const route = async (data: Record<string, unknown>, tapped: boolean) => {
     const bookingId = typeof data.bookingId === 'string' ? data.bookingId
       : typeof data.booking_id === 'string' ? data.booking_id : undefined;
-    // Payout success: display is native-only; JS only refreshes payout screens.
+    // Payout messages: native Android is the only displayer; JS refreshes/routes only.
+    if (isBankRegistered(data)) {
+      window.dispatchEvent(new CustomEvent(BANK_REGISTERED_EVENT, { detail: { tapped } }));
+      return;
+    }
     if (isPayoutSuccess(data)) {
       const p = parsePayoutSuccess(data);
       window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? null, tapped } }));

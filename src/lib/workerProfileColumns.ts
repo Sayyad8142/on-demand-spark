@@ -11,16 +11,15 @@ export const WORKER_PROFILE_FIELDS = [
   "community", "communities", "selected_community_id", "service_types",
   "is_active", "is_available", "is_busy", "is_blocked", "blocked_reason",
   "approval_status", "availability_requires_approval",
-  "upi_id", "upi_qr_url", "fcm_token_status", "payout_ready",
-  "rating", "total_ratings", "updated_at",
+  "fcm_token_status", "payout_ready", "rating", "total_ratings", "updated_at",
 ] as const satisfies readonly (keyof WorkerRow)[];
 
 export const WORKER_PROFILE_COLUMNS = WORKER_PROFILE_FIELDS.join(", ");
 export type WorkerProfile = Pick<WorkerRow, (typeof WORKER_PROFILE_FIELDS)[number]>;
 
-/** Bank/UPI fields — only the payout details screen loads these. */
+/** Bank fields — only the payout details screen may load these. */
 export const WORKER_PAYOUT_DETAIL_FIELDS = [
-  "id", "upi_id", "account_holder_name", "bank_account_number",
+  "id", "account_holder_name", "bank_account_number",
   "ifsc_code", "bank_name", "passbook_url",
 ] as const satisfies readonly (keyof WorkerRow)[];
 export const WORKER_PAYOUT_DETAIL_COLUMNS = WORKER_PAYOUT_DETAIL_FIELDS.join(", ");

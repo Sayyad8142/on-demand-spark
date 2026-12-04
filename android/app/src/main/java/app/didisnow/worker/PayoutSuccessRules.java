@@ -23,7 +23,7 @@ public final class PayoutSuccessRules {
   }
 
   public static boolean isType(Map<String, String> data) {
-    return data != null && (TYPE.equals(data.get("type")) || TYPE.equals(data.get("event")));
+    return data != null && (TYPE.equals(data.get("type")) || TYPE.equals(data.get("event")) || TYPE.equals(data.get("notification_type")));
   }
 
   /** Null for anything malformed: the message is then dropped silently. */

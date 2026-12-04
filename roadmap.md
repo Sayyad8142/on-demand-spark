@@ -1,3 +1,11 @@
+## WORKER-IMPS-FINAL-0412 — final Cashfree IMPS-only policy
+- [x] Verified the 4 Dec addendum and deployed response fields: Cashfree IMPS, 10 instant successes, reserved counters and 8 PM IST; UPI collection refused.
+- [x] Removed active UPI collection/editing/registration; preserved historical records and optional bank-only signup with Skip for now.
+- [x] Connected backend-owned counters, held earnings, eligibility and schedule; added BANK_REGISTERED plus current IMPS notifications in en/hi/te.
+- [x] 1,258 app tests, 12 native notification tests and Android 10.0.07 / 107 release checks against owner-confirmed Play maximum 106 passed. Report: docs/imps-final-0412-2026-12-04.md.
+- [ ] Real worker/device verification and signed AAB packaging — blocked: worker session, physical phone, Android SDK/signing setup and current Play Console history unavailable; nothing packaged or published.
+- [ ] Email infrastructure for notify.admin.didisnow.com — blocked: this external-Supabase project cannot provision Lovable app email; public DNS still lacks the required NS delegation at the external provider.
+
 ## Android 10.0.07 / 107 release request
 - [x] Confirm Gradle and app configuration already specify 10.0.07 / 107; keep booking, payment, login and dispatch code unchanged.
 - [x] Include actual installed version/build in the existing Admin request metadata; live anonymous service accepted 10.0.07 / 107. Release/update regressions recorded in docs/android-release-10.0.07-107.md.

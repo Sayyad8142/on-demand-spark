@@ -28,13 +28,13 @@
 - Bank display reads use `useBankDetails` with account-keyed, in-memory `get_my_bank_details` responses refreshed on mount/focus; Home, ON and offers have no bank gate. Why: status display and work access must be independent.
 
 - Worker bank submission uses the deployed `submit_my_bank_details` exact parameter names through `bankSelfService.ts`; parser requires `success`/`outcome`, respects `can_edit`, and never calls Cashfree. Why: Admin owns validation, duplicate handling, throttling and verification.
-- New signup uses bankOnboarding.ts. Bank details stay in memory through OTP, empty bank details are allowed, and a partial bank is rejected. The worker app never submits UPI changes.
-- Payout mode, hold reason, next payout and execution state come only from `get_my_payout_v2_status`, rendered as-is in IST; PAYOUT_SUCCESS invalidates payout/bank reads; refresh on open/focus and while Payment Details is open. Never use per-earning `expected_settlement_date_ist` (legacy 7 PM). Payout history, earnings and booking breakdown keep the deployed `get_my_payout_history`, `get_my_earnings`, `get_my_payout_v2_breakdown` names, not undocumented export aliases. Signup proceeds to working hours even when bank setup was skipped. Why: Admin V2 is the sole payout authority.
+- New signup uses bankOnboarding.ts. Bank details stay in memory through OTP, empty bank details are allowed with Skip for now, and a partial bank is rejected. Signup and Payment Details have no UPI collection/editing; historical payout records remain unchanged.
+- Payout mode, hold reason, successful/reserved counters, next payout and execution state come only from `get_my_payout_v2_status` with `instant_rail=cashfree_imps`, rendered as-is in IST; PAYOUT_SUCCESS and BANK_REGISTERED invalidate payout/bank reads. Never use per-earning `expected_settlement_date_ist` (legacy 7 PM). Payout history, earnings and booking breakdown keep the deployed `get_my_payout_history`, `get_my_earnings`, `get_my_payout_v2_breakdown` names. Signup proceeds to working hours when bank setup is skipped. Why: Admin's final 10-instant/8 PM IMPS policy is the sole payout authority.
 
 # Native update safety
 
 - Update decisions use anonymous `get_app_update_decision` through `updateRuntime.ts`, fresh native builds, latest-request wins, bounded failures and short memory-only leases; native store availability must confirm the required build. Why: expired login, old responses and delayed store rollout must never strand workers.
-- `criticalOperations.ts` protects accept-to-booking-read, bank submission, UPI saving and local OCR; only server booking/read/end signals release confirmed acceptance. Why: update prompts must not interrupt work or expose sensitive values.
+- `criticalOperations.ts` protects accept-to-booking-read, bank submission and local OCR; only server booking/read/end signals release confirmed acceptance. Why: update prompts must not interrupt work or expose sensitive values.
 
 
 # Moved from root
@@ -47,5 +47,5 @@
 - Home display: `src/lib/homeSummary.ts`; cards read-only, hide failing parts. Why: no unconfirmed readiness/money.
 - Availability spoken help: `src/lib/availabilityVoice.ts` + `useAvailabilityGuide` (native TTS → browser speech → English); tap-only, tap again stops, stops on leave/background. Why: never overlap, auto-play or touch slots/dispatch.
 - Update safety: "may I interrupt" is decided only by `src/lib/workSafety.ts` (offer, active status, OTP routes, bookings not loaded = busy), shared by Play prompts and OTA; OTA rules in `src/lib/otaSafety.ts` + native `OtaRules.kt` (HTTPS allow-list, SHA-256/size, activate only when idle, failed versions never retried) behind `OTA_DELIVERY_ENABLED`. Why: updates must never cost a booking or OTP step.
-- Payout card phase comes only from `payoutPhase.ts` (server payout mode + successful instant counter): first N instant payouts apply to every worker; Cashfree bank wins over RazorpayX UPI; UPI-only workers are never told to add a bank. Why: providers must not change the instant allowance.
+- Payout card phase comes only from `payoutPhase.ts` (server payout mode + successful/reserved counters): the first N successful Cashfree IMPS payouts are instant for every worker; reserved slots are not successes and daily starts from the server mode. Why: the app never counts historical RazorpayX payouts or invents eligibility.
 - Notification language: `src/lib/notificationLanguageSync.ts` sends the app language to `set_my_notification_language` on sign-in and on each change (session identity, deduped, fire-and-forget). Why: Admin sends payout FCM in workers.preferred_language; failures must never affect display or work.

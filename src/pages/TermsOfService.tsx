@@ -124,7 +124,7 @@ export default function TermsOfService() {
                     <div>
                       <h3 className="font-semibold mb-2">7.1 Payment Processing</h3>
                       <p className="text-muted-foreground leading-relaxed ml-4">
-                        Payments are processed through the platform. You must provide accurate UPI information for receiving payments.
+                        Payouts are processed through the platform. Provide accurate bank account details if you choose to receive Cashfree IMPS payouts.
                       </p>
                     </div>
                     <div>

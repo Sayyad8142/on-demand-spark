@@ -49,7 +49,7 @@ export default function Earnings() {
       </header>
       <main className="mx-auto max-w-2xl space-y-5 p-4">
         {user ? <>
-          <PayoutProgrammeSummary key={`s-${user.id}`} accountId={user.id} hasSavedUpi={!!worker?.upi_id} />
+          <PayoutProgrammeSummary key={`s-${user.id}`} accountId={user.id} />
           {HYBRID_PAYOUT_UI_ENABLED && workerId && <HybridPayoutSection />}
           <EarningsHistorySection key={`e-${user.id}`} accountId={user.id} />
           <PayoutHistorySection key={user.id} accountId={user.id} />

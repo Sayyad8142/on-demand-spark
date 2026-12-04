@@ -42,9 +42,11 @@ const formatTime = (iso?: string | null) => {
 };
 
 const resolvePayoutMethod = (p: PayoutSummary | null): "UPI Transfer" | "Bank Transfer" => {
-  const raw = (p?.method ?? p?.payout_method ?? "upi").toString().toLowerCase();
-  if (raw.includes("bank") || raw === "imps" || raw === "neft" || raw === "rtgs") return "Bank Transfer";
-  return "UPI Transfer";
+  const raw = (p?.method ?? p?.payout_method ?? "cashfree_imps").toString().toLowerCase();
+  // Explicit legacy values remain readable on historical receipts; new/unknown
+  // payouts never default to UPI under the Cashfree IMPS-only policy.
+  if (raw.includes("upi") || raw.includes("razorpay")) return "UPI Transfer";
+  return "Bank Transfer";
 };
 
 /** Receipt status: Paid only when the server confirms it (status paid + paid_at). */

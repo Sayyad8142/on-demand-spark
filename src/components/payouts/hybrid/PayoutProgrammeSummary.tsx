@@ -15,7 +15,7 @@ import { DailyPayoutSchedule, PendingEarningsCard } from "./HybridPayoutCards";
 const liveClient = createHybridPayoutClient(undefined, true);
 const Row = ({ k, v, id }: { k: string; v: string; id?: string }) => <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText(k)}</span><span className="text-right font-medium break-all" data-testid={id}>{v}</span></div>;
 
-export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client = liveClient }: { accountId: string; hasSavedUpi?: boolean; client?: HybridPayoutClient }) {
+export function PayoutProgrammeSummary({ accountId, client = liveClient }: { accountId: string; client?: HybridPayoutClient }) {
   useWorkerLanguage();
   const navigate = useNavigate();
   const { data: summary, isError, isPending, refetch } = useQuery({
@@ -37,7 +37,7 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
     successful: v2?.successfulInstantCount ?? summary.successfulCount,
     limit: v2?.instantLimit ?? summary.instantSlots.limit,
     remaining: v2?.remainingAllowance ?? summary.remainingCount,
-    bankReady, hasUpi: hasSavedUpi || !!v2?.maskedUpiId,
+    bankReady,
   });
   const pending = summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout;
   return (
@@ -74,8 +74,8 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
         <p className="text-xs text-muted-foreground">{displayText("Your held earnings remain unpaid. Check Payment Details and each payout for the reason.")}</p>
         <Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Payment Details")}</Button>
       </div>}
-      {phase.provider === "none" && <div className="space-y-2 text-sm">
-        <p className="text-xs text-muted-foreground">{displayText("Add a UPI ID or bank account to receive your earnings.")}</p>
+      {phase.provider === "none" && summary.totalsInr.held <= 0 && <div className="space-y-2 text-sm">
+        <p className="text-xs text-muted-foreground">{displayText("Add a bank account to receive earnings.")}</p>
         <Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Payment Details")}</Button>
       </div>}
       {summary.readiness?.hasBankDetails && !summary.readiness.beneficiaryRegistered && <p className="text-xs text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}

@@ -7,41 +7,47 @@ const v2 = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: () => Promise.resolve(v2.value) }));
 import { PayoutProgrammeSummary } from "../PayoutProgrammeSummary";
 
-const summary = (n: number, bank: boolean) => ({
-  payoutMode: n >= 5 ? "daily" : "instant", instantSlots: { limit: 5, allocated: n, settled: n, remaining: 5 - n },
+const summary = (successful: number, reserved: number, bank: boolean) => ({
+  payoutMode: successful + reserved >= 10 ? "daily" : bank ? "instant" : "held",
+  instantSlots: { limit: 10, allocated: successful + reserved, settled: successful, remaining: 10 - successful - reserved },
   today: { dateIst: "2026-12-04", earnedInr: 0, bookings: 0 },
-  totalsInr: { awaiting_payout: 212, prepared: 0, processing: 0, paid: 400, failed: 0, held: 0 },
-  successfulCount: n, remainingCount: 5 - n, reservedCount: 0, pendingEarningsInr: 212,
+  totalsInr: { awaiting_payout: 212, prepared: 0, processing: 0, paid: 400, failed: 0, held: bank ? 0 : 212 },
+  successfulCount: successful, remainingCount: 10 - successful - reserved, reservedCount: reserved, pendingEarningsInr: 212,
   nextSettlement: { batchDateIst: "2026-12-04", cutoffAt: "2026-12-04T14:30:00Z", label: null, timeIst: "20:00:00", estimatedAmountInr: 212, estimated: true },
   bankPayoutsActive: true, readiness: { ready: bank, hasBankDetails: bank, beneficiaryRegistered: bank },
-  upiProgramme: null, generatedAt: "2026-12-04T00:00:00Z",
+  generatedAt: "2026-12-04T00:00:00Z",
 });
-const show = (n: number, bank: boolean, upi: boolean, hold: string | null = null) => {
-  v2.value = { maskedUpiId: upi ? "a••@ybl" : null, bankEligible: bank, holdReason: hold, nextExpectedPayout: n >= 5 ? "Today 8:00 PM" : "Right after your next booking",
-    payoutMode: n >= 5 ? "daily" : "instant", successfulInstantCount: n, instantLimit: 5, remainingAllowance: 5 - n };
-  const client = { getSummary: () => Promise.resolve(summary(n, bank)) } as never;
+const show = (successful: number, reserved: number, bank: boolean, hold: string | null = null) => {
+  v2.value = { bankEligible: bank, holdReason: hold, nextExpectedPayout: successful + reserved >= 10 ? "Next daily IMPS cycle" : "After eligible booking completion",
+    payoutMode: successful + reserved >= 10 ? "daily" : bank ? "instant" : "held", successfulInstantCount: successful, reservedCount: reserved, instantLimit: 10, remainingAllowance: 10 - successful - reserved };
+  const client = { getSummary: () => Promise.resolve(summary(successful, reserved, bank)) } as never;
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><PayoutProgrammeSummary accountId="w1" client={client} /></MemoryRouter></QueryClientProvider>);
 };
-const workers = [["Cashfree-only", true, false, "Bank account (Cashfree)"], ["RazorpayX-only", false, true, "UPI ID (RazorpayX)"], ["both-method", true, true, "Bank account (Cashfree)"]] as const;
 
-describe("payout card per worker type and counter", () => {
-  for (const [name, bank, upi, provider] of workers) {
-    for (const n of [0, 4]) it(`${name} at ${n}: instant card, not daily`, async () => {
-      show(n, bank, upi);
-      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(`${n} / 5`);
-      expect(screen.getByTestId("instant-remaining")).toHaveTextContent(String(5 - n));
-      expect(screen.getByTestId("payout-provider")).toHaveTextContent(provider);
+describe("final IMPS card for bank-registered and unregistered workers", () => {
+  for (const bank of [true, false]) {
+    for (const successful of [0, 9]) it(`bank=${bank} at ${successful}: instant progress`, async () => {
+      show(successful, 0, bank);
+      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(`${successful} / 10`);
+      expect(screen.getByTestId("instant-remaining")).toHaveTextContent(String(10 - successful));
+      expect(screen.getByTestId("payout-provider")).toHaveTextContent(bank ? "Bank account (Cashfree)" : "Bank account required");
       expect(screen.queryByTestId("daily-phase-card")).toBeNull();
     });
-    it(`${name} at 5: daily 8 PM card, no bank demand for UPI`, async () => {
-      show(5, bank, upi);
+    it(`bank=${bank} at 10: daily 8 PM card`, async () => {
+      show(10, 0, bank);
       expect(await screen.findByTestId("daily-phase-card")).toHaveTextContent("8:00 PM IST");
-      expect(screen.getByTestId("payout-provider")).toHaveTextContent(provider);
-      expect(screen.queryByText(/Add (your )?bank/i)).toBeNull();
+      expect(screen.getByTestId("instant-completed")).toHaveTextContent("10 / 10");
     });
   }
-  it("shows the server hold reason verbatim", async () => {
-    show(2, false, true, "Instant UPI payouts are not active yet.");
-    expect(await screen.findByTestId("payout-hold-reason")).toHaveTextContent("Instant UPI payouts are not active yet.");
+  it("nine successes plus one reserved payout keeps successes at nine and reserves the last slot", async () => {
+    show(9, 1, true);
+    expect(await screen.findByTestId("instant-completed")).toHaveTextContent("9 / 10");
+    expect(screen.getByTestId("daily-phase-card")).toBeInTheDocument();
+  });
+  it("shows the server hold reason and only the bank-setup action", async () => {
+    show(2, 0, false, "Add a bank account to receive earnings.");
+    expect(await screen.findByTestId("payout-hold-reason")).toHaveTextContent("Add a bank account to receive earnings.");
+    expect(screen.getByRole("button", { name: "Payment Details" })).toBeInTheDocument();
+    expect(screen.queryByText(/UPI|RazorpayX/i)).toBeNull();
   });
 });

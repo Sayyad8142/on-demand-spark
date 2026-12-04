@@ -27,11 +27,6 @@ interface OtpVerifyState {
     community: string;
     services: string[];
     cuisineTags: string[];
-    qrData?: {
-      file: File;
-      payload: string;
-      extractedUpiId: string;
-    } | null;
     bankDetails?: {
       account_holder_name: string;
       bank_account_number: string;
@@ -72,13 +67,12 @@ export default function OtpVerify() {
   useEffect(() => {
     if (navState?.phone) {
       try {
-        // signUpData may include File objects (qrData.file / passbookFile)
-        // which cannot be serialized — strip them before persisting.
+        // Files and raw bank values cannot be serialized into resume state.
         const safe: OtpVerifyState = {
           phone: navState.phone,
           mode: navState.mode,
           signUpData: navState.signUpData
-            ? { ...navState.signUpData, qrData: null, passbookFile: null, bankDetails: null }
+            ? { ...navState.signUpData, passbookFile: null, bankDetails: null }
             : undefined,
         };
         sessionStorage.setItem(OTP_STATE_KEY, JSON.stringify(safe));

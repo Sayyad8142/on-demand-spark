@@ -40,7 +40,7 @@ describe("worker account linkage (app side)", () => {
     expect(src).not.toMatch(/\.select\('\*'\)\s*\.eq\('phone'/);
   });
   it("app never writes id/user_id/phone in plain updates", () => {
-    const files = ["pages/Profile.tsx", "contexts/AuthContext.tsx", "lib/pushToken.ts", "components/UpiQrUpload.tsx", "hooks/useFCMTokenSync.ts"];
+    const files = ["pages/Profile.tsx", "contexts/AuthContext.tsx", "lib/pushToken.ts", "hooks/useFCMTokenSync.ts"];
     for (const f of files) expect(read(f)).not.toMatch(/from\(['"]workers['"]\)\s*\.update\(\{[^}]*\b(phone|user_id|id)\s*:/s);
   });
   it("recovery message exists in en/hi/te", () => {

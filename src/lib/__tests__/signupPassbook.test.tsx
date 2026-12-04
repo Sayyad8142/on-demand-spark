@@ -66,7 +66,7 @@ describe("new-worker passbook review", () => {
   });
   it("lets the worker skip payout setup without presenting any UPI input", async () => {
     await open();
-    expect(screen.getByText(/UPI payouts are currently unavailable/)).toBeInTheDocument();
+    expect(screen.getByText(/Bank details are optional/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();

@@ -54,7 +54,7 @@ export default function PrivacyPolicy() {
                       <ul className="list-disc list-inside text-muted-foreground space-y-1 ml-4">
                         <li>Full name</li>
                         <li>Phone number</li>
-                        <li>UPI ID (for payment purposes)</li>
+                        <li>Bank account details (for Cashfree IMPS payouts)</li>
                         <li>Profile photo</li>
                         <li>Community and service preferences</li>
                       </ul>

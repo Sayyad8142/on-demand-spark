@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePayoutSuccess, payoutSuccessText, payoutTapPath } from "../payoutSuccessNotification";
+import { bankRegisteredText, isBankRegistered, isPayoutSuccess, parsePayoutSuccess, payoutSuccessText, payoutTapPath } from "../payoutSuccessNotification";
 
 const id = "3f2a1c4e-1b2d-4c3e-9a8b-7c6d5e4f3a2b";
 const msg = (extra: Record<string, unknown> = {}) => ({ type: "PAYOUT_SUCCESS", payout_id: id, amount_inr: "200", payout_type: "instant", currency: "INR", ...extra });
@@ -29,5 +29,24 @@ describe("PAYOUT_SUCCESS notification", () => {
   it("taps open that payout, or payout history for an invalid id", () => {
     expect(payoutTapPath(id)).toBe(`/earnings?payout=${id}`);
     expect(payoutTapPath("'><script>")).toBe("/earnings");
+  });
+  it("accepts the current notification_type alias", () => {
+    expect(isPayoutSuccess({ notification_type: "PAYOUT_SUCCESS" })).toBe(true);
+  });
+});
+
+describe("BANK_REGISTERED notification", () => {
+  it("recognises the deployed data type and notification_type", () => {
+    expect(isBankRegistered({ type: "BANK_REGISTERED", notification_type: "BANK_REGISTERED" })).toBe(true);
+    expect(isBankRegistered({ type: "BOOKING_ALERT" })).toBe(false);
+  });
+  it("has distinct English, Hindi and Telugu registration text without claiming verification or payment", () => {
+    const en = bankRegisteredText("en"), hi = bankRegisteredText("hi"), te = bankRegisteredText("te");
+    expect(new Set([en.title, hi.title, te.title]).size).toBe(3);
+    for (const text of [en, hi, te]) {
+      expect(text.body).toContain("Cashfree");
+      expect(text.body).not.toMatch(/verified|सत्यापित|ధృవీకరించబడింది/i);
+      expect(text.body).not.toMatch(/paid|भुगतान हो गया|చెల్లించబడింది/i);
+    }
   });
 });

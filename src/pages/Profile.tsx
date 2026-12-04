@@ -25,7 +25,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import BottomNav from "@/components/BottomNav";
-import UpiQrUpload from "@/components/UpiQrUpload";
 import { getInstalledVersionSync, loadInstalledVersion, versionLabel } from "@/lib/installedVersion";
 
 import PriorityScoreCard from "@/components/profile/PriorityScoreCard";

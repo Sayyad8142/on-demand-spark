@@ -14,7 +14,6 @@ import {
 } from "@/lib/hybridPayout";
 import type { PayoutDisplayState } from "@/lib/payoutDisplay";
 import { parsePayoutReadiness, type PayoutReadiness } from "@/lib/payoutBookingGate";
-import { parseUpiProgramme, type UpiProgrammeView } from "@/lib/upiPayoutPolicy";
 
 export const EARNING_STATUSES = ["awaiting_payout", "prepared", "processing", "paid", "failed", "held", "reversed"] as const;
 export type EarningStatus = (typeof EARNING_STATUSES)[number];
@@ -41,8 +40,6 @@ export interface PayoutSummary {
   nextSettlement: { batchDateIst: string; cutoffAt: string; label: string | null; timeIst: string | null; estimatedAmountInr: number; estimated: boolean } | null;
   bankPayoutsActive: boolean;
   readiness?: PayoutReadiness | null;
-  /** Revised UPI policy; null unless the switch is on and Admin reports it. */
-  upiProgramme?: UpiProgrammeView | null;
   generatedAt: string;
 }
 export interface PayoutHistoryItem {
@@ -108,7 +105,6 @@ export function parseSummary(raw: unknown): PayoutSummary {
     nextSettlement: ns && { batchDateIst: str(ns, "batch_date_ist"), cutoffAt: iso(ns, "cutoff_at"), label: strOrNull(ns, "label"), timeIst: strOrNull(ns, "time_ist"), estimatedAmountInr: inr(ns, "estimated_amount_inr"), estimated: ns.estimated !== false },
     bankPayoutsActive: o.bank_payouts_active as boolean,
     readiness: parsePayoutReadiness(o.payout_readiness),
-    upiProgramme: parseUpiProgramme(o),
     generatedAt: iso(o, "generated_at"),
   };
 }

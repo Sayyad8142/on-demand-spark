@@ -540,7 +540,7 @@ export default function Auth() {
                     </Button>
                     <div className="min-w-0">
                       <h2 className="text-lg font-bold leading-tight">{displayText("Receive your earnings")}</h2>
-                      <p className="text-xs text-muted-foreground">{displayText("Add at least one payment method to continue.")}</p>
+                      <p className="text-xs text-muted-foreground">{displayText("Add your bank account now, or skip and add it later.")}</p>
                     </div>
                   </div>
                   <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal text-left" aria-expanded={showBankDetails} disabled={loading || extractingPassbook} onClick={() => setShowBankDetails(value => !value)}>
@@ -577,7 +577,7 @@ export default function Auth() {
                     </div>
                   </div>
                   </div>}
-                  <p className="text-sm text-muted-foreground">{displayText("UPI payouts are currently unavailable. You can add a bank account now or later in Payment Details.")}</p>
+                  <p className="text-sm text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>
                   {/* Normal-flow actions stay clear of the mobile keyboard and safe area. */}
                   <div className="sticky bottom-0 z-10 space-y-1 bg-card pt-2 pb-[env(safe-area-inset-bottom)] text-center">
                     <Button
@@ -614,7 +614,7 @@ export default function Auth() {
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Community")}</span><span className="text-right font-semibold">{selectedCommunityName}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Service")}</span><span className="text-right font-semibold">{selectedServiceLabels.length ? selectedServiceLabels.join(", ") : displayText("Not selected")}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("Bank account not added")}</span></div>
-                    {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings.")}</p>}
+                    {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. Add your bank account to receive your earnings.")}</p>}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

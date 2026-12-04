@@ -1,4 +1,4 @@
-import { PAYOUT_SUCCESS_EVENT, payoutTapPath } from "@/lib/payoutSuccessNotification";
+import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath } from "@/lib/payoutSuccessNotification";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Toaster } from "@/components/ui/toaster";
@@ -95,10 +95,14 @@ import {
 import { useActiveJob } from "@/hooks/useActiveJob";
 
 const queryClient = new QueryClient();
-// PAYOUT_SUCCESS (native display only): refresh payout status, history and breakdowns.
-if (typeof window !== "undefined") window.addEventListener(PAYOUT_SUCCESS_EVENT, () => {
-  for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details"]) void queryClient.invalidateQueries({ queryKey: [key] });
-});
+// Native-only payout displays: JS refreshes payout/bank screens without repeating a notification.
+if (typeof window !== "undefined") {
+  const refreshPayouts = () => {
+    for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details"]) void queryClient.invalidateQueries({ queryKey: [key] });
+  };
+  window.addEventListener(PAYOUT_SUCCESS_EVENT, refreshPayouts);
+  window.addEventListener(BANK_REGISTERED_EVENT, refreshPayouts);
+}
 
 function StartupSplash({ label = "Loading..." }: { label?: string }) {
   useWorkerLanguage();
@@ -194,6 +198,9 @@ function NativeNavigationHandler() {
       } else if (target === "payouts") {
         window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: payoutId || null, tapped: true } }));
         navigate(payoutTapPath(payoutId));
+      } else if (target === "account-details") {
+        window.dispatchEvent(new CustomEvent(BANK_REGISTERED_EVENT, { detail: { tapped: true } }));
+        navigate("/account-details");
       } else if (target === "test-booking") {
         navigate("/test-booking");
       } else if (target === "bookings" || target === "booking_requests") {

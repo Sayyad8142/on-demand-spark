@@ -49,6 +49,10 @@ public class MyFirebaseService extends FirebaseMessagingService {
     if (PayoutSuccessNotifier.handle(getApplicationContext(), message.getData())) {
       return;
     }
+    // Cashfree beneficiary registration is display-only and never enters booking routing.
+    if (BankRegisteredNotifier.handle(getApplicationContext(), message.getData())) {
+      return;
+    }
     // Any real booking-related message makes an open practice alert yield immediately
     // (keep-alive pings excluded; never throws, never changes the real message handling).
     String practiceCheckType = message.getData().get("type");

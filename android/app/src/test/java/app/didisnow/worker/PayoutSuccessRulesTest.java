@@ -30,4 +30,5 @@ public class PayoutSuccessRulesTest {
   }
   @Test public void malformedDropped() { assertNull(PayoutSuccessRules.parse(msg("0", "instant"))); assertNull(PayoutSuccessRules.parse(msg("10", "manual"))); }
   @Test public void notOtherTypes() { Map<String, String> m = msg("10", "instant"); m.put("type", "BOOKING_ALERT"); assertFalse(PayoutSuccessRules.isType(m)); }
+  @Test public void notificationTypeAlias() { Map<String, String> m = msg("10", "instant"); m.remove("type"); m.put("notification_type", "PAYOUT_SUCCESS"); assertTrue(PayoutSuccessRules.isType(m)); }
 }
