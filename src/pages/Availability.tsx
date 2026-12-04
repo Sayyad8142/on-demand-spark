@@ -1,7 +1,7 @@
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Clock, Check, Zap } from "lucide-react";
+import { ArrowLeft, Clock, Check } from "lucide-react";
 import { useServicePricing } from "@/hooks/useServicePricing";
 import { surgeBySlot, surgeServices, surgeApplicability, type SurgeService } from "@/lib/availabilitySurge";
 import { Button } from "@/components/ui/button";
@@ -496,7 +496,7 @@ export default function Availability() {
               {showSurge && surgeMap.has(slot.start) && (() => {
                 const amt = surgeMap.get(slot.start)!;
                 return amt > 0
-                  ? <span className="mt-0.5 text-[10px] font-bold text-orange-500 flex items-center gap-0.5"><Zap className="h-2.5 w-2.5 fill-orange-500" />+₹{amt}</span>
+                  ? <span className="mt-0.5 text-[10px] font-bold text-orange-500">+₹{amt}</span>
                   : <span className="mt-0.5 text-[10px] font-medium text-red-400">−₹{Math.abs(amt)}</span>;
               })()}
             </button>
