@@ -38,7 +38,7 @@ export function InstantPayoutProgress(props: InstantProgressView) {
   );
 }
 
-/** "19:00:00" → "7:00 PM" (display only, from the server value). */
+/** "20:00:00" → "8:00 PM" (display only, from the server value). */
 export function formatSettlementTime(timeIst: string | null | undefined): string | null {
   const m = /^(\d{1,2}):(\d{2})/.exec(timeIst ?? "");
   if (!m) return null;

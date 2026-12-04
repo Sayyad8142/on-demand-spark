@@ -9,6 +9,7 @@ import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Button } from "@/components/ui/button";
 import { createHybridPayoutClient, summaryToDailyView, summaryToInstantView, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
 import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
+import { UpiPayoutPolicyCard } from "./UpiPayoutPolicyCard";
 import { DailyPayoutSchedule, InstantPayoutProgress, PendingEarningsCard } from "./HybridPayoutCards";
 
 const liveClient = createHybridPayoutClient(undefined, true);
@@ -32,6 +33,12 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
   const daily = summaryToDailyView(summary);
   return (
     <section className="space-y-3" data-testid="payout-programme-summary">
+      {summary.upiProgramme && !bankReady && (
+        <UpiPayoutPolicyCard upi={summary.upiProgramme} maskedUpiId={v2?.maskedUpiId ?? null} holdReason={v2?.holdReason ?? null}
+          bankAdded={summary.readiness?.hasBankDetails === true} bankReady={false}
+          pendingInr={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} nextPayout={v2?.nextExpectedPayout || null}
+          dailyTimeIst={summary.nextSettlement?.timeIst ?? null} />
+      )}
       {summary.payoutMode === "instant" && bankReady
         ? <InstantPayoutProgress {...summaryToInstantView(summary)} />
         : <DailyPayoutSchedule {...daily} />}
@@ -55,9 +62,9 @@ export function PayoutProgrammeSummary({ accountId, hasSavedUpi = false, client 
         <Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Payment Details")}</Button>
       </div>}
       {summary.readiness && <div className="space-y-2 text-sm">
-        <p>{displayText("Current payment method")}: {displayText(summary.readiness.hasBankDetails ? "Bank account" : hasSavedUpi ? "UPI — payouts not available" : "No supported payout method")}</p>
+        <p>{displayText("Current payment method")}: {displayText(bankReady ? "Bank account (Cashfree)" : (hasSavedUpi || v2?.maskedUpiId) ? "UPI ID (RazorpayX)" : summary.readiness.hasBankDetails ? "Bank account (Cashfree) — registration pending" : "No supported payout method")}</p>
         <p>{displayText("Payout eligibility")}: {displayText(bankReady ? "Ready for bank payouts" : "Earnings awaiting payout setup")}</p>
-        {!summary.readiness.hasBankDetails && <><p className="text-xs text-muted-foreground">{displayText(hasSavedUpi ? "Your earnings are safe. UPI payouts are not available yet. Add your bank account to receive your earnings." : "Add your bank account to receive your earnings.")}</p><Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Add bank details")}</Button></>}
+        {!summary.readiness.hasBankDetails && <><p className="text-xs text-muted-foreground">{displayText((hasSavedUpi || v2?.maskedUpiId) ? "Your first instant payouts go to your UPI ID. Add a bank account for daily payouts after that." : "Add your bank account to receive your earnings.")}</p><Button variant="outline" onClick={() => navigate("/account-details")}>{displayText("Add bank details")}</Button></>}
         {summary.readiness.hasBankDetails && !summary.readiness.beneficiaryRegistered && <p className="text-xs text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}
       </div>}
       {!summary.bankPayoutsActive && (

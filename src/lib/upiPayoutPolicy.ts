@@ -1,5 +1,5 @@
 /**
- * Revised "first N instant UPI payouts, then 7 PM Cashfree bank" policy — display only.
+ * Revised "first N instant UPI payouts, then daily (server time) Cashfree bank" policy — display only.
  * Shown automatically whenever Admin's `get_my_payout_summary` returns a valid
  * `upi_instant { limit, successful, reserved, remaining, live }` block (contract rev. 3 Dec 2026).
  * Every count, status and time comes from the server; malformed data returns null.
@@ -45,7 +45,7 @@ export function upiReminder(v: UpiProgrammeView, bankReady: boolean): "none" | "
   return "none";
 }
 
-/** "19:00:00" → "7:00 PM" (server time, IST). Null when malformed. */
+/** "20:00:00" → "8:00 PM" (server time, IST). Null when malformed. */
 export function formatIstTime(t: string | null | undefined): string | null {
   const m = typeof t === "string" ? /^(\d{2}):(\d{2})/.exec(t) : null;
   if (!m) return null;

@@ -25,7 +25,7 @@ export interface DailyScheduleView {
   /** Whether automatic bank transfer is currently active, supplied by server. */
   transfersActive: boolean;
   settlementAmount?: number;
-  /** Server settlement time, e.g. "19:00:00" (IST). */
+  /** Server settlement time, e.g. "20:00:00" (IST). */
   settlementTimeIst?: string | null;
   /** Server says the amount is a schedule estimate (not a promise of bank receipt). */
   settlementEstimated?: boolean;
