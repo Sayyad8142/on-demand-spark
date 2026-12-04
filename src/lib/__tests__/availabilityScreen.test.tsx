@@ -66,6 +66,18 @@ describe("Availability screen: simpler words + voice help", () => {
     for (let d = 0; d < 7; d++) expect(rows[d]).toEqual({ worker_id: "w1", day_of_week: d, slots: ["07:00:00"] });
   });
 
+  it("with Same for Every Day on, later slot changes apply to every day", async () => {
+    renderScreen();
+    await screen.findByText("When Can You Work?");
+    fireEvent.click(screen.getByText("MON"));
+    fireEvent.click(screen.getByText("Same for Every Day"));
+    fireEvent.click(screen.getByText("8:00 AM"));
+    fireEvent.click(screen.getByText("Save My Working Time"));
+    await waitFor(() => expect(upserts).toHaveLength(1));
+    const { rows } = upserts[0] as any;
+    for (let d = 0; d < 7; d++) expect(rows[d].slots).toEqual(["07:00:00", "07:30:00", "08:00:00"]);
+  });
+
   it("never speaks on open; tap speaks in the app language, second tap stops, leaving stops", async () => {
     await i18n.changeLanguage("te");
     const view = renderScreen();

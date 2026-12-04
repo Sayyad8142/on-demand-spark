@@ -238,7 +238,15 @@
     "voiceStop": "आवाज़ रोकें",
     "voiceLoading": "आवाज़ तैयार हो रही है",
     "voiceUnavailable": "इस फ़ोन पर आवाज़ उपलब्ध नहीं है।",
-    "voiceEnglishOnly": "इस फ़ोन पर हिंदी आवाज़ नहीं है, इसलिए मदद अंग्रेज़ी में सुनाई गई।"
+    "voiceEnglishOnly": "इस फ़ोन पर हिंदी आवाज़ नहीं है, इसलिए मदद अंग्रेज़ी में सुनाई गई।",
+    "selectDaysTitle": "दिन चुनें",
+    "selectService": "सेवा चुनें",
+    "morning": "सुबह",
+    "afternoon": "दोपहर",
+    "evening": "शाम",
+    "surgeExtra": "+₹{{amount}} ज़्यादा",
+    "surgeLess": "₹{{amount}} कम",
+    "surgeNote": "ज़्यादा या कम पैसे सिर्फ़ उस समय पूरी की गई बुकिंग पर मिलते हैं।"
   },
   "common": {
     "loading": "लोड हो रहा है...",

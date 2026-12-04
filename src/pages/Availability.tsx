@@ -75,8 +75,8 @@ export default function Availability() {
   const surgeCommunities = (pricing.data?.communities ?? []).filter(c => surgeServices(c).length > 0);
   const surgeCommunity = surgeCommunities.find(c => c.id === surgeCommunityId) ?? surgeCommunities[0] ?? null;
   const surgeServiceList = surgeServices(surgeCommunity);
-  const surgeService = surgeServiceKey && surgeServiceList.includes(surgeServiceKey) ? surgeServiceKey : surgeServiceList[0] ?? null;
-  const surgeMap = surgeBySlot(surgeCommunity, surgeService);
+  const selectedService: SurgeService = surgeServiceKey ?? surgeServiceList[0] ?? "maid";
+  const surgeMap = surgeServiceList.includes(selectedService) ? surgeBySlot(surgeCommunity, selectedService) : new Map<string, number>();
   const surgeApply = surgeApplicability(surgeCommunity?.live?.slotsApplyTo);
   const showSurge = !pricing.error && surgeMap.size > 0;
   const guide = useAvailabilityGuide({
@@ -90,6 +90,8 @@ export default function Availability() {
   const [weekData, setWeekData] = useState<Record<DayKey, Slot[]>>(generateInitialWeekData());
   const [activeDay, setActiveDay] = useState<DayKey>(new Date().getDay() === 0 ? 6 : new Date().getDay() - 1 as DayKey);
   const [workerId, setWorkerId] = useState<string | null>(null);
+  // UI-only: while on, edits to the open day are mirrored to every day (same data as "copy to all").
+  const [sameEveryDay, setSameEveryDay] = useState(false);
 
   const getDayName = (index: number) => t(`availability.days.${DAY_KEYS[index]}`);
   const getDayShort = (index: number) => t(`availability.daysShort.${DAY_SHORT_KEYS[index]}`);
@@ -212,32 +214,42 @@ export default function Availability() {
       setLoading(false);
     }
   };
+  const mirror = (prev: Record<DayKey, Slot[]>, day: DayKey): Record<DayKey, Slot[]> => {
+    if (!sameEveryDay) return prev;
+    const out = { ...prev };
+    for (let d = 0; d < 7; d++) out[d as DayKey] = prev[day].map(s => ({ ...s }));
+    return out;
+  };
+  const toggleSameEveryDay = () => {
+    if (!sameEveryDay) copyToAllDays(activeDay);
+    setSameEveryDay(v => !v);
+  };
   const toggleSlot = (day: DayKey, index: number) => {
-    setWeekData(prev => ({
+    setWeekData(prev => mirror({
       ...prev,
       [day]: prev[day].map((slot, i) => i === index ? {
         ...slot,
         selected: !slot.selected
       } : slot)
-    }));
+    }, day));
   };
   const selectAllDay = (day: DayKey) => {
-    setWeekData(prev => ({
+    setWeekData(prev => mirror({
       ...prev,
       [day]: prev[day].map(slot => ({
         ...slot,
         selected: true
       }))
-    }));
+    }, day));
   };
   const clearDay = (day: DayKey) => {
-    setWeekData(prev => ({
+    setWeekData(prev => mirror({
       ...prev,
       [day]: prev[day].map(slot => ({
         ...slot,
         selected: false
       }))
-    }));
+    }, day));
   };
   const copyToAllDays = (sourceDay: DayKey) => {
     const sourceSlots = weekData[sourceDay];
@@ -347,176 +359,182 @@ export default function Availability() {
         <p className="text-muted-foreground">{t('common.loading')}</p>
       </div>;
   }
-  const GREEN = "#16C75A";
-  const GREEN_SOFT_BG = "rgba(22, 199, 90, 0.10)";
-  const GREEN_SOFT_BORDER = "rgba(22, 199, 90, 0.35)";
-  const selectedCount = weekData[activeDay].filter(s => s.selected).length;
+  const slots = weekData[activeDay];
+  const fmt = (label: string) => label.replace('AM', displayText('AM')).replace('PM', displayText('PM'));
+  const SECTIONS: { key: string; from: number; to: number }[] = [
+    { key: "morning", from: 7, to: 12 },
+    { key: "afternoon", from: 12, to: 17 },
+    { key: "evening", from: 17, to: 19 },
+  ];
+  const slotHour = (s: Slot) => Number(s.start.slice(0, 2));
+  const endLabel = (i: number) => {
+    const next = slots[i + 1];
+    if (next) return next.label;
+    const [h, m] = slots[i].end.split(":").map(Number);
+    const hh = h > 12 ? h - 12 : h;
+    return `${hh}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+  };
+
+  const Toggle = ({ on }: { on: boolean }) => (
+    <span aria-hidden className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-success" : "bg-muted"}`}>
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background shadow-sm transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+    </span>
+  );
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
-      {/* Header */}
-      <header className="px-5 pt-5 pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-tight">
-            {t('availability.title')}
-          </h1>
-          <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
-        </div>
-      </header>
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <header className="px-5 pt-5 pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-tight">
+              {t('availability.title')}
+            </h1>
+            <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
+          </div>
+        </header>
 
-      {fromSignup && (
-        <div className="px-5 pb-3">
-          <div
-            className="rounded-2xl px-3.5 py-2.5 border"
-            style={{ backgroundColor: GREEN_SOFT_BG, borderColor: GREEN_SOFT_BORDER }}
-          >
-            <div className="flex items-center gap-3">
-              <p className="flex-1 text-[13px] text-foreground/80 leading-snug">
-                {displayText("Welcome to Didi Now! Please select your working hours to start receiving bookings.")}
-              </p>
-              <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
+        {fromSignup && (
+          <div className="px-5 pb-3">
+            <div className="rounded-xl px-3.5 py-2.5 border border-success/30 bg-success/5">
+              <div className="flex items-center gap-3">
+                <p className="flex-1 text-[13px] text-foreground/80 leading-snug">
+                  {displayText("Welcome to Didi Now! Please select your working hours to start receiving bookings.")}
+                </p>
+                <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Day Selector — pill cards */}
-      <div className="px-4 pt-1">
-        <div className="flex gap-2">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-            const active = activeDay === i;
-            return (
-              <button
-                key={i}
-                onClick={() => setActiveDay(i as DayKey)}
-                className="flex-1 h-14 rounded-2xl text-[12px] uppercase tracking-wide transition-all duration-200 active:scale-95 flex items-center justify-center border"
-                style={
-                  active
-                    ? {
-                        backgroundColor: GREEN_SOFT_BG,
-                        color: GREEN,
-                        borderColor: GREEN_SOFT_BORDER,
-                        fontWeight: 600,
-                      }
-                    : {
-                        backgroundColor: "hsl(var(--background))",
-                        color: "hsl(var(--muted-foreground))",
-                        borderColor: "hsl(var(--border))",
-                        fontWeight: 500,
-                      }
-                }
-              >
-                {getDayShort(i)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        {/* Select Days */}
+        <section className="px-5 pt-2">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-[15px] font-semibold text-foreground">{t('availability.selectDaysTitle')}</h2>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sameEveryDay}
+              onClick={toggleSameEveryDay}
+              className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground"
+            >
+              <span>{t('availability.copyToAll')}</span>
+              <Toggle on={sameEveryDay} />
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+              const active = activeDay === i;
+              return (
+                <button
+                  key={i}
+                  onClick={() => setActiveDay(i as DayKey)}
+                  aria-pressed={active}
+                  className={`flex-1 h-11 rounded-lg text-[12px] uppercase tracking-wide transition-colors border ${active ? "bg-success text-success-foreground border-success font-semibold" : "bg-background text-muted-foreground border-border font-medium"}`}
+                >
+                  {getDayShort(i)}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      {/* Day Actions */}
-      <div className="px-4 pt-4">
-        <div className="flex gap-2">
-          <button
-            onClick={() => selectAllDay(activeDay)}
-            className="flex-1 h-11 rounded-xl text-[13px] font-semibold leading-tight px-1 flex items-center justify-center gap-1.5 active:scale-95 transition border"
-            style={{
-              backgroundColor: GREEN_SOFT_BG,
-              color: GREEN,
-              borderColor: GREEN_SOFT_BORDER,
-            }}
-          >
-            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-            {t('availability.selectAll')}
-          </button>
-          <button
-            onClick={() => clearDay(activeDay)}
-            className="flex-1 h-11 rounded-xl text-[13px] font-semibold leading-tight px-1 transition active:scale-95 border border-border bg-background text-muted-foreground hover:text-foreground"
-          >
-            {t('availability.clear')}
-          </button>
-          <button
-            onClick={() => copyToAllDays(activeDay)}
-            className="flex-1 h-11 rounded-xl text-[13px] font-semibold leading-tight px-1 transition active:scale-95 border border-border bg-background text-muted-foreground hover:text-foreground"
-          >
-            {t('availability.copyToAll')}
-          </button>
-        </div>
-      </div>
-
-      {showSurge && (
-        <div className="px-4 pt-3 space-y-1.5">
-          {(surgeCommunities.length > 1 || surgeServiceList.length > 1) && (
-            <div className="flex gap-1.5 overflow-x-auto">
-              {surgeCommunities.length > 1 && surgeCommunities.map(c => (
+        {/* Select Service (pricing view) */}
+        <section className="px-5 pt-5">
+          <h2 className="text-[15px] font-semibold text-foreground mb-3">{t('availability.selectService')}</h2>
+          {surgeCommunities.length > 1 && (
+            <div className="flex gap-1.5 overflow-x-auto mb-2">
+              {surgeCommunities.map(c => (
                 <button key={c.id} onClick={() => setSurgeCommunityId(c.id)}
                   className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border ${c.id === surgeCommunity?.id ? "bg-foreground text-background border-foreground" : "bg-background text-muted-foreground border-border"}`}>
                   {c.name}
                 </button>
               ))}
-              {surgeServiceList.length > 1 && surgeServiceList.map(sv => (
-                <button key={sv} onClick={() => setSurgeServiceKey(sv)}
-                  className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border ${sv === surgeService ? "bg-orange-500/10 text-orange-600 border-orange-500/40" : "bg-background text-muted-foreground border-border"}`}>
-                  {serviceLabel(sv === "maid" ? "maid" : "bathroom_cleaning")}
-                </button>
-              ))}
             </div>
           )}
-        </div>
-      )}
+          <div className="grid grid-cols-2 gap-2">
+            {(["maid", "bathroom_cleaning"] as SurgeService[]).map(sv => {
+              const active = selectedService === sv;
+              return (
+                <button
+                  key={sv}
+                  onClick={() => setSurgeServiceKey(sv)}
+                  aria-pressed={active}
+                  className={`h-12 rounded-lg border px-3 flex items-center justify-between gap-2 text-[13px] font-semibold transition-colors ${active ? "border-success bg-success/5 text-foreground" : "border-border bg-background text-muted-foreground"}`}
+                >
+                  <span className="text-left leading-tight">{serviceLabel(sv)}</span>
+                  {active && (
+                    <span className="h-5 w-5 rounded-full bg-success text-success-foreground flex items-center justify-center shrink-0">
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      {/* Time Slots */}
-      <div className="flex-1 px-4 pt-3 pb-1 min-h-0">
-        <div
-          className="grid grid-cols-4 gap-2 h-full"
-          style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}
-        >
-          {weekData[activeDay].map((slot, i) => (
-            <button
-              key={i}
-              onClick={() => toggleSlot(activeDay, i)}
-              className="rounded-xl text-[11px] transition-all duration-200 active:scale-95 px-1 py-1 border flex flex-col items-center justify-center leading-tight"
-              style={
-                slot.selected
-                  ? {
-                      backgroundColor: GREEN_SOFT_BG,
-                      color: GREEN,
-                      borderColor: GREEN_SOFT_BORDER,
-                      fontWeight: 600,
-                      boxShadow: "0 1px 3px rgba(22, 199, 90, 0.10)",
-                    }
-                  : {
-                      backgroundColor: "rgba(239, 68, 68, 0.06)",
-                      color: "#ef4444",
-                      borderColor: "rgba(239, 68, 68, 0.25)",
-                      fontWeight: 500,
-                    }
-              }
-            >
-              {slot.label.replace('AM', displayText('AM')).replace('PM', displayText('PM'))}
-              {showSurge && surgeMap.has(slot.start) && (() => {
-                const amt = surgeMap.get(slot.start)!;
-                return amt > 0
-                  ? <span className="mt-0.5 text-[10px] font-bold text-yellow-500">+₹{amt}</span>
-                  : <span className="mt-0.5 text-[10px] font-bold text-red-600">−₹{Math.abs(amt)}</span>;
-              })()}
-            </button>
-          ))}
-        </div>
+        {/* Working time slots */}
+        <section className="px-5 pt-5 pb-4">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <h2 className="text-[15px] font-semibold text-foreground">{getDayName(activeDay)}</h2>
+            <div className="flex gap-1.5">
+              <button onClick={() => selectAllDay(activeDay)} className="h-8 px-3 rounded-md border border-success/40 text-success text-[12px] font-semibold">
+                {t('availability.selectAll')}
+              </button>
+              <button onClick={() => clearDay(activeDay)} className="h-8 px-3 rounded-md border border-border text-muted-foreground text-[12px] font-semibold">
+                {t('availability.clear')}
+              </button>
+            </div>
+          </div>
+          {showSurge && <p className="text-[11.5px] text-muted-foreground leading-snug mb-3">{t('availability.surgeNote')}</p>}
+
+          <div className="space-y-4 mt-3">
+            {SECTIONS.map(sec => (
+              <div key={sec.key} className="rounded-xl bg-muted/40 p-1.5">
+                <h3 className="px-2.5 pt-1.5 pb-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t(`availability.${sec.key}`)}
+                </h3>
+                <div className="space-y-1">
+                  {slots.map((slot, i) => {
+                    if (slotHour(slot) < sec.from || slotHour(slot) >= sec.to) return null;
+                    const amt = showSurge ? surgeMap.get(slot.start) : undefined;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        role="switch"
+                        aria-checked={slot.selected}
+                        onClick={() => toggleSlot(activeDay, i)}
+                        className="w-full flex items-center gap-2 rounded-lg bg-background px-3 h-12 text-left"
+                      >
+                        <span className={`flex-1 text-[14px] tabular-nums ${slot.selected ? "text-foreground font-semibold" : "text-muted-foreground font-medium"}`}>
+                          <span>{fmt(slot.label)}</span>
+                          <span> – {fmt(endLabel(i))}</span>
+                        </span>
+                        {amt ? (
+                          amt > 0
+                            ? <span className="shrink-0 rounded-full bg-success/10 text-success px-2 py-0.5 text-[11px] font-semibold">{t('availability.surgeExtra', { amount: amt })}</span>
+                            : <span className="shrink-0 rounded-full bg-destructive/10 text-destructive/80 px-2 py-0.5 text-[11px] font-semibold">{t('availability.surgeLess', { amount: Math.abs(amt) })}</span>
+                        ) : null}
+                        <Toggle on={slot.selected} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      {/* Save Button — sticky above bottom nav */}
+      {/* Save Button — fixed above bottom nav */}
       <div
-        className="px-5 pt-3 pb-3 bg-background/80 backdrop-blur-md border-t border-border/50"
+        className="px-5 pt-3 pb-3 bg-background border-t border-border"
         style={{ marginBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        <button
-          onClick={saveAvailability}
-          disabled={saving}
-          className="w-full h-12 rounded-2xl text-[15px] font-semibold text-white active:scale-[0.98] transition-all disabled:opacity-60 flex items-center justify-center"
-          style={{ backgroundColor: GREEN, boxShadow: `0 6px 16px ${GREEN}40` }}
-        >
+        <Button onClick={saveAvailability} disabled={saving} className="w-full h-12 rounded-xl text-[15px] font-semibold bg-success text-success-foreground hover:bg-success/90">
           {saving ? t('availability.saving') : t('availability.saveAvailability')}
-        </button>
+        </Button>
       </div>
 
       <BottomNav />

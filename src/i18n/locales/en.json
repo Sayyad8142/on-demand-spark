@@ -238,7 +238,15 @@
     "voiceStop": "Stop voice",
     "voiceLoading": "Getting voice ready",
     "voiceUnavailable": "Voice is not available on this phone.",
-    "voiceEnglishOnly": "Your language voice is not on this phone, so the help was spoken in English."
+    "voiceEnglishOnly": "Your language voice is not on this phone, so the help was spoken in English.",
+    "selectDaysTitle": "Select Days",
+    "selectService": "Select Service",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "surgeExtra": "+₹{{amount}} extra",
+    "surgeLess": "₹{{amount}} less",
+    "surgeNote": "Extra or less amount applies only to bookings you complete in that time."
   },
   "common": {
     "loading": "Loading...",
