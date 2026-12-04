@@ -3540,6 +3540,73 @@ export type Database = {
         }
         Relationships: []
       }
+      imps_completion_policy: {
+        Row: {
+          id: number
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: number
+          starts_at: string
+        }
+        Update: {
+          id?: number
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      imps_completion_slots: {
+        Row: {
+          booking_id: string
+          earning_id: string
+          slot_no: number
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          earning_id: string
+          slot_no: number
+          worker_id: string
+        }
+        Update: {
+          booking_id?: string
+          earning_id?: string
+          slot_no?: number
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imps_completion_slots_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imps_completion_slots_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imps_completion_slots_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imps_completion_slots_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       imps_counted_transfers: {
         Row: {
           counted_at: string
@@ -3564,6 +3631,47 @@ export type Database = {
           worker_id?: string
         }
         Relationships: []
+      }
+      imps_daily_execution_slots: {
+        Row: {
+          cycle_date: string
+          payout_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cycle_date: string
+          payout_id: string
+          worker_id: string
+        }
+        Update: {
+          cycle_date?: string
+          payout_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imps_daily_execution_slots_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imps_daily_execution_slots_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imps_daily_execution_slots_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -8983,8 +9091,12 @@ export type Database = {
           tip_amount: number
           updated_at: string
           worker_id: string
+          _cashfree_historical_payout_disposition: string | null
+          _cashfree_unresolved_provider_record: boolean | null
         }
-        ComputedFields: never
+        ComputedFields:
+          | "_cashfree_historical_payout_disposition"
+          | "_cashfree_unresolved_provider_record"
         Insert: {
           admin_notes?: string | null
           approved_at?: string | null
@@ -10227,9 +10339,40 @@ export type Database = {
       _app_version_lt: { Args: { a: string; b: string }; Returns: boolean }
       _bank_gate_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _cash_clear_blocker: { Args: { _payout_id: string }; Returns: string }
+      _cashfree_apply_status_locked: {
+        Args: {
+          _detail: Json
+          _event_key: string
+          _expected_payout_id: string
+          _reason: string
+          _status: string
+          _transfer_ref: string
+          _utr: string
+        }
+        Returns: Json
+      }
       _cashfree_bank_eligible: {
         Args: { _worker_id: string }
         Returns: boolean
+      }
+      _cashfree_booking_window: {
+        Args: {
+          _cutoff: string
+          _p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      _cashfree_historical_payout_disposition: {
+        Args: {
+          _p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       _cashfree_hold_reason: {
         Args: { _payout_id: string; _worker_id: string }
@@ -10257,6 +10400,16 @@ export type Database = {
         Args: { _payout_id: string }
         Returns: undefined
       }
+      _cashfree_status_candidates: { Args: { _ref: string }; Returns: string[] }
+      _cashfree_unresolved_provider_record: {
+        Args: {
+          _p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _cashfree_upi_eligible: { Args: { _worker_id: string }; Returns: boolean }
       _create_worker_payout_core: {
         Args: { p_booking_id: string; p_note: string }
@@ -10267,12 +10420,24 @@ export type Database = {
         Args: { default_val: number; k: string }
         Returns: number
       }
+      _imps_carry_unattempted_daily: {
+        Args: { _batch_date: string; _cutoff: string }
+        Returns: undefined
+      }
       _imps_controlled_stats: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _imps_hold_daily_execution_slot: {
+        Args: { _payout_id: string; _worker_id: string }
+        Returns: undefined
+      }
       _imps_release_slot_holds: {
         Args: { _worker_id: string }
+        Returns: number
+      }
+      _imps_reserve_completion: {
+        Args: { _earning_id: string }
         Returns: number
       }
       _is_admin_message: { Args: { rec: unknown }; Returns: boolean }
@@ -12127,6 +12292,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      apply_cashfree_status_for_payout: {
+        Args: {
+          _detail: Json
+          _event_key: string
+          _expected_payout_id: string
+          _reason: string
+          _status: string
+          _transfer_ref: string
+          _utr: string
+        }
+        Returns: Json
+      }
       apply_cashfree_status_with_evidence: {
         Args: {
           _detail: Json
@@ -12437,6 +12614,18 @@ export type Database = {
       compute_worker_reachability: {
         Args: { p_worker_id: string }
         Returns: string
+      }
+      confirm_cashfree_bank_beneficiary: {
+        Args: {
+          _account_hash: string
+          _address: string
+          _beneficiary: string
+          _email: string
+          _holder: string
+          _ifsc: string
+          _worker_id: string
+        }
+        Returns: boolean
       }
       confirm_tip_razorpay: {
         Args: {
