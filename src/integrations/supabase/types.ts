@@ -14057,6 +14057,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      prepare_upi_daily_settlement: {
+        Args: { _batch_date: string }
+        Returns: Json
+      }
       preview_worker_update_impact: {
         Args: { p_min_version_name: string }
         Returns: {
