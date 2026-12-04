@@ -4675,6 +4675,10 @@ export type Database = {
         Row: {
           cashfree_imps_enabled: boolean
           collect_worker_upi: boolean
+          controlled_armed_at: string | null
+          controlled_armed_by: string | null
+          controlled_claimed_at: string | null
+          controlled_payout_id: string | null
           controlled_sends_remaining: number
           cutoff_at: string
           gst_bps: number
@@ -4706,6 +4710,10 @@ export type Database = {
         Insert: {
           cashfree_imps_enabled?: boolean
           collect_worker_upi?: boolean
+          controlled_armed_at?: string | null
+          controlled_armed_by?: string | null
+          controlled_claimed_at?: string | null
+          controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
           gst_bps?: number
@@ -4736,6 +4744,10 @@ export type Database = {
         Update: {
           cashfree_imps_enabled?: boolean
           collect_worker_upi?: boolean
+          controlled_armed_at?: string | null
+          controlled_armed_by?: string | null
+          controlled_claimed_at?: string | null
+          controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
           gst_bps?: number
@@ -10447,6 +10459,10 @@ export type Database = {
         Args: { default_val: number; k: string }
         Returns: number
       }
+      _imps_beneficiary_ready_safe: {
+        Args: { _worker_id: string }
+        Returns: boolean
+      }
       _imps_carry_unattempted_daily: {
         Args: { _batch_date: string; _cutoff: string }
         Returns: undefined
@@ -10459,6 +10475,11 @@ export type Database = {
         Args: { _payout_id: string; _worker_id: string }
         Returns: undefined
       }
+      _imps_instant_tx_success: {
+        Args: { _worker_id: string }
+        Returns: number
+      }
+      _imps_instant_tx_used: { Args: { _worker_id: string }; Returns: number }
       _imps_release_slot_holds: {
         Args: { _worker_id: string }
         Returns: number
@@ -11296,6 +11317,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_preview_controlled_payout: {
+        Args: { _payout_id: string }
+        Returns: Json
+      }
       admin_preview_min_build_impact: {
         Args: {
           _app: string
@@ -11573,6 +11598,10 @@ export type Database = {
           p_upi_id?: string
           p_worker_id: string
         }
+        Returns: Json
+      }
+      admin_select_controlled_payout: {
+        Args: { _confirm: string; _payout_id: string }
         Returns: Json
       }
       admin_set_app_update_active: {
