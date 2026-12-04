@@ -1,5 +1,9 @@
 /** Worker-facing copy only; never translate payment identifiers or server inputs. */
 const messages = [
+  ["Earnings are held until you add a UPI ID or bank account.", "UPI आईडी या बैंक खाता जोड़ने तक कमाई रोकी गई है।", "UPI ఐడీ లేదా బ్యాంకు ఖాతా జోడించే వరకు సంపాదన నిలిపివేయబడుతుంది."],
+  ["A registered bank account is paid through Cashfree; otherwise your UPI ID is paid through RazorpayX.", "पंजीकृत बैंक खाते में भुगतान Cashfree से होता है; नहीं तो आपकी UPI आईडी पर RazorpayX से।", "నమోదైన బ్యాంకు ఖాతాకు Cashfree ద్వారా చెల్లిస్తాం; లేకపోతే మీ UPI ఐడీకి RazorpayX ద్వారా."],
+  ["Instant payouts completed", "पूरे हुए तुरंत भुगतान", "పూర్తైన తక్షణ చెల్లింపులు"],
+  ["Add a UPI ID or bank account to receive your earnings.", "कमाई पाने के लिए UPI आईडी या बैंक खाता जोड़ें।", "సంపాదన పొందడానికి UPI ఐడీ లేదా బ్యాంకు ఖాతాను జోడించండి."],
   ["Bank account (Cashfree)", "बैंक खाता (Cashfree)", "బ్యాంకు ఖాతా (Cashfree)"],
   ["UPI ID (RazorpayX)", "UPI आईडी (RazorpayX)", "UPI ఐడీ (RazorpayX)"],
   ["Bank account (Cashfree) — registration pending", "बैंक खाता (Cashfree) — पंजीकरण बाकी", "బ్యాంకు ఖాతా (Cashfree) — నమోదు పెండింగ్"],

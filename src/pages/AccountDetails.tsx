@@ -65,11 +65,11 @@ export default function AccountDetails() {
             {v2.instantBookingsUsed !== undefined && <p className="text-sm">{displayText("New programme · {{used}} of {{total}} instant booking slots used · {{remaining}} remaining", { used: v2.instantBookingsUsed, total: v2.instantLimit, remaining: v2.remainingAllowance })}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
-            {(v2.holdReason || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(v2.holdReason ?? "Earnings are held until your bank account is ready.")}</p>}
+            {(v2.holdReason || (!v2.bankEligible && !v2.maskedUpiId)) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(v2.holdReason ?? "Earnings are held until you add a UPI ID or bank account.")}</p>}
             {correctionRequired && bank && canSubmitBank(bank) && !editing && <Button variant="outline" className="w-full min-h-11 h-auto py-2 whitespace-normal" onClick={() => { setEditing(true); requestAnimationFrame(() => document.getElementById("bank-edit")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{displayText("Fix bank details")}</Button>}
             {!v2.cashfreeExecutionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
           </div>}
-          <p className="text-sm text-muted-foreground">{displayText("UPI payouts are currently unavailable. Add a bank account to receive your earnings.")}</p>
+          <p className="text-sm text-muted-foreground">{displayText("A registered bank account is paid through Cashfree; otherwise your UPI ID is paid through RazorpayX.")}</p>
         </section>
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>
