@@ -30,6 +30,8 @@ const bootstrap = async () => {
 
   // Step 2: Now dynamically import i18n (may depend on storage)
   const { default: i18n, restoreWorkerLanguage } = await import("./i18n/config");
+  // Keep backend notification language in step with the app language (fire-and-forget).
+  import("./lib/notificationLanguageSync").then(({ startNotificationLanguageSync }) => startNotificationLanguageSync()).catch(() => {});
   
   // Helper to ensure i18n is initialized
   const waitForI18n = (): Promise<void> => {
