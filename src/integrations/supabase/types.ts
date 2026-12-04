@@ -4618,6 +4618,28 @@ export type Database = {
         }
         Relationships: []
       }
+      payout_notification_templates: {
+        Row: {
+          body: string
+          key: string
+          lang: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          key: string
+          lang: string
+          title: string
+        }
+        Update: {
+          body?: string
+          key?: string
+          lang?: string
+          title?: string
+        }
+        Relationships: []
+      }
       payout_programme_audit: {
         Row: {
           admin_id: string
@@ -9093,10 +9115,12 @@ export type Database = {
           worker_id: string
           _cashfree_historical_payout_disposition: string | null
           _cashfree_unresolved_provider_record: boolean | null
+          _payout_is_v2_fresh: boolean | null
         }
         ComputedFields:
           | "_cashfree_historical_payout_disposition"
           | "_cashfree_unresolved_provider_record"
+          | "_payout_is_v2_fresh"
         Insert: {
           admin_notes?: string | null
           approved_at?: string | null
@@ -9784,6 +9808,7 @@ export type Database = {
           permissions_onboarded_at: string | null
           phone: string
           photo_url: string | null
+          preferred_language: string | null
           preferred_payout_method: string | null
           priority_score: number
           priority_score_updated_at: string | null
@@ -9963,6 +9988,7 @@ export type Database = {
           permissions_onboarded_at?: string | null
           phone: string
           photo_url?: string | null
+          preferred_language?: string | null
           preferred_payout_method?: string | null
           priority_score?: number
           priority_score_updated_at?: string | null
@@ -10133,6 +10159,7 @@ export type Database = {
           permissions_onboarded_at?: string | null
           phone?: string
           photo_url?: string | null
+          preferred_language?: string | null
           preferred_payout_method?: string | null
           priority_score?: number
           priority_score_updated_at?: string | null
@@ -10473,6 +10500,27 @@ export type Database = {
         Returns: undefined
       }
       _my_worker_id: { Args: Record<PropertyKey, never>; Returns: string }
+      _notify_payout_localized: {
+        Args: {
+          _dedupe: string
+          _key: string
+          _params: Json
+          _payout: string
+          _type: string
+          _worker: string
+        }
+        Returns: undefined
+      }
+      _notify_payout_localized_hold: {
+        Args: {
+          _amount: number
+          _code: string
+          _dedupe: string
+          _payout: string
+          _worker: string
+        }
+        Returns: undefined
+      }
       _notify_worker_payout_event: {
         Args: {
           _body: string
@@ -10484,6 +10532,18 @@ export type Database = {
           _worker: string
         }
         Returns: undefined
+      }
+      _payout_amount_text: { Args: { _a: number }; Returns: string }
+      _payout_fill: { Args: { _p: Json; _s: string }; Returns: string }
+      _payout_hold_code: { Args: { _raw: string }; Returns: string }
+      _payout_is_v2_fresh: {
+        Args: {
+          _p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       _payout_label: { Args: { s: string }; Returns: string }
       _payout_retry_safe: { Args: { _payout_id: string }; Returns: boolean }
@@ -11870,6 +11930,7 @@ export type Database = {
               permissions_onboarded_at: string | null
               phone: string
               photo_url: string | null
+              preferred_language: string | null
               preferred_payout_method: string | null
               priority_score: number
               priority_score_updated_at: string | null
@@ -12049,6 +12110,7 @@ export type Database = {
               permissions_onboarded_at: string | null
               phone: string
               photo_url: string | null
+              preferred_language: string | null
               preferred_payout_method: string | null
               priority_score: number
               priority_score_updated_at: string | null
@@ -14351,6 +14413,10 @@ export type Database = {
       service_get_start_otp: {
         Args: { p_booking_id: string; p_profile_id: string }
         Returns: Json
+      }
+      set_my_notification_language: {
+        Args: { p_lang: string }
+        Returns: string
       }
       set_reconnect_pause: { Args: { _paused: boolean }; Returns: Json }
       set_worker_availability: {
