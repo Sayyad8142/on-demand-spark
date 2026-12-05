@@ -83,7 +83,6 @@ export default function DishwashingTrainingCarousel({ fallbackSrc, alt, classNam
             draggable={false}
             onError={() => { if (!failed[s.step]) setFailed((f) => ({ ...f, [s.step]: true })); }}
           />
-          {s.price != null && s.price > 0 && <span className="absolute bottom-2.5 right-2.5 rounded-md bg-card/90 text-card-foreground px-3 py-1 font-bold">₹{s.price}</span>}
           </div>
         ))}
       </div>

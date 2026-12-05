@@ -113,7 +113,7 @@ describe("priceBreakdown", () => {
     expect(r.addOns.map((c) => [c.label, c.amount])).toEqual([["Glass Partition", 19]]);
     expect(r.surge.map((c) => [c.label, c.amount])).toEqual([["Surge Charge", 20]]);
   });
-  it("prefers stored base price", () => {
-    expect(priceBreakdown({ price_inr: 300, base_price_inr: 250 }).base).toBe(250);
+  it("ignores stored base_price_inr that includes the glass fee", () => {
+    expect(priceBreakdown({ price_inr: 203, base_price_inr: 168, glass_partition_fee: 19, slot_surge_amount: 20 }).base).toBe(164);
   });
 });

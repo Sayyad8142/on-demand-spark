@@ -278,7 +278,7 @@ export default function ActiveJobCard({
               alt={serviceLabel(booking.service_type)} className="w-full aspect-[4/3] object-contain bg-muted" />
           }
           {booking.price_inr != null && booking.price_inr > 0 &&
-            <div className="px-3.5 py-2.5 space-y-1.5">
+            <div className="px-3 py-1.5 space-y-0.5">
               {(() => {
                 const pb = priceBreakdown(booking);
                 const count = booking.service_type === "bathroom_cleaning" && booking.bathroom_count ? ` (${booking.bathroom_count})` : "";
@@ -287,10 +287,9 @@ export default function ActiveJobCard({
                   ...[...pb.addOns, ...pb.surge].map((c) => ({ key: c.kind, label: displayText(c.label), value: `+₹${c.amount}` })),
                 ];
                 return (
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{displayText("Price Breakdown")}</p>
+                  <div className="space-y-0">
                     {rows.map((r) => (
-                      <div key={r.key} className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                      <div key={r.key} className="flex items-center justify-between gap-2 text-xs leading-5 text-muted-foreground">
                         <span className="min-w-0 break-words">{r.label}</span>
                         <span className="whitespace-nowrap font-medium">{r.value}</span>
                       </div>
