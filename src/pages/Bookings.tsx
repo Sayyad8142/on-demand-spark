@@ -16,7 +16,7 @@ import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
 import { computePayoutTotals, mapPayoutStatus } from "@/lib/payoutDisplay";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
-import { codedPayoutDisplay, type PayoutInfoItem } from "@/lib/payoutInfoV1";
+import { codedPayoutDisplay, findPayoutForBooking, type PayoutInfoItem } from "@/lib/payoutInfoV1";
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { fetchBookingRatings, RATING_TAG_LABELS, type RatingTag } from "@/lib/bookingRatings";
@@ -277,7 +277,7 @@ export default function Bookings() {
             </div>
           ) : (
             <div className="space-y-3">
-              {bookings.map(b => <BookingCard key={b.id} booking={b} payoutInfo={b.payout_id ? payoutInfo?.items.find(i => i.payoutId === b.payout_id) : undefined} />)}
+              {bookings.map(b => <BookingCard key={b.id} booking={b} payoutInfo={findPayoutForBooking(payoutInfo?.items, b.id, b.payout_id)} />)}
 
               {/* Infinite scroll sentinel */}
               {hasMore && (

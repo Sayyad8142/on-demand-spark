@@ -38,3 +38,23 @@ describe("payout info v1", () => {
     await expect(readMyPayoutInfoV1(async () => ({ data: null, error: { message: "not found" } }))).rejects.toThrow();
   });
 });
+
+import { findPayoutForBooking } from "@/lib/payoutInfoV1";
+describe("revision 2 booking mapping", () => {
+  const item = (extra: object) => ({ ...base.items[0], ...extra });
+  it("maps every booking of a daily payout and counts recorded ids", () => {
+    const p = parsePayoutInfoV1({ ...base, items: [item({ payout_id: "d1", payout_type: "daily_batch", booking_count: 5, booking_ids: ["b1", "b2"], booking_ids_recorded: true })] })!;
+    expect(p.items[0].bookingCount).toBe(2);
+    expect(findPayoutForBooking(p.items, "b2")?.payoutId).toBe("d1");
+  });
+  it("does not guess when ids are not recorded; keeps payout-id fallback; older replies parse", () => {
+    const p = parsePayoutInfoV1({ ...base, items: [item({ payout_id: "x", booking_ids: [], booking_ids_recorded: false })] })!;
+    expect(findPayoutForBooking(p.items, "b9")).toBeUndefined();
+    expect(findPayoutForBooking(p.items, "b9", "x")?.payoutId).toBe("x");
+    expect(parsePayoutInfoV1(base)!.items[0].bookingIdsRecorded).toBe(false);
+  });
+  it("never uses a payout-id match that contradicts a recorded list", () => {
+    const p = parsePayoutInfoV1({ ...base, items: [item({ payout_id: "y", booking_ids: ["b1"], booking_ids_recorded: true })] })!;
+    expect(findPayoutForBooking(p.items, "b7", "y")).toBeUndefined();
+  });
+});

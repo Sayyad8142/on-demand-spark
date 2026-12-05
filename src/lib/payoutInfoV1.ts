@@ -16,6 +16,8 @@ export interface PayoutInfoItem {
   statusCode: string; reasonCode: string | null; reasonText: string | null; bookingCount: number;
   scheduledAt: string | null; reference: string | null; createdAt: string; paidAt: string | null; failedAt: string | null;
   destination: PayoutDestination | null; destinationRecorded: boolean; historical: boolean;
+  /** Revision 2: bookings this payout settles; empty when not reliably recorded. */
+  bookingIds: string[]; bookingIdsRecorded: boolean;
 }
 export interface UpcomingDaily { amountInr: number; bookingCount: number; scheduledAt: string | null; eligible: boolean; eligibilityCode: string }
 export interface PayoutInfoV1 {
@@ -35,11 +37,14 @@ function parseItem(v: unknown): PayoutInfoItem {
   const o = obj(v, "item");
   const recorded = o.destination_recorded === true;
   const d = recorded && o.destination != null ? obj(o.destination, "destination") : null;
+  const ids = Array.isArray(o.booking_ids) ? o.booking_ids.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+  const idsRecorded = o.booking_ids_recorded === true && ids.length > 0;
   return {
     payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), provider: strN(o, "provider"),
     amountInr: num(o, "amount_inr"), rawStatus: strN(o, "raw_status") ?? "", statusCode: str(o, "status_code"),
     reasonCode: strN(o, "reason_code"), reasonText: strN(o, "reason_text"),
-    bookingCount: o.booking_count == null ? 0 : num(o, "booking_count"),
+    bookingCount: idsRecorded ? ids.length : o.booking_count == null ? 0 : num(o, "booking_count"),
+    bookingIds: idsRecorded ? ids : [], bookingIdsRecorded: idsRecorded,
     scheduledAt: isoN(o, "scheduled_at"), reference: strN(o, "reference"),
     createdAt: isoN(o, "created_at") ?? bad("created_at"), paidAt: isoN(o, "paid_at"), failedAt: isoN(o, "failed_at"),
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
@@ -125,4 +130,16 @@ export const CODE_STATE: Record<WorkerPayoutStatus, PayoutDisplayState> = {
 export function codedPayoutDisplay(i: Pick<PayoutInfoItem, "statusCode" | "reasonCode" | "paidAt">) {
   const s = statusFromCode(i.statusCode, i.paidAt);
   return { status: s, state: CODE_STATE[s], label: PAYOUT_STATUS_TEXT[s].label, hint: reasonCodeHint(i.statusCode, i.reasonCode) ?? PAYOUT_STATUS_TEXT[s].hint };
+}
+
+/**
+ * Payout for a booking: recorded booking_ids first; otherwise the booking's own
+ * worker_payouts id, only when that payout has no recorded list (never guessed).
+ * Bookings outside the returned history get undefined → caller keeps its old status.
+ */
+export function findPayoutForBooking(items: PayoutInfoItem[] | undefined, bookingId: string, payoutId?: string | null): PayoutInfoItem | undefined {
+  if (!items) return undefined;
+  const byIds = items.find(i => i.bookingIdsRecorded && i.bookingIds.includes(bookingId));
+  if (byIds) return byIds;
+  return payoutId ? items.find(i => i.payoutId === payoutId && !i.bookingIdsRecorded) : undefined;
 }
