@@ -1,0 +1,40 @@
+/**
+ * Display-only worker payout status: maps the server status (and server
+ * failure/hold reason) to one of eight labels with a short explanation.
+ * Never decides eligibility or triggers anything; Paid needs server paid_at.
+ */
+import { contractStatusState } from "@/lib/hybridPayoutApi";
+import { isBankCorrectionRequired } from "@/lib/bankSelfService";
+
+export type WorkerPayoutStatus =
+  | "awaiting" | "processing" | "scheduled" | "paid"
+  | "bank_required" | "registration_pending" | "under_review" | "failed";
+
+export const PAYOUT_STATUS_TEXT: Record<WorkerPayoutStatus, { label: string; hint: string }> = {
+  awaiting: { label: "Awaiting payout", hint: "Your earning is recorded and waiting to be sent." },
+  processing: { label: "Processing", hint: "Bank transfer started. Waiting for bank confirmation." },
+  scheduled: { label: "Scheduled for daily payout", hint: "Will be sent with today's daily payout." },
+  paid: { label: "Paid successfully", hint: "Bank confirmed this transfer." },
+  bank_required: { label: "Bank details required", hint: "Add or fix your bank account to receive this." },
+  registration_pending: { label: "Bank registration pending", hint: "Your bank account is being registered. Payout starts after that." },
+  under_review: { label: "Under review", hint: "Didi Now is checking this payout." },
+  failed: { label: "Transfer failed", hint: "The bank did not accept this transfer." },
+};
+
+const REG_PENDING = /registration|beneficiary|pending verification/i;
+const BANK_MISSING = /no bank|bank (account )?required|add (a )?bank|missing bank/i;
+
+export function workerPayoutStatus(status: string, paidAt: string | null, reason?: string | null): WorkerPayoutStatus {
+  const state = contractStatusState(status, paidAt);
+  if (state === "paid") return "paid";
+  if (state === "processing") return "processing";
+  if (state === "failed" || state === "reversed") return isBankCorrectionRequired(reason) ? "bank_required" : "failed";
+  if (state === "on_hold") {
+    if (reason && (isBankCorrectionRequired(reason) || BANK_MISSING.test(reason))) return "bank_required";
+    if (reason && REG_PENDING.test(reason)) return "registration_pending";
+    return "under_review";
+  }
+  return ["prepared", "scheduled"].includes(status) ? "scheduled" : "awaiting";
+}
+
+export const QUEUE_HINT = "A previous transfer is processing. Your next eligible payout will start automatically once it is resolved.";

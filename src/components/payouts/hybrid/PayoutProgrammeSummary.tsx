@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { createHybridPayoutClient, summaryToDailyView, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
 import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
 import { payoutPhase, PROVIDER_TEXT } from "@/lib/payoutPhase";
-import { DailyPayoutSchedule, PendingEarningsCard } from "./HybridPayoutCards";
+import { DailyPayoutSchedule, PendingEarningsCard, formatSettlementTime } from "./HybridPayoutCards";
+import { Progress } from "@/components/ui/progress";
+import { QUEUE_HINT } from "@/lib/payoutStatusExplain";
 
 const liveClient = createHybridPayoutClient(undefined, true);
 const Row = ({ k, v, id }: { k: string; v: string; id?: string }) => <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText(k)}</span><span className="text-right font-medium break-all" data-testid={id}>{v}</span></div>;
@@ -44,9 +46,13 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
     <section className="space-y-3" data-testid="payout-programme-summary">
       {phase.phase === "instant" ? (
         <div className="space-y-2 rounded-xl border bg-card p-4" data-testid="instant-phase-card">
-          <h3 className="font-semibold">{displayText("Instant payouts")}</h3>
-          <Row k="Instant payouts completed" v={`${phase.successful} / ${phase.limit}`} id="instant-completed" />
-          <Row k="Remaining" v={String(phase.remaining)} id="instant-remaining" />
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="font-semibold">{displayText("Instant payouts")}</h3>
+            <span className="text-sm font-medium" data-testid="instant-completed">{displayText("{{used}}/{{total}} used · {{remaining}} left", { used: phase.successful, total: phase.limit, remaining: phase.remaining })}</span>
+          </div>
+          <Progress value={phase.limit ? (phase.successful / phase.limit) * 100 : 0} className="h-1.5" data-testid="instant-progress-bar" />
+          {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
+          <p className="text-xs text-muted-foreground">{formatSettlementTime(daily.settlementTimeIst) ? displayText("After {{total}} successful instant payouts, earnings are sent daily at {{time}} IST.", { total: phase.limit, time: formatSettlementTime(daily.settlementTimeIst) ?? "" }) : displayText("After {{total}} successful instant payouts, earnings are sent daily.", { total: phase.limit })}</p>
           <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
           <Row k="Pending earnings" v={`₹${pending}`} />
           {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
@@ -56,6 +62,7 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
         <div className="space-y-2" data-testid="daily-phase-card">
           <DailyPayoutSchedule {...daily} />
           <div className="space-y-2 rounded-xl border bg-card p-4">
+            {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
             <Row k="Instant payouts completed" v={`${phase.successful} / ${phase.limit}`} id="instant-completed" />
             <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
             {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
@@ -63,6 +70,7 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
           </div>
         </div>
       )}
+      {(v2?.reservedCount ?? summary.reservedCount) > 0 && <p role="status" className="text-xs text-muted-foreground" data-testid="payout-queue-hint">{displayText(QUEUE_HINT)}</p>}
       <PendingEarningsCard today={summary.today.earnedInr} awaiting={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={summary.totalsInr.processing} paid={summary.totalsInr.paid} />
       {summary.historicalCloseout?.pendingInr === 0 && (
         <p className="text-sm" data-testid="historical-earnings-closeout">

@@ -10,8 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { displayText, displayLocale, useWorkerLanguage } from "@/i18n/display";
-import { contractStatusState, payoutHistoryLabel } from "@/lib/hybridPayoutApi";
+import { contractStatusState } from "@/lib/hybridPayoutApi";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
+import { workerPayoutStatus, PAYOUT_STATUS_TEXT } from "@/lib/payoutStatusExplain";
 import {
   normalizeInstantProgress, instantSlotsExhausted, consolidatedMatches,
   type InstantProgressView, type DailyScheduleView, type ConsolidatedPayoutView, type ManualPayoutView,
@@ -55,7 +56,7 @@ export function DailyPayoutSchedule({ nextPayoutAt, transfersActive, settlementA
         {nextPayoutAt && <p className="text-sm">{displayText("Next payout:")} {istTime(nextPayoutAt)}</p>}
         {settlementAmount !== undefined && <p className="text-sm">{displayText(settlementEstimated === false ? "Upcoming settlement" : "Estimated next payout")}: ₹{settlementAmount}</p>}
         <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Your eligible earnings will be transferred together in one payment.")}</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{displayText("This is the scheduled processing time, not a guarantee of bank credit.")}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Transfer starts at this time; bank credit time may vary.")}</p>
         {!transfersActive && (
           <p className="text-xs text-muted-foreground">{displayText("Bank transfers are paused. Didi Now will pay you; status shows Paid only after it is confirmed.")}</p>
         )}
@@ -84,7 +85,8 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
   const [open, setOpen] = useState(false);
   const historyLabel = payout.historicalDisposition === "cash_settled" ? "Settled in cash"
     : payout.historicalDisposition === "transfer_review" ? "Historical transfer under review"
-    : payoutHistoryLabel(payout.status, payout.paidAt);
+    : PAYOUT_STATUS_TEXT[workerPayoutStatus(payout.status, payout.paidAt, payout.failureReason)].label;
+  const statusHint = payout.historicalDisposition ? null : PAYOUT_STATUS_TEXT[workerPayoutStatus(payout.status, payout.paidAt, payout.failureReason)].hint;
   const state = payout.historicalDisposition === "cash_settled" ? "earned"
     : payout.historicalDisposition === "transfer_review" ? "on_hold" : contractStatusState(payout.status, payout.paidAt);
   const count = payout.bookingCount ?? payout.bookings.length;
@@ -100,7 +102,8 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
           </span>
           <span className="flex shrink-0 items-center gap-1"><PayoutStatusBadge state={state} label={historyLabel} /><ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} /></span>
         </Button>
-        {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{istTime(payout.paidAt || payout.createdAt || "")}</p>}
+        {statusHint && <p className="text-xs text-muted-foreground" data-testid="payout-status-hint">{displayText(statusHint)}</p>}
+        {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{payout.paidAt ? `${displayText("Payment date")}: ` : ""}{istTime(payout.paidAt || payout.createdAt || "")}</p>}
         {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
         {(state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {displayText(payout.failureReason)}</p>}
         {!payout.historicalDisposition && isBankCorrectionRequired(payout.failureReason) && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}
