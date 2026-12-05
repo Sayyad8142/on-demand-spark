@@ -11124,6 +11124,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_get_booking_start_otps: {
+        Args: { p_booking_ids: string[] }
+        Returns: {
+          booking_id: string
+          expires_at: string
+          start_otp: string
+          start_otp_required: boolean
+          verified_at: string
+        }[]
+      }
       admin_get_legal_pdfs: {
         Args: Record<PropertyKey, never>
         Returns: {
