@@ -31,7 +31,6 @@ import PriorityScoreCard from "@/components/profile/PriorityScoreCard";
 import ServicePricingEntry from '@/components/profile/ServicePricingEntry';
 import { useBankDetails } from '@/hooks/useBankDetails';
 import { bankSetupFor } from '@/lib/bankSelfService';
-import { AddBankDetailsCard } from '@/components/bank/AddBankDetailsCard';
 import { BankStatusBadge } from '@/components/bank/BankStatusBadge';
 
 const SERVICES = [{
@@ -743,7 +742,6 @@ export default function Profile() {
         </div>
 
         {bankSetup && (
-          <div className="px-4 mt-4 space-y-3"><Button variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal" onClick={() => navigate('/account-details')}><span className="flex items-center gap-2"><CreditCard className="h-5 w-5" />{displayText("Payment Details")}</span><ChevronRight className="h-5 w-5 shrink-0" /></Button><AddBankDetailsCard bank={bankDetails} onOpen={() => navigate('/account-details')} /></div>
         )}
 
         {/* Language Selection */}
