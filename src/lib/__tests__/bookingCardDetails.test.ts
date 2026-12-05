@@ -39,12 +39,18 @@ describe("booking details", () => {
   });
   it("dishes 30 and surge 20 are separate real amounts", () => {
     expect(bookingCharges({ dish_intensity_extra_inr: 30, slot_surge_amount: 20 })).toEqual([
-      { kind: "dishes", label: "Extra Dishes", amount: 30 }, { kind: "surge", label: "Surge Charge", amount: 20 },
+      { kind: "dishes", label: "Extra Dishes", amount: 30 }, { kind: "surge", label: "Peak Hour Bonus", amount: 20 },
     ]);
   });
   it("only finite positive applied charges, no guessed extras", () => {
     expect(bookingCharges({ dish_intensity_extra_inr: 0, slot_surge_amount: -20, surcharge_amount: NaN, glass_partition_fee: null })).toEqual([]);
     expect(bookingCharges({ surcharge_amount: 50, surcharge_reason: "Heavy cleaning" })).toEqual([{ kind: "surcharge", label: "Heavy cleaning", amount: 50 }]);
+  });
+  it("shows the peak-hour surge once as Peak Hour Bonus, never a raw key", () => {
+    expect(bookingCharges({ slot_surge_amount: 20, surcharge_amount: 20, surcharge_reason: "peak_hour", glass_partition_fee: 19 })).toEqual([
+      { kind: "surge", label: "Peak Hour Bonus", amount: 20 },
+      { kind: "glass", label: "Glass Partition", amount: 19 },
+    ]);
   });
 });
 describe("active booking cache", () => {

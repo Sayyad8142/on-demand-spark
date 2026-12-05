@@ -20,10 +20,15 @@ type ChargeBooking = {
 };
 /** Stored components only: never derive add-ons from a total or guess their reason. */
 export function bookingCharges(b: ChargeBooking): { kind: ChargeKind; label: string; amount: number }[] {
+  const reason = b.surcharge_reason?.trim() || "";
+  const peak = reason === "peak_hour";
+  // surcharge_amount with reason peak_hour mirrors slot_surge_amount: show the peak bonus once.
+  const surcharge = peak && b.slot_surge_amount === b.surcharge_amount ? null : b.surcharge_amount;
+  const surgeLabel = "Peak Hour Bonus";
   return [
     { kind: "dishes" as const, label: "Extra Dishes", amount: b.dish_intensity_extra_inr },
-    { kind: "surge" as const, label: "Surge Charge", amount: b.slot_surge_amount },
-    { kind: "surcharge" as const, label: b.surcharge_reason?.trim() || "Additional Charge", amount: b.surcharge_amount },
+    { kind: "surge" as const, label: surgeLabel, amount: b.slot_surge_amount },
+    { kind: "surcharge" as const, label: peak ? surgeLabel : (/^[a-z0-9_]+$/.test(reason) ? "Additional Charge" : reason || "Additional Charge"), amount: surcharge },
     { kind: "glass" as const, label: "Glass Partition", amount: b.glass_partition_fee },
   ].filter((c): c is { kind: ChargeKind; label: string; amount: number } => typeof c.amount === "number" && Number.isFinite(c.amount) && c.amount > 0);
 }
