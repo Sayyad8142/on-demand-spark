@@ -13,6 +13,23 @@ import { payoutPhase, PROVIDER_TEXT } from "@/lib/payoutPhase";
 import { DailyPayoutSchedule, PendingEarningsCard, formatSettlementTime } from "./HybridPayoutCards";
 import { Progress } from "@/components/ui/progress";
 import { QUEUE_HINT } from "@/lib/payoutStatusExplain";
+import { PAYOUT_INFO_V1_KEY, readMyPayoutInfoV1, bankStatusText, eligibilityText, hasUpcomingDaily, type UpcomingDaily } from "@/lib/payoutInfoV1";
+import { displayLocale } from "@/i18n/display";
+
+const istTime = (iso: string) => new Date(iso).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+
+/** Upcoming daily payout from get_my_payout_info_v1; nothing due → message, never ₹0. */
+function UpcomingDailyCard({ u }: { u: UpcomingDaily | null }) {
+  if (!hasUpcomingDaily(u)) return <div className="rounded-xl border bg-card p-4" data-testid="upcoming-daily"><p className="text-sm text-muted-foreground">{displayText("No upcoming payout")}</p></div>;
+  return (
+    <div className="space-y-1.5 rounded-xl border bg-card p-4" data-testid="upcoming-daily">
+      <div className="flex items-baseline justify-between gap-2"><h3 className="font-semibold">{displayText("Upcoming daily payout")}</h3><span className="text-lg font-bold" data-testid="upcoming-amount">₹{u.amountInr}</span></div>
+      <Row k="Bookings included" v={String(u.bookingCount)} />
+      {u.scheduledAt && <Row k="Next payout time" v={istTime(u.scheduledAt)} id="upcoming-time" />}
+      <p className={`text-xs ${u.eligible ? "text-muted-foreground" : "text-destructive"}`} data-testid="upcoming-eligibility">{displayText(eligibilityText(u.eligibilityCode))}</p>
+    </div>
+  );
+}
 
 const liveClient = createHybridPayoutClient(undefined, true);
 const Row = ({ k, v, id }: { k: string; v: string; id?: string }) => <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText(k)}</span><span className="text-right font-medium break-all" data-testid={id}>{v}</span></div>;
@@ -29,6 +46,8 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
     retry: 1,
     gcTime: 0,
   });
+  const { data: info } = useQuery({ queryKey: [PAYOUT_INFO_V1_KEY, accountId], queryFn: () => readMyPayoutInfoV1(), staleTime: 0, refetchOnWindowFocus: true, retry: 1 });
+  const holdText = info ? bankStatusText(info.bankStatusCode) : null;
   const { data: v2 } = useQuery({ queryKey: ["payout-v2-status", accountId], queryFn: () => readMyPayoutV2Status(), staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 });
   if (isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
   if (!summary) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
@@ -55,18 +74,18 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
           <p className="text-xs text-muted-foreground">{formatSettlementTime(daily.settlementTimeIst) ? displayText("After {{total}} successful instant payouts, earnings are sent daily at {{time}} IST.", { total: phase.limit, time: formatSettlementTime(daily.settlementTimeIst) ?? "" }) : displayText("After {{total}} successful instant payouts, earnings are sent daily.", { total: phase.limit })}</p>
           <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
           <Row k="Pending earnings" v={`₹${pending}`} />
-          {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
-          {v2?.holdReason && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(v2.holdReason)}</p>}
+          {!info && v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
+          {(info ? holdText : v2?.holdReason) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText((info ? holdText : v2?.holdReason) ?? "")}</p>}
         </div>
       ) : (
         <div className="space-y-2" data-testid="daily-phase-card">
-          <DailyPayoutSchedule {...daily} />
+          {info ? <UpcomingDailyCard u={info.upcomingDaily} /> : <DailyPayoutSchedule {...daily} />}
           <div className="space-y-2 rounded-xl border bg-card p-4">
             {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
             <Row k="Instant payouts completed" v={`${phase.successful} / ${phase.limit}`} id="instant-completed" />
             <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
             {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
-            {v2?.holdReason && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(v2.holdReason)}</p>}
+            {(info ? holdText : v2?.holdReason) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText((info ? holdText : v2?.holdReason) ?? "")}</p>}
           </div>
         </div>
       )}

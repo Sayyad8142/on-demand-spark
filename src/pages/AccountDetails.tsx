@@ -42,7 +42,7 @@ export default function AccountDetails() {
     setEditing(false);
     toast.success(displayText("Bank details saved."));
     if (next) queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next);
-    await Promise.all([refetch(), ...["payout-readiness", "payout-v2-status", "payout-programme-summary", "imps-earnings", "imps-payout-history"].map(key => queryClient.invalidateQueries({ queryKey: [key] }))]);
+    await Promise.all([refetch(), ...["payout-readiness", "payout-v2-status", "payout-programme-summary", "imps-earnings", "imps-payout-history", "payout-info-v1"].map(key => queryClient.invalidateQueries({ queryKey: [key] }))]);
   };
   return (
     <div className="min-h-screen bg-background pb-24">

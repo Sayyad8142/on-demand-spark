@@ -7,12 +7,13 @@ import { contractStatusState } from "@/lib/hybridPayoutApi";
 import { isBankCorrectionRequired } from "@/lib/bankSelfService";
 
 export type WorkerPayoutStatus =
-  | "awaiting" | "processing" | "scheduled" | "paid"
+  | "awaiting" | "processing" | "waiting_previous" | "scheduled" | "paid"
   | "bank_required" | "registration_pending" | "under_review" | "failed";
 
 export const PAYOUT_STATUS_TEXT: Record<WorkerPayoutStatus, { label: string; hint: string }> = {
   awaiting: { label: "Awaiting payout", hint: "Your earning is recorded and waiting to be sent." },
   processing: { label: "Processing", hint: "Bank transfer started. Waiting for bank confirmation." },
+  waiting_previous: { label: "Waiting for previous transfer", hint: "A previous transfer is processing. This payout starts automatically after it." },
   scheduled: { label: "Scheduled for daily payout", hint: "Will be sent with today's daily payout." },
   paid: { label: "Paid successfully", hint: "Bank confirmed this transfer." },
   bank_required: { label: "Bank details required", hint: "Add or fix your bank account to receive this." },

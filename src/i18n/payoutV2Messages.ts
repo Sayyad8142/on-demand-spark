@@ -108,6 +108,17 @@ const messages = [
   ["Transfer starts at this time; bank credit time may vary.", "ट्रांसफ़र इसी समय शुरू होता है; बैंक में पैसा आने का समय अलग हो सकता है।", "బదిలీ ఈ సమయానికి మొదలవుతుంది; బ్యాంకులో జమ అయ్యే సమయం మారవచ్చు."],
   ["Bookings included", "शामिल बुकिंग", "చేర్చిన బుకింగ్‌లు"],
   ["Payment date", "भुगतान तारीख", "చెల్లింపు తేదీ"],
+  ["Waiting for previous transfer", "पिछले ट्रांसफ़र का इंतज़ार", "మునుపటి బదిలీ కోసం వేచి ఉంది"],
+  ["A previous transfer is processing. This payout starts automatically after it.", "पिछला ट्रांसफ़र प्रोसेस हो रहा है। उसके बाद यह भुगतान अपने-आप शुरू होगा।", "మునుపటి బదిలీ ప్రాసెస్ అవుతోంది. దాని తర్వాత ఈ చెల్లింపు ఆటోమేటిక్‌గా మొదలవుతుంది."],
+  ["Earlier payout from before Cashfree. It is not new earnings.", "यह Cashfree से पहले का पुराना भुगतान है। यह नई कमाई नहीं है।", "ఇది Cashfreeకి ముందు ఉన్న పాత చెల్లింపు. ఇది కొత్త సంపాదన కాదు."],
+  ["Didi Now will check this and contact you if needed.", "Didi Now इसकी जाँच करेगा और ज़रूरत हो तो आपसे संपर्क करेगा।", "Didi Now దీన్ని పరిశీలించి అవసరమైతే మిమ్మల్ని సంప్రదిస్తుంది."],
+  ["Will be sent at the scheduled time", "तय समय पर भेजा जाएगा", "నిర్ణీత సమయానికి పంపబడుతుంది"],
+  ["No upcoming payout", "कोई आने वाला भुगतान नहीं", "రాబోయే చెల్లింపు లేదు"],
+  ["Upcoming daily payout", "आने वाला रोज़ का भुगतान", "రాబోయే రోజువారీ చెల్లింపు"],
+  ["Next payout time", "अगले भुगतान का समय", "తదుపరి చెల్లింపు సమయం"],
+  ["Sent to", "भेजा गया", "పంపిన ఖాతా"],
+  ["Not recorded", "दर्ज नहीं", "నమోదు కాలేదు"],
+  ["Scheduled for", "तय समय", "షెడ్యూల్ సమయం"],
 ] as const;
 
 const key = (text: string) => text.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");

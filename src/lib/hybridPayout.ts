@@ -44,6 +44,13 @@ export interface ConsolidatedPayoutView {
   reference: string | null;
   failureReason: string | null;
   bookings: { bookingId: string; amount: number; completedAt?: string }[];
+  /** get_my_payout_info_v1 structured fields (absent on the older history RPC). */
+  statusCode?: string;
+  reasonCode?: string | null;
+  scheduledAt?: string | null;
+  destination?: { bankName: string | null; maskedAccount: string | null } | null;
+  destinationRecorded?: boolean;
+  historical?: boolean;
 }
 
 export interface ManualPayoutView {

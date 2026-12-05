@@ -98,7 +98,7 @@ const queryClient = new QueryClient();
 // Native-only payout displays: JS refreshes payout/bank screens without repeating a notification.
 if (typeof window !== "undefined") {
   const refreshPayouts = () => {
-    for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details", "payout-info-v1"]) void queryClient.invalidateQueries({ queryKey: [key] });
   };
   window.addEventListener(PAYOUT_SUCCESS_EVENT, refreshPayouts);
   window.addEventListener(BANK_REGISTERED_EVENT, refreshPayouts);

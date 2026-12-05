@@ -1,0 +1,116 @@
+/**
+ * Read-only adapter for Admin `get_my_payout_info_v1` (contract v1,
+ * ADMIN-PAYOUT-UI-SUPPORT-0512). Signed-in session only; never sends a worker
+ * id, never calculates amounts, eligibility or schedules. Any error or
+ * malformed reply returns null so callers fall back to the older RPCs.
+ */
+import { supabase } from "@/integrations/supabase/client";
+import type { WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
+
+export const PAYOUT_INFO_V1_KEY = "payout-info-v1";
+
+export interface PayoutDestination { bankName: string | null; maskedAccount: string | null; ifsc: string | null }
+export interface PayoutInfoItem {
+  payoutId: string; payoutType: string; provider: string | null; amountInr: number; rawStatus: string;
+  statusCode: string; reasonCode: string | null; reasonText: string | null; bookingCount: number;
+  scheduledAt: string | null; reference: string | null; createdAt: string; paidAt: string | null; failedAt: string | null;
+  destination: PayoutDestination | null; destinationRecorded: boolean; historical: boolean;
+}
+export interface UpcomingDaily { amountInr: number; bookingCount: number; scheduledAt: string | null; eligible: boolean; eligibilityCode: string }
+export interface PayoutInfoV1 {
+  payoutMode: string; bankStatusCode: string; upcomingDaily: UpcomingDaily | null; items: PayoutInfoItem[]; generatedAt: string | null;
+}
+
+type Obj = Record<string, unknown>;
+class Bad extends Error {}
+const bad = (f: string): never => { throw new Bad(f); };
+const obj = (v: unknown, f: string): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : bad(f));
+const str = (o: Obj, k: string) => (typeof o[k] === "string" && (o[k] as string).length > 0 ? (o[k] as string) : bad(k));
+const strN = (o: Obj, k: string) => (o[k] == null || o[k] === "" ? null : typeof o[k] === "string" ? (o[k] as string) : bad(k));
+const isoN = (o: Obj, k: string) => { const s = strN(o, k); return s && Number.isNaN(Date.parse(s)) ? bad(k) : s; };
+const num = (o: Obj, k: string) => (typeof o[k] === "number" && Number.isFinite(o[k]) && (o[k] as number) >= 0 ? (o[k] as number) : bad(k));
+
+function parseItem(v: unknown): PayoutInfoItem {
+  const o = obj(v, "item");
+  const recorded = o.destination_recorded === true;
+  const d = recorded && o.destination != null ? obj(o.destination, "destination") : null;
+  return {
+    payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), provider: strN(o, "provider"),
+    amountInr: num(o, "amount_inr"), rawStatus: strN(o, "raw_status") ?? "", statusCode: str(o, "status_code"),
+    reasonCode: strN(o, "reason_code"), reasonText: strN(o, "reason_text"),
+    bookingCount: o.booking_count == null ? 0 : num(o, "booking_count"),
+    scheduledAt: isoN(o, "scheduled_at"), reference: strN(o, "reference"),
+    createdAt: isoN(o, "created_at") ?? bad("created_at"), paidAt: isoN(o, "paid_at"), failedAt: isoN(o, "failed_at"),
+    destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
+    destinationRecorded: recorded && d !== null,
+    historical: o.historical === true,
+  };
+}
+
+export function parsePayoutInfoV1(raw: unknown): PayoutInfoV1 | null {
+  try {
+    const o = obj(raw, "root");
+    if (o.contract_version !== 1) return null;
+    const u = o.upcoming_daily == null ? null : obj(o.upcoming_daily, "upcoming_daily");
+    return {
+      payoutMode: str(o, "payout_mode"),
+      bankStatusCode: str(o, "bank_status_code"),
+      generatedAt: isoN(o, "generated_at"),
+      upcomingDaily: u && {
+        amountInr: num(u, "amount_inr"), bookingCount: u.booking_count == null ? 0 : num(u, "booking_count"),
+        scheduledAt: isoN(u, "scheduled_at"), eligible: u.eligible === true, eligibilityCode: str(u, "eligibility_code"),
+      },
+      items: (Array.isArray(o.items) ? o.items : bad("items")).map(parseItem),
+    };
+  } catch { return null; }
+}
+
+type LooseRpc = (name: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+const defaultRpc: LooseRpc = (n, a) => (supabase.rpc as unknown as LooseRpc)(n, a);
+
+/** Throws when unavailable so React Query marks the error and callers fall back. */
+export async function readMyPayoutInfoV1(call: LooseRpc = defaultRpc): Promise<PayoutInfoV1> {
+  const { data, error } = await call("get_my_payout_info_v1", { p_limit: 20 });
+  if (error) throw new Error("payout_info_unavailable");
+  const parsed = parsePayoutInfoV1(data);
+  if (!parsed) throw new Error("payout_info_malformed");
+  return parsed;
+}
+
+const STATUS_MAP: Record<string, WorkerPayoutStatus> = {
+  AWAITING_PAYOUT: "awaiting", PROCESSING: "processing", WAITING_PREVIOUS_TRANSFER: "waiting_previous",
+  SCHEDULED_DAILY: "scheduled", PAID: "paid", BANK_DETAILS_REQUIRED: "bank_required",
+  BANK_REGISTRATION_PENDING: "registration_pending", UNDER_REVIEW: "under_review", TRANSFER_FAILED: "failed",
+};
+/** Structured server code → worker status. Unknown codes → Under review. PAID still needs paid_at. */
+export function statusFromCode(code: string, paidAt: string | null): WorkerPayoutStatus {
+  const s = STATUS_MAP[code] ?? "under_review";
+  return s === "paid" && !paidAt ? "under_review" : s;
+}
+
+/** Extra line for a reason code (English key; translated through displayText). */
+export function reasonCodeHint(statusCode: string, reasonCode: string | null): string | null {
+  if (reasonCode === "HISTORICAL_PRE_CUTOFF") return "Earlier payout from before Cashfree. It is not new earnings.";
+  if (reasonCode === "MANUAL_REVIEW") return "Didi Now is checking this payout.";
+  if (statusCode === "TRANSFER_FAILED" && reasonCode && reasonCode !== "PROVIDER_FAILED") return "Didi Now will check this and contact you if needed.";
+  return null;
+}
+
+export const ELIGIBILITY_TEXT: Record<string, string> = {
+  ELIGIBLE: "Will be sent at the scheduled time",
+  NOTHING_DUE: "No upcoming payout",
+  BANK_DETAILS_REQUIRED: "Bank details required",
+  BANK_REGISTRATION_PENDING: "Bank registration pending",
+  UNDER_REVIEW: "Under review",
+};
+export const eligibilityText = (code: string) => ELIGIBILITY_TEXT[code] ?? "Under review";
+
+/** Bank status code → worker text; READY shows nothing. Unknown → Under review. */
+export function bankStatusText(code: string): string | null {
+  if (code === "READY") return null;
+  return ELIGIBILITY_TEXT[code] && code !== "ELIGIBLE" && code !== "NOTHING_DUE" ? ELIGIBILITY_TEXT[code] : "Under review";
+}
+
+/** "Nothing due" means show "No upcoming payout", never ₹0. */
+export const hasUpcomingDaily = (u: UpcomingDaily | null): u is UpcomingDaily =>
+  !!u && u.amountInr > 0 && u.eligibilityCode !== "NOTHING_DUE";
