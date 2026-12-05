@@ -11,6 +11,9 @@ import { canSubmitBank, failureReasonText, isBankCorrectionRequired, type BankDe
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import { BankStatusBadge } from "@/components/bank/BankStatusBadge";
 import { useEffect, useState } from "react";
+import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
+import { bankStatusText, codedPayoutDisplay } from "@/lib/payoutInfoV1";
+import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { formatIstDateTime, readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 
 /**
@@ -23,6 +26,9 @@ export default function AccountDetails() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { bank, loading, refetch } = useBankDetails(user?.id);
+  const { data: info } = usePayoutInfoV1(user?.id);
+  const latest = info?.items[0];
+  const latestView = latest ? codedPayoutDisplay(latest) : null;
   const v2Key = ["payout-v2-status", user?.id ?? "none"];
   const { data: v2 = null } = useQuery<PayoutV2Status | null>({
     queryKey: v2Key, queryFn: () => readMyPayoutV2Status(), enabled: !!user?.id,
@@ -65,7 +71,13 @@ export default function AccountDetails() {
             <p className="text-sm" data-testid="imps-counter">{displayText("Instant payouts completed")}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText("Being sent")}: {v2.reservedCount} · {displayText("Remaining")}: {v2.remainingAllowance}</p>
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
-            {(v2.holdReason || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(v2.holdReason ?? "Earnings are held until you add a bank account.")}</p>}
+            {(() => { const holdText = info ? bankStatusText(info.bankStatusCode) : v2.holdReason; return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
+            {latest && latestView && <div className="space-y-1 rounded-lg border p-2.5 text-xs" data-testid="latest-payout">
+              <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">₹{latest.amountInr}</span><PayoutStatusBadge state={latestView.state} label={latestView.label} /></div>
+              <p className="text-muted-foreground">{displayText(latestView.hint)}{latest.scheduledAt && latestView.status === "scheduled" ? ` · ${formatIstDateTime(latest.scheduledAt)} IST` : ""}</p>
+              <p className="text-muted-foreground">{displayText("Sent to")}: {latest.destinationRecorded && latest.destination ? [latest.destination.bankName, latest.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>
+              {latest.reference && <p className="break-all text-muted-foreground">{displayText("Reference No.")} {latest.reference}</p>}
+            </div>}
             {correctionRequired && bank && canSubmitBank(bank) && !editing && <Button variant="outline" className="w-full min-h-11 h-auto py-2 whitespace-normal" onClick={() => { setEditing(true); requestAnimationFrame(() => document.getElementById("bank-edit")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{displayText("Fix bank details")}</Button>}
             {!v2.cashfreeExecutionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
           </div>}

@@ -5,7 +5,8 @@
  * malformed reply returns null so callers fall back to the older RPCs.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
+import { PAYOUT_STATUS_TEXT, type WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
+import type { PayoutDisplayState } from "@/lib/payoutDisplay";
 
 export const PAYOUT_INFO_V1_KEY = "payout-info-v1";
 
@@ -114,3 +115,14 @@ export function bankStatusText(code: string): string | null {
 /** "Nothing due" means show "No upcoming payout", never ₹0. */
 export const hasUpcomingDaily = (u: UpcomingDaily | null): u is UpcomingDaily =>
   !!u && u.amountInr > 0 && u.eligibilityCode !== "NOTHING_DUE";
+
+export const CODE_STATE: Record<WorkerPayoutStatus, PayoutDisplayState> = {
+  awaiting: "awaiting", processing: "processing", waiting_previous: "processing", scheduled: "awaiting", paid: "paid",
+  bank_required: "on_hold", registration_pending: "on_hold", under_review: "on_hold", failed: "failed",
+};
+
+/** One display for every screen: badge state, label and short hint (English keys). */
+export function codedPayoutDisplay(i: Pick<PayoutInfoItem, "statusCode" | "reasonCode" | "paidAt">) {
+  const s = statusFromCode(i.statusCode, i.paidAt);
+  return { status: s, state: CODE_STATE[s], label: PAYOUT_STATUS_TEXT[s].label, hint: reasonCodeHint(i.statusCode, i.reasonCode) ?? PAYOUT_STATUS_TEXT[s].hint };
+}

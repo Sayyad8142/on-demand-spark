@@ -13,13 +13,8 @@ import { displayText, displayLocale, useWorkerLanguage } from "@/i18n/display";
 import { contractStatusState } from "@/lib/hybridPayoutApi";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { workerPayoutStatus, PAYOUT_STATUS_TEXT, type WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
-import { statusFromCode, reasonCodeHint } from "@/lib/payoutInfoV1";
-import type { PayoutDisplayState } from "@/lib/payoutDisplay";
+import { statusFromCode, reasonCodeHint, CODE_STATE } from "@/lib/payoutInfoV1";
 
-const CODE_STATE: Record<WorkerPayoutStatus, PayoutDisplayState> = {
-  awaiting: "awaiting", processing: "processing", waiting_previous: "processing", scheduled: "awaiting", paid: "paid",
-  bank_required: "on_hold", registration_pending: "on_hold", under_review: "on_hold", failed: "failed",
-};
 import {
   normalizeInstantProgress, instantSlotsExhausted, consolidatedMatches,
   type InstantProgressView, type DailyScheduleView, type ConsolidatedPayoutView, type ManualPayoutView,

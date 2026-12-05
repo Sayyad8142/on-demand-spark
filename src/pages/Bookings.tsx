@@ -15,6 +15,8 @@ import { useCommunityFee } from "@/hooks/useCommunityFee";
 import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
 import { computePayoutTotals, mapPayoutStatus } from "@/lib/payoutDisplay";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
+import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
+import { codedPayoutDisplay, type PayoutInfoItem } from "@/lib/payoutInfoV1";
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { fetchBookingRatings, RATING_TAG_LABELS, type RatingTag } from "@/lib/bookingRatings";
@@ -23,6 +25,7 @@ type Booking = BookingWithAddress & {
   payout_status?: string | null;
   payout_amount?: number | null;
   payout_paid_at?: string | null;
+  payout_id?: string | null;
   rating?: number | null;
   rating_tags?: RatingTag[];
   /** true when the rating could not be loaded (never shown as "Not rated yet"). */
@@ -47,6 +50,7 @@ export default function Bookings() {
   const [jobsCount, setJobsCount] = useState(0);
   // Today/week earnings use the same server records and IST rules as Earnings.
   const { payouts: workerPayouts } = useWorkerPayouts(isGuestMode ? null : workerId);
+  const { data: payoutInfo } = usePayoutInfoV1(isGuestMode ? null : user?.id);
   const payoutTotals = useMemo(() => computePayoutTotals(workerPayouts), [workerPayouts]);
   const [guestSummary, setGuestSummary] = useState<{ today: number; week: number; jobs: number } | null>(null);
   const summary = guestSummary ?? { today: payoutTotals.today, week: payoutTotals.week, jobs: jobsCount };
@@ -103,16 +107,17 @@ export default function Bookings() {
     let enriched: Booking[] = rows as any;
     if (ids.length) {
       const [payoutsRes, ratingsRes] = await Promise.all([
-        supabase.from('worker_payouts').select('booking_id, status, payout_amount, paid_at').in('booking_id', ids),
+        supabase.from('worker_payouts').select('id, booking_id, status, payout_amount, paid_at').in('booking_id', ids),
         fetchBookingRatings(wId, rows.filter(b => b.status === 'completed').map(b => b.id)).then(m => ({ map: m, ok: true }), () => ({ map: new Map(), ok: false })),
       ]);
-      const payoutsMap = new Map(payoutsRes.data?.map(p => [p.booking_id, { status: p.status, amount: p.payout_amount, paidAt: p.paid_at }]) || []);
+      const payoutsMap = new Map(payoutsRes.data?.map(p => [p.booking_id, { id: p.id, status: p.status, amount: p.payout_amount, paidAt: p.paid_at }]) || []);
       const ratingsMap = ratingsRes.map;
       enriched = rows.map(b => ({
         ...b,
         payout_status: payoutsMap.get(b.id)?.status ?? null,
         payout_amount: payoutsMap.get(b.id)?.amount ?? null,
         payout_paid_at: payoutsMap.get(b.id)?.paidAt ?? null,
+        payout_id: payoutsMap.get(b.id)?.id ?? null,
         rating: ratingsMap.get(b.id)?.rating ?? null,
         rating_tags: ratingsMap.get(b.id)?.tags ?? [],
         rating_error: b.status === 'completed' && !ratingsRes.ok,
@@ -272,7 +277,7 @@ export default function Bookings() {
             </div>
           ) : (
             <div className="space-y-3">
-              {bookings.map(b => <BookingCard key={b.id} booking={b} />)}
+              {bookings.map(b => <BookingCard key={b.id} booking={b} payoutInfo={b.payout_id ? payoutInfo?.items.find(i => i.payoutId === b.payout_id) : undefined} />)}
 
               {/* Infinite scroll sentinel */}
               {hasMore && (
@@ -302,7 +307,7 @@ function SummaryCard({ label, value, accent }: { label: string; value: string; a
   );
 }
 
-function BookingCard({ booking }: { booking: Booking }) {
+function BookingCard({ booking, payoutInfo }: { booking: Booking; payoutInfo?: PayoutInfoItem }) {
   useWorkerLanguage();
   const isCompleted = booking.status === 'completed';
   const isCancelled = booking.status === 'cancelled';
@@ -310,7 +315,8 @@ function BookingCard({ booking }: { booking: Booking }) {
   const { breakdown } = useCommunityFee(booking.community, booking.price_inr);
   const displayAmount = booking.payout_amount ?? (booking.price_inr ? breakdown.netPayout : null);
 
-  const payoutState = booking.payout_status ? mapPayoutStatus(booking.payout_status, booking.payout_paid_at) : 'earned';
+  const coded = payoutInfo ? codedPayoutDisplay(payoutInfo) : null;
+  const payoutState = coded ? coded.state : booking.payout_status ? mapPayoutStatus(booking.payout_status, booking.payout_paid_at) : 'earned';
 
   const when = booking.scheduled_date
     ? new Date(booking.scheduled_date)
@@ -374,9 +380,13 @@ function BookingCard({ booking }: { booking: Booking }) {
                 {displayAmount != null ? displayAmount : '—'}
               </p>
             </div>
-            <PayoutStatusBadge state={payoutState} />
+            <PayoutStatusBadge state={payoutState} label={coded?.label} />
           </div>
-        ) : (
+        ) : null}
+        {isCompleted && coded && (coded.status !== "paid" || payoutInfo?.historical) ? (
+          <p className="-mt-2 mb-3 text-xs text-muted-foreground" data-testid="booking-payout-hint">{displayText(coded.hint)}{payoutInfo?.scheduledAt && coded.status === "scheduled" ? ` · ${new Date(payoutInfo.scheduledAt).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST` : ""}</p>
+        ) : null}
+        {!isCompleted && (
           <div className="bg-white/60 dark:bg-black/20 rounded-xl px-3 py-2.5 mb-3">
             <p className="text-sm font-semibold text-red-700">{displayText("Booking was cancelled")}</p>
             <p className="text-xs text-muted-foreground mt-0.5">{displayText("No earnings for this job")}</p>
