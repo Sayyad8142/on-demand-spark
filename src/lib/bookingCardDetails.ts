@@ -96,3 +96,18 @@ export function alarmPhaseFromDeadline(deadlineMs: number, serverNow: number): D
   if (late >= 0) return "first";
   return "waiting";
 }
+
+export type PriceBreakdownBooking = ChargeBooking & { price_inr?: number | null; base_price_inr?: number | null };
+/**
+ * Display-only price breakdown: base service price, then stored add-ons, then surge.
+ * Base uses the stored base_price_inr; otherwise price minus the stored components.
+ */
+export function priceBreakdown(b: PriceBreakdownBooking): { base: number | null; addOns: { kind: ChargeKind; label: string; amount: number }[]; surge: { kind: ChargeKind; label: string; amount: number }[] } {
+  const charges = bookingCharges(b).map((c) => (c.label === "Peak Hour Bonus" ? { ...c, label: "Surge Charge" } : c));
+  const surge = charges.filter((c) => c.label === "Surge Charge");
+  const addOns = charges.filter((c) => c.label !== "Surge Charge");
+  const sum = charges.reduce((s, c) => s + c.amount, 0);
+  const stored = typeof b.base_price_inr === "number" && Number.isFinite(b.base_price_inr) && b.base_price_inr > 0 ? b.base_price_inr : null;
+  const derived = typeof b.price_inr === "number" && b.price_inr - sum > 0 ? b.price_inr - sum : null;
+  return { base: stored ?? derived, addOns, surge };
+}

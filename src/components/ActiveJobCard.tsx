@@ -2,7 +2,7 @@ import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displ
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Phone, Volume2, Utensils, Zap, PlusCircle, Sparkles, CookingPot, KeyRound, Banknote, CreditCard, AlertTriangle } from "lucide-react";
+import { Check, Phone, Volume2, Utensils, Sparkles, CookingPot, KeyRound, Banknote, CreditCard, AlertTriangle } from "lucide-react";
 import { BookingWithAddress } from "@/lib/address";
 import { getUnitDisplay } from "@/lib/address";
 import { useCommunityFee } from "@/hooks/useCommunityFee";
@@ -18,7 +18,7 @@ import {
   type ResolvedOtpMode,
 } from "@/lib/otpV2";
 import { startOtpCardAction } from "@/lib/startOtp";
-import { bookingCharges, startOtpTimer } from "@/lib/bookingCardDetails";
+import { priceBreakdown, startOtpTimer } from "@/lib/bookingCardDetails";
 import StartOtpCountdownCard from "@/components/StartOtpCountdownCard";
 import { isActiveWorkStatus } from "@/lib/workSafety";
 import type { LateStartPriority } from "@/lib/lateStartPriority";
@@ -279,23 +279,24 @@ export default function ActiveJobCard({
           }
           {booking.price_inr != null && booking.price_inr > 0 &&
             <div className="px-3.5 py-2.5 space-y-1.5">
-              {/* Breakup chips row */}
               {(() => {
-                const icons = { dishes: Utensils, surge: Zap, surcharge: PlusCircle, glass: Sparkles };
-                const chips = bookingCharges(booking).map((c) => ({ ...c, icon: icons[c.kind] }));
-                return chips.length >= 1 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {chips.map((chip) => {
-                      const Icon = chip.icon;
-                      return (
-                        <span key={chip.kind} className="inline-flex max-w-full items-center gap-1.5 bg-muted text-muted-foreground text-sm font-medium px-2 py-1 rounded-md">
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="min-w-0 break-words">{displayText(chip.label)} <span className="whitespace-nowrap">+₹{chip.amount}</span></span>
-                        </span>
-                      );
-                    })}
+                const pb = priceBreakdown(booking);
+                const count = booking.service_type === "bathroom_cleaning" && booking.bathroom_count ? ` (${booking.bathroom_count})` : "";
+                const rows = [
+                  ...(pb.base != null ? [{ key: "base", label: `${serviceLabel(booking.service_type)}${count}`, value: `₹${pb.base}` }] : []),
+                  ...[...pb.addOns, ...pb.surge].map((c) => ({ key: c.kind, label: displayText(c.label), value: `+₹${c.amount}` })),
+                ];
+                return (
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-foreground">{displayText("Price Breakdown")}</p>
+                    {rows.map((r) => (
+                      <div key={r.key} className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                        <span className="min-w-0 break-words">{r.label}</span>
+                        <span className="whitespace-nowrap font-medium">{r.value}</span>
+                      </div>
+                    ))}
                   </div>
-                ) : null;
+                );
               })()}
               {/* Earnings — worker net only */}
               <div>

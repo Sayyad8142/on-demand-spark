@@ -104,3 +104,16 @@ describe("start countdown card", () => {
     expect(startOtpTimer({ ...p, status: "cancelled" }, now + 1000)).toBeNull();
   });
 });
+
+import { priceBreakdown } from "../bookingCardDetails";
+describe("priceBreakdown", () => {
+  it("orders base, add-ons, surge from stored values", () => {
+    const r = priceBreakdown({ price_inr: 203, glass_partition_fee: 19, slot_surge_amount: 20, surcharge_amount: 20, surcharge_reason: "peak_hour" });
+    expect(r.base).toBe(164);
+    expect(r.addOns.map((c) => [c.label, c.amount])).toEqual([["Glass Partition", 19]]);
+    expect(r.surge.map((c) => [c.label, c.amount])).toEqual([["Surge Charge", 20]]);
+  });
+  it("prefers stored base price", () => {
+    expect(priceBreakdown({ price_inr: 300, base_price_inr: 250 }).base).toBe(250);
+  });
+});
