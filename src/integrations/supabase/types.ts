@@ -8992,6 +8992,54 @@ export type Database = {
           },
         ]
       }
+      worker_payout_destinations: {
+        Row: {
+          account_last4: string | null
+          bank_name: string | null
+          capture_source: string
+          captured_at: string
+          created_at: string
+          ifsc: string | null
+          payout_id: string
+          provider: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_last4?: string | null
+          bank_name?: string | null
+          capture_source?: string
+          captured_at?: string
+          created_at?: string
+          ifsc?: string | null
+          payout_id: string
+          provider?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          account_last4?: string | null
+          bank_name?: string | null
+          capture_source?: string
+          captured_at?: string
+          created_at?: string
+          ifsc?: string | null
+          payout_id?: string
+          provider?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_payout_destinations_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_payout_events: {
         Row: {
           created_at: string
@@ -10634,6 +10682,16 @@ export type Database = {
       }
       _payout_label: { Args: { s: string }; Returns: string }
       _payout_retry_safe: { Args: { _payout_id: string }; Returns: boolean }
+      _payout_status_code: {
+        Args: {
+          _has_earlier_inflight: boolean
+          p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       _payout_trusted_caller: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -13339,6 +13397,7 @@ export type Database = {
         Args: { p_cursor?: string; p_limit?: number }
         Returns: Json
       }
+      get_my_payout_info_v1: { Args: { p_limit?: number }; Returns: Json }
       get_my_payout_readiness: {
         Args: Record<PropertyKey, never>
         Returns: Json
