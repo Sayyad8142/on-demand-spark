@@ -741,8 +741,6 @@ export default function Profile() {
           </Card>
         </div>
 
-        {bankSetup && (
-        )}
 
         {/* Language Selection */}
         <div className="px-4 mt-4">
