@@ -1497,6 +1497,7 @@ export type Database = {
           failure_reported_at: string | null
           fallback_sms_count: number
           fallback_sms_sent_at: string | null
+          first_timeout_at: string | null
           id: string
           last_alert_channel: string | null
           last_reoffered_at: string | null
@@ -1514,6 +1515,7 @@ export type Database = {
           selected_at: string | null
           status: string | null
           timeout_at: string
+          unacked_retry_at: string | null
           visible_at: string | null
           wave_number: number | null
           worker_id: string
@@ -1538,6 +1540,7 @@ export type Database = {
           failure_reported_at?: string | null
           fallback_sms_count?: number
           fallback_sms_sent_at?: string | null
+          first_timeout_at?: string | null
           id?: string
           last_alert_channel?: string | null
           last_reoffered_at?: string | null
@@ -1555,6 +1558,7 @@ export type Database = {
           selected_at?: string | null
           status?: string | null
           timeout_at?: string
+          unacked_retry_at?: string | null
           visible_at?: string | null
           wave_number?: number | null
           worker_id: string
@@ -1577,6 +1581,7 @@ export type Database = {
           failure_reported_at?: string | null
           fallback_sms_count?: number
           fallback_sms_sent_at?: string | null
+          first_timeout_at?: string | null
           id?: string
           last_alert_channel?: string | null
           last_reoffered_at?: string | null
@@ -1594,6 +1599,7 @@ export type Database = {
           selected_at?: string | null
           status?: string | null
           timeout_at?: string
+          unacked_retry_at?: string | null
           visible_at?: string | null
           wave_number?: number | null
           worker_id?: string
@@ -12926,10 +12932,23 @@ export type Database = {
           worker_id: string
         }[]
       }
+      dispatch_all_tried_alert: {
+        Args: { p_booking: string; p_eligible: string[] }
+        Returns: Json
+      }
       dispatch_booking: { Args: { p_booking_id: string }; Returns: undefined }
       dispatch_health_probe: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      dispatch_retry_unacked_once: {
+        Args: {
+          p_batch?: number
+          p_booking: string
+          p_eligible: string[]
+          p_ttl_seconds?: number
+        }
+        Returns: Json
       }
       enqueue_payout_success_notification: {
         Args: { _payout_id: string }
