@@ -312,7 +312,9 @@ object BackendSync {
         }
     }
 
-    private fun postAck(url: String, auth: String, body: JSONObject): Int {
+    private data class AckHttpResponse(val code: Int, val body: String)
+
+    private fun postAckResponse(url: String, auth: String, body: JSONObject): AckHttpResponse {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 8_000
@@ -322,11 +324,25 @@ object BackendSync {
             setRequestProperty("apikey", ANON_KEY)
             setRequestProperty("Authorization", "Bearer $auth")
         }
-        c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-        val code = c.responseCode
-        c.disconnect()
-        return code
+        return try {
+            c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            val responseBody = (if (code in 200..299) c.inputStream else c.errorStream)
+                ?.bufferedReader()?.use { it.readText() } ?: ""
+            AckHttpResponse(code, responseBody)
+        } finally {
+            c.disconnect()
+        }
     }
+
+    private fun postAck(url: String, auth: String, body: JSONObject): Int =
+        postAckResponse(url, auth, body).code
+
+    /** A 2xx skipped response is terminal but is not device delivery evidence. */
+    fun skippedAckBody(body: String): Boolean = try {
+        val json = JSONObject(body.ifBlank { "{}" })
+        json.optBoolean("skipped", false) || json.optString("reason") == "request_not_found"
+    } catch (_: Exception) { false }
 
     private fun sendAckHttp(
         ctx: Context,
@@ -338,12 +354,16 @@ object BackendSync {
         ackToken: String? = null,
     ): AckResult {
         val url = "$SUPABASE_URL/functions/v1/ack-booking-delivery"
+        val usableToken = if (AckQueue.isTokenExpired(ackToken)) null else ackToken
+        if (usableToken.isNullOrBlank() && event !in SESSION_FALLBACK_EVENTS) {
+            NotificationDiagnostics.record(ctx, "ack_request", bookingId, bookingRequestId, "${event}_no_signed_token")
+            return AckResult.REJECTED
+        }
         val body = JSONObject().apply {
             if (!bookingId.isNullOrBlank()) put("booking_id", bookingId)
             if (!bookingRequestId.isNullOrBlank()) put("booking_request_id", bookingRequestId)
-            // Phase 1C: signed ack token — echoed unchanged, never logged.
-            if (!ackToken.isNullOrBlank()) put("ack_token", ackToken)
-            if (!workerId.isNullOrBlank()) put("worker_id", workerId)
+            // The signed token is the primary proof. A phone-supplied worker id is never identity proof.
+            if (!usableToken.isNullOrBlank()) put("ack_token", usableToken)
             put("event_type", event)
             put("app_version", appVersion(ctx))
             put("native_app_version", appVersion(ctx))
@@ -355,65 +375,61 @@ object BackendSync {
                 put("oem", "${Build.MANUFACTURER}/${Build.MODEL}")
                 put("android_version", Build.VERSION.RELEASE)
                 put("sdk", Build.VERSION.SDK_INT)
+                put("app_state", MainActivity.appStateForDiagnostics())
+                put("network", networkType(ctx))
+                put("notification_permission", if (notificationsEnabled(ctx)) "granted" else "denied")
+                put("battery_optimized", !batteryOptimizationDisabled(ctx))
             })
         }
 
         return try {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 8_000
-                readTimeout = 8_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", ANON_KEY)
-                // No signed token: the verified worker login is the proof of identity.
-                val primaryAuth = freshSessionJwt(ctx) ?: if (ackToken.isNullOrBlank()) null else ANON_KEY
-                    ?: run { disconnect(); return AckResult.RETRY } // no login, no token: wait for sign-in
-                setRequestProperty("Authorization", "Bearer $primaryAuth")
-            }
-            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            var code = conn.responseCode
-            conn.disconnect()
-            // Token refused (invalid/expired/unknown to server): retry ONCE with
-            // the worker login, still carrying the same ack_token (never dropped).
-            if (sessionFallbackAllowed(event, code, !ackToken.isNullOrBlank())) {
-                val jwt = freshSessionJwt(ctx)
-                if (jwt != null) {
-                    val fbBody = JSONObject(body.toString()) // keeps ack_token; the login is added as proof
-                    code = postAck(url, jwt, fbBody)
-                    WorkerLog.add(ctx, "ACK", "$event session-fallback → http=$code")
-                } else {
-                    WorkerLog.add(ctx, "ACK", "$event token refused, no current login — queued for next open")
+            // Signed ACK first. Without it, only delivery confirmations use the worker's own login.
+            val primaryAuth = if (!usableToken.isNullOrBlank()) ANON_KEY else freshSessionJwt(ctx)
+                ?: run {
+                    NotificationDiagnostics.record(ctx, "ack_retry", bookingId, bookingRequestId, "${event}_login_required")
                     return AckResult.RETRY
                 }
-            } else if (ackToken.isNullOrBlank() && (code == 401 || code == 403) && event in SESSION_FALLBACK_EVENTS && freshSessionJwt(ctx) == null) {
-                // Login expired in background: keep it (bounded) in the queue; the app
-                // refreshes the login on open/resume and the queue is flushed then.
-                WorkerLog.add(ctx, "ACK", "$event no current login — queued for next open")
-                return AckResult.RETRY
+            var response = postAckResponse(url, primaryAuth, body)
+            if (sessionFallbackAllowed(event, response.code, !usableToken.isNullOrBlank())) {
+                val jwt = freshSessionJwt(ctx)
+                if (jwt != null) {
+                    val fbBody = JSONObject(body.toString()).apply {
+                        remove("ack_token")
+                        remove("worker_id")
+                    }
+                    response = postAckResponse(url, jwt, fbBody)
+                    WorkerLog.add(ctx, "ACK", "$event session-fallback → http=${response.code}")
+                } else {
+                    WorkerLog.add(ctx, "ACK", "$event token refused, no current login — queued for next open")
+                    NotificationDiagnostics.record(ctx, "ack_retry", bookingId, bookingRequestId, "${event}_login_required", response.code)
+                    return AckResult.RETRY
+                }
+            } else if (usableToken.isNullOrBlank() && (response.code == 401 || response.code == 403)) {
+                // A refused login gets one forced refresh; never an anonymous identity fallback.
+                val jwt = freshSessionJwt(ctx, forceRefresh = true)
+                if (jwt != null) response = postAckResponse(url, jwt, body)
+                else {
+                    NotificationDiagnostics.record(ctx, "ack_retry", bookingId, bookingRequestId, "${event}_login_required", response.code)
+                    return AckResult.RETRY
+                }
             }
-            // A 400 is final: no retry without ack_token or with the public key.
-            val result = classifyAckHttp(code, !ackToken.isNullOrBlank())
+            var result = classifyAckHttp(response.code, !usableToken.isNullOrBlank())
+            if (result == AckResult.OK && skippedAckBody(response.body)) result = AckResult.REJECTED
             val ok = result == AckResult.OK
-            WorkerLog.add(
-                ctx,
-                "ACK",
-                "$event booking=${bookingId ?: bookingRequestId} attempt=$attempt → http=$code"
-            )
+            WorkerLog.add(ctx, "ACK", "$event booking=${bookingId ?: bookingRequestId} attempt=$attempt → http=${response.code}")
+            NotificationDiagnostics.record(ctx, "ack_request", bookingId, bookingRequestId,
+                "${event}_${result.name.lowercase()}", response.code)
 
             if (ok && !bookingId.isNullOrBlank() && (event == "popup_shown" || event == "worker_seen")) {
                 try { AckWatchdogWorker.cancel(ctx, bookingId) } catch (_: Exception) {}
             }
             if (result == AckResult.REJECTED) {
-                WorkerLog.add(ctx, "ACK", "$event REJECTED http=$code — not acknowledged, dropping")
+                WorkerLog.add(ctx, "ACK", "$event REJECTED http=${response.code} — not acknowledged, dropping")
             }
             result
         } catch (e: Exception) {
-            WorkerLog.add(
-                ctx,
-                "ACK",
-                "$event booking=${bookingId ?: bookingRequestId} attempt=$attempt FAILED: ${e.message}"
-            )
+            WorkerLog.add(ctx, "ACK", "$event booking=${bookingId ?: bookingRequestId} attempt=$attempt FAILED: ${e.javaClass.simpleName}")
+            NotificationDiagnostics.record(ctx, "ack_retry", bookingId, bookingRequestId, "${event}_network")
             AckResult.RETRY
         }
     }
@@ -520,11 +536,12 @@ object BackendSync {
         if (bookingId.isNullOrBlank() && bookingRequestId.isNullOrBlank()) return
         val app = ctx.applicationContext
         val gen = AckQueue.generation(app)
+        val offerDeadline = AckQueue.tokenExpiryMs(ackToken)?.let { it / 1000L } ?: 0L
         // Duplicate protection: Activity + Overlay can both present the same
         // offer (fallback races). Presentation events are emitted exactly once
         // per offer per device within DEDUP_TTL_MS.
         if (event in ONCE_PER_OFFER_EVENTS) {
-            if (!markAckOnce(app, event, bookingRequestId ?: bookingId!!)) {
+            if (!markAckOnce(app, event, "${bookingRequestId ?: bookingId!!}:$offerDeadline")) {
                 WorkerLog.add(app, "ACK", "skip duplicate $event booking=${bookingId ?: bookingRequestId}")
                 return
             }
@@ -537,15 +554,17 @@ object BackendSync {
             WorkerLog.add(app, "ACK", "durable enqueue failed: ${e.message}")
         }
         Thread({
+            val effectiveToken = if (AckQueue.isTokenExpired(ackToken)) null else ackToken
+            if (effectiveToken.isNullOrBlank() && event !in SESSION_FALLBACK_EVENTS) return@Thread
             val result = try {
-                sendAckDirect(app, bookingId, bookingRequestId, event, attempt = 1, ackToken = ackToken)
+                sendAckDirect(app, bookingId, bookingRequestId, event, attempt = 1, ackToken = effectiveToken)
             } catch (_: Exception) { AckResult.RETRY }
             // OK → done; REJECTED → never acked, drop so the bad token is not replayed.
             if (result != AckResult.RETRY) {
                 try {
                     AckQueue.remove(
                         app,
-                        AckQueue.Entry(bookingId, bookingRequestId, event, System.currentTimeMillis(), 0, null, null),
+                        AckQueue.Entry(bookingId, bookingRequestId, event, System.currentTimeMillis(), 0, null, null, null, offerDeadline),
                     )
                 } catch (_: Exception) {}
             }

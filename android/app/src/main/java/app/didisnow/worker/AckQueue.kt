@@ -65,6 +65,8 @@ object AckQueue {
         val appState: String?,
         /** Phase 1C: signed ack token carried with this ACK (never logged). */
         val ackToken: String? = null,
+        /** Server offer generation, derived from token expiry; never a local extension. */
+        val offerDeadline: Long = 0L,
     )
 
     private fun prefs(ctx: Context) =
@@ -91,6 +93,7 @@ object AckQueue {
             WorkerLog.add(ctx, "ACK_QUEUE", "drop stale-generation event=$event (logout/account switch)")
             return
         }
+        val offerDeadline = tokenExpiryMs(ackToken)?.let { it / 1000L } ?: 0L
         // Expired token: delivery confirmations are kept WITHOUT the token and
         // go through the worker login later; anything else is dropped.
         val ackToken = if (isTokenExpired(ackToken)) {
@@ -108,7 +111,7 @@ object AckQueue {
             val o = arr.optJSONObject(i) ?: continue
             val sameBooking = (bookingRequestId != null && o.optString("booking_request_id") == bookingRequestId) ||
                 (bookingRequestId == null && o.optString("booking_id") == bookingId)
-            if (sameBooking && o.optString("event") == event) {
+            if (sameBooking && o.optString("event") == event && o.optLong("offer_deadline", 0L) == offerDeadline) {
                 WorkerLog.add(ctx, "ACK_QUEUE", "dedupe event=$event booking=${bookingId ?: bookingRequestId}")
                 return
             }
@@ -120,6 +123,7 @@ object AckQueue {
             put("event", event)
             put("queued_at", now)
             put("attempts", 0)
+            put("offer_deadline", offerDeadline)
             if (appVersion != null) put("app_version", appVersion)
             if (appState != null) put("app_state", appState)
             if (!ackToken.isNullOrBlank()) put("ack_token", ackToken)
@@ -154,6 +158,7 @@ object AckQueue {
                     appVersion = o.optString("app_version").ifBlank { null },
                     appState = o.optString("app_state").ifBlank { null },
                     ackToken = o.optString("ack_token").ifBlank { null },
+                    offerDeadline = o.optLong("offer_deadline", 0L),
                 )
             )
         }
@@ -178,7 +183,7 @@ object AckQueue {
             val ev = o.optString("event")
             val matchByReq = entry.bookingRequestId != null && brid == entry.bookingRequestId
             val matchByBooking = entry.bookingRequestId == null && bid == (entry.bookingId ?: "")
-            if ((matchByReq || matchByBooking) && ev == entry.event) continue
+            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline) continue
             out.put(o)
         }
         prefs(ctx).edit().putString(KEY, out.toString()).apply()
@@ -204,7 +209,7 @@ object AckQueue {
             val ev = o.optString("event")
             val matchByReq = entry.bookingRequestId != null && brid == entry.bookingRequestId
             val matchByBooking = entry.bookingRequestId == null && bid == (entry.bookingId ?: "")
-            if ((matchByReq || matchByBooking) && ev == entry.event) {
+            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline) {
                 o.put("attempts", o.optInt("attempts", 0) + 1)
             }
             out.put(o)

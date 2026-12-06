@@ -167,21 +167,31 @@ class BookingOverlayService : Service() {
         // Every actionable offer is persisted first (deduplicated by
         // booking_request_id / booking_id) so nothing is ever dropped when an
         // overlay is already on screen.
-        if (mode == "show" && intent?.getStringExtra("actionable") != "false") {
-            OfferQueue.offerFromIntent(intent)?.let { incoming ->
+        val incomingIntent = intent
+        if (mode == "show" && incomingIntent != null && incomingIntent.getStringExtra("actionable") != "false") {
+            OfferQueue.offerFromIntent(incomingIntent)?.let { incoming ->
                 if (OfferQueue.isLocallyBusy(applicationContext)) {
                     android.util.Log.w("BookingOverlay", "🔒 Worker locally busy — offer not queued: ${OfferQueue.bookingIdOf(incoming)}")
                 } else {
-                    OfferQueue.enqueue(applicationContext, incoming)
+                    if (OfferQueue.enqueueDetailed(applicationContext, incoming) == OfferQueue.EnqueueResult.REPLACED) {
+                        incomingIntent.putExtra("suppress_alert_sound", true)
+                    }
                 }
+                Unit
             }
         }
 
-        // Single-visible-offer guard: additional offers stay in the FIFO queue
-        // and are drained when the current one is resolved.
+        // Single-visible-offer guard: additional offers stay in the FIFO queue.
+        // A newer server generation of the SAME visible booking is recycled in place.
         if (OverlaySingleton.isShowing) {
-            android.util.Log.w("BookingOverlay", "⚠️ Overlay already showing; incoming offer left in FIFO queue")
-            return START_NOT_STICKY
+            val incomingBookingId = intent?.getStringExtra("booking_id")
+            val replaceCurrent = mode == "show" && intent?.getBooleanExtra("suppress_alert_sound", false) == true &&
+                !acceptInFlight && !incomingBookingId.isNullOrBlank() && currentBookingId == incomingBookingId
+            if (!replaceCurrent) {
+                android.util.Log.w("BookingOverlay", "⚠️ Overlay already showing; incoming offer left in FIFO queue")
+                return START_NOT_STICKY
+            }
+            prepareVisibleReplacement()
         }
         // Idle is not a visible alert. A shutdown instance may receive a new
         // start before onDestroy: discard old per-offer state before reuse.
@@ -205,8 +215,13 @@ class BookingOverlayService : Service() {
                     return START_STICKY
                 }
                 "show" -> {
-                    val bookingId = intent?.getStringExtra("booking_id") ?: ""
-                    currentBookingRequestId = intent?.getStringExtra("booking_request_id")
+                    if (intent == null) {
+                        OverlaySingleton.isShowing = false
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
+                    val bookingId = intent.getStringExtra("booking_id") ?: ""
+                    currentBookingRequestId = intent.getStringExtra("booking_request_id")
                     currentAckToken = intent?.getStringExtra("ack_token")
                     val bookingType = intent?.getStringExtra("booking_type") ?: "instant"
                     val prealertSent = intent?.getBooleanExtra("prealert_sent", false) ?: false
@@ -378,9 +393,12 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     }
 
                     try {
-                        showOverlay(bookingId, customer, community, serviceType, flatNo, price, buildingName)
+                        NotificationDiagnostics.record(applicationContext, "popup_requested", bookingId, currentBookingRequestId, "overlay")
+                        showOverlay(bookingId, customer, community, serviceType, flatNo, price, buildingName,
+                            intent.getBooleanExtra("suppress_alert_sound", false))
                     } catch (e: Exception) {
                         android.util.Log.e("BookingOverlay", "❌ showOverlay failed, falling back to activity", e)
+                        NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "overlay_create")
                         fallbackToActivity(intent)
                         stopSelf()
                     }
@@ -415,12 +433,13 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
         android.util.Log.d("BookingOverlay", "✅ Overlay service starting (no foreground required)")
     }
 
-    private fun showOverlay(bookingId: String, customer: String, community: String, serviceType: String, flatNo: String, price: Int, buildingName: String = "") {
+    private fun showOverlay(bookingId: String, customer: String, community: String, serviceType: String, flatNo: String, price: Int, buildingName: String = "", suppressAlertEffects: Boolean = false) {
         android.util.Log.d("BookingOverlay", "🖼️ showOverlay called")
         
-        // Play loud siren sound and start vibration
-        playAlertSound()
-        startContinuousVibration()
+        if (!suppressAlertEffects) {
+            playAlertSound()
+            startContinuousVibration()
+        }
         
         // Check overlay permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -578,6 +597,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             }
             acceptInFlight = true
             android.util.Log.d("BookingOverlay", "✅ Accept button clicked")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "accept_tapped")
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "accept_tapped", currentBookingRequestId, currentAckToken)
             
             // Disable buttons immediately to prevent double taps
@@ -711,9 +731,14 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 android.util.Log.d("BookingOverlay", "⚠️ Reject ignored - overlay view null")
                 return@setOnClickListener
             }
+            if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
+                finishAndStop("offer_expired_before_reject")
+                return@setOnClickListener
+            }
             
             acceptInFlight = true
             android.util.Log.d("BookingOverlay", "❌ Reject button clicked")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "reject_tapped")
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "reject_tapped", currentBookingRequestId, currentAckToken)
             
             // Disable buttons immediately
@@ -788,8 +813,10 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     if (!acked && AlertPresentationRules.mayAcknowledge(view.isAttachedToWindow,
                             view.isShown, true, isShuttingDown, OfferTimer.remainingUntil(offerDeadline))) {
                         acked = true
-                        view.post { if (!isShuttingDown && view.isShown) BackendSync.ackDeliveryAsync(
-                            applicationContext, bookingId, "popup_shown", currentBookingRequestId, currentAckToken) }
+                        view.post { if (!isShuttingDown && view.isShown) {
+                            NotificationDiagnostics.record(applicationContext, "popup_displayed", bookingId, currentBookingRequestId, "visible")
+                            BackendSync.ackDeliveryAsync(applicationContext, bookingId, "popup_shown", currentBookingRequestId, currentAckToken)
+                        } }
                     }
                 }
             })
@@ -804,6 +831,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             android.util.Log.e("BookingOverlay", "❌ Failed to add overlay to window", e)
             e.printStackTrace()
             // Tell backend exactly why the popup did not show
+            NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "window_add")
             BackendSync.ackFailureAsync(applicationContext, bookingId, "popup_failed", currentBookingRequestId, currentAckToken)
             Toast.makeText(this, "Failed to show overlay: ${e.message}", Toast.LENGTH_LONG).show()
             OverlaySingleton.isShowing = false
@@ -1187,7 +1215,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                         connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "No error details"
                     }
 
-                    android.util.Log.d("BookingOverlay", "📄 RPC Response Body: $responseBody")
+                    android.util.Log.d("BookingOverlay", "📄 Accept response received (body not logged)")
                     
                     if (responseCode in 200..299) {
                         // Response is the JSONB object directly, not in an array
@@ -1195,6 +1223,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                         val success = json.optBoolean("success", false)
                         
                         if (success) {
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "accepted", responseCode)
                             android.util.Log.d("BookingOverlay", "✅ Accept success")
                             val newWin = OfferAcceptanceContract.newAcceptanceEffects(success, json.opt("already_accepted"))
                             if (newWin) {
@@ -1216,14 +1245,17 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                             android.util.Log.d("BookingOverlay", "📡 Broadcast sent: DIDI_BOOKING_ACCEPTED")
                             }
                         } else {
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "refused", responseCode)
                             val error = json.optString("error", "Unknown error")
                             android.util.Log.d("BookingOverlay", "❌ Accept failed: $error")
                             throw IllegalStateException("Server rejected: $error")
                         }
                     } else if (responseBody.contains("BOOKING_ACCEPTANCE_CLOSED:")) {
+                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "closed", responseCode)
                         // Outside operating hours (P0001). Final answer — no retry.
                         throw IllegalStateException(ACCEPTANCE_CLOSED_MSG)
                     } else {
+                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "http_error", responseCode)
                         // HTTP error - throw with details
                         val errorMsg = try {
                             val json = JSONObject(responseBody)
@@ -1255,10 +1287,12 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 val json = try { JSONObject(body.ifEmpty { "{}" }) } catch (_: Exception) { JSONObject() }
                 val confirmed = code in 200..299 && json.optBoolean("success", false) && json.optBoolean("confirmed", false)
                 if (confirmed) {
+                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "confirmed", code)
                     android.util.Log.d("BookingOverlay", "✅ Reject confirmed by backend")
                     val msg = if (json.optBoolean("should_notify", false)) "Booking offered to next available workers" else "Booking rejected"
                     withContext(Dispatchers.Main) { ui { Toast.makeText(this@BookingOverlayService, msg, Toast.LENGTH_SHORT).show() } }
                 } else {
+                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "not_confirmed", code)
                     val err = json.optString("error", "HTTP $code")
                     android.util.Log.d("BookingOverlay", "❌ Reject not confirmed: $err")
                     val msg = when (err) {
@@ -1422,6 +1456,21 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
      * Recycles this service instance so the next queued offer can be shown
      * with its own immutable data and its own original expiry.
      */
+    /** Recycles the current visible service without retiring the replacement generation. */
+    private fun prepareVisibleReplacement() {
+        stopAlertSound()
+        stopVibration()
+        countdownRunnable?.let { countdownHandler?.removeCallbacks(it) }
+        statusCheckRunnable?.let { statusCheckHandler?.removeCallbacks(it) }
+        countdownRunnable = null
+        countdownHandler = null
+        statusCheckRunnable = null
+        statusCheckHandler = null
+        cleanupAllWindows()
+        resetForNextOffer()
+        OverlaySingleton.isShowing = false
+    }
+
     private fun resetForNextOffer() {
         isShuttingDown = false
         acceptInFlight = false
@@ -1541,7 +1590,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
     private fun fallbackToActivity(intent: Intent?) {
         android.util.Log.d("BookingOverlay", "🔄 Falling back to BookingAlertActivity")
         BookingNotifications.post(this, intent?.getStringExtra("booking_id"), intent)
-        if (!MainActivity.canOpenBookingActivity(this)) return
+        if (!BookingAlertActivity.isOfferVisible() && !MainActivity.canOpenBookingActivity(this)) return
         try {
             val activityIntent = Intent(this, BookingAlertActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

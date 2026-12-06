@@ -63,6 +63,17 @@ object OfferQueue {
 
     fun bookingIdOf(offer: JSONObject): String = offer.optString("booking_id", "")
 
+    enum class EnqueueResult { ADDED, REPLACED, DUPLICATE, REJECTED }
+
+    /** Only a later server deadline may replace a live generation of the same booking. */
+    fun isNewerGeneration(incoming: JSONObject, existing: JSONObject): Boolean {
+        val incomingDeadline = incoming.optLong("expires_at", 0L)
+        val existingDeadline = existing.optLong("expires_at", 0L)
+        if (incomingDeadline <= 0L) return false
+        if (isExpired(existing)) return true
+        return existingDeadline > 0L && incomingDeadline > existingDeadline
+    }
+
     fun notificationIdFor(bookingId: String?): Int =
         if (bookingId.isNullOrEmpty()) 12345 else bookingId.hashCode()
 
@@ -92,6 +103,8 @@ object OfferQueue {
             put("expires_at", intent.getLongExtra("expires_at", 0L))
             put("sent_at", intent.getLongExtra("sent_at", 0L))
             put("ttl_seconds", intent.getIntExtra("ttl_seconds", OfferTimer.DEFAULT_TTL_SECONDS))
+            put("delivery_retry", intent.getBooleanExtra("delivery_retry", false))
+            put("suppress_alert_sound", intent.getBooleanExtra("suppress_alert_sound", false))
             put("queued_at_sec", System.currentTimeMillis() / 1000)
             // Phase 1: keep the signed ack_token with its offer so ACKs after a
             // process restart still authenticate. App-private prefs only; never logged.
@@ -114,9 +127,14 @@ object OfferQueue {
     fun preserveLiveIntent(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra("booking_id") ?: return
         val original = find(ctx, id) ?: return
+        val incoming = offerFromIntent(intent)
         if (!isExpired(original) && !isRetired(ctx, original)) {
+            // A reopened server generation keeps its newer deadline and token.
+            if (incoming != null && isNewerGeneration(incoming, original)) return
+            val suppressEffects = intent.getBooleanExtra("suppress_alert_sound", false)
             intent.removeExtra("ack_token")
             applyExtras(intent, original)
+            if (suppressEffects) intent.putExtra("suppress_alert_sound", true)
         }
     }
 
@@ -142,6 +160,8 @@ object OfferQueue {
         putExtra("expires_at", offer.optLong("expires_at", 0L))
         putExtra("sent_at", offer.optLong("sent_at", 0L))
         putExtra("ttl_seconds", offer.optInt("ttl_seconds", OfferTimer.DEFAULT_TTL_SECONDS))
+        putExtra("delivery_retry", offer.optBoolean("delivery_retry", false))
+        putExtra("suppress_alert_sound", offer.optBoolean("suppress_alert_sound", false))
         offer.optString("ack_token").takeIf { it.isNotBlank() && !AckQueue.isTokenExpired(it) }
             ?.let { putExtra("ack_token", it) }
         putExtra("from_queue", true)
@@ -291,30 +311,52 @@ object OfferQueue {
         return id == bookingId && System.currentTimeMillis() - at < BUSY_WINDOW_MS
     }
 
-    /** Adds an offer if not already queued. Returns true when newly added. */
+    /** Adds an offer if not already queued. Returns true when newly added or replaced. */
     @Synchronized
-    fun enqueue(ctx: Context, offer: JSONObject): Boolean {
+    fun enqueue(ctx: Context, offer: JSONObject): Boolean =
+        enqueueDetailed(ctx, offer).let { it == EnqueueResult.ADDED || it == EnqueueResult.REPLACED }
+
+    /**
+     * Exact duplicates are ignored. Admin's unacknowledged recovery reopens the
+     * SAME request with a later server deadline, so that generation replaces the
+     * expired/stale local generation instead of being suppressed by booking ID.
+     */
+    @Synchronized
+    fun enqueueDetailed(ctx: Context, offer: JSONObject): EnqueueResult {
         val key = keyOf(offer)
         val bookingId = bookingIdOf(offer)
-        if (isRetired(ctx, offer) || isExpired(offer)) return false
-        if (isAcceptedByMe(ctx, bookingId)) return false
+        if (isRetired(ctx, offer) || isExpired(offer) || isAcceptedByMe(ctx, bookingId)) return EnqueueResult.REJECTED
+        if (isAcceptInFlight(ctx, bookingId)) return EnqueueResult.DUPLICATE
         if (isTaken(ctx, bookingId)) {
             Log.d(TAG, "🚫 offer not queued — booking already assigned elsewhere: $bookingId")
             cancelNotification(ctx, bookingId)
-            return false
+            return EnqueueResult.REJECTED
         }
         val items = read(ctx).filterNot { isExpired(it) }.toMutableList()
-        val duplicate = items.any {
-            keyOf(it) == key || (bookingId.isNotBlank() && bookingIdOf(it) == bookingId)
-        }
-        if (duplicate) {
+        if (items.any { keyOf(it) == key }) {
             Log.d(TAG, "↩️ duplicate offer ignored key=$key booking_id=$bookingId")
-            return false
+            return EnqueueResult.DUPLICATE
+        }
+        val existingIndex = items.indexOfFirst { bookingId.isNotBlank() && bookingIdOf(it) == bookingId }
+        if (existingIndex >= 0) {
+            val existing = items[existingIndex]
+            if (!isNewerGeneration(offer, existing)) {
+                Log.d(TAG, "↩️ older/equal booking generation ignored booking_id=$bookingId")
+                return EnqueueResult.DUPLICATE
+            }
+            items[existingIndex] = offer
+            write(ctx, items)
+            val store = prefs(ctx)
+            if (store.getString(KEY_ACTIVE, null) == keyOf(existing)) {
+                store.edit().putString(KEY_ACTIVE, key).apply()
+            }
+            Log.d(TAG, "🔁 replaced server offer generation booking_id=$bookingId")
+            return EnqueueResult.REPLACED
         }
         items.add(offer)
         write(ctx, items)
         Log.d(TAG, "➕ queued offer key=$key booking_id=$bookingId size=${items.size}")
-        return true
+        return EnqueueResult.ADDED
     }
 
     @Synchronized

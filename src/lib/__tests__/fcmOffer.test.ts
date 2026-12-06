@@ -31,6 +31,12 @@ describe('FCM offer wire contract', () => {
   it('preserves ISO expiry aliases', () => {
     expect(fcmOfferDeadline({ timeout_at: new Date(now + 60_000).toISOString() })).toBe(new Date(now + 60_000).toISOString());
   });
+  it('supports executable Admin expiry aliases and same-offer retry type', () => {
+    const retry = parseFcmOffer({ ...payload, type: 'BOOKING_ALERT_RETRY', expires_at: undefined, offer_expires_at: new Date(now + 60_000).toISOString(), delivery_retry: 'true' }, now);
+    expect(retry?.timeoutAt).toBe(new Date(now + 60_000).toISOString());
+    expect(retry?.deliveryRetry).toBe(true);
+    expect(fcmOfferDeadline({ offerExpiresAt: String(now / 1000 + 60) })).toBe(new Date(now + 60_000).toISOString());
+  });
   it('requires row expiry even when the push has a send timestamp and TTL', () => {
     expect(fcmOfferDeadline({ sent_at: now / 1000, ttl_seconds: '60' })).toBeUndefined();
   });

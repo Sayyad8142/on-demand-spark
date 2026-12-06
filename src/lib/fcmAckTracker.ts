@@ -1,43 +1,39 @@
 /**
  * FCM Ack Timeout Tracker.
- *
- * When an FCM booking offer arrives, we start a countdown. If the popup
- * does not show and the worker never sees it within the expected window,
- * we report a missed-booking diagnostic — even if polling later recovers
- * the booking.
- *
- * Flow:
- *   fcm receives  → trackFcmOffer(bookingId, requestId)
- *   coordinator shows popup / worker sees it / booking dismissed
- *                 → resolveFcmOffer(bookingId, resolution)
- *   timer fires after ACK_TIMEOUT_MS with no resolution
- *                 → uploads diagnostic with reason=fcm_ack_timeout
+ * Tracks exact booking/request/deadline generations so a delayed old timeout
+ * cannot consume or report over a newer server-authorized retry.
  */
 
 import { supabase } from "@/integrations/supabase/client";
 import { reportMissedBooking } from "@/lib/missedBookingDiagnostics";
 
-const ACK_TIMEOUT_MS = 20 * 1000; // 20s: FCM data payload → popup should be up
+const ACK_TIMEOUT_MS = 20 * 1000;
 
 type Resolution = "popup_shown" | "worker_seen" | "dismissed" | "assigned_elsewhere";
 
 interface PendingOffer {
   bookingId: string;
   bookingRequestId?: string;
+  timeoutAt?: string;
   startedAt: number;
   timer: ReturnType<typeof setTimeout>;
 }
 
 const pending = new Map<string, PendingOffer>();
+const identity = (bookingId: string, bookingRequestId?: string, timeoutAt?: string) => {
+  const deadline = timeoutAt ? Date.parse(timeoutAt) : NaN;
+  return `${bookingId}:${bookingRequestId ?? "legacy"}:${Number.isFinite(deadline) ? deadline : 0}`;
+};
 
-export function trackFcmOffer(bookingId: string, bookingRequestId?: string) {
+export function trackFcmOffer(bookingId: string, bookingRequestId?: string, timeoutAt?: string) {
   if (!bookingId) return;
-  if (pending.has(bookingId)) return; // already tracking
+  const key = identity(bookingId, bookingRequestId, timeoutAt);
+  if (pending.has(key)) return;
 
   const timer = setTimeout(async () => {
-    const entry = pending.get(bookingId);
+    const entry = pending.get(key);
     if (!entry) return;
-    pending.delete(bookingId);
+    pending.delete(key);
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -61,6 +57,7 @@ export function trackFcmOffer(bookingId: string, bookingRequestId?: string) {
           source: "fcm_ack_tracker",
           ack_timeout_ms: ACK_TIMEOUT_MS,
           elapsed_ms: Date.now() - entry.startedAt,
+          offer_deadline: entry.timeoutAt ?? null,
         },
       });
     } catch (e) {
@@ -68,19 +65,25 @@ export function trackFcmOffer(bookingId: string, bookingRequestId?: string) {
     }
   }, ACK_TIMEOUT_MS);
 
-  pending.set(bookingId, {
-    bookingId,
-    bookingRequestId,
-    startedAt: Date.now(),
-    timer,
-  });
+  pending.set(key, { bookingId, bookingRequestId, timeoutAt, startedAt: Date.now(), timer });
 }
 
-export function resolveFcmOffer(bookingId: string, _resolution: Resolution) {
-  const entry = pending.get(bookingId);
-  if (!entry) return;
-  clearTimeout(entry.timer);
-  pending.delete(bookingId);
+export function resolveFcmOffer(bookingId: string, _resolution: Resolution, bookingRequestId?: string, timeoutAt?: string) {
+  if (bookingRequestId || timeoutAt) {
+    const key = identity(bookingId, bookingRequestId, timeoutAt);
+    const entry = pending.get(key);
+    if (entry) {
+      clearTimeout(entry.timer);
+      pending.delete(key);
+    }
+    return;
+  }
+  // Legacy callers know only the booking; close all its outstanding generations.
+  for (const [key, entry] of pending) {
+    if (entry.bookingId !== bookingId) continue;
+    clearTimeout(entry.timer);
+    pending.delete(key);
+  }
 }
 
 export function clearFcmOfferTracking() {

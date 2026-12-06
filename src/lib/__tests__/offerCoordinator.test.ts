@@ -8,7 +8,7 @@ vi.mock("@/integrations/supabase/client", () => {
   const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { status: "pending", worker_id: null } }) };
   return { supabase: { auth: { getUser: async () => ({ data: { user: null } }) }, from: () => q } };
 });
-vi.mock("@/lib/bookingAck", () => ({ rememberAckToken: vi.fn(), forgetAckToken: vi.fn() }));
+vi.mock("@/lib/bookingAck", () => ({ rememberAckToken: vi.fn(), forgetAckToken: vi.fn(), ackBookingDelivery: vi.fn(async () => {}) }));
 vi.mock("@/lib/fcmAckTracker", () => ({ resolveFcmOffer: popup }));
 vi.mock("@/lib/bookingAlertFallback", () => ({ clearBookingAlertFallback: vi.fn() }));
 vi.mock("@/lib/scheduledBookingGuards", () => ({ canShowWorkerBookingOffer: () => true, isBeforeScheduledDispatchWindow: () => false, logScheduledOfferDecision: vi.fn() }));
@@ -70,10 +70,15 @@ describe("coordinator generation dedupe", () => {
     expect(await processIncomingBooking(offer("reoffer", new Date(now + 71000).toISOString()))).toBe(true);
     expect(getCurrentAlert()?.timeoutAt).toBe(new Date(now + 71000).toISOString()); vi.useRealTimers();
   });
-  it("no second same-booking popup while the first remains live", async () => {
+  it("later server retry replaces the same booking generation; delayed original stays suppressed", async () => {
     const now = Date.now();
-    expect(await processIncomingBooking(offer("live", new Date(now + 60000).toISOString()))).toBe(true);
-    expect(await processIncomingBooking(offer("live", new Date(now + 120000).toISOString()))).toBe(false);
+    const first = offer("live", new Date(now + 60000).toISOString());
+    const retry = { ...first, timeoutAt: new Date(now + 120000).toISOString(), deliveryRetry: true };
+    expect(await processIncomingBooking(first)).toBe(true);
+    expect(await processIncomingBooking(retry)).toBe(true);
+    expect(getCurrentAlert()?.timeoutAt).toBe(retry.timeoutAt);
+    expect(await processIncomingBooking(first)).toBe(false);
+    expect(getCurrentAlert()?.timeoutAt).toBe(retry.timeoutAt);
     dismissAlert("live");
   });
 });

@@ -17,7 +17,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@capacitor/core", () => ({ Capacitor: { getPlatform: () => "android", isNativePlatform: () => true } }));
 vi.mock("@/config/version", () => ({ CURRENT_VERSION_NAME: "test", CURRENT_VERSION_CODE: 1 }));
 
-import { ackBookingDelivery, canonicalAckEvent, jwtUsable, resetAckCache, sessionFallbackAllowed } from "@/lib/bookingAck";
+import { ackBookingDelivery, canonicalAckEvent, flushPendingAcks, jwtUsable, pendingAckCount, resetAckCache, sessionFallbackAllowed } from "@/lib/bookingAck";
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, "");
 const jwt = (expSec: number) => `h.${b64({ exp: expSec, sub: "u1" })}.s`;
@@ -67,6 +67,7 @@ describe("ackBookingDelivery with login fallback", () => {
     await ackBookingDelivery({ bookingId: "b1", bookingRequestId: "r1", event: "popup_shown" });
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke.mock.calls[0][1].body.ack_token).toBeUndefined();
+    expect(invoke.mock.calls[0][1].body.worker_id).toBeUndefined();
   });
   it("missing token + expired login: refreshed before sending", async () => {
     getSession.mockResolvedValue(session(EXPIRED_LOGIN));
@@ -147,6 +148,40 @@ describe("ackBookingDelivery with login fallback", () => {
     await ackBookingDelivery({ bookingId: "b1", bookingRequestId: "r1", event: "worker_seen" });
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke.mock.calls[0][1].body.event_type).toBe("worker_seen");
+  });
+  it("failed ACK is durably replayed after reconnect and removed only after success", async () => {
+    getSession.mockResolvedValue(session(VALID_LOGIN));
+    invoke.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(ok);
+    await ackBookingDelivery({ bookingId: "durable", bookingRequestId: "r-durable", event: "push_received" });
+    expect(pendingAckCount()).toBe(1);
+    await flushPendingAcks();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(pendingAckCount()).toBe(0);
+  });
+  it("same request reopened at a later server deadline has independent ACK identity", async () => {
+    getSession.mockResolvedValue(session(VALID_LOGIN));
+    invoke.mockResolvedValue(ok);
+    const first = new Date(Date.now() + 30_000).toISOString();
+    const retry = new Date(Date.now() + 90_000).toISOString();
+    await ackBookingDelivery({ bookingId: "b1", bookingRequestId: "r1", timeoutAt: first, event: "push_received" });
+    await ackBookingDelivery({ bookingId: "b1", bookingRequestId: "r1", timeoutAt: retry, event: "push_received" });
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+  it("200 skipped is not recorded and a later explicit retry is allowed", async () => {
+    getSession.mockResolvedValue(session(VALID_LOGIN));
+    invoke.mockResolvedValueOnce({ data: { skipped: true, reason: "request_not_found" }, error: null }).mockResolvedValueOnce(ok);
+    await ackBookingDelivery({ bookingId: "b1", event: "push_received" });
+    await ackBookingDelivery({ bookingId: "b1", event: "push_received" });
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(pendingAckCount()).toBe(0);
+  });
+  it("logout reset clears durable evidence for the next account", async () => {
+    getSession.mockResolvedValue(session(VALID_LOGIN));
+    invoke.mockRejectedValue(new Error("offline"));
+    await ackBookingDelivery({ bookingId: "private", event: "push_received" });
+    expect(pendingAckCount()).toBe(1);
+    resetAckCache();
+    expect(pendingAckCount()).toBe(0);
   });
   it("fallback request carries no ack_token anywhere (body or custom headers)", async () => {
     getSession.mockResolvedValue(session(VALID_LOGIN));

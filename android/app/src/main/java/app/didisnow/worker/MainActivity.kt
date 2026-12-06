@@ -38,6 +38,7 @@ class ForegroundServicePlugin : Plugin() {
 class MainActivity : BridgeActivity() {
     companion object {
         @Volatile private var foreground = false
+        @JvmStatic fun appStateForDiagnostics(): String = if (foreground) "foreground" else "background"
         @JvmStatic fun canOpenBookingActivity(ctx: Context): Boolean {
             val locked = (ctx.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked ?: true
             return AlertPresentationRules.mayOpenActivity(foreground, locked)

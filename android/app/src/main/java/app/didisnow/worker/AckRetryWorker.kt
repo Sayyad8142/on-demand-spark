@@ -58,12 +58,15 @@ class AckRetryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             )
             if (result == BackendSync.AckResult.REJECTED) {
                 AckQueue.remove(ctx, entry)
+                NotificationDiagnostics.record(ctx, "ack_retry", entry.bookingId, entry.bookingRequestId, "${entry.event}_rejected")
                 WorkerLog.add(ctx, "ACK_RETRY", "rejected (not acked) event=${entry.event} — dropped")
             } else if (result == BackendSync.AckResult.OK) {
                 AckQueue.remove(ctx, entry)
+                NotificationDiagnostics.record(ctx, "ack_retry", entry.bookingId, entry.bookingRequestId, "${entry.event}_ok")
                 WorkerLog.add(ctx, "ACK_RETRY", "ok event=${entry.event} booking=${entry.bookingId ?: entry.bookingRequestId}")
             } else {
                 anyFailed = true
+                NotificationDiagnostics.record(ctx, "ack_retry", entry.bookingId, entry.bookingRequestId, "${entry.event}_pending")
                 WorkerLog.add(ctx, "ACK_RETRY", "still failing event=${entry.event} attempts=${entry.attempts + 1}")
             }
         }
@@ -95,7 +98,7 @@ class AckRetryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                     .build()
 
                 WorkManager.getInstance(context.applicationContext)
-                    .enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, req)
+                    .enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.KEEP, req)
                 WorkerLog.add(context, "ACK_RETRY", "enqueued reason=$reason")
             } catch (e: Exception) {
                 WorkerLog.add(context, "ACK_RETRY", "enqueue failed: ${e.message}")

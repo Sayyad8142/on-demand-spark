@@ -93,8 +93,8 @@ export async function tryAccept(
 
   
   // ACK that the worker tapped Accept (fire-and-forget, never blocks)
-  ackBookingDelivery({ bookingId, event: "worker_seen" }).catch(() => {});
-  ackBookingDelivery({ bookingId, event: "accept_tapped" }).catch(() => {});
+  ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "worker_seen" }).catch(() => {});
+  ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "accept_tapped" }).catch(() => {});
 
   // Recheck after asynchronous preflight; the server remains the final authority.
   if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
@@ -141,10 +141,10 @@ export type RejectResult = {
  * The worker is resolved server-side from the signed-in session
  * (reject_booking_offer), never from a client-supplied id.
  */
-export async function rejectBooking(bookingId: string, _workerId?: string): Promise<RejectResult> {
+export async function rejectBooking(bookingId: string, _workerId?: string, originalTimeoutAt?: string, originalRequestId?: string): Promise<RejectResult> {
   // Record the tap first — independent of whether the rejection is confirmed.
-  ackBookingDelivery({ bookingId, event: "worker_seen" }).catch(() => {});
-  ackBookingDelivery({ bookingId, event: "reject_tapped" }).catch(() => {});
+  ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "worker_seen" }).catch(() => {});
+  ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "reject_tapped" }).catch(() => {});
 
   const sessionValid = await ensureValidSession();
   if (!sessionValid) {

@@ -34,6 +34,8 @@ export interface BookingAlert {
   prealertSent?: boolean;
   /** Phase 1C: signed ack token from the FCM payload — echoed unchanged. */
   ackToken?: string;
+  /** Server-authorized redelivery of the same booking; never a new local deadline. */
+  deliveryRetry?: boolean;
   requestStatus?: string;
   timeoutAt?: string;
   source: "fcm" | "realtime_bookings" | "realtime_requests" | "heartbeat" | "resume";
@@ -53,8 +55,6 @@ type DismissListener = (bookingId: string) => void;
 // Singleton state
 let currentAlert: BookingAlert | null = null;
 const shownBookingIds = new Set<string>();
-const ackedReceived = new Set<string>();
-const ackedOpened = new Set<string>();
 const listeners: Set<AlertListener> = new Set();
 const dismissListeners: Set<DismissListener> = new Set();
 
@@ -73,12 +73,11 @@ export function getCurrentAlert(): BookingAlert | null {
 }
 
 export function dismissAlert(bookingId: string) {
-  if (currentAlert?.bookingId === bookingId) {
-    currentAlert = null;
-  }
+  const dismissed = currentAlert?.bookingId === bookingId ? currentAlert : null;
+  if (dismissed) currentAlert = null;
   dismissListeners.forEach((l) => l(bookingId));
   import("@/lib/fcmAckTracker").then(({ resolveFcmOffer }) =>
-    resolveFcmOffer(bookingId, "dismissed")
+    resolveFcmOffer(bookingId, "dismissed", dismissed?.bookingRequestId, dismissed?.timeoutAt)
   ).catch(() => {});
   // Remove the backup notification (only exists if the pop-up failed to open).
   import("@/lib/bookingAlertFallback").then(({ clearBookingAlertFallback }) =>
@@ -208,7 +207,9 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
 
   if (currentAlert?.bookingId === bookingId) {
     const previousDeadline = Date.parse(currentAlert.timeoutAt ?? "");
-    if (!Number.isFinite(previousDeadline) || previousDeadline > Date.now()) return false;
+    const nextDeadline = Date.parse(alert.timeoutAt ?? "");
+    // Equal/older deliveries stay deduped. Only a later server deadline replaces the visible generation.
+    if (!Number.isFinite(previousDeadline) || !Number.isFinite(nextDeadline) || nextDeadline <= previousDeadline) return false;
     dismissAlert(bookingId);
   }
 
@@ -295,85 +296,40 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
 }
 
 /**
- * Send delivery acknowledgment (received/opened) to booking_request_delivery_events
+ * Send delivery acknowledgment through the authorized edge-function receiver.
  */
 export async function sendDeliveryAck(
-  alert: Pick<BookingAlert, "bookingId" | "bookingRequestId">,
+  alert: Pick<BookingAlert, "bookingId" | "bookingRequestId" | "ackToken" | "timeoutAt">,
   eventType: "received" | "opened"
 ) {
-  const key = `${alert.bookingId}:${eventType}`;
-  const ackSet = eventType === "received" ? ackedReceived : ackedOpened;
-
-  if (ackSet.has(key)) return; // Already sent
-  ackSet.add(key);
-
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    // Resolve worker_id
-    const { data: worker } = await supabase
-      .from("workers")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (!worker) return;
-
-    const now = new Date().toISOString();
-    const { error } = await supabase
-      .from("booking_request_delivery_events")
-      .insert({
-        booking_id: alert.bookingId,
-        worker_id: worker.id,
-        received_on_device: true,
-        app_state: document.visibilityState === "visible" ? "foreground" : "background",
-        app_version: (await import("@/lib/installedVersion")).getInstalledVersionSync().version,
-        booking_request_id: alert.bookingRequestId || null,
-        received_at: eventType === "received" ? now : null,
-        opened_at: eventType === "opened" ? now : null,
-      });
-
-    if (error) {
-      console.warn(`⚠️ [Coordinator] Ack ${eventType} insert failed:`, error.message);
-      ackSet.delete(key); // Allow retry
-    } else {
-      console.log(`✅ [Coordinator] Ack ${eventType} sent for ${alert.bookingId}`);
-    }
-  } catch (e) {
-    console.error(`❌ [Coordinator] Ack error:`, e);
-    ackSet.delete(`${alert.bookingId}:${eventType}`);
-  }
+  // Legacy direct-table writes bypassed the authorized receiver and its RLS contract.
+  const { ackBookingDelivery } = await import("@/lib/bookingAck");
+  await ackBookingDelivery({
+    ...alert,
+    event: eventType === "received" ? "push_received" : "worker_seen",
+  });
 }
 
 /**
  * Mark that the alert UI has been opened/shown to the worker.
  */
-export function markAlertOpened(bookingId: string, bookingRequestId?: string) {
-  sendDeliveryAck({ bookingId, bookingRequestId }, "opened");
-  // NEW: also stamp booking_requests.worker_seen_at
-  import("@/lib/bookingAck").then(({ ackBookingDelivery }) =>
-    ackBookingDelivery({ bookingId, bookingRequestId, event: "worker_seen" })
-  ).catch(() => {});
+export function markAlertOpened(bookingId: string, bookingRequestId?: string, timeoutAt?: string) {
+  void sendDeliveryAck({ bookingId, bookingRequestId, timeoutAt }, "opened");
 }
-
-const renderedAcked = new Set<string>();
 
 /**
  * Mark that a booking alert was ACTUALLY rendered to the worker (web modal /
- * in-app fallback UI). Sends popup_shown exactly once per offer.
+ * in-app fallback UI). Durable transport deduplicates and retries per generation.
  * Native overlay + BookingAlertActivity ack themselves — do not call for those.
  */
-export function markAlertRendered(bookingId: string, bookingRequestId?: string) {
-  const key = bookingRequestId ?? bookingId;
-  if (!key || renderedAcked.has(key)) return;
-  renderedAcked.add(key);
+export function markAlertRendered(bookingId: string, bookingRequestId?: string, timeoutAt?: string) {
+  if (!bookingId) return;
   console.log(`📨 [Coordinator] popup_shown (rendered) ${bookingId}`);
   import("@/lib/bookingAck").then(({ ackBookingDelivery }) =>
-    ackBookingDelivery({ bookingId, bookingRequestId, event: "popup_shown" })
+    ackBookingDelivery({ bookingId, bookingRequestId, timeoutAt, event: "popup_shown" })
   ).catch(() => {});
   import("@/lib/fcmAckTracker").then(({ resolveFcmOffer }) =>
-    resolveFcmOffer(bookingId, "popup_shown")
+    resolveFcmOffer(bookingId, "popup_shown", bookingRequestId, timeoutAt)
   ).catch(() => {});
 }
 
@@ -387,13 +343,5 @@ export function pruneShownBookings(maxSize = 200) {
     const arr = Array.from(shownBookingIds);
     const toRemove = arr.slice(0, arr.length - maxSize);
     toRemove.forEach((id) => shownBookingIds.delete(id));
-  }
-  if (ackedReceived.size > maxSize) {
-    const arr = Array.from(ackedReceived);
-    arr.slice(0, arr.length - maxSize).forEach((k) => ackedReceived.delete(k));
-  }
-  if (ackedOpened.size > maxSize) {
-    const arr = Array.from(ackedOpened);
-    arr.slice(0, arr.length - maxSize).forEach((k) => ackedOpened.delete(k));
   }
 }

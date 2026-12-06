@@ -22,6 +22,7 @@ async function recordRepairFailure(userId: string) {
 export type PushRepairPhase = 'idle' | 'checking' | 'preparing' | 'success' | 'failed';
 
 export interface PushRepairStatus {
+  userId: string | null;
   phase: PushRepairPhase;
   attempt: number;
   maxAttempts: number;
@@ -35,6 +36,7 @@ const RETRY_DELAYS_MS = [0, 2000, 5000, 10000];
 const STATUS_EVENT = 'push-repair-status';
 
 let currentStatus: PushRepairStatus = {
+  userId: null,
   phase: 'idle',
   attempt: 0,
   maxAttempts: RETRY_DELAYS_MS.length,
@@ -44,17 +46,15 @@ let currentStatus: PushRepairStatus = {
   updatedAt: Date.now(),
 };
 
-let activeRepairPromise: Promise<boolean> | null = null;
+const activeRepairs = new Map<string, Promise<boolean>>();
+let activeAccount: string | null = null;
+let accountGeneration = 0;
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-function emitStatus(patch: Partial<PushRepairStatus>) {
-  currentStatus = {
-    ...currentStatus,
-    ...patch,
-    updatedAt: Date.now(),
-  };
-
+function emitStatus(userId: string, generation: number, patch: Partial<PushRepairStatus>) {
+  if (activeAccount !== userId || accountGeneration !== generation) return;
+  currentStatus = { ...currentStatus, ...patch, userId, updatedAt: Date.now() };
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<PushRepairStatus>(STATUS_EVENT, { detail: currentStatus }));
   }
@@ -70,17 +70,10 @@ export function getPushRepairStatus() {
 
 export function subscribePushRepairStatus(listener: (status: PushRepairStatus) => void) {
   if (typeof window === 'undefined') return () => undefined;
-
-  const handler = (event: Event) => {
-    listener((event as CustomEvent<PushRepairStatus>).detail);
-  };
-
+  const handler = (event: Event) => listener((event as CustomEvent<PushRepairStatus>).detail);
   window.addEventListener(STATUS_EVENT, handler as EventListener);
   listener(currentStatus);
-
-  return () => {
-    window.removeEventListener(STATUS_EVENT, handler as EventListener);
-  };
+  return () => window.removeEventListener(STATUS_EVENT, handler as EventListener);
 }
 
 export async function triggerAutomaticPushRepair(
@@ -90,118 +83,90 @@ export async function triggerAutomaticPushRepair(
   options?: { requestPermission?: boolean },
 ) {
   if (!userId) return false;
-
-  if (activeRepairPromise) {
-    console.log(`♻️ [PushRepair] ${source}: repair already in progress, reusing existing run`);
-    return activeRepairPromise;
+  if (activeAccount !== userId) {
+    activeAccount = userId;
+    accountGeneration += 1; // invalidate delayed work/status from the previous account
+  }
+  const generation = accountGeneration;
+  const isCurrent = () => activeAccount === userId && accountGeneration === generation;
+  const existing = activeRepairs.get(userId);
+  if (existing) {
+    console.log(`♻️ [PushRepair] ${source}: repair already in progress for this account`);
+    return existing;
   }
 
-  activeRepairPromise = (async () => {
+  const repairPromise = (async () => {
     console.log(`🚀 [PushRepair] ${source}: auto repair started`);
-    emitStatus({
-      phase: 'checking',
-      attempt: 0,
-      maxAttempts: retryDelaysMs.length,
-      lastError: null,
-      source,
-      manualRequired: false,
+    emitStatus(userId, generation, {
+      phase: 'checking', attempt: 0, maxAttempts: retryDelaysMs.length,
+      lastError: null, source, manualRequired: false,
     });
 
     try {
       const health = await getPushHealthSnapshot(userId);
-      console.log(
-        `🩺 [PushRepair] ${source}: health perm=${health.permissionGranted} token=${health.tokenExists} synced=${health.tokenSyncedToBackend} healthy=${health.tokenHealthy}`
-      );
+      if (!isCurrent()) return false;
+      console.log(`🩺 [PushRepair] ${source}: health perm=${health.permissionGranted} token=${health.tokenExists} synced=${health.tokenSyncedToBackend} healthy=${health.tokenHealthy}`);
 
       if (health.isHealthy) {
-        console.log(`✅ [PushRepair] ${source}: push already healthy`);
-        emitStatus({
-          phase: 'success',
-          attempt: 0,
-          maxAttempts: retryDelaysMs.length,
-          lastError: null,
-          source,
-          manualRequired: false,
+        emitStatus(userId, generation, {
+          phase: 'success', attempt: 0, maxAttempts: retryDelaysMs.length,
+          lastError: null, source, manualRequired: false,
         });
         return true;
       }
 
       let lastError: string | null = null;
-
       for (let index = 0; index < retryDelaysMs.length; index += 1) {
         const delayMs = retryDelaysMs[index];
         const attempt = index + 1;
+        if (delayMs > 0) await wait(delayMs);
+        if (!isCurrent()) return false;
 
-        if (delayMs > 0) {
-          console.log(`⏳ [PushRepair] ${source}: waiting ${delayMs}ms before retry ${attempt}`);
-          await wait(delayMs);
-        }
-
-        emitStatus({
-          phase: 'preparing',
-          attempt,
-          maxAttempts: retryDelaysMs.length,
-          lastError: null,
-          source,
-          manualRequired: false,
+        emitStatus(userId, generation, {
+          phase: 'preparing', attempt, maxAttempts: retryDelaysMs.length,
+          lastError: null, source, manualRequired: false,
         });
-
-        console.log(`🔁 [PushRepair] ${source}: attempt ${attempt}/${retryDelaysMs.length}`);
         const result = await performPushRepair(userId, `${source}-attempt-${attempt}`, {
           requestPermission: options?.requestPermission === true,
         });
+        if (!isCurrent()) return false;
 
         if (result.success) {
-          console.log(`✅ [PushRepair] ${source}: repair succeeded on attempt ${attempt}`);
-          emitStatus({
-            phase: 'success',
-            attempt,
-            maxAttempts: retryDelaysMs.length,
-            lastError: null,
-            source,
-            manualRequired: false,
+          emitStatus(userId, generation, {
+            phase: 'success', attempt, maxAttempts: retryDelaysMs.length,
+            lastError: null, source, manualRequired: false,
           });
           return true;
         }
-
         lastError = result.error;
         console.warn(`⚠️ [PushRepair] ${source}: attempt ${attempt} failed`, lastError);
-
-        if (isNonRetriableError(lastError)) {
-          break;
-        }
+        if (isNonRetriableError(lastError)) break;
       }
 
-      console.error(`❌ [PushRepair] ${source}: automatic repair failed after retries`);
+      if (!isCurrent()) return false;
       await recordRepairFailure(userId);
-      emitStatus({
-        phase: 'failed',
-        attempt: retryDelaysMs.length,
-        maxAttempts: retryDelaysMs.length,
-        lastError: lastError ?? 'Automatic push repair failed',
-        source,
-        manualRequired: true,
+      emitStatus(userId, generation, {
+        phase: 'failed', attempt: retryDelaysMs.length, maxAttempts: retryDelaysMs.length,
+        lastError: lastError ?? 'Automatic push repair failed', source, manualRequired: true,
       });
       return false;
     } catch (error: any) {
+      if (!isCurrent()) return false;
       const message = error?.message || 'Unexpected automatic push repair error';
       console.error(`❌ [PushRepair] ${source}: unexpected failure`, error);
       await recordRepairFailure(userId);
-      emitStatus({
-        phase: 'failed',
-        attempt: retryDelaysMs.length,
-        maxAttempts: retryDelaysMs.length,
-        lastError: message,
-        source,
-        manualRequired: true,
+      if (isCurrent()) emitStatus(userId, generation, {
+        phase: 'failed', attempt: retryDelaysMs.length, maxAttempts: retryDelaysMs.length,
+        lastError: message, source, manualRequired: true,
       });
       return false;
     } finally {
-      activeRepairPromise = null;
+      if (activeRepairs.get(userId) === repairPromise) activeRepairs.delete(userId);
     }
   })();
 
-  return activeRepairPromise;
+  activeRepairs.set(userId, repairPromise);
+  return repairPromise;
 }
 
 export async function triggerManualPushRepair(userId: string | undefined, source = 'manual-refresh') {

@@ -72,7 +72,7 @@ export function useUnifiedBookingAlerts(
           });
       }
 
-      toast({ title: "New booking available" });
+      if (!alert.deliveryRetry) toast({ title: "New booking available" });
     });
 
     const offDismiss = onAlertDismissed((bookingId) => {
@@ -204,8 +204,14 @@ export function useUnifiedBookingAlerts(
     if (rejectingRef.current === pending.bookingId) return;
     rejectingRef.current = pending.bookingId;
     try {
+    if (!canRetryAccept(pending.timeoutAt)) {
+      retireOfferGeneration(pending.bookingId, pending.timeoutAt);
+      setPending(null);
+      toast({ title: "This offer has expired" });
+      return;
+    }
 
-    const result = await rejectBooking(pending.bookingId);
+    const result = await rejectBooking(pending.bookingId, undefined, pending.timeoutAt, pending.bookingRequestId);
     if (result.success) {
       toast({ title: result.shouldNotify ? "Booking offered to next available workers" : "Booking rejected" });
     } else if (result.offerGone) {

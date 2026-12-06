@@ -258,6 +258,7 @@ public class OverlayPlugin extends Plugin {
             if (expiresAt > 0L) intent.putExtra("expires_at", expiresAt);
             String ackToken = b.optString("ack_token", "");
             if (!ackToken.isEmpty()) intent.putExtra("ack_token", ackToken);
+            intent.putExtra("delivery_retry", b.optBoolean("delivery_retry", false));
             intent.putExtra("actionable", "true");
 
             JSONObject offer = OfferQueue.INSTANCE.offerFromIntent(intent);
@@ -268,7 +269,8 @@ public class OverlayPlugin extends Plugin {
                 return;
             }
 
-            BookingNotifications.post(ctx, b.optString("id", ""), intent);
+            boolean trayPosted = BookingNotifications.post(ctx, b.optString("id", ""), intent);
+            NotificationDiagnostics.record(ctx, "tray_notification_posted", b.optString("id", ""), reqId, trayPosted ? "posted" : "blocked");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(ctx)) {
                 // Start from the resumed Activity, not a background Service.
                 if (getActivity() != null && MainActivity.canOpenBookingActivity(ctx)) {
@@ -285,6 +287,7 @@ public class OverlayPlugin extends Plugin {
                     call.resolve(); // Background: tray tap is the supported path.
                 }
             } else {
+                NotificationDiagnostics.record(ctx, "popup_requested", b.optString("id", ""), reqId, "overlay");
                 ctx.startService(intent);
                 call.resolve();
             }

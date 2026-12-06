@@ -1,10 +1,18 @@
+## Notification reliability remediation — 6 Dec 2026, no deployment/publication
+- [ ] Verify published build, Admin retry payload, hosted ACK compatibility and old-client event gaps using read-only evidence.
+- [ ] Fix same-booking authorized retry handling without duplicate presentation, stale actions or local deadline extension.
+- [ ] Add durable sanitized native/JS diagnostics and reliable authorized ACK retry behavior.
+- [ ] Review background/OEM behavior and compact translated notification-health guidance without changing availability or dispatch.
+- [ ] Add and run focused plus full web/native tests; attempt Android build only with available tooling and fresh assets.
+- [ ] Write final compatibility, flow, device, Admin-dependency, readiness and rollback report; stop before production changes.
+
 ## WORKER-IMPS-FINAL-0412 — final Cashfree IMPS-only policy
 - [x] Verified the 4 Dec addendum and deployed response fields: Cashfree IMPS, 10 instant successes, reserved counters and 8 PM IST; UPI collection refused.
 - [x] Removed active UPI collection/editing/registration; preserved historical records and optional bank-only signup with Skip for now.
 - [x] Connected backend-owned counters, held earnings, eligibility and schedule; added BANK_REGISTERED plus current IMPS notifications in en/hi/te.
 - [x] 1,258 app tests, 12 native notification tests and Android 10.0.07 / 107 release checks against owner-confirmed Play maximum 106 passed. Report: docs/imps-final-0412-2026-12-04.md.
 - [ ] Real worker/device verification and signed AAB packaging — blocked: worker session, physical phone, Android SDK/signing setup and current Play Console history unavailable; nothing packaged or published.
-- [ ] Email infrastructure for notify.admin.didisnow.com — blocked: this external-Supabase project cannot provision Lovable app email; public DNS still lacks the required NS delegation at the external provider.
+- [ ] Email infrastructure for notify.admin.didisnow.com — blocked: this external-Supabase project cannot provision Lovable app email; DNS verification is pending, and third-party use requires removing the active Lovable NS delegation.
 
 ## Android 10.0.07 / 107 release request
 - [x] Confirm Gradle and app configuration already specify 10.0.07 / 107; keep booking, payment, login and dispatch code unchanged.

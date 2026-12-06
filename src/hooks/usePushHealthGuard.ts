@@ -121,6 +121,7 @@ export function usePushHealthGuard(userId: string | undefined) {
     }
 
     return subscribePushRepairStatus((status) => {
+      if (status.userId !== userId) return;
       const inProgress = status.phase === 'checking' || status.phase === 'preparing';
       set({
         isChecking: inProgress,

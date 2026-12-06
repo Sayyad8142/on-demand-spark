@@ -29,6 +29,7 @@ export function buildNativeOverlayPayload(alert: BookingAlert, nowMs: number = D
     scheduled_date: alert.scheduledDate,
     scheduled_time: alert.scheduledTime,
     prealert_sent: alert.prealertSent === true,
+    delivery_retry: alert.deliveryRetry === true,
     // Epoch seconds; 0 = unknown (native must recover the original server expiry).
     expires_at: Number.isFinite(timeoutMs) ? Math.floor(timeoutMs / 1000) : 0,
     ...(alert.ackToken ? { ack_token: alert.ackToken } : {}),

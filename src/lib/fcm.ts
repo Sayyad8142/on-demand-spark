@@ -13,7 +13,7 @@ import { processIncomingBooking } from '@/services/bookingAlertCoordinator';
 import { logScheduledOfferDecision } from '@/lib/scheduledBookingGuards';
 import { parseFcmOffer } from '@/lib/fcmOffer';
 import { extractAckToken, rememberAckToken } from '@/lib/bookingAck';
-import { fcmOfferDeadline } from '@/lib/fcmOffer';
+import { fcmOfferDeadline, isBookingAlertMessage } from '@/lib/fcmOffer';
 import { requestOffersResync } from '@/lib/offerFreshness';
 
 let fcmInitialized = false;
@@ -61,19 +61,19 @@ export async function initFCM() {
       return;
     }
     const ackToken = extractAckToken(data) ?? undefined;
-    if (!tapped && bookingId && data.type === 'BOOKING_ALERT'
+    if (!tapped && bookingId && isBookingAlertMessage(data)
       && String(data.actionable ?? 'true').toLowerCase() !== 'false') {
       const bookingRequestId = typeof data.booking_request_id === 'string' ? data.booking_request_id
         : typeof data.bookingRequestId === 'string' ? data.bookingRequestId : undefined;
       // Record an actual receipt even when expiry must be recovered. A tap,
       // poll or successful acceptance is never substituted for push receipt.
       import('@/lib/bookingAck').then(({ ackBookingDelivery }) =>
-        ackBookingDelivery({ bookingId, bookingRequestId, ackToken, event: 'push_received' })
+        ackBookingDelivery({ bookingId, bookingRequestId, ackToken, timeoutAt: fcmOfferDeadline(data), event: 'push_received' })
       ).catch(() => {});
     }
     const offer = parseFcmOffer(data);
     if (!offer) {
-      if (bookingId && data.type === 'BOOKING_ALERT'
+      if (bookingId && isBookingAlertMessage(data)
         && String(data.actionable ?? 'true').toLowerCase() !== 'false' && !fcmOfferDeadline(data)) {
         // The single polling reader retrieves the actual server request. Never
         // synthesize an expiry from send time, tap time or the local clock.
@@ -85,7 +85,7 @@ export async function initFCM() {
     logScheduledOfferDecision(offer, 'fcm', true);
     if (!tapped) {
       import('@/lib/fcmAckTracker').then(({ trackFcmOffer }) =>
-        trackFcmOffer(offer.bookingId, offer.bookingRequestId)
+        trackFcmOffer(offer.bookingId, offer.bookingRequestId, offer.timeoutAt)
       ).catch(() => {});
     }
     await processIncomingBooking({ ...offer, ackToken });

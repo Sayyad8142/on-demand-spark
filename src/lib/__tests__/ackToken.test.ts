@@ -5,7 +5,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     functions: { invoke: (...a: unknown[]) => invoke(...a) },
     auth: {
-      getSession: vi.fn(async () => ({ data: { session: null } })),
+      getSession: vi.fn(async () => ({ data: { session: { access_token: "h.eyJleHAiOjk5OTk5OTk5OTl9.s", user: { id: "u1" } } } })),
       getUser: vi.fn(async () => ({ data: { user: null } })),
     },
     from: vi.fn(),
@@ -46,6 +46,7 @@ describe("signed ack token", () => {
     expect(extractAckToken({ ack_token: 123 })).toBeNull();
     expect(extractAckToken({ ack_token: "x".repeat(3000) })).toBeNull();
     expect(extractAckToken({ ack_token: TOKEN })).toBe(TOKEN);
+    expect(extractAckToken({ ack_token: ` ${TOKEN} ` })).toBeNull(); // never modify signed bytes
   });
   it("remembered push token is attached to later popup ACKs", async () => {
     invoke.mockResolvedValue({ data: {}, error: null });

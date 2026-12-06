@@ -14,16 +14,20 @@ function epochMs(value: unknown): number | undefined {
 }
 
 /** Absolute wire deadline only: never start a fresh TTL on receipt or tap. */
+export function isBookingAlertMessage(data: Record<string, unknown>): boolean {
+  return data.type === 'BOOKING_ALERT' || data.type === 'BOOKING_ALERT_RETRY';
+}
+
 export function fcmOfferDeadline(data: Record<string, unknown>): string | undefined {
-  const explicit = data.expires_at ?? data.timeout_at ?? data.timeoutAt;
-  let ms = epochMs(explicit);
+  const explicit = data.expires_at ?? data.offer_expires_at ?? data.offerExpiresAt ?? data.timeout_at ?? data.timeoutAt;
+  const ms = epochMs(explicit);
   if (explicit != null && ms == null) return undefined;
   return ms == null ? undefined : new Date(ms).toISOString();
 }
 
 /** Shared foreground/tap contract; other message types cannot become offers. */
 export function parseFcmOffer(data: Record<string, unknown>, now = Date.now()): BookingAlert | null {
-  if (data.type !== 'BOOKING_ALERT' || String(data.actionable ?? 'true').toLowerCase() === 'false') return null;
+  if (!isBookingAlertMessage(data) || String(data.actionable ?? 'true').toLowerCase() === 'false') return null;
   const bookingId = text(data.bookingId, data.booking_id);
   const timeoutAt = fcmOfferDeadline(data);
   if (!bookingId || !timeoutAt || Date.parse(timeoutAt) <= now) return null;
@@ -43,6 +47,7 @@ export function parseFcmOffer(data: Record<string, unknown>, now = Date.now()): 
     scheduledDate: text(data.scheduled_date, data.scheduledDate),
     scheduledTime: text(data.scheduled_time, data.scheduledTime, data.scheduled_time_raw),
     prealertSent: String(data.prealert_sent ?? data.prealertSent ?? false).toLowerCase() === 'true',
+    deliveryRetry: data.type === 'BOOKING_ALERT_RETRY' || String(data.delivery_retry ?? data.retry ?? false).toLowerCase() === 'true',
     timeoutAt,
     source: 'fcm',
   };

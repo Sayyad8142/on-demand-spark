@@ -88,6 +88,10 @@ public class MyFirebaseService extends FirebaseMessagingService {
     }
     
     String type = data.get("type");
+    boolean bookingAlert = "BOOKING_ALERT".equals(type) || "BOOKING_ALERT_RETRY".equals(type);
+    boolean deliveryRetry = "BOOKING_ALERT_RETRY".equals(type)
+        || "true".equalsIgnoreCase(data.get("delivery_retry"))
+        || "true".equalsIgnoreCase(data.get("retry"));
     String bookingType = data.get("offer_booking_type");
     if (bookingType == null || bookingType.isEmpty()) bookingType = data.get("booking_type"); // "instant" or "scheduled"
     Log.d(TAG, "🏷️ Message type: " + type);
@@ -154,7 +158,9 @@ public class MyFirebaseService extends FirebaseMessagingService {
       }
 
       // Handle BOOKING_ALERT for BOTH instant AND scheduled bookings
-      if ("BOOKING_ALERT".equals(type)) {
+      if (bookingAlert) {
+        NotificationDiagnostics.record(getApplicationContext(), "fcm_received", data.get("booking_id") != null ? data.get("booking_id") : data.get("bookingId"),
+            data.get("booking_request_id") != null ? data.get("booking_request_id") : data.get("bookingRequestId"), "received");
         Log.d(TAG, "═══════════════════════════════════════════════════════════");
         Log.d(TAG, "🚨 BOOKING_ALERT DETECTED - " + (bookingType != null ? bookingType.toUpperCase() : "UNKNOWN") + " BOOKING");
         Log.d(TAG, "═══════════════════════════════════════════════════════════");
@@ -215,29 +221,22 @@ public class MyFirebaseService extends FirebaseMessagingService {
         String scheduledTimeRaw = data.get("scheduled_time_raw");
         boolean prealertSent = "true".equalsIgnoreCase(data.get("prealert_sent"));
 
-        Log.d(TAG, "📋 BOOKING DETAILS:");
-        Log.d(TAG, "   ID: " + bookingId);
-        Log.d(TAG, "   Type: " + bookingType);
-        Log.d(TAG, "   Customer: " + customer);
-        Log.d(TAG, "   Community: " + community);
-        Log.d(TAG, "   Service: " + serviceType);
-        Log.d(TAG, "   Flat No: " + flatNo);
-        Log.d(TAG, "   Price: ₹" + price);
-        if (scheduledTime != null && !scheduledTime.isEmpty()) {
-          Log.d(TAG, "   Scheduled Time: " + scheduledTime);
-        }
-        Log.d(TAG, "   Scheduled At: " + scheduledDate + " " + scheduledTimeRaw);
-        Log.d(TAG, "   Prealert Sent: " + prealertSent);
+        // Do not log customer names, addresses, prices or other private payload values.
+        Log.d(TAG, "📋 Booking offer parsed: id=" + bookingId + " type=" + bookingType + " retry=" + deliveryRetry);
         
         // Validate critical data
         if (bookingId == null || bookingId.isEmpty()) {
           Log.e(TAG, "❌ CRITICAL: No bookingId in FCM payload! Cannot show overlay.");
           Log.e(TAG, "❌ Payload keys: " + data.keySet()); // never log values (ack_token)
+          NotificationDiagnostics.record(getApplicationContext(), "payload_validated", null, null, "missing_booking_id");
           return;
         }
 
-        // Authoritative offer expiry (epoch seconds) — relayed by send-fcm.
+        // Authoritative offer expiry (epoch seconds), including the executable Admin sender aliases.
         long expiresAtSec = parseEpoch(data.get("expires_at"));
+        if (expiresAtSec <= 0L) expiresAtSec = parseEpoch(data.get("offer_expires_at"));
+        if (expiresAtSec <= 0L) expiresAtSec = parseEpoch(data.get("offerExpiresAt"));
+        if (expiresAtSec <= 0L) expiresAtSec = parseEpoch(data.get("timeout_at"));
         long sentAtSec = parseEpoch(data.get("sent_at"));
         int ttlSeconds = 60;
         try {
@@ -253,6 +252,8 @@ public class MyFirebaseService extends FirebaseMessagingService {
         String committedOfferId = OfferAcceptanceContract.uuidOrNull(data.get("offer_id"));
         String offerGeneration = OfferAcceptanceContract.generationOrNull(data.get("offer_generation"),
             committedOfferId != null ? committedOfferId : bookingRequestId);
+
+        NotificationDiagnostics.record(getApplicationContext(), "payload_validated", bookingId, bookingRequestId, "valid");
 
         // Phase 1C: signed ack token — echoed unchanged in every ACK body.
         String ackToken = data.get("ack_token");
@@ -303,6 +304,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         serviceIntent.putExtra("expires_at", expiresAtSec);
         serviceIntent.putExtra("sent_at", sentAtSec);
         serviceIntent.putExtra("ttl_seconds", ttlSeconds);
+        serviceIntent.putExtra("delivery_retry", deliveryRetry);
 
         if (expiresAtSec <= 0L) {
           // FCM runs off the UI thread. Fetch the own server row, never start a
@@ -322,24 +324,37 @@ public class MyFirebaseService extends FirebaseMessagingService {
           return;
         }
 
-        // FIFO queue: persist + deduplicate the offer before any UI attempt.
-        boolean alreadyQueued = false;
+        // FIFO queue: exact duplicates are ignored; a later server deadline replaces the old generation.
+        OfferQueue.EnqueueResult queueResult = OfferQueue.EnqueueResult.REJECTED;
         try {
           org.json.JSONObject offer = OfferQueue.INSTANCE.offerFromIntent(serviceIntent);
           if (offer != null) {
             if (OfferQueue.INSTANCE.isLocallyBusy(getApplicationContext())) {
               Log.w(TAG, "🔒 Worker locally busy — offer not queued: " + bookingId);
+              NotificationDiagnostics.record(getApplicationContext(), "offer_queue_inserted", bookingId, bookingRequestId, "worker_busy");
               return;
             }
-            alreadyQueued = !OfferQueue.INSTANCE.enqueue(getApplicationContext(), offer);
+            queueResult = OfferQueue.INSTANCE.enqueueDetailed(getApplicationContext(), offer);
           }
         } catch (Exception e) {
           Log.e(TAG, "OfferQueue enqueue failed", e);
+          NotificationDiagnostics.record(getApplicationContext(), "offer_queue_inserted", bookingId, bookingRequestId, "storage_failed");
+          // Diagnostics/storage failure must not suppress the compliant tray/popup fallback.
+          queueResult = OfferQueue.EnqueueResult.ADDED;
         }
 
-        if (alreadyQueued) {
-          Log.d(TAG, "↩️ Duplicate BOOKING_ALERT for " + bookingId + " — already queued, no second popup");
+        NotificationDiagnostics.record(getApplicationContext(), "offer_queue_inserted", bookingId, bookingRequestId, queueResult.name().toLowerCase());
+        if (queueResult == OfferQueue.EnqueueResult.DUPLICATE) {
+          Log.d(TAG, "↩️ Duplicate/older BOOKING_ALERT for " + bookingId + " — no second popup");
           return;
+        }
+        if (queueResult == OfferQueue.EnqueueResult.REJECTED) {
+          Log.d(TAG, "↩️ Invalid BOOKING_ALERT for " + bookingId + " — not queued");
+          return;
+        }
+        if (queueResult == OfferQueue.EnqueueResult.REPLACED) {
+          // The existing visible offer is recycled below without another sound/vibration.
+          serviceIntent.putExtra("suppress_alert_sound", true);
         }
 
         // A duplicate/informational receipt must not restart the popup watchdog
@@ -351,17 +366,25 @@ public class MyFirebaseService extends FirebaseMessagingService {
           Log.w(TAG, "AckWatchdogWorker schedule failed", e);
         }
 
-        showBookingNotification(bookingId, bookingType, serviceIntent);
+        boolean trayPosted = showBookingNotification(bookingId, bookingType, serviceIntent);
+        NotificationDiagnostics.record(getApplicationContext(), "tray_notification_posted", bookingId, bookingRequestId, trayPosted ? "posted" : "blocked");
         if (OfferTimer.INSTANCE.remainingSecondsFrom(serviceIntent) <= 0) return;
+
+        // Reuse the existing full-screen alert when one is visible; never open a second popup.
+        if (BookingAlertActivity.isOfferVisible()) {
+          launchBookingAlertActivity(bookingId, customer, community, serviceType, flatNo, price, bookingType, scheduledTime, prealertSent, bookingRequestId, committedOfferId, offerGeneration, ackToken, expiresAtSec, sentAtSec, ttlSeconds, buildingName, scheduledDate, deliveryRetry, serviceIntent.getBooleanExtra("suppress_alert_sound", false));
+          return;
+        }
 
         // Check overlay permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
           if (!android.provider.Settings.canDrawOverlays(this)) {
             Log.e(TAG, "❌ CRITICAL: No overlay permission! Falling back to Activity.");
+            NotificationDiagnostics.record(getApplicationContext(), "popup_blocked", bookingId, bookingRequestId, "overlay_permission");
             // Tell backend exactly why the popup will not appear via overlay
             BackendSync.INSTANCE.ackFailureAsync(getApplicationContext(), bookingId, "overlay_blocked", bookingRequestId, ackToken);
             // Try to show BookingAlertActivity as fallback
-            launchBookingAlertActivity(bookingId, customer, community, serviceType, flatNo, price, bookingType, scheduledTime, prealertSent, bookingRequestId, committedOfferId, offerGeneration, ackToken, expiresAtSec, sentAtSec, ttlSeconds, buildingName, scheduledDate);
+            launchBookingAlertActivity(bookingId, customer, community, serviceType, flatNo, price, bookingType, scheduledTime, prealertSent, bookingRequestId, committedOfferId, offerGeneration, ackToken, expiresAtSec, sentAtSec, ttlSeconds, buildingName, scheduledDate, deliveryRetry, serviceIntent.getBooleanExtra("suppress_alert_sound", false));
             return;
           } else {
             Log.d(TAG, "✅ Overlay permission granted");
@@ -396,12 +419,14 @@ public class MyFirebaseService extends FirebaseMessagingService {
 
         try {
           // Use regular startService since BookingOverlayService is no longer a foreground service
+          NotificationDiagnostics.record(getApplicationContext(), "popup_requested", bookingId, bookingRequestId, "overlay");
           startService(serviceIntent);
           Log.d(TAG, "✅ BookingOverlayService started successfully for " + bookingType + " booking!");
         } catch (Exception se) {
           Log.e(TAG, "❌ startService failed, falling back to BookingAlertActivity", se);
+          NotificationDiagnostics.record(getApplicationContext(), "popup_failed", bookingId, bookingRequestId, "service_start");
           BackendSync.INSTANCE.ackFailureAsync(getApplicationContext(), bookingId, "popup_failed", bookingRequestId, ackToken);
-          launchBookingAlertActivity(bookingId, customer, community, serviceType, flatNo, price, bookingType, scheduledTime, prealertSent, bookingRequestId, committedOfferId, offerGeneration, ackToken, expiresAtSec, sentAtSec, ttlSeconds, buildingName, scheduledDate);
+          launchBookingAlertActivity(bookingId, customer, community, serviceType, flatNo, price, bookingType, scheduledTime, prealertSent, bookingRequestId, committedOfferId, offerGeneration, ackToken, expiresAtSec, sentAtSec, ttlSeconds, buildingName, scheduledDate, deliveryRetry, serviceIntent.getBooleanExtra("suppress_alert_sound", false));
         }
 
       } else {
@@ -465,12 +490,15 @@ public class MyFirebaseService extends FirebaseMessagingService {
                                             String bookingRequestId, String committedOfferId, String offerGeneration,
                                             String ackToken,
                                             long expiresAtSec, long sentAtSec, int ttlSeconds,
-                                            String buildingName, String scheduledDate) {
+                                            String buildingName, String scheduledDate,
+                                            boolean deliveryRetry, boolean suppressAlertSound) {
     Log.d(TAG, "🚀 Launching BookingAlertActivity as fallback for " + bookingType + " booking");
-    if (!MainActivity.canOpenBookingActivity(this)) {
+    if (!BookingAlertActivity.isOfferVisible() && !MainActivity.canOpenBookingActivity(this)) {
       Log.d(TAG, "Background/locked: notification tap opens the booking alert");
+      NotificationDiagnostics.record(getApplicationContext(), "popup_blocked", bookingId, bookingRequestId, "background_or_locked");
       return;
     }
+    NotificationDiagnostics.record(getApplicationContext(), "popup_requested", bookingId, bookingRequestId, "activity");
 
     try {
       Intent activityIntent = new Intent(this, BookingAlertActivity.class);
@@ -494,6 +522,8 @@ public class MyFirebaseService extends FirebaseMessagingService {
       activityIntent.putExtra("expires_at", expiresAtSec);
       activityIntent.putExtra("sent_at", sentAtSec);
       activityIntent.putExtra("ttl_seconds", ttlSeconds);
+      activityIntent.putExtra("delivery_retry", deliveryRetry);
+      activityIntent.putExtra("suppress_alert_sound", suppressAlertSound);
 
       // Pass access token
       try {
@@ -653,12 +683,12 @@ public class MyFirebaseService extends FirebaseMessagingService {
     }
   }
 
-  private void showBookingNotification(String bookingId, String bookingType) {
-    showBookingNotification(bookingId, bookingType, null);
+  private boolean showBookingNotification(String bookingId, String bookingType) {
+    return showBookingNotification(bookingId, bookingType, null);
   }
 
-  private void showBookingNotification(String bookingId, String bookingType, Intent offerSource) {
-    BookingNotifications.post(this, bookingId, offerSource);
+  private boolean showBookingNotification(String bookingId, String bookingType, Intent offerSource) {
+    return BookingNotifications.post(this, bookingId, offerSource);
   }
 
   private void showCancellationNotification(String bookingId) {

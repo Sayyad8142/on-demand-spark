@@ -22,7 +22,8 @@ public class RepeatBookingQueueTest {
         Intent duplicate = new Intent().putExtra("booking_id", "same")
             .putExtra("booking_request_id", "r").putExtra("expires_at", original + 60);
         queue.preserveLiveIntent(ctx, duplicate);
-        assertEquals(original, duplicate.getLongExtra("expires_at", 0L));
+        // A later server deadline is an authorized retry and is kept as sent; it is never invented locally.
+        assertEquals(original + 60, duplicate.getLongExtra("expires_at", 0L));
         Intent undatedTap = new Intent().putExtra("booking_id", "same");
         queue.preserveLiveIntent(ctx, undatedTap);
         assertEquals(original, undatedTap.getLongExtra("expires_at", 0L));
@@ -212,5 +213,43 @@ public class RepeatBookingQueueTest {
         assertTrue(queue.enqueue(ctx, other));
         queue.releaseEndedBooking(ctx, "mine");
         assertTrue(queue.contains(ctx, "other"));
+    }
+
+    @Test public void retryIntentKeepsNewerDeadlineAndSuppressesDuplicateEffects() {
+        JSONObject first = offer("same", "r", 60);
+        queue.enqueue(ctx, first);
+        long retryDeadline = first.optLong("expires_at") + 60;
+        Intent retry = new Intent().putExtra("booking_id", "same").putExtra("booking_request_id", "r")
+            .putExtra("expires_at", retryDeadline).putExtra("suppress_alert_sound", true);
+        queue.preserveLiveIntent(ctx, retry);
+        assertEquals(retryDeadline, retry.getLongExtra("expires_at", 0L));
+        assertTrue(retry.getBooleanExtra("suppress_alert_sound", false));
+    }
+
+    @Test public void liveSameRequestRetryUsesLaterServerDeadlineOnly() {
+        JSONObject first = offer("same", "same-request", 60);
+        JSONObject retry = offer("same", "same-request", 120);
+        assertEquals(OfferQueue.EnqueueResult.ADDED, queue.enqueueDetailed(ctx, first));
+        assertEquals(OfferQueue.EnqueueResult.REPLACED, queue.enqueueDetailed(ctx, retry));
+        assertEquals(queue.keyOf(retry), queue.keyOf(queue.find(ctx, "same")));
+        assertEquals(OfferQueue.EnqueueResult.DUPLICATE, queue.enqueueDetailed(ctx, first));
+        assertEquals(queue.keyOf(retry), queue.keyOf(queue.find(ctx, "same")));
+    }
+
+    @Test public void delayedOriginalWithDifferentRequestCannotReplaceNewerDeadline() {
+        JSONObject retry = offer("same", "new-request", 120);
+        JSONObject delayed = offer("same", "old-request", 60);
+        assertTrue(queue.enqueue(ctx, retry));
+        assertEquals(OfferQueue.EnqueueResult.DUPLICATE, queue.enqueueDetailed(ctx, delayed));
+        assertEquals("new-request", queue.find(ctx, "same").optString("booking_request_id"));
+    }
+
+    @Test public void retryCannotReplaceWhileAtomicAcceptanceIsInFlight() {
+        JSONObject first = offer("same", "same-request", 60);
+        queue.enqueue(ctx, first);
+        assertTrue(queue.beginAcceptance(ctx, "same"));
+        assertEquals(OfferQueue.EnqueueResult.DUPLICATE, queue.enqueueDetailed(ctx, offer("same", "same-request", 120)));
+        queue.endAcceptance(ctx, "same");
+        assertEquals(OfferQueue.EnqueueResult.REPLACED, queue.enqueueDetailed(ctx, offer("same", "same-request", 120)));
     }
 }

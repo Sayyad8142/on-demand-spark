@@ -60,9 +60,8 @@ export const ACK_TOKEN_MAX_LEN = 2048;
 /** Returns the token only if it looks intact; never trims/re-encodes the value. */
 export function normalizeAckToken(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  const t = v.trim();
-  if (!t || t.length > ACK_TOKEN_MAX_LEN) return null;
-  return t;
+  if (!v || v.length > ACK_TOKEN_MAX_LEN || v !== v.trim()) return null;
+  return v;
 }
 
 /** Extracts `ack_token` (plus the camelCase alias) from an FCM data payload. */
@@ -269,6 +268,8 @@ interface AckArgs {
   event: AckEvent | "booking_seen";
   /** Signed acknowledgment token from the FCM payload — echoed unchanged. */
   ackToken?: string | null;
+  /** Authoritative server deadline; distinguishes a reopened same-request offer. */
+  timeoutAt?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -315,72 +316,131 @@ export function canonicalAckEvent(event: string): AckEvent {
   return (event === "booking_seen" ? "worker_seen" : event) as AckEvent;
 }
 
-export async function ackBookingDelivery({ bookingId, bookingRequestId, event: rawEvent, ackToken }: AckArgs): Promise<void> {
-  const event = canonicalAckEvent(rawEvent);
-  const cacheKey = key(bookingRequestId ?? bookingId ?? "?", event);
-  if (acked.has(cacheKey)) return;
-  acked.add(cacheKey);
+interface PendingAck extends AckArgs { queuedAt: number }
+const PENDING_ACK_KEY = "didi_pending_booking_acks_v1";
+const MAX_PENDING_ACKS = 100;
+const MAX_PENDING_AGE_MS = 24 * 60 * 60 * 1000;
+const inFlight = new Set<string>();
 
-  if (!bookingId && !bookingRequestId) return;
+function ackIdentity(args: AckArgs, event: AckEvent): string {
+  const tokenExpiry = args.ackToken ? ackTokenExpiryMs(args.ackToken) : null;
+  const parsed = args.timeoutAt ? Date.parse(args.timeoutAt) : NaN;
+  const deadline = Number.isFinite(parsed) ? parsed : tokenExpiry ?? 0;
+  return key(`${args.bookingRequestId ?? args.bookingId ?? "?"}:${deadline}`, event);
+}
 
+function readPendingAcks(): PendingAck[] {
   try {
-    // worker_id is best-effort: if it cannot be resolved locally we still send
-    // the ACK, and the edge function falls back to JWT-based resolution (or
-    // authenticates via the signed ack_token, which needs no session at all).
-    const workerId = await getWorkerId();
-    if (!workerId) {
-      console.warn(`[ACK] ${event}: worker_id unresolved locally, sending JWT-only ACK`);
-    }
+    const parsed = JSON.parse(localStorage.getItem(PENDING_ACK_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((p) => p && Date.now() - Number(p.queuedAt) < MAX_PENDING_AGE_MS) : [];
+  } catch { return []; }
+}
+function writePendingAcks(items: PendingAck[]) {
+  try { localStorage.setItem(PENDING_ACK_KEY, JSON.stringify(items.slice(-MAX_PENDING_ACKS))); } catch { /* bounded best-effort storage */ }
+}
+function upsertPendingAck(args: AckArgs, event: AckEvent) {
+  const identity = ackIdentity(args, event);
+  const items = readPendingAcks().filter((p) => ackIdentity(p, canonicalAckEvent(p.event)) !== identity);
+  items.push({ ...args, event, queuedAt: Date.now() });
+  writePendingAcks(items);
+}
+function removePendingAck(args: AckArgs, event: AckEvent) {
+  const identity = ackIdentity(args, event);
+  writePendingAcks(readPendingAcks().filter((p) => ackIdentity(p, canonicalAckEvent(p.event)) !== identity));
+}
 
-    // Explicit token wins; otherwise reuse the token the FCM push carried.
-    const token = normalizeAckToken(ackToken) ?? recallAckToken(bookingId, bookingRequestId);
-
-    // No token: the login is the only proof — make sure it is fresh first.
-    if (!token) await ensureFreshSession();
-
-    const body = buildAckBody({ bookingId, bookingRequestId, workerId, event, ackToken: token });
-
-    const { data, error } = await supabase.functions.invoke("ack-booking-delivery", { body });
-
-    if (error) {
-      // Token refused (missing on server, invalid, expired): retry ONCE with
-      // the verified worker login, no token and no worker_id.
-      if (sessionFallbackAllowed({ event, status: ackErrorStatus(error), sentToken: !!token }) && (await ensureFreshSession())) {
-        const fb = await supabase.functions.invoke("ack-booking-delivery", {
-          body: buildAckBody({ bookingId, bookingRequestId, workerId: null, event, ackToken: null }),
-        });
-        if (!fb.error) {
-          console.log(`[ACK] ${event} ok (session fallback)`);
-          return;
-        }
-      }
-      // Legacy receiver: a 400 on a delivery event is retried ONCE with the
-      // legacy event name. A 2xx there counts; anything else is not success.
-      const legacyBody = ackErrorStatus(error) === 400
-        ? buildLegacyAckBody({ bookingId, workerId, event })
-        : null;
-      if (legacyBody) {
-        const legacy = await supabase.functions.invoke("ack-booking-delivery", { body: legacyBody });
-        if (!legacy.error) {
-          console.log(`[ACK] ${event} ok (legacy receiver)`);
-          return;
-        }
-      }
-      // 400/401/403 (bad event, invalid/expired/mismatched token, wrong
-      // worker) are NOT successful acknowledgments — log the outcome, keep
-      // the token out of the message, and allow a later lifecycle event to
-      // retry with fresh state.
-      console.warn(`[ACK] ${event} failed`, error.message);
-      acked.delete(cacheKey);
-      return;
-    }
-    // 200 + skipped/request_not_found is terminal but NOT proof of delivery.
-    const skipped = (data as any)?.skipped === true || (data as any)?.reason === "request_not_found";
-    console.log(`[ACK] ${event} ${skipped ? "skipped (not recorded)" : "ok"}`);
-  } catch (e) {
-    console.warn(`[ACK] ${event} threw`, e);
-    acked.delete(cacheKey);
+type AckOutcome = "recorded" | "retry" | "terminal";
+function responseOutcome(response: { data: any; error: any }): AckOutcome {
+  if (!response.error) {
+    return response.data?.skipped === true || response.data?.reason === "request_not_found" ? "terminal" : "recorded";
   }
+  const status = ackErrorStatus(response.error);
+  return status == null || status === 408 || status === 429 || status >= 500 ? "retry" : "terminal";
+}
+
+async function performAck(args: AckArgs, event: AckEvent): Promise<AckOutcome> {
+  const suppliedToken = normalizeAckToken(args.ackToken) ?? recallAckToken(args.bookingId, args.bookingRequestId);
+  const tokenExpiry = suppliedToken ? ackTokenExpiryMs(suppliedToken) : null;
+  const token = suppliedToken && (tokenExpiry == null || tokenExpiry > Date.now()) ? suppliedToken : null;
+  if (!token && !SESSION_FALLBACK_EVENTS.has(event)) return "terminal";
+  if (!token && !(await ensureFreshSession())) return "retry";
+
+  // Signed tokens need no worker lookup. Session requests never send a phone-claimed worker_id.
+  const primary = await supabase.functions.invoke("ack-booking-delivery", {
+    body: buildAckBody({ ...args, workerId: null, event, ackToken: token }),
+  });
+  let outcome = responseOutcome(primary);
+  if (outcome === "recorded") return outcome;
+
+  if (primary.error && sessionFallbackAllowed({ event, status: ackErrorStatus(primary.error), sentToken: !!token })) {
+    if (!(await ensureFreshSession())) return "retry";
+    const fallback = await supabase.functions.invoke("ack-booking-delivery", {
+      body: buildAckBody({ ...args, workerId: null, event, ackToken: null }),
+    });
+    outcome = responseOutcome(fallback);
+    if (outcome === "recorded") {
+      console.log(`[ACK] ${event} ok (session fallback)`);
+      return outcome;
+    }
+    return outcome;
+  }
+
+  // Legacy event-name compatibility remains session-attached; worker_id is only a validated hint.
+  if (primary.error && ackErrorStatus(primary.error) === 400) {
+    const workerId = await getWorkerId();
+    const legacyBody = buildLegacyAckBody({ bookingId: args.bookingId, workerId, event });
+    if (legacyBody) return responseOutcome(await supabase.functions.invoke("ack-booking-delivery", { body: legacyBody }));
+  }
+  return outcome;
+}
+
+export async function ackBookingDelivery(args: AckArgs): Promise<void> {
+  const event = canonicalAckEvent(args.event);
+  if (!args.bookingId && !args.bookingRequestId) return;
+  const token = normalizeAckToken(args.ackToken) ?? recallAckToken(args.bookingId, args.bookingRequestId);
+  const normalized = { ...args, event, ackToken: token };
+  const cacheKey = ackIdentity(normalized, event);
+  if (acked.has(cacheKey) || inFlight.has(cacheKey)) return;
+
+  // Persist observed evidence before transport; retryable outcomes remain queued.
+  upsertPendingAck(normalized, event);
+  inFlight.add(cacheKey);
+  try {
+    const outcome = await performAck(normalized, event);
+    if (outcome === "recorded") {
+      acked.add(cacheKey);
+      removePendingAck(normalized, event);
+      console.log(`[ACK] ${event} ok`);
+    } else if (outcome === "terminal") {
+      removePendingAck(normalized, event);
+      console.warn(`[ACK] ${event} not recorded (terminal response)`);
+    }
+  } catch {
+    // Network/adapter failures stay in the durable queue without logging credentials.
+  } finally {
+    inFlight.delete(cacheKey);
+  }
+}
+
+let flushingAcks = false;
+/** Replays durable observations after reconnect/resume. Never blocks booking actions. */
+export async function flushPendingAcks(): Promise<void> {
+  if (flushingAcks) return;
+  flushingAcks = true;
+  try {
+    for (const pending of readPendingAcks()) await ackBookingDelivery(pending);
+  } finally {
+    flushingAcks = false;
+  }
+}
+
+export function pendingAckCount(): number { return readPendingAcks().length; }
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => { void flushPendingAcks(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void flushPendingAcks();
+  });
 }
 
 /** Reset the in-memory cache (e.g. on logout or test) */
@@ -389,5 +449,6 @@ export function resetAckCache() {
   rememberedTokens.clear();
   bookingAlias.clear();
   cachedWorkerId = null;
-  try { localStorage.removeItem(WORKER_ID_CACHE_KEY); } catch { /* ignore */ }
+  inFlight.clear();
+  try { localStorage.removeItem(WORKER_ID_CACHE_KEY); localStorage.removeItem(PENDING_ACK_KEY); } catch { /* ignore */ }
 }
