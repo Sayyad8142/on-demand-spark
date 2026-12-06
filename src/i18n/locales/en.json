@@ -1151,6 +1151,10 @@
     "Cleaning_quality": "Cleaning quality",
     "Arrived_late": "Arrived late",
     "Behaviour": "Behaviour",
-    "Work_incomplete": "Work incomplete"
+    "Work_incomplete": "Work incomplete",
+    "Wrong_OTP_count_attempts_left": "Wrong OTP. {{count}} attempts left.",
+    "Too_many_wrong_OTPs_Try_again_in_minutes_minutes_or_call_support": "Too many wrong OTPs. Try again in {{minutes}} minutes or call support.",
+    "Please_wait_a_few_seconds_before_trying_again": "Please wait a few seconds before trying again.",
+    "This_booking_can_no_longer_be_completed": "This booking can no longer be completed."
   }
 }

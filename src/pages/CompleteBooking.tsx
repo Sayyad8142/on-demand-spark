@@ -1,4 +1,5 @@
 import { mustStartFirst } from "@/lib/startOtp";
+import { closingOtpRefusal } from "@/lib/closingOtpAttempts";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -69,6 +70,7 @@ const trackEvent = (
   event:
     | "otp_submit_attempt"
     | "otp_wrong"
+    | "otp_refused"
     | "otp_success"
     | "otp_network_error"
     | "otp_retry_click"
@@ -358,7 +360,16 @@ export default function CompleteBooking() {
         const errorBody = backendMessage || fnError.message || "Something went wrong";
         const isPaymentRequired = backendPayload?.payment_required === true;
 
-        if (errorBody.includes("already completed")) {
+        const refusal = closingOtpRefusal(backendPayload);
+        if (refusal?.kind === "wrong") {
+          handleWrongOtp(refusal.message, enteredOtp);
+        } else if (refusal) {
+          // Server attempt protection (lock, too fast, reassigned/closed): shown as-is.
+          haptic.error();
+          setError(refusal.message);
+          setErrorKind("other");
+          trackEvent("otp_refused", bookingId, { kind: refusal.kind });
+        } else if (errorBody.includes("already completed")) {
           haptic.success();
           setSuccess(true);
           trackEvent("otp_success", bookingId, { already_completed: true });

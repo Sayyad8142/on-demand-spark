@@ -957,7 +957,7 @@
     "This_OTP_is_permanently_locked_Please_contact_support": "यह OTP स्थायी रूप से लॉक है। कृपया सहायता टीम से संपर्क करें।",
     "Start_OTP_has_not_been_verified_yet_Start_the_booking_first": "Start OTP अभी तक सत्यापित नहीं हुआ है। पहले बुकिंग शुरू करें।",
     "This_booking_uses_the_previous_OTP_system": "यह बुकिंग पिछले OTP सिस्टम का उपयोग करती है।",
-    "This_booking_is_no_longer_assigned_to_you": "यह बुकिंग अब आपको आवंटित नहीं है।",
+    "This_booking_is_no_longer_assigned_to_you": "यह बुकिंग अब आपको असाइन नहीं है।",
     "This_booking_is_already_finished_or_cancelled": "यह बुकिंग पहले ही समाप्त या रद्द हो चुकी है।",
     "Booking_not_found": "बुकिंग नहीं मिली।",
     "Session_expired_Please_log_in_again": "सत्र समाप्त हो गया। कृपया पुनः लॉगिन करें।",
@@ -1151,6 +1151,10 @@
     "Cleaning_quality": "सफ़ाई की गुणवत्ता",
     "Arrived_late": "देर से पहुँचीं",
     "Behaviour": "व्यवहार",
-    "Work_incomplete": "काम अधूरा"
+    "Work_incomplete": "काम अधूरा",
+    "Wrong_OTP_count_attempts_left": "गलत OTP। {{count}} प्रयास बचे हैं।",
+    "Too_many_wrong_OTPs_Try_again_in_minutes_minutes_or_call_support": "बहुत बार गलत OTP डाला गया। {{minutes}} मिनट बाद फिर कोशिश करें या सपोर्ट को कॉल करें।",
+    "Please_wait_a_few_seconds_before_trying_again": "दोबारा कोशिश करने से पहले कुछ सेकंड रुकें।",
+    "This_booking_can_no_longer_be_completed": "यह बुकिंग अब पूरी नहीं की जा सकती।"
   }
 }
