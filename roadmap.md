@@ -2,7 +2,7 @@
 - [x] Close completed-booking INSERT and collected-payment gaps in migration 001.
 - [x] Add ten-guess lifetime lock, reassignment persistence and Start OTP verification to 003.
 - [x] Remove every payout write from the staged completion function; assess V2 gateway compatibility.
-- [ ] Run focused/full tests, typecheck and build; export V2 ZIP with Admin/User App handoff.
+- [x] Run focused/full tests, typecheck and build; export V2 ZIP with Admin/User App handoff.
 - [ ] Production migration, function deployment and isolated real-database verification await owner/Admin approval.
 
 ## Notification reliability remediation — 6 Dec 2026, no deployment/publication
