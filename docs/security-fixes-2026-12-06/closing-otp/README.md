@@ -1,42 +1,77 @@
-# DIDI-NOW-CLOSING-OTP-SECURITY-0612 — Closing OTP (WM-LIVE-01, WM-LIVE-08, attempt protection)
+# DIDI-NOW-CLOSING-OTP-SECURITY-V2-0612
 
-**Status: staged, NOT applied.** Nothing was executed on the shared database, no function was deployed, no booking/OTP/payout touched.
+**Status: staged, NOT applied.** This package responds to `ADMIN-CLOSING-OTP-FINAL-VERIFY-0612`. No migration was executed, no function was deployed, and no booking, OTP, payout or production setting was changed.
 
-## Live state (read-only, 2026-12-06)
-- `authenticated` and `anon` have SELECT on `bookings.completion_otp`; RLS lets the assigned worker read their booking row → worker can read the customer Closing OTP (WM-LIVE-08).
-- `bookings_worker_update_assigned` / `bookings_update_own_firebase` allow updates; `guard_booking_completion_source` only checks labels and `guard_booking_sensitive_fields` does not protect `status`, `completion_source`, `completed_by`, `otp_verified_at`, `completed_at` → a worker (or customer) can write `status='completed', completion_source='otp', completed_by='worker', otp_verified_at=now()` and fire both payout triggers (WM-LIVE-01).
-- Duplicate earnings are already prevented by `worker_payouts_booking_id_unique`; the payout triggers fire only on the transition into `completed`.
-- Worker App source never reads `completion_otp`, never uses `select("*")` on bookings, and completes only via `complete-booking-with-otp` (service role, verifies login, assignment, OTP, state) or `otp-v2-gateway`.
+## Corrections in V2
 
-## Files (apply in this order, each in its own transaction)
-1. `001_completion_lock.sql` — trigger `aaa1_guard_booking_completion_lock`: only service_role, direct DB sessions or `is_admin()` may move a booking into `completed`, change completion evidence/`completion_otp`, or re-open a completed booking. Admin (non-service) completions are logged to `booking_events` (`admin_completion`). Revokes `update_booking_status` from app logins. Rollback: `001_completion_lock_ROLLBACK.sql`.
-2. `002_completion_otp_column_lock.sql` — replaces table-wide SELECT for `anon`/`authenticated` with SELECT on every column except `completion_otp`; adds `admin_get_booking_completion_otp(uuid)` (admin-only). Customer rating-to-reveal (`submit_worker_rating_verified`, SECURITY DEFINER) is unchanged. Rollback: `002_completion_otp_column_lock_ROLLBACK.sql`.
+### 001 — completion lock
+`001_completion_lock.sql` now protects both INSERT and UPDATE, independently of the Start OTP switch:
+- Non-trusted callers cannot insert an already-completed booking or insert fabricated completion evidence.
+- Only service_role, direct database maintenance sessions or `is_admin()` may complete/re-open a booking or change completion evidence.
+- `worker_collected_payment` cannot be changed by an app worker/customer after completion. Legitimate collection before completion remains available; trusted server/Admin corrections remain available afterward.
+- Existing authoritative payout triggers remain the only payout creators. Admin completion is still audited.
+- Rollback: `001_completion_lock_ROLLBACK.sql`.
 
-3. `003_closing_otp_attempt_protection.sql` — tables `closing_otp_attempts` (per-booking counter/lock, no OTP stored) and `closing_otp_attempt_log` (audit, admin-readable only); service-role-only `_closing_otp_verify_and_complete(booking, worker, otp)` which locks the booking row, refuses non-assigned workers and non-completable/cancelled bookings, enforces ≥3 s between attempts and 5 wrong → 15-minute lock, and on a correct code completes the booking in the same transaction (replay returns `already_completed`); admin-only `admin_reset_closing_otp_attempts(booking, reason)` (reason ≥5 chars, audited). Rollback: `003_closing_otp_attempt_protection_ROLLBACK.sql`.
-4. `edge-function/complete-booking-with-otp.index.ts` — staged replacement for the hosted `complete-booking-with-otp`: verifies the login and assignment as before, then calls `_closing_otp_verify_and_complete` instead of comparing the code itself; returns `code` (`OTP_INCORRECT`, `OTP_LOCKED`, `OTP_TOO_FAST`, `NOT_ASSIGNED`, `BOOKING_NOT_COMPLETABLE`), `attempts_remaining`, `retry_after_seconds`. Payout creation, history and event logging are unchanged. **Deploy only after 003 is applied** (otherwise every legacy completion fails with 503). Rollback: redeploy the current `supabase/functions/complete-booking-with-otp/index.ts`.
+### 002 — Closing OTP column lock
+`002_completion_otp_column_lock.sql` is unchanged. It removes app-role access to `bookings.completion_otp`, preserves other explicitly granted columns and adds an admin-only reader. Customer rating-to-reveal remains unchanged.
+**Still NO-GO** until the Admin Panel and User App stop direct OTP/full-row reads and realtime is tested on an isolated copy.
+Rollback: `002_completion_otp_column_lock_ROLLBACK.sql`.
 
-Apply order: 001 → 003 → deploy staged edge function → (after User App/Admin requirements) 002.
-The Worker App (this commit) already shows the new messages in English, Hindi and Telugu and falls back to the existing handling when the server sends no `code`, so it is safe before and after the server change.
-The hosted `otp-v2-gateway` (Admin-owned) has its own lock codes (`LOCKED`, `LIFETIME_LOCKED`) and is not changed; Admin should confirm it enforces equivalent limits for V2 bookings. Start OTP (`verify_start_otp`) is not touched.
+### 003 — attempt protection
+`003_closing_otp_attempt_protection.sql` preserves the original five-wrong/15-minute lock and three-second spacing, and adds:
+- Ten lifetime incorrect attempts per booking before `OTP_LIFETIME_LOCKED`; audited Admin recovery is then required.
+- `lifetime_failed_count` and `lifetime_locked_at` survive temporary-lock expiry, app restart, device/login changes and worker reassignment.
+- `START_NOT_VERIFIED` when `start_otp_required=true` but authoritative Start OTP evidence (`started_at` plus started state) is absent. Unflagged legacy bookings retain their existing completion states.
+- One booking-row lock around assignment, status, Start OTP, limits, verification and completion. No OTP value or payout row is written to the attempt tables.
+- `admin_reset_closing_otp_attempts` clears temporary and lifetime counters only with an Admin reason of at least five characters and writes an audit row.
+- Rollback: `003_closing_otp_attempt_protection_ROLLBACK.sql` (restore the prior hosted function first).
 
-001 is safe to apply independently. **002 is blocked** until User App and Admin Panel meet the requirements below.
+### Staged legacy completion function
+`edge-function/complete-booking-with-otp.index.ts` stays outside `supabase/functions`.
+- Calls only `_closing_otp_verify_and_complete` for booking completion.
+- Contains no `createOrFetchPayout`, no `worker_payouts` insert, no UPI payout routing and no “missing payout restored” behavior.
+- Reads an existing payout only for the existing success display. A replayed historical completed booking with no payout returns `payout: null` and creates nothing.
+- Returns `OTP_INCORRECT`, `OTP_LOCKED`, `OTP_LIFETIME_LOCKED`, `OTP_TOO_FAST`, `START_NOT_VERIFIED`, assignment/status errors and retry timing to the existing translated Worker UI.
+- Existing booking history/event writes remain. Existing database triggers and the Cashfree payout engine alone create earnings/payouts.
 
-## User App compatibility requirements (before 002)
-- No `bookings` read as anon/authenticated may include `completion_otp` or use `select("*")` / `select()` / realtime payload reads of `completion_otp`. Use explicit column lists.
-- Closing OTP reveal must come only from `submit_worker_rating_verified` (rating-to-reveal).
-- No User App code may write `status='completed'`, `completion_source`, `completed_by`, `otp_verified_at`, `completed_at` or `completion_otp` (blocked by 001).
-- Payment-safety migrations: must not replace `guard_booking_sensitive_fields`, `guard_booking_completion_source`, `create_worker_payout_on_completion` or the payout triggers in a way that removes these checks; if they recreate the bookings table grants, they must re-apply 002's column grant (and grant SELECT on any newly added bookings column explicitly). Apply payment-safety migrations and 001/002 in one coordinated window, 001 first.
+### Newer OTP gateway
+See `OTP-V2-GATEWAY-CORRECTION.md`. V2 is off by default; the live hash RPC is missing. No signature or gateway implementation was guessed. Admin must supply the hosted source/hash contract and refactor V2 to the same transactional completion engine before enabling it.
+
+## Deployment order (approval required)
+
+1. On an isolated copy of the real shared schema, apply `001_completion_lock.sql`; run forged INSERT/UPDATE, collection and Admin workflow tests.
+2. Apply `003_closing_otp_attempt_protection.sql`; run legacy and V2-compatible concurrency, lifetime, reassignment, Start OTP and replay tests.
+3. Deploy the staged legacy function only to that isolated copy and run end-to-end completion tests.
+4. Production order after separate owner approval: **001 → 003 → staged legacy function**. Do not deploy the function before 003.
+5. Apply `002_completion_otp_column_lock.sql` only after every Admin/User App requirement below is satisfied and realtime is verified.
+6. Keep V2 off until its separate Admin correction is implemented and tested. Do not enable mandatory update or change payout settings as part of this package.
+
+## User App compatibility requirements
+
+- Never insert a booking as `completed` or supply completion evidence during ordinary booking creation. Completion must use an authoritative server path.
+- Do not write completion fields or change `worker_collected_payment` after completion. Pre-completion collection remains unchanged; post-completion corrections require trusted server/Admin handling.
+- Do not create payouts from booking completion code. Preserve existing Cashfree routing, first-ten instant allowance, 8 PM IST consolidated payouts, commission/cutoff, cash/held settlement and historical records.
+- Before 002, remove every app-role `completion_otp` read and every `select("*")`/unlisted `bookings` select. Closing OTP reveal must remain rating-to-reveal through `submit_worker_rating_verified`.
+- Payment-safety migrations must preserve the completion/collection guards and authoritative payout triggers, must not re-grant table-wide `bookings` SELECT after 002, and must explicitly grant any newly added readable column.
+- Coordinate one apply window with the User App payment-safety migrations: 001 first, then 003/function, then 002 only after compatibility is proven.
 
 ## Admin Panel verification prompt
-Perform a **read-only** verification for WORKER-SECURITY-OTP-0612. Do not migrate, deploy or change data.
-1. Search the Admin Panel source for every read of `bookings.completion_otp` and every `from("bookings").select("*")` / unlisted select made with a user (non-service-role) session. List each file and line. Each must move to `admin_get_booking_completion_otp(booking_id)` or an explicit column list before 002.
-2. List every Admin path that completes a booking (`admin_complete_booking_with_otp`, `admin_set_booking_status`, direct updates, cron/SQL jobs, edge functions). Confirm each runs as service_role, as postgres, or as a user for whom `is_admin()` is true. Any other path will be refused by 001.
-3. Confirm the hosted `complete-booking-with-otp` and `otp-v2-gateway` functions use the service role for the final booking update and verify the login, assignment, OTP and booking state first.
-4. Confirm the payment-safety migrations prepared for the User App do not drop or replace the triggers/grants named above, and propose one combined apply order.
-5. Confirm whether Supabase Realtime `postgres_changes` on `bookings` is used by any app; after 002 verify on an isolated copy that realtime payloads no longer carry `completion_otp` to workers.
-6. On an isolated copy (never production): apply 001, 003, then 002; deploy the staged edge function to that copy only; test 5 wrong codes → lock, 3-second spacing, two parallel requests with the same and different codes, Admin reset with reason, reassignment mid-lock; run End OTP (legacy + V2), admin OTP completion, admin status change, customer rating-to-reveal, and a forged worker completion (must fail with no payout). Report results.
-7. Confirm `otp-v2-gateway` attempt limits for V2 bookings and that no other caller relies on the edge function's old error text other than `Invalid OTP`.
-Return a report only. Production apply requires the owner's explicit approval.
 
-## Not covered here (separate findings / approvals)
-- `admin_complete_booking_with_otp` labels completions `completed_by='worker'` (kept for payout compatibility; now audit-logged).
+Perform read-only source verification first; use an isolated database copy for execution tests. Do not migrate or deploy production.
+
+1. Confirm the direct OTP reads in `src/pages/Dashboard.tsx` and `src/components/bookings/BookingsList.tsx`, and every unlisted/`select("*")` bookings read identified in the Admin report, are replaced before 002. Search for new occurrences too.
+2. List every completion path and confirm it runs as service_role, postgres or a verified Admin. Test authorized Admin completion and customer rating-to-reveal.
+3. Test an app-role INSERT with `status='completed'` while Start OTP is disabled: it must fail and create no earning. Test ordinary pending booking INSERT: it must still work.
+4. Test collection before completion (allowed), app-role collection changes after completion (refused, no payout), and a trusted correction after completion (existing payout engine only).
+5. Test five wrong attempts/15-minute lock, three-second spacing, ten lifetime wrong attempts, correct-code refusal while locked, and audited Admin reset. Repeat after reassignment and from two simultaneous requests.
+6. With Start OTP required, Closing OTP before verified Start must return `START_NOT_VERIFIED`; after authoritative Start it must complete once. With Start OTP unflagged, legacy accepted/on-the-way/started flows must still work.
+7. Replay a completed historical booking whose payout row is absent. The staged function must return success with no payout and must not insert one. Verify no `createOrFetchPayout` or direct payout insert remains.
+8. Confirm User App payment-safety migrations preserve all named guards/triggers/grants and provide the combined apply order.
+9. Test realtime payloads after 002 on the isolated copy; workers must not receive `completion_otp`.
+10. For V2, provide hosted source and hash/RPC contracts and implement `OTP-V2-GATEWAY-CORRECTION.md`; do not simply create a guessed RPC name or enable the client switch.
+
+## Offline tests and limits
+
+Focused tests execute the actual staged SQL using PGlite against a model of the confirmed live rules. They cover unauthorized INSERT/UPDATE, collected-payment manipulation, temporary/lifetime limits, reassignment, Start OTP, replay, Admin recovery, rating-to-reveal, rollbacks and staged-function payout writes. See `TEST-RESULTS.md` for exact counts.
+
+PGlite is not a copy of the real shared database and does not prove true multi-connection concurrency, realtime behavior or hosted-function deployment. Those remain release blockers. Start OTP business logic and timings were not changed.

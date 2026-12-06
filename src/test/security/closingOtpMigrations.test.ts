@@ -77,6 +77,30 @@ describe("WM-LIVE-01 completion lock", () => {
     expect(await status()).toBe("started");
     expect(await payouts()).toBe(0);
   });
+  test("customer cannot INSERT a completed booking when Start OTP is disabled", async () => {
+    const id = "aaaaaaaa-0000-0000-0000-000000000002";
+    await expect(as("authenticated", CUSTOMER, `INSERT INTO bookings(id,user_id,worker_id,status,price_inr,completion_otp,start_otp_required)
+      VALUES ('${id}','${CUSTOMER}','${WORKER}','completed',400,'1234',false)`)).rejects.toThrow(/server verification/);
+    const rows = await db.query<{ n: number }>(`SELECT count(*)::int n FROM bookings WHERE id='${id}'`);
+    expect(rows.rows[0].n).toBe(0);
+    expect(await payouts()).toBe(0);
+  });
+  test("worker cannot change collected-payment evidence on a completed booking or restore a historical payout", async () => {
+    await as("service_role", null, EDGE_COMPLETE);
+    await db.exec(`DELETE FROM worker_payouts WHERE booking_id='${B}'`); // historical completed booking with no payout
+    await expect(as("authenticated", WORKER, `UPDATE bookings SET worker_collected_payment=true WHERE id='${B}'`))
+      .rejects.toThrow(/server-managed after completion/);
+    expect(await payouts()).toBe(0);
+    await as("service_role", null, `UPDATE bookings SET worker_collected_payment=true WHERE id='${B}'`);
+    expect(await payouts()).toBe(1); // existing authoritative collection trigger only
+  });
+  test("legitimate worker collection before completion still works", async () => {
+    await as("authenticated", WORKER, `UPDATE bookings SET worker_collected_payment=true WHERE id='${B}'`);
+    expect(await payouts()).toBe(0);
+    await as("service_role", null, EDGE_COMPLETE);
+    expect(await status()).toBe("completed");
+    expect(await payouts()).toBe(1);
+  });
   test("rollback restores the previous behaviour", async () => {
     await db.exec(LOCK_RB);
     await as("authenticated", WORKER, FORGE);

@@ -27,7 +27,9 @@ CREATE TABLE user_roles(user_id uuid, role text);
 CREATE TABLE workers(id uuid primary key, user_id text);
 CREATE TABLE bookings(id uuid primary key, user_id uuid, worker_id uuid, status text, price_inr int,
   completion_otp text, completion_source text, completed_by text, otp_verified_at timestamptz,
-  completed_at timestamptz, updated_at timestamptz, notes text);
+  completed_at timestamptz, updated_at timestamptz, notes text,
+  worker_collected_payment boolean NOT NULL DEFAULT false,
+  start_otp_required boolean NOT NULL DEFAULT false, started_at timestamptz);
 CREATE TABLE booking_events(id bigserial, booking_id uuid not null, type text not null, meta jsonb, created_at timestamptz not null default now());
 CREATE TABLE worker_payouts(booking_id uuid unique, worker_id uuid, amount int);
 CREATE TABLE worker_ratings(booking_id uuid unique, worker_id uuid, user_id uuid, rating int);
@@ -47,6 +49,9 @@ CREATE TRIGGER trg_pay_a AFTER UPDATE OF status ON bookings FOR EACH ROW
  WHEN (NEW.status='completed' AND OLD.status IS DISTINCT FROM 'completed' AND NEW.worker_id IS NOT NULL) EXECUTE FUNCTION pay();
 CREATE TRIGGER trg_pay_b AFTER UPDATE ON bookings FOR EACH ROW
  WHEN (NEW.status='completed' AND OLD.status IS DISTINCT FROM NEW.status AND NEW.worker_id IS NOT NULL) EXECUTE FUNCTION pay();
+CREATE TRIGGER trg_pay_collection AFTER UPDATE OF worker_collected_payment ON bookings FOR EACH ROW
+ WHEN (NEW.status='completed' AND OLD.status='completed' AND NEW.worker_collected_payment=true
+   AND OLD.worker_collected_payment IS DISTINCT FROM true AND NEW.worker_id IS NOT NULL) EXECUTE FUNCTION pay();
 ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
 CREATE POLICY own_sel ON bookings FOR SELECT USING (user_id=get_profile_id());
 CREATE POLICY wrk_sel ON bookings FOR SELECT USING (EXISTS (SELECT 1 FROM workers w WHERE w.id=bookings.worker_id AND w.user_id=auth.uid()::text));
@@ -54,8 +59,9 @@ CREATE POLICY adm_sel ON bookings FOR SELECT USING (auth.uid() IS NOT NULL AND i
 CREATE POLICY adm_upd ON bookings FOR UPDATE TO authenticated USING (auth.uid() IS NOT NULL AND is_admin());
 CREATE POLICY own_upd ON bookings FOR UPDATE USING (user_id=get_profile_id());
 CREATE POLICY wrk_upd ON bookings FOR UPDATE USING (EXISTS (SELECT 1 FROM workers w WHERE w.id=bookings.worker_id AND w.user_id=auth.uid()::text));
+CREATE POLICY own_ins ON bookings FOR INSERT WITH CHECK (user_id=get_profile_id());
 GRANT SELECT ON workers, user_roles TO anon, authenticated;
-GRANT SELECT, UPDATE ON bookings TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON bookings TO anon, authenticated;
 GRANT ALL ON bookings, worker_payouts, booking_events, worker_ratings TO service_role;
 CREATE FUNCTION update_booking_status(p uuid, s text) RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ UPDATE bookings SET status=s WHERE id=p $$;
 GRANT EXECUTE ON FUNCTION update_booking_status(uuid,text) TO authenticated;

@@ -1,4 +1,4 @@
--- ROLLBACK for 001_completion_lock_DRAFT.sql — DRAFT, NOT EXECUTED.
+-- ROLLBACK for 001_completion_lock.sql — STAGED, NOT EXECUTED.
 -- Removes exactly the objects that draft creates, in dependency order:
 --   trigger aaa1_guard_booking_completion_lock ON public.bookings
 --   function public.guard_booking_completion_lock()

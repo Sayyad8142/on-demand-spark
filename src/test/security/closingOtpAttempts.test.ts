@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Offline tests for WORKER-CLOSING-OTP-RATE-LIMIT-0612 (003 attempt protection) on top of 001 + 002.
 import { beforeEach, describe, expect, test } from "vitest";
-import { ADMIN, ATTEMPTS, ATTEMPTS_RB, B, COL, LOCK, OTHER, WORKER, as, db, payouts, setup, status } from "./closingOtpModel";
+import { ADMIN, ATTEMPTS, ATTEMPTS_RB, B, COL, EDGE_COMPLETE, LOCK, OTHER, WORKER, as, db, payouts, setup, status } from "./closingOtpModel";
 
 type Verdict = { ok: boolean; code?: string; completed?: boolean; already_completed?: boolean; attempts_remaining?: number; retry_after_seconds?: number };
 async function attempt(otp: string, worker = WORKER): Promise<Verdict> {
@@ -104,6 +104,64 @@ describe("Closing OTP attempt protection", () => {
       + JSON.stringify((await db.query(`SELECT * FROM closing_otp_attempts`)).rows);
     expect(dump).not.toContain("1234");
     expect(dump).not.toContain("7391");
+  });
+
+  test("ten lifetime wrong attempts require audited Admin recovery and survive temporary locks", async () => {
+    for (let i = 0; i < 5; i++) { await attempt("0000"); await wait(3); }
+    await wait(15 * 60);
+    for (let i = 0; i < 4; i++) {
+      expect((await attempt("0000")).code).toBe("OTP_INCORRECT");
+      await wait(3);
+    }
+    // Concurrent-style burst at the boundary: the booking row lock permits one
+    // counted transition; subsequent requests see the lifetime lock.
+    const burst = [];
+    for (let i = 0; i < 8; i++) burst.push(await attempt("0000"));
+    expect(burst[0]).toMatchObject({ ok: false, code: "OTP_LIFETIME_LOCKED", attempts_remaining: 0 });
+    expect(burst.slice(1).every((v) => v.code === "OTP_LIFETIME_LOCKED")).toBe(true);
+    const counter = await db.query<{ lifetime_failed_count: number }>(`SELECT lifetime_failed_count FROM closing_otp_attempts WHERE booking_id='${B}'`);
+    expect(counter.rows[0].lifetime_failed_count).toBe(10);
+    expect((await db.query(`SELECT * FROM closing_otp_attempt_log WHERE outcome='lifetime_locked_out'`)).rows.length).toBe(1);
+    expect(await attempt("1234")).toMatchObject({ ok: false, code: "OTP_LIFETIME_LOCKED" });
+    expect(await status()).toBe("started");
+    expect(await payouts()).toBe(0);
+
+    await as("authenticated", ADMIN, `SELECT admin_reset_closing_otp_attempts('${B}','Customer identity confirmed by manager')`);
+    expect(await attempt("1234")).toMatchObject({ ok: true, completed: true });
+    expect(await payouts()).toBe(1);
+  });
+
+  test("reassignment preserves both temporary and lifetime attempt counters", async () => {
+    for (let i = 0; i < 4; i++) { await attempt("0000"); await wait(3); }
+    await db.exec(`UPDATE bookings SET worker_id='${OTHER}' WHERE id='${B}'`);
+    expect(await attempt("0000", OTHER)).toMatchObject({ ok: false, code: "OTP_LOCKED", retry_after_seconds: 900 });
+    const counter = await db.query<{ failed_count: number; lifetime_failed_count: number }>(`SELECT failed_count,lifetime_failed_count FROM closing_otp_attempts WHERE booking_id='${B}'`);
+    expect(counter.rows[0]).toEqual({ failed_count: 5, lifetime_failed_count: 5 });
+    expect(await attempt("1234")).toMatchObject({ ok: false, code: "NOT_ASSIGNED" });
+    expect(await payouts()).toBe(0);
+  });
+
+  test("Start OTP-required bookings need authoritative start verification before Closing OTP", async () => {
+    await db.exec(`UPDATE bookings SET status='accepted', start_otp_required=true, started_at=NULL WHERE id='${B}'`);
+    expect(await attempt("1234")).toMatchObject({ ok: false, code: "START_NOT_VERIFIED" });
+    expect(await status()).toBe("accepted");
+    expect(await payouts()).toBe(0);
+    await db.exec(`UPDATE bookings SET status='started', started_at=now() WHERE id='${B}'`);
+    expect(await attempt("1234")).toMatchObject({ ok: true, completed: true });
+    expect(await payouts()).toBe(1);
+  });
+
+  test("legacy completion remains available without Start OTP from an accepted booking", async () => {
+    await db.exec(`UPDATE bookings SET status='accepted', start_otp_required=false, started_at=NULL WHERE id='${B}'`);
+    expect(await attempt("1234")).toMatchObject({ ok: true, completed: true, from_status: "accepted" });
+    expect(await payouts()).toBe(1);
+  });
+
+  test("replaying a historical completed booking never creates a missing payout", async () => {
+    await as("service_role", null, EDGE_COMPLETE);
+    await db.exec(`DELETE FROM worker_payouts WHERE booking_id='${B}'`);
+    expect(await attempt("1234")).toMatchObject({ ok: true, already_completed: true });
+    expect(await payouts()).toBe(0);
   });
 
   test("rollback removes the protection objects", async () => {
