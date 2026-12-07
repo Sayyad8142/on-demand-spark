@@ -4,6 +4,7 @@ import { canShowWorkerBookingOffer, logScheduledOfferDecision } from "@/lib/sche
 import { ackBookingDelivery } from "@/lib/bookingAck";
 import { isAcceptanceClosedError, ACCEPTANCE_CLOSED_MESSAGE } from "@/lib/acceptanceClosed";
 import { offerAcceptanceRpc, FAVORITE_V1_STATUS_ENABLED, OFFER_STATUS_RPC } from '@/lib/offerAcceptanceContract';
+import { offerV2Identity, tapIsOlderGeneration, v2ClosedError, ACCEPT_V2_RPC, REJECT_V2_RPC, type OfferV2Identity } from '@/lib/offerV2';
 import { parseFavoriteOfferStatus, favoriteLocalDeadline } from '@/lib/favoriteOfferStatus';
 
 // Helper to ensure session is valid before making API calls
@@ -68,6 +69,7 @@ export async function tryAccept(
   if (workerError) return { success: false, error: "Unable to check offer. Please try again." };
   if (!worker) return { success: false, error: "not-offered" };
   let deadline: number;
+  let v2: OfferV2Identity | null = null;
   if (FAVORITE_V1_STATUS_ENABLED) {
     const { data, error } = await (supabase.rpc as any)(OFFER_STATUS_RPC, { p_booking_id: bookingId });
     const status = !error && parseFavoriteOfferStatus(data, { bookingId, requestId: originalRequestId });
@@ -77,7 +79,7 @@ export async function tryAccept(
   } else {
   let requestQuery = supabase
     .from("booking_requests")
-    .select("id, status, timeout_at")
+    .select("id, status, timeout_at, offer_generation")
     .eq("booking_id", bookingId)
     .eq("worker_id", worker.id);
   if (originalRequestId) requestQuery = requestQuery.eq('id', originalRequestId);
@@ -87,8 +89,10 @@ export async function tryAccept(
   const serverDeadline = Date.parse(activeRequest.timeout_at ?? "");
   const originalDeadline = originalTimeoutAt ? Date.parse(originalTimeoutAt) : serverDeadline;
   deadline = Math.min(serverDeadline, originalDeadline);
+  v2 = offerV2Identity(activeRequest as any);
   if (!Number.isFinite(deadline)) return { success: false, error: "Unable to check offer. Please try again." };
   if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
+  if (tapIsOlderGeneration(originalTimeoutAt, activeRequest.timeout_at)) return { success: false, error: "offer-closed" };
   }
 
   
@@ -98,7 +102,9 @@ export async function tryAccept(
 
   // Recheck after asynchronous preflight; the server remains the final authority.
   if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
-  const { data, error } = await supabase.rpc(offerAcceptanceRpc(), { p_booking_id: bookingId });
+  const { data, error } = v2
+    ? await (supabase.rpc as any)(ACCEPT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })
+    : await supabase.rpc(offerAcceptanceRpc(), { p_booking_id: bookingId });
   
   if (error) {
     if (isAcceptanceClosedError(error)) {
@@ -113,6 +119,8 @@ export async function tryAccept(
   
   if (!result?.success) {
     console.error("❌ Booking accept failed:", result?.error);
+    const closed = (result as any)?.stale === true ? v2ClosedError(result?.error) : null;
+    if (closed) return { success: false, error: closed };
     // favorite-v1 (additive): a server-confirmed non-actionable offer is closed, not retried.
     const offer = parseFavoriteOfferStatus(result?.offer, { bookingId, requestId: originalRequestId });
     if (offer && !offer.actionable) return { success: false, error: "offer-closed" };
@@ -158,12 +166,28 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
     return { success: false, shouldNotify: false, error: "session-expired" };
   }
 
-  let { data, error } = await supabase.rpc("reject_booking_offer" as any, { p_booking_id: bookingId });
+  // offer-v2: name the exact offer generation the worker saw.
+  let v2: OfferV2Identity | null = null;
+  {
+    let q = supabase.from("booking_requests").select("id, status, timeout_at, offer_generation").eq("booking_id", bookingId);
+    if (originalRequestId) q = q.eq("id", originalRequestId);
+    // A failed read falls back to the legacy endpoint (still server-validated).
+    let row: any = null;
+    try { const { data: rows } = await q.order("created_at", { ascending: false }).limit(1); row = rows?.[0] ?? null; } catch { row = null; }
+    if (row && tapIsOlderGeneration(originalTimeoutAt, row.timeout_at)) {
+      return { success: false, shouldNotify: false, offerGone: true, error: "offer-closed" };
+    }
+    v2 = offerV2Identity(row);
+  }
+  const call = () => v2
+    ? (supabase.rpc as any)(REJECT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })
+    : supabase.rpc("reject_booking_offer" as any, { p_booking_id: bookingId });
+  let { data, error } = await call();
   // Expired token race: refresh once and retry.
   if (error && /jwt|401|expired/i.test(error.message)) {
     const { error: refreshErr } = await supabase.auth.refreshSession();
     if (refreshErr) return { success: false, shouldNotify: false, error: "session-expired" };
-    ({ data, error } = await supabase.rpc("reject_booking_offer" as any, { p_booking_id: bookingId }));
+    ({ data, error } = await call());
   }
 
   if (error) {
@@ -173,7 +197,7 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
 
   const result = data as { success?: boolean; confirmed?: boolean; error?: string; should_notify?: boolean; next_tier?: number };
   if (!result?.success || !result?.confirmed) {
-    const err = result?.error || "unknown";
+    const err = v2ClosedError(result?.error) ?? (result?.error || "unknown");
     const offerGone = ["offer-expired", "booking-already-accepted", "offer-closed", "request-not-found"].includes(err);
     return { success: false, shouldNotify: false, offerGone, error: err };
   }

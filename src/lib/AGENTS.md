@@ -1,7 +1,7 @@
 # Notification transport safety
 
 - FCM receive/tap normalize through `fcmOffer.ts` with an absolute deadline; native Accept/retry checks that original deadline via AlertPresentationRules after refresh and before sending. Why: delayed taps and refreshes must never extend an offer.
-- Every web/native/overlay/deep-link Accept calls only `try_accept_booking` (offerAcceptanceContract); favorite-v1 status is parsed only by favoriteOfferStatus / OfferAcceptanceContract.favoriteDeadline, behind an OFF flag, with no legacy fallback when ON. Why: one server-hardened endpoint stays compatible with released builds and an invalid status must never create an actionable offer.
+- Accept/Reject use live offer-v2 (`try_accept_booking_v2`/`reject_booking_offer_v2` with own request id + integer `offer_generation`) via `offerV2.ts` / native `OfferV2.kt`; a tap whose deadline is older than the server's is refused as closed; with no readable generation they fall back to legacy `try_accept_booking`/`reject_booking_offer`; favorite-v1 status is parsed only by favoriteOfferStatus / OfferAcceptanceContract.favoriteDeadline, behind an OFF flag, with no legacy fallback when ON. Why: one server-hardened endpoint stays compatible with released builds and an invalid status must never create an actionable offer.
 
 # Worker card and setup safety
 

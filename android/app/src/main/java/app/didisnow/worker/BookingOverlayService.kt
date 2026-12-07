@@ -1186,7 +1186,8 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 val authoritativeDeadline = OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId)
                 // A read may shorten the timer, never extend the original alert.
                 offerDeadline = minOf(offerDeadline, authoritativeDeadline)
-                val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${OfferAcceptanceContract.rpc()}")
+                val v2Id = OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline)
+                val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.ACCEPT_RPC else OfferAcceptanceContract.rpc()}")
                 val connection = rpcUrl.openConnection() as HttpURLConnection
                 
                 try {
@@ -1198,7 +1199,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.doOutput = true
 
-                    val jsonPayload = """{"p_booking_id":"$bookingId"}"""
+                    val jsonPayload = OfferV2.payload(bookingId, v2Id)
                     connection.outputStream.use { os ->
                         if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
                             throw IllegalStateException("Server rejected: offer-expired")
@@ -1335,7 +1336,9 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
      */
     /** POST reject_booking_offer; returns (httpCode, body). Never throws on HTTP errors. */
     private fun postRejectOffer(bookingId: String, jwt: String): Pair<Int, String> {
-        val conn = URL("$SUPABASE_URL/rest/v1/rpc/reject_booking_offer").openConnection() as HttpURLConnection
+        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline) }
+            catch (e: OfferV2.OlderGeneration) { return 200 to """{"success":false,"confirmed":false,"error":"offer-closed"}""" }
+        val conn = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.REJECT_RPC else "reject_booking_offer"}").openConnection() as HttpURLConnection
         return try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 8000
@@ -1344,7 +1347,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             conn.setRequestProperty("Authorization", "Bearer $jwt")
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
-            conn.outputStream.use { it.write("""{"p_booking_id":"$bookingId"}""".toByteArray()) }
+            conn.outputStream.use { it.write(OfferV2.payload(bookingId, v2Id).toByteArray()) }
             val code = conn.responseCode
             val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
                 ?.bufferedReader()?.use { it.readText() } ?: ""

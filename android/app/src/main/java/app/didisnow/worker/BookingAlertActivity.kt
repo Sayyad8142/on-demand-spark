@@ -730,7 +730,9 @@ class BookingAlertActivity : AppCompatActivity() {
     
     /** POST reject_booking_offer; returns (httpCode, body). */
     private fun postRejectOffer(bookingId: String, jwt: String): Pair<Int, String> {
-        val conn = URL("$SUPABASE_URL/rest/v1/rpc/reject_booking_offer").openConnection() as HttpURLConnection
+        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline) }
+            catch (e: OfferV2.OlderGeneration) { return 200 to """{"success":false,"confirmed":false,"error":"offer-closed"}""" }
+        val conn = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.REJECT_RPC else "reject_booking_offer"}").openConnection() as HttpURLConnection
         return try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 8000
@@ -739,7 +741,7 @@ class BookingAlertActivity : AppCompatActivity() {
             conn.setRequestProperty("Authorization", "Bearer $jwt")
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
-            conn.outputStream.use { it.write("""{"p_booking_id":"$bookingId"}""".toByteArray()) }
+            conn.outputStream.use { it.write(OfferV2.payload(bookingId, v2Id).toByteArray()) }
             val code = conn.responseCode
             val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
                 ?.bufferedReader()?.use { it.readText() } ?: ""
@@ -838,7 +840,8 @@ class BookingAlertActivity : AppCompatActivity() {
                         }
                         return@launch
                     }
-                    val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${OfferAcceptanceContract.rpc()}")
+                    val v2Id = OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline)
+                val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.ACCEPT_RPC else OfferAcceptanceContract.rpc()}")
                     val connection = rpcUrl.openConnection() as HttpURLConnection
                     
                     connection.requestMethod = "POST"
@@ -849,7 +852,7 @@ class BookingAlertActivity : AppCompatActivity() {
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.doOutput = true
 
-                    val jsonPayload = """{"p_booking_id":"$bookingId"}"""
+                    val jsonPayload = OfferV2.payload(bookingId, v2Id)
                     try {
                         connection.outputStream.use { os ->
                             if (!offerMayAccept()) throw IllegalStateException("Offer expired")
