@@ -4758,6 +4758,7 @@ export type Database = {
       payout_programme_settings: {
         Row: {
           cashfree_imps_enabled: boolean
+          cashfree_transfer_method: string
           collect_worker_upi: boolean
           controlled_armed_at: string | null
           controlled_armed_by: string | null
@@ -4794,6 +4795,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cashfree_imps_enabled?: boolean
+          cashfree_transfer_method?: string
           collect_worker_upi?: boolean
           controlled_armed_at?: string | null
           controlled_armed_by?: string | null
@@ -4829,6 +4831,7 @@ export type Database = {
         }
         Update: {
           cashfree_imps_enabled?: boolean
+          cashfree_transfer_method?: string
           collect_worker_upi?: boolean
           controlled_armed_at?: string | null
           controlled_armed_by?: string | null
@@ -11940,6 +11943,10 @@ export type Database = {
       admin_set_booking_test_flag: {
         Args: { p_booking_id: string; p_is_test: boolean; p_reason?: string }
         Returns: undefined
+      }
+      admin_set_cashfree_transfer_method: {
+        Args: { _confirm: string; _method: string }
+        Returns: Json
       }
       admin_set_dispatch_nudge: {
         Args: { p_enabled: boolean; p_nudge: string; p_reason: string }
