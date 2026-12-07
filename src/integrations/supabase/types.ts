@@ -11417,6 +11417,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_get_booking_completion_otp: {
+        Args: { p_booking_id: string }
+        Returns: string
+      }
       admin_get_booking_completion_otps: {
         Args: { p_booking_ids: string[] }
         Returns: {
