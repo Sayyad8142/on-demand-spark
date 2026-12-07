@@ -1155,6 +1155,10 @@
     "Wrong_OTP_count_attempts_left": "Wrong OTP. {{count}} attempts left.",
     "Too_many_wrong_OTPs_Try_again_in_minutes_minutes_or_call_support": "Too many wrong OTPs. Try again in {{minutes}} minutes or call support.",
     "Please_wait_a_few_seconds_before_trying_again": "Please wait a few seconds before trying again.",
-    "This_booking_can_no_longer_be_completed": "This booking can no longer be completed."
+    "This_booking_can_no_longer_be_completed": "This booking can no longer be completed.",
+    "Battery_saver_may_delay_booking_alerts": "Battery saver may delay booking alerts.",
+    "Allow_unrestricted_battery": "Allow unrestricted battery",
+    "Recent_booking_alerts_did_not_reach_this_phone": "Recent booking alerts did not reach this phone.",
+    "Refresh_booking_alerts": "Refresh booking alerts"
   }
 }

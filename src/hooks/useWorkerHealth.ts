@@ -263,6 +263,8 @@ export function useWorkerHealth(
       tokenRegistered: !native ? true : pushHealth.isChecking ? null : (pushHealth.tokenExists && pushHealth.tokenSyncedToBackend && pushHealth.tokenHealthy),
       session: "none",
       slots,
+      batteryOptimized: native ? deviceExtras.batteryOptimized ?? null : null,
+      recentMissedAlerts: workerFlags.notificationHealth === "poor",
     });
 
     setState({

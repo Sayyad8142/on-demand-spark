@@ -137,3 +137,15 @@ describe("self-help never falsely says all working", () => {
     expect(allChecksKnownAndOk({ network: "online", permission: "granted", tokenRegistered: true, session: "none", slots: "current_selected" })).toBe(true);
   });
 });
+
+describe("notification health guidance", () => {
+  const base = { network: "online" as const, permission: "granted" as const, tokenRegistered: true, session: "none" as const, slots: "configured" as never };
+  it("guides battery saver only when the phone reports it on", () => {
+    expect(selfHelp({ ...base, batteryOptimized: true }).map((i) => i.code)).toContain("battery_saver");
+    expect(selfHelp({ ...base, batteryOptimized: null }).map((i) => i.code)).not.toContain("battery_saver");
+  });
+  it("guides recent missed alerts without duplicating a registration failure", () => {
+    expect(selfHelp({ ...base, recentMissedAlerts: true }).map((i) => i.code)).toContain("recent_missed_alerts");
+    expect(selfHelp({ ...base, tokenRegistered: false, recentMissedAlerts: true }).map((i) => i.code)).not.toContain("recent_missed_alerts");
+  });
+});

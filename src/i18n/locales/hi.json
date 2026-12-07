@@ -1155,6 +1155,10 @@
     "Wrong_OTP_count_attempts_left": "गलत OTP। {{count}} प्रयास बचे हैं।",
     "Too_many_wrong_OTPs_Try_again_in_minutes_minutes_or_call_support": "बहुत बार गलत OTP डाला गया। {{minutes}} मिनट बाद फिर कोशिश करें या सपोर्ट को कॉल करें।",
     "Please_wait_a_few_seconds_before_trying_again": "दोबारा कोशिश करने से पहले कुछ सेकंड रुकें।",
-    "This_booking_can_no_longer_be_completed": "यह बुकिंग अब पूरी नहीं की जा सकती।"
+    "This_booking_can_no_longer_be_completed": "यह बुकिंग अब पूरी नहीं की जा सकती।",
+    "Battery_saver_may_delay_booking_alerts": "बैटरी सेवर बुकिंग अलर्ट में देरी कर सकता है।",
+    "Allow_unrestricted_battery": "बैटरी पर कोई रोक न लगाएं",
+    "Recent_booking_alerts_did_not_reach_this_phone": "हाल के बुकिंग अलर्ट इस फ़ोन तक नहीं पहुंचे।",
+    "Refresh_booking_alerts": "बुकिंग अलर्ट फिर से चालू करें"
   }
 }

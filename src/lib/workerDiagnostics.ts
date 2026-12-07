@@ -131,8 +131,8 @@ export function isNotificationProblem(d: { permission: "granted" | "denied" | "u
 
 export type SelfHelpCode =
   | "notifications_disabled" | "no_internet" | "server_unavailable" | "push_registration_failed"
-  | "session_expired" | "no_working_slot";
-export type SelfHelpAction = "open_notification_settings" | "check_internet" | "retry" | "retry_registration" | "log_in" | "select_slots";
+  | "session_expired" | "no_working_slot" | "battery_saver" | "recent_missed_alerts";
+export type SelfHelpAction = "open_notification_settings" | "check_internet" | "retry" | "retry_registration" | "log_in" | "select_slots" | "open_battery_settings";
 
 export interface SelfHelpItem { code: SelfHelpCode; message: string; action: SelfHelpAction; actionLabel: string }
 
@@ -144,6 +144,10 @@ export function selfHelp(s: {
   tokenRegistered: boolean | null;
   session: SessionEnd;
   slots: SlotState;
+  /** Only true when the phone reports battery optimization on; unknown never adds guidance. */
+  batteryOptimized?: boolean | null;
+  /** Server notification_health === "poor"; display-only guidance, never changes availability. */
+  recentMissedAlerts?: boolean;
 }): SelfHelpItem[] {
   const out: SelfHelpItem[] = [];
   if (s.session === "session_expired") out.push({ code: "session_expired", message: "Your session has expired.", action: "log_in", actionLabel: "Log in again" });
@@ -152,6 +156,8 @@ export function selfHelp(s: {
   if (s.permission === "denied") out.push({ code: "notifications_disabled", message: NOTIFICATIONS_DISABLED_MESSAGE, action: "open_notification_settings", actionLabel: "Open notification settings" });
   if (s.tokenRegistered === false) out.push({ code: "push_registration_failed", message: "Booking alerts are not registered.", action: "retry_registration", actionLabel: "Retry registration" });
   if (s.slots === "none_configured" || s.slots === "invalid") out.push({ code: "no_working_slot", message: "No working slots selected.", action: "select_slots", actionLabel: "Select working slots" });
+  if (s.batteryOptimized === true) out.push({ code: "battery_saver", message: "Battery saver may delay booking alerts.", action: "open_battery_settings", actionLabel: "Allow unrestricted battery" });
+  if (s.recentMissedAlerts === true && s.tokenRegistered !== false) out.push({ code: "recent_missed_alerts", message: "Recent booking alerts did not reach this phone.", action: "retry_registration", actionLabel: "Refresh booking alerts" });
   return out;
 }
 

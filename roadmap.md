@@ -5,13 +5,11 @@
 - [x] Run focused/full tests, typecheck and build; export V2 ZIP with Admin/User App handoff.
 - [ ] Production migration, function deployment and isolated real-database verification await owner/Admin approval.
 
-## Notification reliability remediation — 6 Dec 2026, no deployment/publication
-- [ ] Verify published build, Admin retry payload, hosted ACK compatibility and old-client event gaps using read-only evidence.
-- [ ] Fix same-booking authorized retry handling without duplicate presentation, stale actions or local deadline extension.
-- [ ] Add durable sanitized native/JS diagnostics and reliable authorized ACK retry behavior.
-- [ ] Review background/OEM behavior and compact translated notification-health guidance without changing availability or dispatch.
-- [ ] Add and run focused plus full web/native tests; attempt Android build only with available tooling and fresh assets.
-- [ ] Write final compatibility, flow, device, Admin-dependency, readiness and rollback report; stop before production changes.
+## Notification reliability remediation — 6–7 Dec 2026, no deployment/publication
+- [x] Retry generation, durable secure ACKs, diagnostics and native/JS coordination (commit 295861e4).
+- [x] Translated battery-saver and missed-alert health guidance; focused tests pass. Report: docs/notification-reliability-remediation-2026-12-06/IMPLEMENTATION-REPORT.md.
+- [ ] Hosted ACK/sender parity and Play build confirmation — blocked: Admin read-only verification.
+- [ ] Android build, native JVM tests and physical-device matrix — blocked: no Java/SDK or phone in sandbox.
 
 ## WORKER-IMPS-FINAL-0412 — final Cashfree IMPS-only policy
 - [x] Verified the 4 Dec addendum and deployed response fields: Cashfree IMPS, 10 instant successes, reserved counters and 8 PM IST; UPI collection refused.

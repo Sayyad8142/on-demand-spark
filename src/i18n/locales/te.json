@@ -1155,6 +1155,10 @@
     "Wrong_OTP_count_attempts_left": "తప్పు OTP. {{count}} ప్రయత్నాలు మిగిలి ఉన్నాయి.",
     "Too_many_wrong_OTPs_Try_again_in_minutes_minutes_or_call_support": "చాలాసార్లు తప్పు OTP నమోదైంది. {{minutes}} నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి లేదా సపోర్ట్‌కు కాల్ చేయండి.",
     "Please_wait_a_few_seconds_before_trying_again": "మళ్లీ ప్రయత్నించే ముందు కొన్ని సెకన్లు ఆగండి.",
-    "This_booking_can_no_longer_be_completed": "ఈ బుకింగ్‌ను ఇకపై పూర్తి చేయలేరు."
+    "This_booking_can_no_longer_be_completed": "ఈ బుకింగ్‌ను ఇకపై పూర్తి చేయలేరు.",
+    "Battery_saver_may_delay_booking_alerts": "బ్యాటరీ సేవర్ బుకింగ్ అలర్ట్‌లను ఆలస్యం చేయవచ్చు.",
+    "Allow_unrestricted_battery": "బ్యాటరీపై పరిమితి తీసేయండి",
+    "Recent_booking_alerts_did_not_reach_this_phone": "ఇటీవలి బుకింగ్ అలర్ట్‌లు ఈ ఫోన్‌కు చేరలేదు.",
+    "Refresh_booking_alerts": "బుకింగ్ అలర్ట్‌లను రిఫ్రెష్ చేయండి"
   }
 }

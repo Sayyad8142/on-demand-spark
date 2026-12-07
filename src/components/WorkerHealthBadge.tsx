@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import type { WorkerHealthState } from "@/hooks/useWorkerHealth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { openNotificationSettings } from "@/lib/permissions";
+import { openNotificationSettings, requestBatteryExemption } from "@/lib/permissions";
 import type { SelfHelpItem } from "@/lib/workerDiagnostics";
 
 interface Props {
@@ -107,6 +107,7 @@ function SelfHelpActions({ items, shown, onRepair }: { items: SelfHelpItem[]; sh
       case "retry_registration": if (onRepair) onRepair(); else navigate("/device-readiness"); break;
       case "retry": window.location.reload(); break;
       case "check_internet": break;
+      case "open_battery_settings": void requestBatteryExemption(); break;
     }
   };
   return (
