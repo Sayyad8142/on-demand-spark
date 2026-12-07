@@ -9202,6 +9202,77 @@ export type Database = {
         }
         Relationships: []
       }
+      worker_payout_provider_checks: {
+        Row: {
+          actual_method: string | null
+          attempt_id: string | null
+          checked_at: string
+          http_status: number | null
+          id: string
+          payout_id: string
+          provider_reference: string | null
+          provider_status: string | null
+          provider_status_code: string | null
+          provider_status_description: string | null
+          provider_utr: string | null
+          requested_method: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_method?: string | null
+          attempt_id?: string | null
+          checked_at?: string
+          http_status?: number | null
+          id?: string
+          payout_id: string
+          provider_reference?: string | null
+          provider_status?: string | null
+          provider_status_code?: string | null
+          provider_status_description?: string | null
+          provider_utr?: string | null
+          requested_method?: string | null
+          source: string
+        }
+        Update: {
+          actual_method?: string | null
+          attempt_id?: string | null
+          checked_at?: string
+          http_status?: number | null
+          id?: string
+          payout_id?: string
+          provider_reference?: string | null
+          provider_status?: string | null
+          provider_status_code?: string | null
+          provider_status_description?: string | null
+          provider_utr?: string | null
+          requested_method?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_payout_provider_checks_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payout_attempt_latest"
+            referencedColumns: ["attempt_id"]
+          },
+          {
+            foreignKeyName: "worker_payout_provider_checks_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payout_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_payout_provider_checks_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_payouts: {
         Row: {
           admin_notes: string | null
@@ -10390,6 +10461,47 @@ export type Database = {
           },
         ]
       }
+      worker_payout_latest_provider_check: {
+        Row: {
+          actual_method: string | null
+          attempt_id: string | null
+          checked_at: string | null
+          http_status: number | null
+          id: string | null
+          payout_id: string | null
+          provider_reference: string | null
+          provider_status: string | null
+          provider_status_code: string | null
+          provider_status_description: string | null
+          provider_utr: string | null
+          requested_method: string | null
+          source: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "worker_payout_provider_checks_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payout_attempt_latest"
+            referencedColumns: ["attempt_id"]
+          },
+          {
+            foreignKeyName: "worker_payout_provider_checks_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payout_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_payout_provider_checks_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_rating_stats: {
         Row: {
           avg_rating: number | null
@@ -10612,6 +10724,7 @@ export type Database = {
         Returns: number
       }
       _is_admin_message: { Args: { rec: unknown }; Returns: boolean }
+      _is_transient_cashfree_code: { Args: { _code: string }; Returns: boolean }
       _issue_start_otp: {
         Args: { p_booking_id: string; p_worker_id: string }
         Returns: undefined
@@ -10963,6 +11076,10 @@ export type Database = {
         Args: { p_reason: string; p_release: string }
         Returns: Json
       }
+      admin_cancel_scheduled_recovery_retry: {
+        Args: { _payout_id: string; _reason: string }
+        Returns: Json
+      }
       admin_capacity_trends: {
         Args: { _days?: number }
         Returns: {
@@ -11200,6 +11317,10 @@ export type Database = {
           start_otp_required: boolean
           verified_at: string
         }[]
+      }
+      admin_get_failed_retry_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       admin_get_legal_pdfs: {
         Args: Record<PropertyKey, never>
