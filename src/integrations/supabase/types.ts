@@ -4839,6 +4839,7 @@ export type Database = {
           controlled_payout_id: string | null
           controlled_sends_remaining: number
           cutoff_at: string
+          failed_retry_auto_armed: boolean
           failed_retry_auto_enabled: boolean
           gst_bps: number
           id: number
@@ -4876,6 +4877,7 @@ export type Database = {
           controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
+          failed_retry_auto_armed?: boolean
           failed_retry_auto_enabled?: boolean
           gst_bps?: number
           id?: number
@@ -4912,6 +4914,7 @@ export type Database = {
           controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
+          failed_retry_auto_armed?: boolean
           failed_retry_auto_enabled?: boolean
           gst_bps?: number
           id?: number
@@ -11036,6 +11039,10 @@ export type Database = {
       }
       admin_approve_worker_registration: {
         Args: { p_photo_url?: string; p_request_id: string }
+        Returns: undefined
+      }
+      admin_arm_failed_retry_auto: {
+        Args: { _armed: boolean; _reason: string }
         Returns: undefined
       }
       admin_assign_case: {
