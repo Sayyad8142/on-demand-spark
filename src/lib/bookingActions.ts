@@ -146,6 +146,13 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
   ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "worker_seen" }).catch(() => {});
   ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "reject_tapped" }).catch(() => {});
 
+  // A tap from an expired notification must never act on a newer reopened
+  // offer for the same booking (reject_booking_offer is keyed by booking only).
+  const tappedDeadline = originalTimeoutAt ? Date.parse(originalTimeoutAt) : NaN;
+  if (Number.isFinite(tappedDeadline) && tappedDeadline <= Date.now()) {
+    return { success: false, shouldNotify: false, offerGone: true, error: "offer-expired" };
+  }
+
   const sessionValid = await ensureValidSession();
   if (!sessionValid) {
     return { success: false, shouldNotify: false, error: "session-expired" };

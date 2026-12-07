@@ -30,11 +30,11 @@ object BackgroundAuthRules {
 
     /**
      * Booking delivery ACK follow-up. The only retry is ONE login retry on
-     * 401/403 for delivery confirmations; a 400 is final (the old retry that
+     * 401 for delivery confirmations; a 400 is final (the old retry that
      * dropped ack_token and used the public key is gone).
      */
     fun ackSessionRetry(event: String, code: Int, sentToken: Boolean, hasLogin: Boolean): Boolean =
-        sentToken && hasLogin && (code == 401 || code == 403) &&
+        sentToken && hasLogin && code == 401 &&
             event in setOf("push_received", "popup_shown", "worker_seen")
 
     data class Probe(val probeId: String, val workerId: String, val ackToken: String, val showOverlay: Boolean)

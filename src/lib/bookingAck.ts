@@ -283,10 +283,24 @@ interface AckArgs {
 /** Only delivery confirmations may use the fallback; taps are never re-sent. */
 export const SESSION_FALLBACK_EVENTS: ReadonlySet<string> = new Set(["push_received", "popup_shown", "worker_seen"]);
 
-/** Pure: should a refused token ACK be retried once with the worker login? */
+/**
+ * Pure: should a refused token ACK be retried once with the worker login?
+ * Only HTTP 401 (`invalid_or_expired_ack_token`) qualifies. HTTP 403
+ * (`token_offer_mismatch`, `worker_mismatch`, `worker_unresolved`) is a final
+ * identity answer and is never retried with another credential.
+ */
 export function sessionFallbackAllowed(args: { event: string; status: number | null; sentToken: boolean }): boolean {
-  return args.sentToken && (args.status === 401 || args.status === 403) && SESSION_FALLBACK_EVENTS.has(args.event);
+  return args.sentToken && args.status === 401 && SESSION_FALLBACK_EVENTS.has(args.event);
 }
+
+/** Pure: the session fallback body is the primary body with `ack_token` removed (ids, event, timestamps kept). */
+export function sessionFallbackBody(primary: Record<string, unknown>): Record<string, unknown> {
+  const { [ACK_TOKEN_BODY_KEY]: _dropped, worker_id: _noWorker, ...rest } = primary;
+  return rest;
+}
+
+/** Durable queue: a stored observation is replayed at most this many times. */
+export const MAX_PENDING_ACK_ATTEMPTS = 6;
 
 /** Pure: JWT usable if its `exp` is more than `skewMs` in the future. */
 export function jwtUsable(jwt: string | null | undefined, nowMs = Date.now(), skewMs = 30_000): boolean {
@@ -316,7 +330,7 @@ export function canonicalAckEvent(event: string): AckEvent {
   return (event === "booking_seen" ? "worker_seen" : event) as AckEvent;
 }
 
-interface PendingAck extends AckArgs { queuedAt: number }
+interface PendingAck extends AckArgs { queuedAt: number; attempts?: number }
 const PENDING_ACK_KEY = "didi_pending_booking_acks_v1";
 const MAX_PENDING_ACKS = 100;
 const MAX_PENDING_AGE_MS = 24 * 60 * 60 * 1000;
@@ -338,11 +352,17 @@ function readPendingAcks(): PendingAck[] {
 function writePendingAcks(items: PendingAck[]) {
   try { localStorage.setItem(PENDING_ACK_KEY, JSON.stringify(items.slice(-MAX_PENDING_ACKS))); } catch { /* bounded best-effort storage */ }
 }
-function upsertPendingAck(args: AckArgs, event: AckEvent) {
+/** Records one more send attempt; returns false (and drops it) once the cap is reached. */
+function upsertPendingAck(args: AckArgs, event: AckEvent): boolean {
   const identity = ackIdentity(args, event);
-  const items = readPendingAcks().filter((p) => ackIdentity(p, canonicalAckEvent(p.event)) !== identity);
-  items.push({ ...args, event, queuedAt: Date.now() });
+  const all = readPendingAcks();
+  const prior = all.find((p) => ackIdentity(p, canonicalAckEvent(p.event)) === identity);
+  const items = all.filter((p) => p !== prior);
+  const attempts = (prior?.attempts ?? 0) + 1;
+  if (attempts > MAX_PENDING_ACK_ATTEMPTS) { writePendingAcks(items); return false; }
+  items.push({ ...args, event, queuedAt: prior?.queuedAt ?? Date.now(), attempts });
   writePendingAcks(items);
+  return true;
 }
 function removePendingAck(args: AckArgs, event: AckEvent) {
   const identity = ackIdentity(args, event);
@@ -366,16 +386,15 @@ async function performAck(args: AckArgs, event: AckEvent): Promise<AckOutcome> {
   if (!token && !(await ensureFreshSession())) return "retry";
 
   // Signed tokens need no worker lookup. Session requests never send a phone-claimed worker_id.
-  const primary = await supabase.functions.invoke("ack-booking-delivery", {
-    body: buildAckBody({ ...args, workerId: null, event, ackToken: token }),
-  });
+  const primaryBody = buildAckBody({ ...args, workerId: null, event, ackToken: token });
+  const primary = await supabase.functions.invoke("ack-booking-delivery", { body: primaryBody });
   let outcome = responseOutcome(primary);
   if (outcome === "recorded") return outcome;
 
   if (primary.error && sessionFallbackAllowed({ event, status: ackErrorStatus(primary.error), sentToken: !!token })) {
     if (!(await ensureFreshSession())) return "retry";
     const fallback = await supabase.functions.invoke("ack-booking-delivery", {
-      body: buildAckBody({ ...args, workerId: null, event, ackToken: null }),
+      body: sessionFallbackBody(primaryBody),
     });
     outcome = responseOutcome(fallback);
     if (outcome === "recorded") {
@@ -403,7 +422,10 @@ export async function ackBookingDelivery(args: AckArgs): Promise<void> {
   if (acked.has(cacheKey) || inFlight.has(cacheKey)) return;
 
   // Persist observed evidence before transport; retryable outcomes remain queued.
-  upsertPendingAck(normalized, event);
+  if (!upsertPendingAck(normalized, event)) {
+    console.warn(`[ACK] ${event} dropped after ${MAX_PENDING_ACK_ATTEMPTS} attempts`);
+    return;
+  }
   inFlight.add(cacheKey);
   try {
     const outcome = await performAck(normalized, event);

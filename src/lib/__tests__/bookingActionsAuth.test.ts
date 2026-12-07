@@ -93,6 +93,20 @@ describe("Worker App accept/reject identity handling", () => {
     expect((await tryAccept("b1")).error).toBe("offer-expired");
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
+  it("stale original Accept: an expired tapped notification cannot accept the reopened same-request offer", async () => {
+    state.offer.timeout_at = new Date(Date.now() + 60_000).toISOString(); // reopened offer is live
+    expect((await tryAccept("b1", undefined, new Date(Date.now() - 1000).toISOString(), "own-request")).error).toBe("offer-expired");
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+  it("stale original Reject: expired tapped notification never reaches reject_booking_offer", async () => {
+    const r = await rejectBooking("b1", undefined, new Date(Date.now() - 1000).toISOString(), "own-request");
+    expect(r).toMatchObject({ success: false, offerGone: true, error: "offer-expired" });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+  it("legitimate reopened offer: Reject from the new notification is sent", async () => {
+    await rejectBooking("b1", undefined, new Date(Date.now() + 60_000).toISOString(), "own-request");
+    expect(supabase.rpc).toHaveBeenCalledWith("reject_booking_offer", { p_booking_id: "b1" });
+  });
   it("closed own row cannot pass preflight", async () => {
     state.offer.status = "timed_out";
     expect((await tryAccept("b1")).error).toBe("not-offered");

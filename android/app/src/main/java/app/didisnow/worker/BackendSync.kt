@@ -205,7 +205,7 @@ object BackendSync {
 
     /** Pure: mirrors sessionFallbackAllowed() in src/lib/bookingAck.ts. */
     fun sessionFallbackAllowed(event: String, code: Int, sentToken: Boolean): Boolean =
-        sentToken && (code == 401 || code == 403) && event in SESSION_FALLBACK_EVENTS
+        sentToken && code == 401 && event in SESSION_FALLBACK_EVENTS // 403 = identity answer, final
 
     /**
      * Current worker login (Supabase session JWT written by AuthContext into
@@ -404,7 +404,7 @@ object BackendSync {
                     NotificationDiagnostics.record(ctx, "ack_retry", bookingId, bookingRequestId, "${event}_login_required", response.code)
                     return AckResult.RETRY
                 }
-            } else if (usableToken.isNullOrBlank() && (response.code == 401 || response.code == 403)) {
+            } else if (usableToken.isNullOrBlank() && response.code == 401) {
                 // A refused login gets one forced refresh; never an anonymous identity fallback.
                 val jwt = freshSessionJwt(ctx, forceRefresh = true)
                 if (jwt != null) response = postAckResponse(url, jwt, body)

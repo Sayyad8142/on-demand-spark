@@ -33,6 +33,7 @@ fun backgroundAuthChecks() {
     check("ack 400 never retried", !B.ackSessionRetry("push_received", 400, true, true))
     check("ack 401 retried once with login", B.ackSessionRetry("popup_shown", 401, true, true))
     check("taps never use fallback", !B.ackSessionRetry("accept_tapped", 401, true, true))
+    check("ack 403 identity mismatch is final", !B.ackSessionRetry("popup_shown", 403, true, true))
     val id = "11111111-2222-3333-4444-555555555555"
     val p = B.parseProbe(mapOf("type" to "telemetry_probe", "probe_id" to id, "worker_id" to id, "ack_token" to "t", "show_overlay" to "true"))
     check("probe keeps ids, token, overlay", p != null && p.probeId == id && p.workerId == id && p.ackToken == "t" && p.showOverlay)

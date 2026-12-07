@@ -37,7 +37,7 @@ beforeEach(() => {
 describe("session fallback rules", () => {
   it("only refused token ACKs for delivery events qualify", () => {
     expect(sessionFallbackAllowed({ event: "push_received", status: 401, sentToken: true })).toBe(true);
-    expect(sessionFallbackAllowed({ event: "popup_shown", status: 403, sentToken: true })).toBe(true);
+    expect(sessionFallbackAllowed({ event: "popup_shown", status: 403, sentToken: true })).toBe(false);
     expect(sessionFallbackAllowed({ event: "worker_seen", status: 401, sentToken: true })).toBe(true);
     expect(sessionFallbackAllowed({ event: "accept_tapped", status: 401, sentToken: true })).toBe(false);
     expect(sessionFallbackAllowed({ event: "reject_tapped", status: 401, sentToken: true })).toBe(false);
@@ -111,7 +111,7 @@ describe("ackBookingDelivery with login fallback", () => {
   });
   it("fallback also refused: at most 2 requests, no loop", async () => {
     getSession.mockResolvedValue(session(VALID_LOGIN));
-    invoke.mockResolvedValue(err(403));
+    invoke.mockResolvedValue(err(401));
     await ackBookingDelivery({ bookingId: "b1", event: "worker_seen", ackToken: ACK_TOKEN });
     expect(invoke).toHaveBeenCalledTimes(2);
   });
