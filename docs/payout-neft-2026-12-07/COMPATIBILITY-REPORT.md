@@ -21,3 +21,9 @@ No payout calls, retries, routing, counter or paid-status writes from the app. N
 
 ## Rollback
 Revert the commit; older replies keep working with or without it.
+
+## Live re-check after Admin c5d4d827 (7 Dec 2026, read of deployed SQL)
+- `payout_v2_status`: `instant_rail` = `cashfree_` + setting (now `neft`), `transfer_method` = `NEFT`, `policy_display` = `cashfree_fresh`, next expected "Next daily 8 PM IST bank payout (NEFT)". App shows NEFT.
+- `get_my_payout_info_v1` (revision 3): top-level `transfer_method`/`instant_rail`/`instant_used`/`instant_remaining`; items still have no per-payout method (no requested/actual fields). App shows no method on items rather than applying today's NEFT setting to history.
+- `get_my_payout_history`: unchanged, no method field.
+- App reads `actual_transfer_method` first, then `requested_transfer_method` (labelled "Requested transfer method") when Admin adds them.

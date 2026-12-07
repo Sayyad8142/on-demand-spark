@@ -21,6 +21,8 @@ export interface PayoutInfoItem {
   bookingIds: string[]; bookingIdsRecorded: boolean;
   /** Server-reported transfer method for this payout; null when not sent (older replies). */
   transferMethod: TransferMethodLabel | null;
+  /** True when only the requested (not provider-confirmed) method is known. */
+  transferMethodRequested: boolean;
 }
 export interface UpcomingDaily { amountInr: number; bookingCount: number; scheduledAt: string | null; eligible: boolean; eligibilityCode: string }
 export interface PayoutInfoV1 {
@@ -53,7 +55,9 @@ function parseItem(v: unknown): PayoutInfoItem {
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
     destinationRecorded: recorded && d !== null,
     historical: o.historical === true,
-    transferMethod: transferMethodFrom(o, ["transfer_method", "transfer_mode", "payout_method"]),
+    // Actual provider method first; requested only as a labelled fallback. Never the programme-wide setting.
+    transferMethod: transferMethodFrom(o, ["actual_transfer_method", "transfer_method", "transfer_mode", "payout_method"]) ?? transferMethodFrom(o, ["requested_transfer_method"]),
+    transferMethodRequested: !transferMethodFrom(o, ["actual_transfer_method", "transfer_method", "transfer_mode", "payout_method"]) && !!transferMethodFrom(o, ["requested_transfer_method"]),
   };
 }
 

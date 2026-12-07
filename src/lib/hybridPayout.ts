@@ -46,6 +46,7 @@ export interface ConsolidatedPayoutView {
   bookings: { bookingId: string; amount: number; completedAt?: string }[];
   /** Server-reported transfer method (absent on older replies). */
   transferMethod?: string | null;
+  transferMethodRequested?: boolean;
   /** get_my_payout_info_v1 structured fields (absent on the older history RPC). */
   statusCode?: string;
   reasonCode?: string | null;

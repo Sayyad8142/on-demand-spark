@@ -63,7 +63,7 @@ function infoToView(i: PayoutInfoItem): ConsolidatedPayoutView {
     failureReason: null, bookingCount: i.bookingCount, bookings: [],
     statusCode: i.statusCode, reasonCode: i.reasonCode, scheduledAt: i.scheduledAt,
     destination: i.destination, destinationRecorded: i.destinationRecorded, historical: i.historical,
-    transferMethod: i.transferMethod,
+    transferMethod: i.transferMethod, transferMethodRequested: i.transferMethodRequested,
   };
 }
 

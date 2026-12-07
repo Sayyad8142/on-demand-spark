@@ -67,3 +67,19 @@ describe("NEFT payout compatibility", () => {
     expect(h).toMatchObject({ transferMethod: "IMPS", historical: true });
   });
 });
+
+describe("live NEFT contract (Admin c5d4d827)", () => {
+  it("live status: cashfree_neft + NEFT, internal policy id ignored for method", () => {
+    const s = parsePayoutV2Status(v2({ policy: "cashfree_imps_fresh", policy_display: "cashfree_fresh", instant_rail: "cashfree_neft", transfer_method: "NEFT", next_expected_payout: "Next daily 8 PM IST bank payout (NEFT)" }))!;
+    expect(s.transferMethod).toBe("NEFT");
+  });
+  it("items without a per-payout method show none, even when the current setting is NEFT", () => {
+    const parsed = parsePayoutInfoV1({ contract_version: 1, contract_revision: 3, transfer_method: "NEFT", instant_rail: "cashfree_neft", payout_mode: "daily", bank_status_code: "READY", items: [item()] })!;
+    expect(parsed.items[0].transferMethod).toBeNull();
+  });
+  it("actual method beats requested; requested alone is labelled requested", () => {
+    const [a, r] = info([item({ actual_transfer_method: "IMPS", requested_transfer_method: "NEFT" }), item({ payout_id: "p2", requested_transfer_method: "NEFT" })])!.items;
+    expect(a).toMatchObject({ transferMethod: "IMPS", transferMethodRequested: false });
+    expect(r).toMatchObject({ transferMethod: "NEFT", transferMethodRequested: true });
+  });
+});
