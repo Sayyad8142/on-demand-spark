@@ -28,7 +28,7 @@ describe("final IMPS card for bank-registered and unregistered workers", () => {
   for (const bank of [true, false]) {
     for (const successful of [0, 9]) it(`bank=${bank} at ${successful}: instant progress`, async () => {
       show(successful, 0, bank);
-      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(`${successful}/10 used · ${10 - successful} left`);
+      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(`Used: ${successful}/10 · Remaining: ${10 - successful}`);
       expect(screen.getByTestId("payout-provider")).toHaveTextContent(bank ? "Bank account (Cashfree)" : "Bank account required");
       expect(screen.queryByTestId("daily-phase-card")).toBeNull();
     });

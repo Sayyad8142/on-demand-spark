@@ -110,6 +110,7 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
         </Button>
         {statusHint && <p className="text-xs text-muted-foreground" data-testid="payout-status-hint">{displayText(statusHint)}</p>}
         {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{payout.paidAt ? `${displayText("Payment date")}: ` : ""}{istTime(payout.paidAt || payout.createdAt || "")}</p>}
+        {payout.transferMethod && <p className="text-xs text-muted-foreground" data-testid="payout-transfer-method">{displayText("Transfer method")}: {displayText(payout.transferMethod)}</p>}
         {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
         {payout.scheduledAt && coded === "scheduled" && <p className="text-xs text-muted-foreground">{displayText("Scheduled for")}: {istTime(payout.scheduledAt)}</p>}
         {payout.statusCode && <p className="text-xs text-muted-foreground" data-testid="payout-destination">{displayText("Sent to")}: {payout.destinationRecorded && payout.destination ? [payout.destination.bankName, payout.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>}

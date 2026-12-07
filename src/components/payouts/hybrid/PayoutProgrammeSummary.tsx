@@ -61,17 +61,23 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
     bankReady,
   });
   const pending = summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout;
+  // Settlement time is the server's (8 PM IST today); never assumed by the app.
+  const settleTime = formatSettlementTime(daily.settlementTimeIst);
+  const settleLine = settleTime ? displayText("Your earnings will be settled daily at {{time}}.", { time: settleTime }) : displayText("Your earnings will be settled daily.");
   return (
     <section className="space-y-3" data-testid="payout-programme-summary">
       {phase.phase === "instant" ? (
         <div className="space-y-2 rounded-xl border bg-card p-4" data-testid="instant-phase-card">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="font-semibold">{displayText("Instant payouts")}</h3>
-            <span className="text-sm font-medium" data-testid="instant-completed">{displayText("{{used}}/{{total}} used · {{remaining}} left", { used: phase.successful, total: phase.limit, remaining: phase.remaining })}</span>
+            <span className="text-sm font-medium" data-testid="instant-completed">{displayText("Used: {{used}}/{{total}}", { used: phase.successful, total: phase.limit })} · {displayText("Remaining: {{remaining}}", { remaining: phase.remaining })}</span>
           </div>
           <Progress value={phase.limit ? (phase.successful / phase.limit) * 100 : 0} className="h-1.5" data-testid="instant-progress-bar" />
           {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
-          <p className="text-xs text-muted-foreground">{formatSettlementTime(daily.settlementTimeIst) ? displayText("After {{total}} successful instant payouts, earnings are sent daily at {{time}} IST.", { total: phase.limit, time: formatSettlementTime(daily.settlementTimeIst) ?? "" }) : displayText("After {{total}} successful instant payouts, earnings are sent daily.", { total: phase.limit })}</p>
+          {v2?.transferMethod && <Row k="Transfer method" v={displayText(v2.transferMethod)} id="payout-transfer-method" />}
+          <p className="text-xs text-muted-foreground" data-testid="instant-supporting-text">{phase.remaining > 0
+            ? displayText("Your first {{total}} eligible payouts are initiated immediately after booking completion. Bank credit time may vary.", { total: phase.limit })
+            : settleLine}</p>
           <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
           <Row k="Pending earnings" v={`₹${pending}`} />
           {!info && v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
@@ -83,9 +89,12 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
           <div className="space-y-2 rounded-xl border bg-card p-4">
             {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
             <Row k="Instant payouts completed" v={`${phase.successful} / ${phase.limit}`} id="instant-completed" />
+            {settleTime && <Row k="Next settlement" v={`${settleTime} IST`} id="next-settlement" />}
+            {v2?.transferMethod && <Row k="Transfer method" v={displayText(v2.transferMethod)} id="payout-transfer-method" />}
             <Row k="Current payment method" v={displayText(PROVIDER_TEXT[phase.provider])} id="payout-provider" />
             {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
             {(info ? holdText : v2?.holdReason) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText((info ? holdText : v2?.holdReason) ?? "")}</p>}
+            <p className="text-xs text-muted-foreground" data-testid="daily-supporting-text">{settleLine} {settleTime ? displayText("Your eligible earnings are transferred daily at {{time}}. Bank credit time may vary.", { time: settleTime }) : displayText("Your eligible earnings are transferred daily. Bank credit time may vary.")}</p>
           </div>
         </div>
       )}

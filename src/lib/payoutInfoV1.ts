@@ -7,6 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { PAYOUT_STATUS_TEXT, type WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
 import type { PayoutDisplayState } from "@/lib/payoutDisplay";
+import { transferMethodFrom, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
 
 export const PAYOUT_INFO_V1_KEY = "payout-info-v1";
 
@@ -18,6 +19,8 @@ export interface PayoutInfoItem {
   destination: PayoutDestination | null; destinationRecorded: boolean; historical: boolean;
   /** Revision 2: bookings this payout settles; empty when not reliably recorded. */
   bookingIds: string[]; bookingIdsRecorded: boolean;
+  /** Server-reported transfer method for this payout; null when not sent (older replies). */
+  transferMethod: TransferMethodLabel | null;
 }
 export interface UpcomingDaily { amountInr: number; bookingCount: number; scheduledAt: string | null; eligible: boolean; eligibilityCode: string }
 export interface PayoutInfoV1 {
@@ -50,6 +53,7 @@ function parseItem(v: unknown): PayoutInfoItem {
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
     destinationRecorded: recorded && d !== null,
     historical: o.historical === true,
+    transferMethod: transferMethodFrom(o, ["transfer_method", "transfer_mode", "payout_method"]),
   };
 }
 
@@ -87,11 +91,13 @@ const STATUS_MAP: Record<string, WorkerPayoutStatus> = {
   AWAITING_PAYOUT: "awaiting", PROCESSING: "processing", WAITING_PREVIOUS_TRANSFER: "waiting_previous",
   SCHEDULED_DAILY: "scheduled", PAID: "paid", BANK_DETAILS_REQUIRED: "bank_required",
   BANK_REGISTRATION_PENDING: "registration_pending", UNDER_REVIEW: "under_review", TRANSFER_FAILED: "failed",
+  SCHEDULED: "scheduled", BANK_REGISTRATION_REQUIRED: "registration_pending", RETRY_SCHEDULED: "retry_scheduled",
+  RETRYING: "retrying", ON_HOLD: "on_hold", ADMIN_ACTION_REQUIRED: "admin_action", PAID_IN_CASH: "paid_cash",
 };
 /** Structured server code → worker status. Unknown codes → Under review. PAID still needs paid_at. */
 export function statusFromCode(code: string, paidAt: string | null): WorkerPayoutStatus {
   const s = STATUS_MAP[code] ?? "under_review";
-  return s === "paid" && !paidAt ? "under_review" : s;
+  return (s === "paid" || s === "paid_cash") && !paidAt ? "under_review" : s;
 }
 
 /** Extra line for a reason code (English key; translated through displayText). */
@@ -124,6 +130,7 @@ export const hasUpcomingDaily = (u: UpcomingDaily | null): u is UpcomingDaily =>
 export const CODE_STATE: Record<WorkerPayoutStatus, PayoutDisplayState> = {
   awaiting: "awaiting", processing: "processing", waiting_previous: "processing", scheduled: "awaiting", paid: "paid",
   bank_required: "on_hold", registration_pending: "on_hold", under_review: "on_hold", failed: "failed",
+  retry_scheduled: "processing", retrying: "processing", on_hold: "on_hold", admin_action: "on_hold", paid_cash: "paid",
 };
 
 /** One display for every screen: badge state, label and short hint (English keys). */

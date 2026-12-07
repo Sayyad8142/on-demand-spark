@@ -89,7 +89,7 @@ describe("hybrid payout adapter", () => {
   it("statuses: Paid needs paid_at; unknown future status falls back neutral", () => {
     expect(contractStatusState("paid", "2026-11-09T14:00:00Z")).toBe("paid");
     expect(contractStatusState("paid", null)).toBe("processing");
-    expect(contractStatusState("retry_scheduled", null)).toBe("failed");
+    expect(contractStatusState("retry_scheduled", null)).toBe("processing");
     expect(contractStatusState("held", null)).toBe("on_hold");
     expect(contractStatusState("dismissed", null)).toBe("reversed");
     expect(contractStatusState("something_new", null)).toBe("awaiting");

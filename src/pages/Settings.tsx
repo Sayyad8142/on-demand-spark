@@ -205,7 +205,7 @@ export default function Settings() {
                 </div>
                 <div>
                   <p className="font-semibold text-sm">{displayText("Earnings & Payouts")}</p>
-                  <p className="text-xs text-muted-foreground">{displayText("Track your Cashfree IMPS payouts")}</p>
+                  <p className="text-xs text-muted-foreground">{displayText("Track your Cashfree bank payouts")}</p>
                 </div>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground" />

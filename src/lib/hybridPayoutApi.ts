@@ -226,7 +226,8 @@ export function contractStatusState(status: string, paidAt: string | null): Payo
     case "paid": return paidAt && Number.isFinite(Date.parse(paidAt)) ? "paid" : "processing";
     case "initiating": case "processing": return "processing";
     case "held": return "on_hold";
-    case "failed": case "retry_scheduled": return "failed";
+    case "retry_scheduled": case "retrying": return "processing";
+    case "failed": return "failed";
     case "reversed": case "dismissed": return "reversed";
     default: return "awaiting"; // prepared, created, pending, awaiting_payout, unknown future values
   }
@@ -235,6 +236,8 @@ export function contractStatusState(status: string, paidAt: string | null): Payo
 /** A contradictory/free-text label can never turn an unconfirmed payout into Paid. */
 export function payoutHistoryLabel(status: string, paidAt: string | null): string {
   const state = contractStatusState(status, paidAt);
+  if (status === "retry_scheduled") return "Retry scheduled";
+  if (status === "retrying") return "Retrying";
   return state === "paid" ? "Paid" : state === "processing" ? "Processing" : state === "on_hold" ? "Held" : state === "failed" ? "Failed" : state === "reversed" ? "Reversed" : ["prepared", "created", "scheduled", "pending", "awaiting_payout"].includes(status) ? "Scheduled" : "Awaiting payout";
 }
 

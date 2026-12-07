@@ -66,7 +66,7 @@ export default function AccountDetails() {
         <section className="space-y-3 border-b pb-4">
           {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
           {v2 && <div className="space-y-2" data-testid="payout-v2-status">
-            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(!v2.bankEligible ? "On hold" : v2.payoutMode === "instant" ? "Instant IMPS" : v2.payoutMode === "daily" ? "Daily IMPS" : "On hold")}</span></div>
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(!v2.bankEligible ? "On hold" : v2.payoutMode === "instant" ? "Instant payout" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}{v2.bankEligible && v2.payoutMode !== "held" && v2.transferMethod ? ` · ${displayText(v2.transferMethod)}` : ""}</span></div>
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(!v2.bankEligible || v2.nextExpectedPayout === "After bank verification and registration" ? "After bank registration with Cashfree" : v2.nextExpectedPayout)}</span></div>
             <p className="text-sm" data-testid="imps-counter">{displayText("Instant payouts completed")}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText("Being sent")}: {v2.reservedCount} · {displayText("Remaining")}: {v2.remainingAllowance}</p>
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
@@ -81,7 +81,7 @@ export default function AccountDetails() {
             {correctionRequired && bank && canSubmitBank(bank) && !editing && <Button variant="outline" className="w-full min-h-11 h-auto py-2 whitespace-normal" onClick={() => { setEditing(true); requestAnimationFrame(() => document.getElementById("bank-edit")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{displayText("Fix bank details")}</Button>}
             {!v2.cashfreeExecutionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
           </div>}
-          <p className="text-sm text-muted-foreground">{displayText("All new payouts use Cashfree IMPS to a bank account registered with Cashfree.")}</p>
+          <p className="text-sm text-muted-foreground">{displayText("All new payouts are sent by Cashfree bank transfer to a bank account registered with Cashfree.")}</p>
         </section>
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>
