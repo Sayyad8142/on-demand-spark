@@ -29,6 +29,8 @@ object StartOtpAlarmEngine {
     } catch (_: Exception) {
         try { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssX", Locale.US).parse(s)?.time ?: 0L } catch (_: Exception) { 0L }
     }
+    /** Read-only: any Start OTP reminder row still pending (used to keep lower-priority notices away). */
+    fun hasPendingRows(c: Context): Boolean = rows(c).length() > 0
     fun serverNow(c: Context): Long {
         val p = prefs(c)
         val elapsed = SystemClock.elapsedRealtime() - p.getLong("elapsed", -1)

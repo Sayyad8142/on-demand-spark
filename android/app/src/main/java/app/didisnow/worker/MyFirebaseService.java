@@ -49,6 +49,10 @@ public class MyFirebaseService extends FirebaseMessagingService {
     if (PayoutSuccessNotifier.handle(getApplicationContext(), message.getData())) {
       return;
     }
+    // Inactivity reminder: own presenter, yields to bookings/OTP, never enters booking routing or ACKs.
+    if (ReconnectReminderNotifier.handle(getApplicationContext(), message.getData())) {
+      return;
+    }
     // Cashfree beneficiary registration is display-only and never enters booking routing.
     if (BankRegisteredNotifier.handle(getApplicationContext(), message.getData())) {
       return;

@@ -529,3 +529,8 @@
 - Done: UPI card wired to `upi_instant`, automatic display, UPI status labels, 7 PM/server times, signup explanation, en/hi/te.
 - Open (backend): no anonymous onboarding-policy RPC (`get_worker_payout_onboarding_config` needs login and still reports `bank_required: true`), no UPI verification field, only PAYOUT_SUCCESS notification exists (other five not in contract).
 - Open: live worker + physical device checks; Android 10.0.07/107 packaging (confirm 107 still unused on Play).
+
+## Inactivity reminder (2026-12-08)
+- [x] Worker App code, tests, staged backend, Admin prompt
+- [ ] Admin applies/deploys staged backend (waits on Admin + backup)
+- [ ] Signed APK + test phone, then owner activation approval

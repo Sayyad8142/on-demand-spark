@@ -83,6 +83,7 @@ class BookingAlertActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ReconnectReminderNotifier.yieldToBooking(applicationContext)
         androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this)
             .registerReceiver(endedReceiver, android.content.IntentFilter("DIDI_BOOKING_ENDED").apply { addAction("DIDI_OFFER_RETIRED") })
 

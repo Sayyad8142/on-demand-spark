@@ -38,6 +38,7 @@
 - Native 10-min alert lock: released only on server-confirmed end of that booking (`bookingEndRelease.ts`). Why: finished bookings must not block offers or touch dispatch.
 - Alarm retries require playback ACKs. Why: queued starts may fail.
 - `worker_phone_exists` only after phone-code verification. Why: server answers only for the verified phone.
+- Inactivity reminder: see `src/lib/AGENTS.md`. Why: opens must be real and reminders never compete with bookings.
 - Only `supabase/deploy-allowlist.json` functions may live in `supabase/functions/` (tested). Why: never overwrite Admin functions.
 
 ## Development workflow

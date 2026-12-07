@@ -435,6 +435,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
 
     private fun showOverlay(bookingId: String, customer: String, community: String, serviceType: String, flatNo: String, price: Int, buildingName: String = "", suppressAlertEffects: Boolean = false) {
         android.util.Log.d("BookingOverlay", "🖼️ showOverlay called")
+        ReconnectReminderNotifier.yieldToBooking(applicationContext)
         
         if (!suppressAlertEffects) {
             playAlertSound()

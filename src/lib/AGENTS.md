@@ -53,3 +53,7 @@
 - Notification language: `src/lib/notificationLanguageSync.ts` sends the app language to `set_my_notification_language` on sign-in and on each change (session identity, deduped, fire-and-forget). Why: Admin sends payout FCM in workers.preferred_language; failures must never affect display or work.
 - Payout statuses, recorded destinations and upcoming amount use `get_my_payout_info_v1`; paginated `get_my_payout_history` also supplies older items. V2 alone owns current readiness, programme counters and schedule; `payoutHoldDisplay` sanitizes technical reasons without changing holds. Why: compact replies must not truncate history and older summaries must not override current eligibility.
 - Booking History and Payment Details read the same cached query through `usePayoutInfoV1` and `codedPayoutDisplay`; Booking History matches via `findPayoutForBooking` (recorded booking_ids first, else worker_payouts id only for payouts without a recorded list) and otherwise keeps the old status. Why: one call, one status vocabulary on every screen.
+
+# Inactivity reminder
+
+- Verified opens only via `useVerifiedAppOpen` → `record_verified_app_open`; push contract in `reconnectReminder.ts` + native `ReconnectReminderRules.java` (switch OFF); `ReconnectReminderNotifier` exits before booking routing and yields to offers/OTP; backend staged in `docs/reconnect-reminder-2026-12-08/`. Why: background activity must never count as an open.

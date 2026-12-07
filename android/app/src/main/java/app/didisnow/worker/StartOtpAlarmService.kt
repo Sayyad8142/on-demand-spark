@@ -17,6 +17,7 @@ class StartOtpAlarmService : Service() {
     private var network: ConnectivityManager.NetworkCallback? = null
     override fun onCreate() {
         super.onCreate(); active = this
+        ReconnectReminderNotifier.yieldToBooking(this)
         startForeground(StartOtpAlarmEngine.NOTIFICATION, StartOtpAlarmEngine.notification(this))
         // Slow, bounded read-only reconciliation while audible; events/network trigger immediate checks.
         scheduler.scheduleWithFixedDelay({ StartOtpAlarmEngine.reconcile(this, false) }, 60, 60, TimeUnit.SECONDS)

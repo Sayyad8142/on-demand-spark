@@ -18,6 +18,7 @@ import { usePermissionRegressionWatch } from "@/hooks/usePermissionRegressionWat
 import { useFCMTokenSync } from "@/hooks/useFCMTokenSync";
 import { useAppState } from "@/hooks/useAppState";
 import { useWorkerHeartbeat } from "@/hooks/useWorkerHeartbeat";
+import { useVerifiedAppOpen } from "@/hooks/useVerifiedAppOpen";
 import { useUpdateDecision } from "@/hooks/useUpdateDecision";
 import { useBookingOfferVisible } from "@/hooks/useBookingOfferVisible";
 import { SoftUpdateSheet, UpdateAfterJobBanner } from "@/components/SoftUpdateSheet";
@@ -242,6 +243,7 @@ function AppInner() {
   useAppState(); // Refresh JWT when app comes to foreground
   useFCMTokenSync(session?.user?.id); // Sync any natively-persisted FCM token to backend
   useAutoPushRepair(session?.user?.id); // Auto-heal push token on login, open, and resume
+  useVerifiedAppOpen(session?.user?.id); // Genuine foreground opens only (inactivity reminder timer)
   const { worker, loading: workerLoading } = useWorkerProfile(session?.user?.id);
   // Global always-on worker heartbeat (works regardless of online toggle).
   useWorkerHeartbeat(worker?.id ?? session?.user?.id);

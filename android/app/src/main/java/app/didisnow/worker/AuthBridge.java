@@ -85,6 +85,7 @@ public class AuthBridge extends Plugin {
         try { androidx.work.WorkManager.getInstance(getContext()).cancelUniqueWork(AckRetryWorker.UNIQUE_NAME); } catch (Exception ignored) {}
         // Remove only financial notifications on logout; never cancel booking/OTP notifications.
         try { PayoutSuccessNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
+        try { ReconnectReminderNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
         if (success) {
             android.util.Log.d("AuthBridge", "🗑️ Cleared JWT + pending FCM token");
         } else {
