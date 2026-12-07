@@ -47,6 +47,8 @@ export interface ConsolidatedPayoutView {
   /** Server-reported transfer method (absent on older replies). */
   transferMethod?: string | null;
   transferMethodRequested?: boolean;
+  /** Shown only when the backend sends it for a scheduled retry. */
+  nextRetryAt?: string | null;
   /** get_my_payout_info_v1 structured fields (absent on the older history RPC). */
   statusCode?: string;
   reasonCode?: string | null;

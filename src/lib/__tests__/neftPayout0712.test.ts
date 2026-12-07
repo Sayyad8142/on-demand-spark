@@ -27,7 +27,7 @@ describe("NEFT payout compatibility", () => {
     expect(parsePayoutV2Status(v2({ instant_rail: "razorpayx_upi" }))).toBeNull();
   });
   it("unknown method shows nothing instead of a guess", () => {
-    expect(transferMethodLabel("rtgs")).toBeNull();
+    expect(transferMethodLabel("swift")).toBeNull();
     expect(info([item()])!.items[0].transferMethod).toBeNull();
   });
   it("NEFT processing is not Paid; success needs paid_at", () => {

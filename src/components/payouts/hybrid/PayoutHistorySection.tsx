@@ -64,6 +64,7 @@ function infoToView(i: PayoutInfoItem): ConsolidatedPayoutView {
     statusCode: i.statusCode, reasonCode: i.reasonCode, scheduledAt: i.scheduledAt,
     destination: i.destination, destinationRecorded: i.destinationRecorded, historical: i.historical,
     transferMethod: i.transferMethod, transferMethodRequested: i.transferMethodRequested,
+    nextRetryAt: i.nextRetryAt,
   };
 }
 

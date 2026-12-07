@@ -7,7 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { PAYOUT_STATUS_TEXT, type WorkerPayoutStatus } from "@/lib/payoutStatusExplain";
 import type { PayoutDisplayState } from "@/lib/payoutDisplay";
-import { transferMethodFrom, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
+import { payoutItemTransferMethod, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
 
 export const PAYOUT_INFO_V1_KEY = "payout-info-v1";
 
@@ -23,6 +23,24 @@ export interface PayoutInfoItem {
   transferMethod: TransferMethodLabel | null;
   /** True when only the requested (not provider-confirmed) method is known. */
   transferMethodRequested: boolean;
+  /** Revision 4 retry fields (display only); null/0 on older replies. */
+  retryStatus: RetryStatus | null; nextRetryAt: string | null; attemptCount: number;
+}
+export type RetryStatus = "none" | "not_retried" | "retry_scheduled" | "retry_in_progress" | "retry_failed" | "recovered";
+const RETRY: RetryStatus[] = ["none", "not_retried", "retry_scheduled", "retry_in_progress", "retry_failed", "recovered"];
+const FINAL_CODES = new Set(["PAID", "PAID_IN_CASH", "ON_HOLD", "ADMIN_ACTION_REQUIRED", "BANK_REGISTRATION_REQUIRED", "BANK_DETAILS_REQUIRED", "BANK_REGISTRATION_PENDING", "UNDER_REVIEW"]);
+
+/**
+ * Server status code refined by revision 4 fields, never inventing a state:
+ * a scheduled/in-progress retry shows Retry scheduled / Retrying unless the server
+ * already reports a final or hold code; confirmed cash settlement shows Paid in cash.
+ */
+export function effectiveStatusCode(code: string, retry: RetryStatus | null, cashConfirmed: boolean): string {
+  if (code === "PAID" && cashConfirmed) return "PAID_IN_CASH";
+  if (FINAL_CODES.has(code)) return code;
+  if (retry === "retry_scheduled") return "RETRY_SCHEDULED";
+  if (retry === "retry_in_progress") return "RETRYING";
+  return code;
 }
 export interface UpcomingDaily { amountInr: number; bookingCount: number; scheduledAt: string | null; eligible: boolean; eligibilityCode: string }
 export interface PayoutInfoV1 {
@@ -44,9 +62,13 @@ function parseItem(v: unknown): PayoutInfoItem {
   const d = recorded && o.destination != null ? obj(o.destination, "destination") : null;
   const ids = Array.isArray(o.booking_ids) ? o.booking_ids.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
   const idsRecorded = o.booking_ids_recorded === true && ids.length > 0;
+  const tm = payoutItemTransferMethod(o);
+  const retryStatus = RETRY.includes(o.retry_status as RetryStatus) ? (o.retry_status as RetryStatus) : null;
+  const attemptCount = typeof o.attempt_count === "number" && Number.isInteger(o.attempt_count) && o.attempt_count >= 0 ? o.attempt_count : 0;
+  const statusCode = effectiveStatusCode(str(o, "status_code"), retryStatus, o.transfer_method_source === "recorded_cash");
   return {
     payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), provider: strN(o, "provider"),
-    amountInr: num(o, "amount_inr"), rawStatus: strN(o, "raw_status") ?? "", statusCode: str(o, "status_code"),
+    amountInr: num(o, "amount_inr"), rawStatus: strN(o, "raw_status") ?? "", statusCode,
     reasonCode: strN(o, "reason_code"), reasonText: strN(o, "reason_text"),
     bookingCount: idsRecorded ? ids.length : o.booking_count == null ? 0 : num(o, "booking_count"),
     bookingIds: idsRecorded ? ids : [], bookingIdsRecorded: idsRecorded,
@@ -55,9 +77,9 @@ function parseItem(v: unknown): PayoutInfoItem {
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
     destinationRecorded: recorded && d !== null,
     historical: o.historical === true,
-    // Actual provider method first; requested only as a labelled fallback. Never the programme-wide setting.
-    transferMethod: transferMethodFrom(o, ["actual_transfer_method", "transfer_method", "transfer_mode", "payout_method"]) ?? transferMethodFrom(o, ["requested_transfer_method"]),
-    transferMethodRequested: !transferMethodFrom(o, ["actual_transfer_method", "transfer_method", "transfer_mode", "payout_method"]) && !!transferMethodFrom(o, ["requested_transfer_method"]),
+    transferMethod: tm.method, transferMethodRequested: tm.requested,
+    retryStatus, attemptCount,
+    nextRetryAt: retryStatus === "retry_scheduled" ? isoN(o, "next_retry_at") : null,
   };
 }
 

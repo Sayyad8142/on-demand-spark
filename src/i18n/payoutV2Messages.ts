@@ -122,6 +122,7 @@ const messages = [
   ["Used: {{used}}/{{total}}", "इस्तेमाल: {{used}}/{{total}}", "ఉపయోగించినవి: {{used}}/{{total}}"],
   ["Remaining: {{remaining}}", "बाकी: {{remaining}}", "మిగిలినవి: {{remaining}}"],
   ["Transfer method", "ट्रांसफ़र तरीका", "బదిలీ విధానం"],
+  ["Next retry", "अगली कोशिश", "తదుపరి ప్రయత్నం"],
   ["Requested transfer method", "माँगा गया ट्रांसफ़र तरीका", "అభ్యర్థించిన బదిలీ విధానం"],
   ["Next settlement", "अगला सेटलमेंट", "తదుపరి సెటిల్‌మెంట్"],
   ["Your first {{total}} eligible payouts are initiated immediately after booking completion. Bank credit time may vary.", "आपके पहले {{total}} योग्य भुगतान बुकिंग पूरी होते ही शुरू किए जाते हैं। बैंक में पैसा आने का समय अलग हो सकता है।", "మీ మొదటి {{total}} అర్హత ఉన్న చెల్లింపులు బుకింగ్ పూర్తయిన వెంటనే ప్రారంభించబడతాయి. బ్యాంకులో జమ అయ్యే సమయం మారవచ్చు."],

@@ -1,3 +1,4 @@
+import { payoutEventType } from '@/lib/payoutEvents';
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, isBankRegistered, isPayoutSuccess, parsePayoutSuccess } from '@/lib/payoutSuccessNotification';
 /**
  * FCM initialization module.
@@ -40,9 +41,9 @@ export async function initFCM() {
       window.dispatchEvent(new CustomEvent(BANK_REGISTERED_EVENT, { detail: { tapped } }));
       return;
     }
-    if (isPayoutSuccess(data)) {
+    if (isPayoutSuccess(data) || payoutEventType(data)) {
       const p = parsePayoutSuccess(data);
-      window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? null, tapped } }));
+      window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? (typeof data.payout_id === 'string' ? data.payout_id.toLowerCase() : null), tapped } }));
       return;
     }
     if (data.type === 'BOOKING_REASSIGNED') {
