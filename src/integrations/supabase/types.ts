@@ -2497,6 +2497,79 @@ export type Database = {
         }
         Relationships: []
       }
+      closing_otp_attempt_log: {
+        Row: {
+          admin_uid: string | null
+          booking_id: string
+          created_at: string
+          id: number
+          outcome: string
+          reason: string | null
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_uid?: string | null
+          booking_id: string
+          created_at?: string
+          id?: number
+          outcome: string
+          reason?: string | null
+          worker_id?: string | null
+        }
+        Update: {
+          admin_uid?: string | null
+          booking_id?: string
+          created_at?: string
+          id?: number
+          outcome?: string
+          reason?: string | null
+          worker_id?: string | null
+        }
+        Relationships: []
+      }
+      closing_otp_attempts: {
+        Row: {
+          booking_id: string
+          failed_count: number
+          last_attempt_at: string | null
+          lifetime_failed_count: number
+          lifetime_locked_at: string | null
+          locked_until: string | null
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          failed_count?: number
+          last_attempt_at?: string | null
+          lifetime_failed_count?: number
+          lifetime_locked_at?: string | null
+          locked_until?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          booking_id?: string
+          failed_count?: number
+          last_attempt_at?: string | null
+          lifetime_failed_count?: number
+          lifetime_locked_at?: string | null
+          locked_until?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "closing_otp_attempts_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communities: {
         Row: {
           center_lat: number | null
@@ -10700,6 +10773,10 @@ export type Database = {
         Returns: boolean
       }
       _cashfree_upi_eligible: { Args: { _worker_id: string }; Returns: boolean }
+      _closing_otp_verify_and_complete: {
+        Args: { p_booking_id: string; p_otp: string; p_worker_id: string }
+        Returns: Json
+      }
       _create_worker_payout_core: {
         Args: { p_booking_id: string; p_note: string }
         Returns: undefined
@@ -10740,6 +10817,10 @@ export type Database = {
       }
       _is_admin_message: { Args: { rec: unknown }; Returns: boolean }
       _is_transient_cashfree_code: { Args: { _code: string }; Returns: boolean }
+      _is_trusted_completion_caller: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       _issue_start_otp: {
         Args: { p_booking_id: string; p_worker_id: string }
         Returns: undefined
@@ -11336,6 +11417,13 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_get_booking_completion_otps: {
+        Args: { p_booking_ids: string[] }
+        Returns: {
+          booking_id: string
+          completion_otp: string
+        }[]
+      }
       admin_get_booking_start_otps: {
         Args: { p_booking_ids: string[] }
         Returns: {
@@ -11796,6 +11884,10 @@ export type Database = {
       }
       admin_reset_all_workers: {
         Args: { p_commit?: boolean; p_confirm_phrase: string; p_reason: string }
+        Returns: Json
+      }
+      admin_reset_closing_otp_attempts: {
+        Args: { p_booking_id: string; p_reason: string }
         Returns: Json
       }
       admin_reset_start_otp: { Args: { p_booking_id: string }; Returns: Json }

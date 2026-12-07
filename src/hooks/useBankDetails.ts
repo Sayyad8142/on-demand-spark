@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
-import { readMyBankDetails, isBankCorrectionRequired, type BankDetails } from "@/lib/bankSelfService";
+import { readMyBankDetails, type BankDetails } from "@/lib/bankSelfService";
 import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
+import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
 
 /** Worker's own bank status from Admin; refreshed whenever a screen using it opens. Display only. */
 export function useBankDetails(accountId: string | null | undefined) {
@@ -12,7 +13,7 @@ export function useBankDetails(accountId: string | null | undefined) {
     queryFn: async () => {
       const [bank, payout] = await Promise.all([readMyBankDetails(), readMyPayoutV2Status()]);
       return bank ? { ...bank, payoutEligible: payout?.bankEligible === true,
-        ...(isBankCorrectionRequired(payout?.holdReason) ? { setup: "correction" as const, failureReason: payout?.holdReason ?? null } : {}),
+        ...(payoutHoldDisplay(payout?.holdReason).bankCorrection ? { setup: "correction" as const, failureReason: payout?.holdReason ?? null } : {}),
       } : null;
     },
     enabled: !!accountId,

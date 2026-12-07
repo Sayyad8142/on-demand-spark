@@ -11,12 +11,13 @@ import WorkerRankCard from "@/components/WorkerRankCard";
 
 import { DEMO_BOOKINGS } from "@/config/demoData";
 import { formatBookingAddress, getUnitDisplay, BookingWithAddress } from "@/lib/address";
-import { useCommunityFee } from "@/hooks/useCommunityFee";
 import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
 import { computePayoutTotals, mapPayoutStatus } from "@/lib/payoutDisplay";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
 import { codedPayoutDisplay, findPayoutForBooking, type PayoutInfoItem } from "@/lib/payoutInfoV1";
+import { useQuery } from "@tanstack/react-query";
+import { readBookingPayouts } from "@/lib/bookingPayoutRead";
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { fetchBookingRatings, RATING_TAG_LABELS, type RatingTag } from "@/lib/bookingRatings";
@@ -51,6 +52,8 @@ export default function Bookings() {
   // Today/week earnings use the same server records and IST rules as Earnings.
   const { payouts: workerPayouts } = useWorkerPayouts(isGuestMode ? null : workerId);
   const { data: payoutInfo } = usePayoutInfoV1(isGuestMode ? null : user?.id);
+  const payoutTargets = useMemo(() => bookings.filter(b => b.status === "completed" && !findPayoutForBooking(payoutInfo?.items, b.id, b.payout_id)).map(b => ({ bookingId: b.id, payoutId: b.payout_id })), [bookings, payoutInfo]);
+  const { data: olderPayouts } = useQuery({ queryKey: ["payout-booking-mappings", user?.id ?? "none", payoutTargets], queryFn: () => readBookingPayouts(payoutTargets), enabled: !!user && !isGuestMode && payoutTargets.length > 0, staleTime: 30_000, gcTime: 0, retry: 1 });
   const payoutTotals = useMemo(() => computePayoutTotals(workerPayouts), [workerPayouts]);
   const [guestSummary, setGuestSummary] = useState<{ today: number; week: number; jobs: number } | null>(null);
   const summary = guestSummary ?? { today: payoutTotals.today, week: payoutTotals.week, jobs: jobsCount };
@@ -277,7 +280,7 @@ export default function Bookings() {
             </div>
           ) : (
             <div className="space-y-3">
-              {bookings.map(b => <BookingCard key={b.id} booking={b} payoutInfo={findPayoutForBooking(payoutInfo?.items, b.id, b.payout_id)} />)}
+              {bookings.map(b => <BookingCard key={b.id} booking={b} payoutInfo={findPayoutForBooking(payoutInfo?.items, b.id, b.payout_id) ?? findPayoutForBooking(olderPayouts, b.id, b.payout_id)} />)}
 
               {/* Infinite scroll sentinel */}
               {hasMore && (
@@ -312,8 +315,8 @@ function BookingCard({ booking, payoutInfo }: { booking: Booking; payoutInfo?: P
   const isCompleted = booking.status === 'completed';
   const isCancelled = booking.status === 'cancelled';
 
-  const { breakdown } = useCommunityFee(booking.community, booking.price_inr);
-  const displayAmount = booking.payout_amount ?? (booking.price_inr ? breakdown.netPayout : null);
+  // Completed earnings are server records only, never recomputed from today's commission.
+  const displayAmount = booking.payout_amount ?? null;
 
   const coded = payoutInfo ? codedPayoutDisplay(payoutInfo) : null;
   const payoutState = coded ? coded.state : booking.payout_status ? mapPayoutStatus(booking.payout_status, booking.payout_paid_at) : 'earned';
@@ -386,6 +389,13 @@ function BookingCard({ booking, payoutInfo }: { booking: Booking; payoutInfo?: P
         {isCompleted && coded && (coded.status !== "paid" || payoutInfo?.historical) ? (
           <p className="-mt-2 mb-3 text-xs text-muted-foreground" data-testid="booking-payout-hint">{displayText(coded.hint)}{payoutInfo?.scheduledAt && coded.status === "scheduled" ? ` · ${new Date(payoutInfo.scheduledAt).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST` : ""}</p>
         ) : null}
+        {isCompleted && payoutInfo && <div className="mb-3 space-y-1 text-xs text-muted-foreground">
+          <p>{displayText(payoutInfo.payoutType === "daily_batch" || payoutInfo.payoutType === "daily" ? "Daily payout" : payoutInfo.payoutType === "instant" ? "Instant payout" : "Legacy payout")}</p>
+          {payoutInfo.transferMethod && <p>{displayText(payoutInfo.transferMethodRequested ? "Requested transfer method" : "Transfer method")}: {displayText(payoutInfo.transferMethod)}</p>}
+          {payoutInfo.reference && <p className="break-all">{displayText("Reference No.")} {payoutInfo.reference}</p>}
+          {coded?.state === "paid" && payoutInfo.paidAt && <p>{displayText("Payment date")}: {new Date(payoutInfo.paidAt).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST</p>}
+          {coded?.status === "retry_scheduled" && payoutInfo.nextRetryAt && <p>{displayText("Next retry")}: {new Date(payoutInfo.nextRetryAt).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST</p>}
+        </div>}
         {!isCompleted && (
           <div className="bg-white/60 dark:bg-black/20 rounded-xl px-3 py-2.5 mb-3">
             <p className="text-sm font-semibold text-red-700">{displayText("Booking was cancelled")}</p>

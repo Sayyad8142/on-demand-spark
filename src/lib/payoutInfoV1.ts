@@ -28,7 +28,7 @@ export interface PayoutInfoItem {
 }
 export type RetryStatus = "none" | "not_retried" | "retry_scheduled" | "retry_in_progress" | "retry_failed" | "recovered";
 const RETRY: RetryStatus[] = ["none", "not_retried", "retry_scheduled", "retry_in_progress", "retry_failed", "recovered"];
-const FINAL_CODES = new Set(["PAID", "PAID_IN_CASH", "ON_HOLD", "ADMIN_ACTION_REQUIRED", "BANK_REGISTRATION_REQUIRED", "BANK_DETAILS_REQUIRED", "BANK_REGISTRATION_PENDING", "UNDER_REVIEW"]);
+const FINAL_CODES = new Set(["PAID", "PAID_IN_CASH", "ON_HOLD", "ADMIN_ACTION_REQUIRED", "BANK_REGISTRATION_REQUIRED", "BANK_DETAILS_REQUIRED", "BANK_REGISTRATION_PENDING", "UNDER_REVIEW", "REVERSED", "DISMISSED"]);
 
 /**
  * Server status code refined by revision 4 fields, never inventing a state:
@@ -60,7 +60,7 @@ function parseItem(v: unknown): PayoutInfoItem {
   const o = obj(v, "item");
   const recorded = o.destination_recorded === true;
   const d = recorded && o.destination != null ? obj(o.destination, "destination") : null;
-  const ids = Array.isArray(o.booking_ids) ? o.booking_ids.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+  const ids = Array.isArray(o.booking_ids) ? [...new Set(o.booking_ids.filter((x): x is string => typeof x === "string" && x.length > 0))] : [];
   const idsRecorded = o.booking_ids_recorded === true && ids.length > 0;
   const tm = payoutItemTransferMethod(o);
   const retryStatus = RETRY.includes(o.retry_status as RetryStatus) ? (o.retry_status as RetryStatus) : null;
@@ -72,7 +72,7 @@ function parseItem(v: unknown): PayoutInfoItem {
     reasonCode: strN(o, "reason_code"), reasonText: strN(o, "reason_text"),
     bookingCount: idsRecorded ? ids.length : o.booking_count == null ? 0 : num(o, "booking_count"),
     bookingIds: idsRecorded ? ids : [], bookingIdsRecorded: idsRecorded,
-    scheduledAt: isoN(o, "scheduled_at"), reference: strN(o, "reference"),
+    scheduledAt: isoN(o, "scheduled_at"), reference: strN(o, "utr") ?? strN(o, "reference"),
     createdAt: isoN(o, "created_at") ?? bad("created_at"), paidAt: isoN(o, "paid_at"), failedAt: isoN(o, "failed_at"),
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
     destinationRecorded: recorded && d !== null,
@@ -106,7 +106,7 @@ const defaultRpc: LooseRpc = (n, a) => (supabase.rpc as unknown as LooseRpc)(n, 
 
 /** Throws when unavailable so React Query marks the error and callers fall back. */
 export async function readMyPayoutInfoV1(call: LooseRpc = defaultRpc): Promise<PayoutInfoV1> {
-  const { data, error } = await call("get_my_payout_info_v1", { p_limit: 20 });
+  const { data, error } = await call("get_my_payout_info_v1", { p_limit: 50 });
   if (error) throw new Error("payout_info_unavailable");
   const parsed = parsePayoutInfoV1(data);
   if (!parsed) throw new Error("payout_info_malformed");
@@ -119,6 +119,7 @@ const STATUS_MAP: Record<string, WorkerPayoutStatus> = {
   BANK_REGISTRATION_PENDING: "registration_pending", UNDER_REVIEW: "under_review", TRANSFER_FAILED: "failed",
   SCHEDULED: "scheduled", BANK_REGISTRATION_REQUIRED: "registration_pending", RETRY_SCHEDULED: "retry_scheduled",
   RETRYING: "retrying", ON_HOLD: "on_hold", ADMIN_ACTION_REQUIRED: "admin_action", PAID_IN_CASH: "paid_cash",
+  FAILED: "failed", HELD: "on_hold", RETRY_IN_PROGRESS: "retrying",
 };
 /** Structured server code → worker status. Unknown codes → Under review. PAID still needs paid_at. */
 export function statusFromCode(code: string, paidAt: string | null): WorkerPayoutStatus {

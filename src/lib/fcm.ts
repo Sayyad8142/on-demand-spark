@@ -1,4 +1,5 @@
-import { payoutEventType } from '@/lib/payoutEvents';
+import { payoutEventType, payoutEventForWorker } from '@/lib/payoutEvents';
+import { supabase } from '@/integrations/supabase/client';
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, isBankRegistered, isPayoutSuccess, parsePayoutSuccess } from '@/lib/payoutSuccessNotification';
 /**
  * FCM initialization module.
@@ -37,13 +38,14 @@ export async function initFCM() {
     const bookingId = typeof data.bookingId === 'string' ? data.bookingId
       : typeof data.booking_id === 'string' ? data.booking_id : undefined;
     // Payout messages: native Android is the only displayer; JS refreshes/routes only.
-    if (isBankRegistered(data)) {
-      window.dispatchEvent(new CustomEvent(BANK_REGISTERED_EVENT, { detail: { tapped } }));
-      return;
-    }
-    if (isPayoutSuccess(data) || payoutEventType(data)) {
+    if (isBankRegistered(data) || isPayoutSuccess(data) || payoutEventType(data)) {
+      // Stale pushes may refresh own server data, never display a payment or another account's data.
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) return;
+      const { data: own, error } = await supabase.rpc('_my_worker_id');
+      if (error || !payoutEventForWorker(data, typeof own === 'string' ? own : null)) return;
       const p = parsePayoutSuccess(data);
-      window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? (typeof data.payout_id === 'string' ? data.payout_id.toLowerCase() : null), tapped } }));
+      window.dispatchEvent(new CustomEvent(isBankRegistered(data) ? BANK_REGISTERED_EVENT : PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? (typeof data.payout_id === 'string' ? data.payout_id.toLowerCase() : null), tapped } }));
       return;
     }
     if (data.type === 'BOOKING_REASSIGNED') {

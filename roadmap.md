@@ -1,3 +1,10 @@
+## Final NEFT payout completion — 7 Dec 2026
+- [x] Audit current live payout configuration, contracts, authorization, outstanding amounts and Admin sender source.
+- [x] Fix payout-only notification expiry/account isolation/order/deduplication and share status-refresh keys.
+- [x] Fix display/history compatibility gaps with concrete regression tests; preserve backend financial authority.
+- [ ] Run full tests, automatic app checks, available native rules and isolated screen verification.
+- [ ] Write one completion report and commit; deploy only verified allowlisted fixes with recoverable backup evidence.
+
 ## WORKER-CLOSING-OTP-FINAL-FIX-0612 — staged corrections only
 - [x] Close completed-booking INSERT and collected-payment gaps in migration 001.
 - [x] Add ten-guess lifetime lock, reassignment persistence and Start OTP verification to 003.

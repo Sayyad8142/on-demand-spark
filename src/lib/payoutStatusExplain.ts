@@ -21,7 +21,7 @@ export const PAYOUT_STATUS_TEXT: Record<WorkerPayoutStatus, { label: string; hin
   registration_pending: { label: "Bank registration required", hint: "Your bank account is being registered. Payout starts after that." },
   under_review: { label: "Under review", hint: "Didi Now is checking this payout." },
   failed: { label: "Transfer failed", hint: "The bank did not accept this transfer." },
-  retry_scheduled: { label: "Retry scheduled", hint: "The transfer did not go through. Didi Now will try again automatically." },
+  retry_scheduled: { label: "Retry scheduled", hint: "Didi Now has scheduled another attempt. Bank credit time may vary." },
   retrying: { label: "Retrying", hint: "Didi Now is sending this transfer again. Waiting for bank confirmation." },
   on_hold: { label: "On hold", hint: "This payout is paused. Your earnings are safe." },
   admin_action: { label: "Admin action required", hint: "Didi Now needs to check this payout. We will contact you if needed." },

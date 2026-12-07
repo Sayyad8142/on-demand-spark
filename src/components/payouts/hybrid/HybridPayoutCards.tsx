@@ -90,7 +90,7 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
     : payout.historicalDisposition === "cash_settled" ? "Settled in cash"
     : payout.historicalDisposition === "transfer_review" ? "Historical transfer under review"
     : PAYOUT_STATUS_TEXT[workerPayoutStatus(payout.status, payout.paidAt, payout.failureReason)].label;
-  const statusHint = coded ? (reasonCodeHint(payout.statusCode!, payout.reasonCode ?? null) ?? PAYOUT_STATUS_TEXT[coded].hint)
+  const statusHint = coded ? (reasonCodeHint(payout.statusCode ?? "", payout.reasonCode ?? null) ?? PAYOUT_STATUS_TEXT[coded].hint)
     : payout.historicalDisposition ? null : PAYOUT_STATUS_TEXT[workerPayoutStatus(payout.status, payout.paidAt, payout.failureReason)].hint;
   const state = coded ? CODE_STATE[coded] : payout.historicalDisposition === "cash_settled" ? "earned"
     : payout.historicalDisposition === "transfer_review" ? "on_hold" : contractStatusState(payout.status, payout.paidAt);
@@ -115,7 +115,7 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
         {payout.nextRetryAt && coded === "retry_scheduled" && <p className="text-xs text-muted-foreground" data-testid="payout-next-retry">{displayText("Next retry")}: {istTime(payout.nextRetryAt)}</p>}
         {payout.scheduledAt && coded === "scheduled" && <p className="text-xs text-muted-foreground">{displayText("Scheduled for")}: {istTime(payout.scheduledAt)}</p>}
         {payout.statusCode && <p className="text-xs text-muted-foreground" data-testid="payout-destination">{displayText("Sent to")}: {payout.destinationRecorded && payout.destination ? [payout.destination.bankName, payout.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>}
-        {!coded && (state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Reason:")} {displayText(payout.failureReason)}</p>}
+        {!coded && (state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Didi Now is checking this payout.")}</p>}
         {needsBankFix && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}
         {payout.bookings.length > 0 && !consolidatedMatches(payout) && <p className="text-xs text-warning">{displayText("Amounts are being checked by Didi Now")}</p>}
         {open && (

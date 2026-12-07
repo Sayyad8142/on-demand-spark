@@ -14,6 +14,8 @@ import {
 } from "@/lib/hybridPayout";
 import type { PayoutDisplayState } from "@/lib/payoutDisplay";
 import { parsePayoutReadiness, type PayoutReadiness } from "@/lib/payoutBookingGate";
+import { payoutItemTransferMethod, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
+import { effectiveStatusCode, type RetryStatus } from "@/lib/payoutInfoV1";
 
 export const EARNING_STATUSES = ["awaiting_payout", "prepared", "processing", "paid", "failed", "held", "reversed"] as const;
 export type EarningStatus = (typeof EARNING_STATUSES)[number];
@@ -47,6 +49,9 @@ export interface PayoutHistoryItem {
   amountInr: number; bookingCount: number; batchDateIst: string | null; reference: string | null;
   createdAt: string; paidAt: string | null; failureReason: string | null;
   historicalDisposition?: "cash_settled" | "transfer_review" | null;
+  transferMethod?: TransferMethodLabel | null; transferMethodRequested?: boolean;
+  retryStatus?: RetryStatus | null; nextRetryAt?: string | null; attemptCount?: number;
+  statusCode?: string; bookingIds?: string[]; initiatedAt?: string | null;
 }
 export interface PayoutDetailBooking {
   bookingId: string; completedAt: string; serviceEarningInr: number; tipInr: number;
@@ -111,11 +116,21 @@ export function parseSummary(raw: unknown): PayoutSummary {
 
 const parseHistoryItem = (v: unknown): PayoutHistoryItem => {
   const o = obj(v, "history item");
+  const method = payoutItemTransferMethod(o);
+  const retry = ["none", "not_retried", "retry_scheduled", "retry_in_progress", "retry_failed", "recovered"].includes(String(o.retry_status)) ? o.retry_status as RetryStatus : null;
+  const rawStatus = str(o, "status");
+  const code = strOrNull(o, "status_code") ?? ({ paid: "PAID", processing: "PROCESSING", initiating: "PROCESSING", failed: "TRANSFER_FAILED", retry_scheduled: "RETRY_SCHEDULED", retrying: "RETRYING", held: "ON_HOLD", prepared: "SCHEDULED", created: "AWAITING_PAYOUT", pending: "AWAITING_PAYOUT", action_required: "ADMIN_ACTION_REQUIRED" } as Record<string, string>)[rawStatus] ?? "UNDER_REVIEW";
   return {
-    payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), status: str(o, "status"), statusLabel: str(o, "status_label"),
+    payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), status: rawStatus, statusLabel: str(o, "status_label"),
     historicalDisposition: o.historical_disposition === "cash_settled" || o.historical_disposition === "transfer_review" ? o.historical_disposition : null,
     amountInr: inr(o, "amount_inr"), bookingCount: inr(o, "booking_count"), batchDateIst: strOrNull(o, "batch_date_ist"),
-    reference: strOrNull(o, "reference"), createdAt: iso(o, "created_at"), paidAt: isoOrNull(o, "paid_at"), failureReason: strOrNull(o, "failure_reason"),
+    reference: strOrNull(o, "utr") || strOrNull(o, "reference"), createdAt: iso(o, "created_at"), paidAt: isoOrNull(o, "paid_at"), failureReason: strOrNull(o, "failure_reason"),
+    transferMethod: method.method, transferMethodRequested: method.requested,
+    retryStatus: retry, nextRetryAt: retry === "retry_scheduled" ? isoOrNull(o, "next_retry_at") : null,
+    attemptCount: o.attempt_count == null ? 0 : inr(o, "attempt_count"),
+    initiatedAt: isoOrNull(o, "initiated_at"),
+    statusCode: "transfer_method_source" in o || "retry_status" in o || "status_code" in o ? effectiveStatusCode(code, retry, o.transfer_method_source === "recorded_cash") : undefined,
+    bookingIds: Array.isArray(o.booking_ids) ? [...new Set(o.booking_ids.filter((id): id is string => typeof id === "string" && id.length > 0))] : [],
   };
 };
 const parsePage = <T>(raw: unknown, item: (v: unknown) => T): Page<T> => {
@@ -226,6 +241,7 @@ export function contractStatusState(status: string, paidAt: string | null): Payo
     case "paid": return paidAt && Number.isFinite(Date.parse(paidAt)) ? "paid" : "processing";
     case "initiating": case "processing": return "processing";
     case "held": return "on_hold";
+    case "on_hold": case "action_required": case "bank_registration_required": case "under_review": return "on_hold";
     case "retry_scheduled": case "retrying": return "processing";
     case "failed": return "failed";
     case "reversed": case "dismissed": return "reversed";
@@ -263,6 +279,8 @@ export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetai
     historicalDisposition: h.historicalDisposition,
     createdAt: h.createdAt,
     failureReason: detail?.failure?.reason ?? h.failureReason, bookingCount: h.bookingCount,
+    transferMethod: h.transferMethod, transferMethodRequested: h.transferMethodRequested,
+    nextRetryAt: h.nextRetryAt, statusCode: h.statusCode,
     bookings: detail ? detail.bookings.map((b) => ({ bookingId: b.bookingId, amount: b.earningInr, completedAt: b.completedAt })) : [],
   };
 }

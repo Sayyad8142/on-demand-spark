@@ -1,4 +1,5 @@
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath } from "@/lib/payoutSuccessNotification";
+import { refreshPayoutReads } from "@/lib/payoutRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Toaster } from "@/components/ui/toaster";
@@ -98,7 +99,7 @@ const queryClient = new QueryClient();
 // Native-only payout displays: JS refreshes payout/bank screens without repeating a notification.
 if (typeof window !== "undefined") {
   const refreshPayouts = () => {
-    for (const key of ["imps-payout-history", "imps-payout-detail", "imps-earnings", "payout-programme-summary", "payout-v2-status", "my-bank-details", "payout-info-v1"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    void refreshPayoutReads(queryClient);
   };
   window.addEventListener(PAYOUT_SUCCESS_EVENT, refreshPayouts);
   window.addEventListener(BANK_REGISTERED_EVENT, refreshPayouts);

@@ -46,6 +46,16 @@ class MainActivity : BridgeActivity() {
     }
     private val inAppUpdateManager by lazy { InAppUpdateManager(this) }
 
+    private val payoutReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) { refreshPayoutScreens() }
+    }
+
+    private fun refreshPayoutScreens() {
+        bridge?.webView?.post {
+            bridge?.webView?.evaluateJavascript("window.dispatchEvent(new CustomEvent('payoutSuccess'));", null)
+        }
+    }
+
     private val cancellationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val bookingId = intent?.getStringExtra("booking_id") ?: ""
@@ -111,6 +121,8 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         foreground = true
+        LocalBroadcastManager.getInstance(this).registerReceiver(payoutReceiver, IntentFilter("PAYOUT_UPDATED"))
+        refreshPayoutScreens()
         LocalBroadcastManager.getInstance(this).registerReceiver(
             cancellationReceiver,
             IntentFilter("BOOKING_CANCELLED_ALERT")
@@ -135,6 +147,7 @@ class MainActivity : BridgeActivity() {
 
     override fun onPause() {
         foreground = false
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(payoutReceiver)
         LocalBroadcastManager.getInstance(this).unregisterReceiver(cancellationReceiver)
         LocalBroadcastManager.getInstance(this).unregisterReceiver(reassignedReceiver)
         super.onPause()

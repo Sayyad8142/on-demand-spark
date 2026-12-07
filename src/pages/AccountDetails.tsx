@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBankDetails } from "@/hooks/useBankDetails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { canSubmitBank, failureReasonText, isBankCorrectionRequired, type BankDetails } from "@/lib/bankSelfService";
+import { canSubmitBank, failureReasonText, type BankDetails } from "@/lib/bankSelfService";
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import { BankStatusBadge } from "@/components/bank/BankStatusBadge";
 import { useEffect, useState } from "react";
@@ -15,6 +15,8 @@ import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
 import { bankStatusText, codedPayoutDisplay } from "@/lib/payoutInfoV1";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { formatIstDateTime, readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
+import { refreshPayoutReads } from "@/lib/payoutRefresh";
+import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
 
 /**
  * Bank details from Admin's `get_my_bank_details`; form only when the server's
@@ -42,13 +44,14 @@ export default function AccountDetails() {
   useEffect(() => { if (params.get("edit") === "bank" && canSubmitBank(bank)) setEditing(true); }, [params, bank]);
   useEffect(() => { setEditing(false); }, [user?.id]);
   const status = bank?.status ?? null;
-  const correctionRequired = isBankCorrectionRequired(v2?.holdReason);
+  const holdDisplay = payoutHoldDisplay(v2?.holdReason);
+  const correctionRequired = holdDisplay.bankCorrection;
   const setup = correctionRequired && bank ? "correction" : bank?.setup ?? null;
   const onSubmitted = async (next: BankDetails | null) => {
     setEditing(false);
     toast.success(displayText("Bank details saved."));
     if (next) queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next);
-    await Promise.all([refetch(), ...["payout-readiness", "payout-v2-status", "payout-programme-summary", "imps-earnings", "imps-payout-history", "payout-info-v1"].map(key => queryClient.invalidateQueries({ queryKey: [key] }))]);
+    await Promise.all([refetch(), refreshPayoutReads(queryClient)]);
   };
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -71,11 +74,14 @@ export default function AccountDetails() {
             <p className="text-sm" data-testid="imps-counter">{displayText("Instant payouts completed")}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText("Being sent")}: {v2.reservedCount} · {displayText("Remaining")}: {v2.remainingAllowance}</p>
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
-            {(() => { const holdText = info ? bankStatusText(info.bankStatusCode) : v2.holdReason; return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
+            {(() => { const holdText = holdDisplay.text || (info ? bankStatusText(info.bankStatusCode) : null); return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
             {latest && latestView && <div className="space-y-1 rounded-lg border p-2.5 text-xs" data-testid="latest-payout">
               <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">₹{latest.amountInr}</span><PayoutStatusBadge state={latestView.state} label={latestView.label} /></div>
               <p className="text-muted-foreground">{displayText(latestView.hint)}{latest.scheduledAt && latestView.status === "scheduled" ? ` · ${formatIstDateTime(latest.scheduledAt)} IST` : ""}</p>
               <p className="text-muted-foreground">{displayText("Sent to")}: {latest.destinationRecorded && latest.destination ? [latest.destination.bankName, latest.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>
+              {latest.transferMethod && <p className="text-muted-foreground">{displayText(latest.transferMethodRequested ? "Requested transfer method" : "Transfer method")}: {displayText(latest.transferMethod)}</p>}
+              {latest.nextRetryAt && latestView.status === "retry_scheduled" && <p className="text-muted-foreground">{displayText("Next retry")}: {formatIstDateTime(latest.nextRetryAt)} IST</p>}
+              {latest.paidAt && latestView.state === "paid" && <p className="text-muted-foreground">{displayText("Payment date")}: {formatIstDateTime(latest.paidAt)} IST</p>}
               {latest.reference && <p className="break-all text-muted-foreground">{displayText("Reference No.")} {latest.reference}</p>}
             </div>}
             {correctionRequired && bank && canSubmitBank(bank) && !editing && <Button variant="outline" className="w-full min-h-11 h-auto py-2 whitespace-normal" onClick={() => { setEditing(true); requestAnimationFrame(() => document.getElementById("bank-edit")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{displayText("Fix bank details")}</Button>}
@@ -93,7 +99,7 @@ export default function AccountDetails() {
 
         {!loading && !bank && <div className="space-y-3"><p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your bank status. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>}
 
-        {setup === "correction" && <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="bank-failure-reason"><p>{displayText("Please correct your bank details to receive your earnings.")}</p><p>{displayText(v2?.holdReason ?? failureReasonText(bank?.failureReason ?? null))}</p></div>}
+        {setup === "correction" && <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="bank-failure-reason"><p>{displayText("Please correct your bank details to receive your earnings.")}</p><p>{displayText(holdDisplay.text ?? failureReasonText(bank?.failureReason ?? null))}</p></div>}
         {setup === "saved" && <p className="text-sm text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}
 
         {bank && status !== "none" && (
@@ -111,7 +117,7 @@ export default function AccountDetails() {
         {bank && status !== "none" && !editing && <Button variant="outline" className="w-full min-h-12 h-auto py-3 whitespace-normal" disabled={!canSubmitBank(bank)} onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4 shrink-0" />{displayText("Edit Bank Account Details")}</Button>}
         {canSubmitBank(bank) && bank && (editing || status === "none") && <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>}
         {bank && !canSubmitBank(bank) && status !== "none" && <p role="status" className="text-sm text-muted-foreground">{displayText("The payment service currently does not allow changes to this bank account.")}</p>}
-        {bank && <Button variant="ghost" className="w-full h-11" onClick={() => void refetch()}><RefreshCw className="mr-2 h-4 w-4" />{displayText("Refresh bank status")}</Button>}
+        {bank && <Button variant="ghost" className="w-full h-11" onClick={() => void Promise.all([refetch(), refreshPayoutReads(queryClient)])}><RefreshCw className="mr-2 h-4 w-4" />{displayText("Refresh bank status")}</Button>}
       </main>
     </div>
   );

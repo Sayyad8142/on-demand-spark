@@ -17,6 +17,7 @@ export interface UseWorkerPayouts {
  */
 export function useWorkerPayouts(workerId: string | null | undefined, onChange?: (row: Partial<PayoutRecord>) => void): UseWorkerPayouts {
   const [payouts, setPayouts] = useState<PayoutRecord[]>([]);
+  const [owner, setOwner] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -31,6 +32,7 @@ export function useWorkerPayouts(workerId: string | null | undefined, onChange?:
       const rows = await fetchAllWorkerPayouts(workerId);
       if (id !== reqId.current) return;
       setPayouts(rows);
+      setOwner(workerId);
       setError(null);
       setLastUpdated(new Date());
     } catch (e) {
@@ -42,7 +44,13 @@ export function useWorkerPayouts(workerId: string | null | undefined, onChange?:
     }
   }, [workerId]);
 
-  useEffect(() => { setLoading(true); refresh(); }, [refresh]);
+  useEffect(() => {
+    ++reqId.current;
+    setOwner(workerId ?? null);
+    setPayouts([]); setError(null); setLastUpdated(null); setLoading(true);
+    void refresh();
+    return () => { ++reqId.current; };
+  }, [refresh]);
 
   // Foreground + reconnect refresh
   useEffect(() => {
@@ -51,6 +59,8 @@ export function useWorkerPayouts(workerId: string | null | undefined, onChange?:
     const onOnline = () => refresh();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    window.addEventListener("payoutSuccess", onOnline);
+    window.addEventListener("bankRegistered", onOnline);
     let disposed = false;
     let sub: { remove: () => void } | null = null;
     import("@capacitor/app")
@@ -61,6 +71,8 @@ export function useWorkerPayouts(workerId: string | null | undefined, onChange?:
       disposed = true;
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("payoutSuccess", onOnline);
+      window.removeEventListener("bankRegistered", onOnline);
       sub?.remove();
     };
   }, [workerId, refresh]);
@@ -79,5 +91,5 @@ export function useWorkerPayouts(workerId: string | null | undefined, onChange?:
     return () => { supabase.removeChannel(channel); };
   }, [workerId, refresh]);
 
-  return { payouts, loading, error, lastUpdated, refresh };
+  return { payouts: owner === workerId ? payouts : [], loading, error: owner === workerId ? error : null, lastUpdated: owner === workerId ? lastUpdated : null, refresh };
 }

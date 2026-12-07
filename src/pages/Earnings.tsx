@@ -1,21 +1,16 @@
 import { displayText, useWorkerLanguage } from "@/i18n/display";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
 import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
-import { markConfirmedPayout } from "@/lib/hybridPayoutApi";
 import { HybridPayoutSection } from "@/components/payouts/hybrid/HybridPayoutSection";
 import { HYBRID_PAYOUT_UI_ENABLED } from "@/lib/hybridPayout";
 import { PayoutHistorySection } from "@/components/payouts/hybrid/PayoutHistorySection";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { PayoutProgrammeSummary } from "@/components/payouts/hybrid/PayoutProgrammeSummary";
 import { EarningsHistorySection } from "@/components/payouts/hybrid/EarningsHistorySection";
-
-// Account-scoped memory ledger survives screen navigation, never stores amounts or changes counters.
-const payoutNotices = new Map<string, Set<string>>();
 
 /** Amounts, progress and histories are read only from Admin's own-worker RPCs. */
 export default function Earnings() {
@@ -24,17 +19,8 @@ export default function Earnings() {
   const { user } = useAuth();
   const { worker } = useWorkerProfile(user?.id);
   const workerId = worker?.id ?? null;
-  // Preserve the existing foreground notification infrastructure, never create transfers.
-  const ready = useRef(false);
-  useEffect(() => { ready.current = false; }, [user?.id]);
-  const { loading } = useWorkerPayouts(workerId, row => {
-    if (!ready.current || !row?.id || !user) return;
-    const seen = payoutNotices.get(user.id) ?? new Set<string>();
-    payoutNotices.set(user.id, seen);
-    if (!markConfirmedPayout(seen, row.id, row.status ?? "", row.paid_at ?? null)) return;
-    toast.success(displayText("₹{{amount}} payout confirmed as paid", { amount: Number(row.payout_amount) || 0 }));
-  });
-  useEffect(() => { if (!loading && workerId) ready.current = true; }, [loading, workerId]);
+  // Native owns financial alerts; realtime refresh must not produce a second success toast.
+  const { loading } = useWorkerPayouts(workerId);
   // Opened from a payout notification: bring payout history into view.
   const [params] = useSearchParams();
   const tappedPayout = params.get("payout");

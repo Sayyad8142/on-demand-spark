@@ -14,9 +14,9 @@ export async function fetchAllPages(fetchRange: RangeFetcher, pageSize = PAYOUT_
     if (error) throw error;
     const rows = data ?? [];
     all.push(...rows);
-    if (rows.length < pageSize) break;
+    if (rows.length < pageSize) return all;
   }
-  return all;
+  throw new Error("payout_history_incomplete");
 }
 
 /** Read-only: all payout records for one worker, newest first. */

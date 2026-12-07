@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Payout-only reads and native notices use verified-session worker identity, shared payoutRefresh invalidation, finite event lifetimes and attempt-aware ordering; bookingPayoutRead follows own-worker cursors with exact IDs. Why: account changes, offline delivery and compact history limits must not leak data, replay alerts or mislabel older bookings.
+
 <!-- LOVABLE:BEGIN -->
 - Offer presentation uses request + deadline generations; rejection escalation is server-only, native OwnOfferPreflight reads verified-session own rows, and acceptance claims are single-flight across bookings. Why: retries must not steer dispatch, extend deadlines, or use another worker's offer.
 - Final favorite-v1 uses UUID/null generation equal to committed request_id, pending-only actionable status, and explicit favorite_state/offer_state; repeated winner responses suppress new-win effects. Why: delivery states and replayed success must not authorize or replay work.
