@@ -1356,11 +1356,14 @@ export type Database = {
           app_version: string | null
           booking_id: string
           booking_request_id: string
+          client_event_at: string | null
           created_at: string
           device_info: Json | null
           event_type: string
+          generation_source: string | null
           id: string
           occurred_at: string
+          offer_generation: number | null
           source: string
           worker_id: string
         }
@@ -1370,11 +1373,14 @@ export type Database = {
           app_version?: string | null
           booking_id: string
           booking_request_id: string
+          client_event_at?: string | null
           created_at?: string
           device_info?: Json | null
           event_type: string
+          generation_source?: string | null
           id?: string
           occurred_at?: string
+          offer_generation?: number | null
           source?: string
           worker_id: string
         }
@@ -1383,11 +1389,14 @@ export type Database = {
           app_version?: string | null
           booking_id?: string
           booking_request_id?: string
+          client_event_at?: string | null
           created_at?: string
           device_info?: Json | null
           event_type?: string
+          generation_source?: string | null
           id?: string
           occurred_at?: string
+          offer_generation?: number | null
           source?: string
           worker_id?: string
         }
@@ -1503,6 +1512,7 @@ export type Database = {
           last_reoffered_at: string | null
           notification_status: string
           notified_at: string | null
+          offer_generation: number
           offered_at: string | null
           order_sequence: number
           popup_shown_at: string | null
@@ -1546,6 +1556,7 @@ export type Database = {
           last_reoffered_at?: string | null
           notification_status?: string
           notified_at?: string | null
+          offer_generation?: number
           offered_at?: string | null
           order_sequence: number
           popup_shown_at?: string | null
@@ -1587,6 +1598,7 @@ export type Database = {
           last_reoffered_at?: string | null
           notification_status?: string
           notified_at?: string | null
+          offer_generation?: number
           offered_at?: string | null
           order_sequence?: number
           popup_shown_at?: string | null
@@ -10867,6 +10879,15 @@ export type Database = {
         Args: { _worker_id: string }
         Returns: number
       }
+      _validate_offer_action: {
+        Args: {
+          p_action: string
+          p_booking_id: string
+          p_booking_request_id: string
+          p_offer_generation: number
+        }
+        Returns: Json
+      }
       _woc_sla_minutes: { Args: { p_esc: string }; Returns: number }
       _worker_bank_ready: { Args: { p_worker_id: string }; Returns: boolean }
       _worker_guard_log: {
@@ -14376,6 +14397,14 @@ export type Database = {
       }
       norm_phone: { Args: { p: string }; Returns: string }
       notify_next_worker: { Args: { p_booking_id: string }; Returns: Json }
+      offer_generation_check_on: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      offer_generation_required: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       p2_is_reachable: {
         Args: {
           _w: Omit<
@@ -14564,6 +14593,26 @@ export type Database = {
         }
         Returns: Json
       }
+      record_offer_ack_v2: {
+        Args: {
+          p_event: string
+          p_now?: string
+          p_offer_generation: number
+          p_request_id: string
+          p_worker_id: string
+        }
+        Returns: Json
+      }
+      record_offer_failure_v2: {
+        Args: {
+          p_event: string
+          p_now?: string
+          p_offer_generation: number
+          p_request_id: string
+          p_worker_id: string
+        }
+        Returns: Json
+      }
       record_payout_attempt_outcome: {
         Args: {
           _attempt_id: string
@@ -14628,6 +14677,14 @@ export type Database = {
         Returns: Json
       }
       reject_booking_offer: { Args: { p_booking_id: string }; Returns: Json }
+      reject_booking_offer_v2: {
+        Args: {
+          p_booking_id: string
+          p_booking_request_id: string
+          p_offer_generation: number
+        }
+        Returns: Json
+      }
       reject_booking_request: {
         Args: { p_booking_id: string; p_worker_id: string }
         Returns: Json
@@ -14887,6 +14944,14 @@ export type Database = {
         Returns: number
       }
       try_accept_booking: { Args: { p_booking_id: string }; Returns: Json }
+      try_accept_booking_v2: {
+        Args: {
+          p_booking_id: string
+          p_booking_request_id: string
+          p_offer_generation: number
+        }
+        Returns: Json
+      }
       try_accept_pending: {
         Args: { p_booking_id: string }
         Returns: {
