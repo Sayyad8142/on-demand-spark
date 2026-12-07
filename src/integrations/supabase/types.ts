@@ -10817,6 +10817,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _payout_item_transfer_fields: {
+        Args: { _payout_id: string }
+        Returns: Json
+      }
       _payout_label: { Args: { s: string }; Returns: string }
       _payout_retry_safe: { Args: { _payout_id: string }; Returns: boolean }
       _payout_status_code: {
