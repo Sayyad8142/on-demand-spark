@@ -1,5 +1,16 @@
 # WORKER-CLOSING-OTP-FINAL-FIX-0612 — test results
 
+## Reverification — 7 December 2026
+
+The requested corrections already exist in commit `4ecae0e8`, following `322a0705`; no additional SQL or completion-path changes were needed.
+
+Fresh full regression run: **137 files, 1,395 tests passed, 0 failures**.
+Command: `bun run test --testTimeout=15000 --maxWorkers=2`.
+Start: 19:13:35 UTC; duration: 246.45 seconds.
+This includes all **54 closing OTP security/message tests** listed below.
+
+These are isolated/offline tests, not live database or device verification. No fresh manual typecheck or production build was run during this reverification (the environment runs app checks automatically); the earlier check results below are historical, not new results. No production migration, deployment, payout, setting change or publication was performed.
+
 ## Focused security regressions
 
 **54/54 passed** across five files:
