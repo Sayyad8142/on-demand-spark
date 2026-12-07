@@ -4753,6 +4753,7 @@ export type Database = {
           controlled_payout_id: string | null
           controlled_sends_remaining: number
           cutoff_at: string
+          failed_retry_auto_enabled: boolean
           gst_bps: number
           id: number
           imps_fee_paise: number
@@ -4788,6 +4789,7 @@ export type Database = {
           controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
+          failed_retry_auto_enabled?: boolean
           gst_bps?: number
           id?: number
           imps_fee_paise?: number
@@ -4822,6 +4824,7 @@ export type Database = {
           controlled_payout_id?: string | null
           controlled_sends_remaining?: number
           cutoff_at?: string
+          failed_retry_auto_enabled?: boolean
           gst_bps?: number
           id?: number
           imps_fee_paise?: number
@@ -11752,6 +11755,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_schedule_failed_payout_retry: {
+        Args: { _admin_id: string; _evidence: Json; _payout_id: string }
+        Returns: Json
+      }
       admin_select_controlled_payout: {
         Args: { _confirm: string; _payout_id: string }
         Returns: Json
@@ -11795,6 +11802,10 @@ export type Database = {
       admin_set_dispatch_nudge: {
         Args: { p_enabled: boolean; p_nudge: string; p_reason: string }
         Returns: Json
+      }
+      admin_set_failed_retry_auto: {
+        Args: { _enabled: boolean; _reason: string }
+        Returns: undefined
       }
       admin_set_imps_rollout_mode: {
         Args: { _confirm?: string; _mode: string; _reason: string }
@@ -12738,6 +12749,10 @@ export type Database = {
         }[]
       }
       auto_offline_stale_heartbeat_workers: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      auto_schedule_failed_payout_retries: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -14405,6 +14420,10 @@ export type Database = {
       recompute_worker_notification_health: {
         Args: { p_worker_id: string }
         Returns: undefined
+      }
+      record_confirmed_failed_attempt: {
+        Args: { _attempt_id: string; _evidence: Json }
+        Returns: boolean
       }
       record_imps_instant_outcome: {
         Args: {
