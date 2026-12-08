@@ -26,5 +26,6 @@ describe("direct bank payout display decisions", () => {
   });
   it("provider safety review never shows ready", () => {
     expect(bankAccountState("review", true)).toBe("correction");
+    expect(bankAccountState("shared", true)).not.toBe("ready");
   });
 });

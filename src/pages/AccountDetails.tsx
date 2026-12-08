@@ -2,12 +2,12 @@ import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Landmark, Pencil, RefreshCw } from "lucide-react";
+import { ArrowLeft, Landmark, Pencil, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useBankDetails } from "@/hooks/useBankDetails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { canSubmitBank, failureReasonText, type BankDetails } from "@/lib/bankSelfService";
+import { canSubmitBank, failureReasonText, requestSharedBankVerification, type BankDetails } from "@/lib/bankSelfService";
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import { BankStatusBadge } from "@/components/bank/BankStatusBadge";
 import { useEffect, useState } from "react";
@@ -47,6 +47,16 @@ export default function AccountDetails() {
   const holdDisplay = payoutHoldDisplay(v2?.holdReason);
   const correctionRequired = holdDisplay.bankCorrection;
   const setup = correctionRequired && bank ? "correction" : bank?.setup ?? null;
+  const [requesting, setRequesting] = useState(false);
+  const onRequestShared = async () => {
+    if (!window.confirm(displayText("I confirm the account holder has allowed me to receive my Didi Now payouts in this bank account."))) return;
+    setRequesting(true);
+    const outcome = await requestSharedBankVerification();
+    setRequesting(false);
+    if (outcome === "requested" || outcome === "already_requested") toast.success(displayText("Verification requested."));
+    else toast.error(displayText(outcome === "not_eligible" || outcome === "not_available" ? "Shared account verification is not available for this account. Please add another bank account." : "Could not reach Didi Now. Please try again."));
+    await refetch();
+  };
   const onSubmitted = async (next: BankDetails | null) => {
     setEditing(false);
     toast.success(displayText("Bank details saved."));
@@ -100,6 +110,9 @@ export default function AccountDetails() {
         {!loading && !bank && <div className="space-y-3"><p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your bank status. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>}
 
         {setup === "correction" && <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="bank-failure-reason"><p>{displayText("Please correct your bank details to receive your earnings.")}</p><p>{displayText(holdDisplay.text ?? failureReasonText(bank?.failureReason ?? null))}</p></div>}
+        {setup === "shared" && <div role="status" className="space-y-1 text-sm" data-testid="bank-shared"><p>{displayText("This bank account is already registered. You can update your bank details or request verification to use this account.")}</p></div>}
+        {setup === "shared_requested" && <p role="status" className="text-sm text-muted-foreground" data-testid="bank-shared-requested">{displayText("Verification in progress. Didi Now will check this shared bank account. Your earnings are safe.")}</p>}
+        {setup === "shared" && bank?.sharedVerificationAvailable && <Button variant="outline" className="w-full min-h-12 h-auto py-3 whitespace-normal" disabled={requesting} onClick={() => void onRequestShared()}><ShieldCheck className="mr-2 h-4 w-4 shrink-0" />{displayText("Request Shared Account Verification")}</Button>}
         {setup === "saved" && <p className="text-sm text-muted-foreground">{displayText("Your bank details are being registered. Your earnings will be processed once registration is complete.")}</p>}
 
         {bank && status !== "none" && (
@@ -108,15 +121,14 @@ export default function AccountDetails() {
             {bank.bankName && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Bank name")}</span><span className="font-medium text-right break-words">{bank.bankName}</span></div>}
             {bank.accountNumberMasked && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Account")}</span><span className="font-medium tracking-wider" data-testid="bank-masked">•••• {bank.accountNumberMasked.slice(-4)}</span></div>}
             {bank.ifsc && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("IFSC code")}</span><span className="font-medium">{bank.ifsc}</span></div>}
-            {setup !== "correction" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Registered with Cashfree" : "Cashfree registration is being checked. Your earnings are safe.")}</p>}
-            {bank.registrationError && setup !== "correction" && <p className="text-sm text-muted-foreground break-words">{displayText(failureReasonText(bank.registrationError))}</p>}
-            {bank.manualApprovalRequired && <p className="text-sm text-muted-foreground">{displayText("This account needs a provider safety review.")}</p>}
+            {setup !== "correction" && setup !== "shared" && setup !== "shared_requested" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Registered with Cashfree" : "Cashfree registration is being checked. Your earnings are safe.")}</p>}
+
           </Card>
         )}
 
         {bank && status !== "none" && !editing && <Button variant="outline" className="w-full min-h-12 h-auto py-3 whitespace-normal" disabled={!canSubmitBank(bank)} onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4 shrink-0" />{displayText("Edit Bank Account Details")}</Button>}
         {canSubmitBank(bank) && bank && (editing || status === "none") && <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>}
-        {bank && !canSubmitBank(bank) && status !== "none" && <p role="status" className="text-sm text-muted-foreground">{displayText("The payment service currently does not allow changes to this bank account.")}</p>}
+        {bank && !canSubmitBank(bank) && status !== "none" && <p role="status" className="text-sm text-muted-foreground">{displayText(setup === "shared" || setup === "shared_requested" ? "Bank changes for this account will open after the Didi Now update. Your earnings are safe." : "The payment service currently does not allow changes to this bank account.")}</p>}
         {bank && <Button variant="ghost" className="w-full h-11" onClick={() => void Promise.all([refetch(), refreshPayoutReads(queryClient)])}><RefreshCw className="mr-2 h-4 w-4" />{displayText("Refresh bank status")}</Button>}
       </main>
     </div>

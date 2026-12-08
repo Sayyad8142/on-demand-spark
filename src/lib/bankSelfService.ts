@@ -14,7 +14,8 @@ export type BankStatus = "none" | "pending" | "verified" | "failed";
  * registration). `status` stays the edit/lock authority; it says "pending"
  * even after Cashfree registration, so it must never drive the label.
  */
-export type BankSetup = "none" | "saved" | "registered" | "correction" | "review";
+/** "shared": the provider says this account+IFSC already exists; "shared_requested": worker asked Admin to verify it. */
+export type BankSetup = "none" | "saved" | "registered" | "correction" | "review" | "shared" | "shared_requested";
 
 export interface BankDetails {
   status: BankStatus;
@@ -29,16 +30,18 @@ export interface BankDetails {
   payoutEligible?: boolean;
   registrationError?: string | null;
   manualApprovalRequired?: boolean;
+  /** Server says the worker may ask Admin to verify a shared family account. Missing = not offered. */
+  sharedVerificationAvailable?: boolean;
 }
 
 const STATUS: Record<string, BankStatus> = { not_submitted: "none", pending: "pending", verified: "verified", verification_failed: "failed" };
-const SETUP: Record<string, BankSetup> = { not_submitted: "none", registering: "saved", retrying: "saved", registered: "registered", needs_correction: "correction", failed: "correction", review_required: "review" };
+const SETUP: Record<string, BankSetup> = { not_submitted: "none", registering: "saved", retrying: "saved", registered: "registered", needs_correction: "correction", failed: "correction", review_required: "shared", shared_review_required: "shared", shared_review_requested: "shared_requested" };
 /** Older answers without `bank_setup_status`: derive from the legacy fields, never from guesses. */
 function legacySetup(status: BankStatus, registration: unknown): BankSetup {
   if (status === "none") return "none";
   if (status === "failed") return "correction";
   if (status === "verified" || registration === "registered") return "registered";
-  return registration === "review_required" ? "review" : "saved";
+  return registration === "review_required" ? "shared" : "saved";
 }
 const text = (v: unknown, max = 100) => typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
@@ -64,17 +67,20 @@ export function parseBankDetails(raw: unknown): BankDetails | null {
     bankName: text(o.bank_name),
     registrationError: text(o.registration_error, 300),
     manualApprovalRequired: o.manual_approval_required === true,
+    sharedVerificationAvailable: o.shared_verification_available === true,
   };
 }
 
 export function bankStatusFor(d: BankDetails | null): BankStatus | null { return d?.status ?? null; }
 export function bankSetupFor(d: BankDetails | null): BankSetup | null { return d?.setup ?? null; }
 
-export type BankAccountState = "none" | "registering" | "ready" | "correction";
+export type BankAccountState = "none" | "registering" | "ready" | "correction" | "shared";
 /** Display only: registration alone is never proof of payout eligibility. */
 export function bankAccountState(setup: BankSetup, eligible = false): BankAccountState {
   if (setup === "none") return "none";
   if (setup === "correction" || setup === "review") return "correction";
+  if (setup === "shared") return "shared";
+  if (setup === "shared_requested") return "registering";
   return eligible === true ? "ready" : "registering";
 }
 
@@ -87,8 +93,9 @@ export const isBankCorrectionRequired = (reason: string | null | undefined) =>
 
 /** Display text for server failure reasons; free-text Admin notes are shown as received. */
 export function failureReasonText(reason: string | null): string {
-  // Cashfree errors arrive as "[permanent] message"; show only the message.
-  reason = reason ? reason.replace(/^\[[a-z_ -]+\]\s*/i, "").trim() || null : null;
+  // Raw provider errors ("[permanent] ...", Cashfree/API wording) stay in Admin logs, never on the worker screen.
+  if (reason && (/^\[[a-z_ -]+\]/i.test(reason) || /beneficiar|bank_account_number|bank_ifsc|cashfree|razorpay|api|http|already exists/i.test(reason))) reason = null;
+  if (reason?.startsWith("shared_bank_account_rejected")) return "This shared bank account could not be approved. Please add another bank account.";
   switch (reason) {
     case "blocked_by_admin": return "Bank changes are locked. Please call manager.";
     case "rejected_by_admin": return "Didi Now could not accept these bank details. Please check and submit again.";
@@ -170,4 +177,24 @@ export function submitMyBankDetails(bank: BankInput & { bankName: string }, call
     finally { inFlight = null; }
   });
   return inFlight;
+}
+
+export type SharedRequestOutcome = "requested" | "already_requested" | "not_available" | "not_eligible" | "unavailable" | "unknown";
+let sharedInFlight: Promise<SharedRequestOutcome> | null = null;
+/**
+ * Asks Admin to verify a shared family bank account. The worker comes from the session server-side;
+ * no beneficiary ID or other worker is ever sent, and the worker can never approve the request.
+ */
+export function requestSharedBankVerification(call: LooseRpc = supabase.rpc.bind(supabase) as unknown as LooseRpc): Promise<SharedRequestOutcome> {
+  if (sharedInFlight) return sharedInFlight;
+  sharedInFlight = (async () => {
+    try {
+      const { data, error } = await call("request_shared_bank_verification", { p_consent_confirmed: true });
+      if (error) return /PGRST202|42883|Could not find the function/i.test(`${error.message ?? ""} ${error.code ?? ""}`) ? "unavailable" : "unknown";
+      const o = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+      if (o.success === true) return o.outcome === "already_requested" ? "already_requested" : "requested";
+      return o.error === "not_available" || o.error === "not_eligible" ? o.error : "unknown";
+    } catch { return "unknown"; } finally { sharedInFlight = null; }
+  })();
+  return sharedInFlight;
 }

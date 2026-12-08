@@ -14,13 +14,13 @@ describe("bank_setup_status drives the visible label", () => {
   it.each(["registering", "retrying"])("saved but %s with Cashfree shows Bank details saved", (s) => {
     expect(bankSetupFor(parseBankDetails({ ...base, bank_setup_status: s }))).toBe("saved");
   });
-  it("incorrect details show Correction required with the actual reason", () => {
+  it("incorrect details show Correction required with a worker-friendly reason, never the raw provider text", () => {
     const d = parseBankDetails({ ...base, status: "verification_failed", failure_reason: "[permanent] Invalid IFSC for this account", bank_setup_status: "needs_correction" });
     expect(bankSetupFor(d)).toBe("correction");
-    expect(failureReasonText(d!.failureReason)).toBe("Invalid IFSC for this account");
+    expect(failureReasonText(d!.failureReason)).toBe("Please check your bank details and save them again.");
   });
   it("duplicate-account safety review stays a review, never Registered", () => {
-    expect(bankSetupFor(parseBankDetails({ ...base, payout_registration: "review_required", bank_setup_status: "review_required", manual_approval_required: true }))).toBe("review");
+    expect(bankSetupFor(parseBankDetails({ ...base, payout_registration: "review_required", bank_setup_status: "review_required", manual_approval_required: true }))).toBe("shared");
   });
   it("not submitted shows no badge state", () => {
     expect(bankSetupFor(parseBankDetails({ ...base, status: "not_submitted", bank_setup_status: "not_submitted" }))).toBe("none");

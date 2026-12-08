@@ -92,7 +92,7 @@ export function OnboardingChecklist({ workerId, worker, onStatusChange, bank }: 
       action: () => navigate("/profile"),
     },
     {
-      label: displayText(status.bankState === "registering" ? "Bank registration in progress" : status.bankState === "correction" ? "Correct bank details" : "Add bank details for payouts"),
+      label: displayText(status.bankState === "registering" ? "Bank registration in progress" : status.bankState === "correction" ? "Correct bank details" : status.bankState === "shared" ? "Shared account verification required" : "Add bank details for payouts"),
       done: status.hasBankDetails,
       action: () => navigate("/account-details"),
     },

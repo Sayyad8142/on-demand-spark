@@ -25,6 +25,8 @@
 
 # Payout booking gate
 
+- Shared family bank accounts: a provider duplicate-beneficiary flag (`review_required`) shows as Shared account verification, never locks editing in the staged backend, and never shows raw provider text; shared verification requests are own-session only and only Admin approves. Staged SQL in `docs/bank-beneficiary-fix-2026-12-08/`. Why: workers must be able to correct details without bypassing provider fraud controls.
+
 - Bank display reads use `useBankDetails` with account-keyed, in-memory `get_my_bank_details` responses refreshed on mount/focus; Home, ON and offers have no bank gate. Why: status display and work access must be independent.
 
 - Worker bank submission uses the deployed `submit_my_bank_details` exact parameter names through `bankSelfService.ts`; parser requires `success`/`outcome`, respects `can_edit`, and never calls Cashfree. Why: Admin owns validation, duplicate handling, throttling and verification.
