@@ -3588,6 +3588,181 @@ export type Database = {
           },
         ]
       }
+      historical_settlement_approvals: {
+        Row: {
+          amount_inr: number
+          approval_reference: string
+          bank_last4: string
+          booking_id: string
+          created_at: string
+          earning_id: string
+          legacy_payout_id: string | null
+          payout_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr: number
+          approval_reference: string
+          bank_last4: string
+          booking_id: string
+          created_at?: string
+          earning_id: string
+          legacy_payout_id?: string | null
+          payout_id: string
+          worker_id: string
+        }
+        Update: {
+          amount_inr?: number
+          approval_reference?: string
+          bank_last4?: string
+          booking_id?: string
+          created_at?: string
+          earning_id?: string
+          legacy_payout_id?: string | null
+          payout_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historical_settlement_approvals_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historical_settlement_approvals_legacy_payout_id_fkey"
+            columns: ["legacy_payout_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historical_settlement_approvals_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historical_settlement_events: {
+        Row: {
+          admin_id: string | null
+          amount_inr: number | null
+          created_at: string
+          detail: Json | null
+          earning_id: string
+          event_type: string
+          id: number
+          payout_id: string | null
+          settlement_id: string | null
+          transfer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id?: string | null
+          amount_inr?: number | null
+          created_at?: string
+          detail?: Json | null
+          earning_id: string
+          event_type: string
+          id?: number
+          payout_id?: string | null
+          settlement_id?: string | null
+          transfer_id?: string | null
+        }
+        Update: {
+          admin_id?: string | null
+          amount_inr?: number | null
+          created_at?: string
+          detail?: Json | null
+          earning_id?: string
+          event_type?: string
+          id?: number
+          payout_id?: string | null
+          settlement_id?: string | null
+          transfer_id?: string | null
+        }
+        Relationships: []
+      }
+      historical_settlements: {
+        Row: {
+          amount_inr: number
+          approved_at: string
+          approved_by: string
+          booking_id: string
+          confirmation_text: string
+          earning_id: string
+          id: string
+          last_checked_at: string | null
+          last_provider_status: string | null
+          payout_id: string
+          preflight: NonNullable<Json>
+          provider_reference: string | null
+          status: string
+          transfer_id: string
+          updated_at: string
+          utr: string | null
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr: number
+          approved_at?: string
+          approved_by: string
+          booking_id: string
+          confirmation_text: string
+          earning_id: string
+          id?: string
+          last_checked_at?: string | null
+          last_provider_status?: string | null
+          payout_id: string
+          preflight: NonNullable<Json>
+          provider_reference?: string | null
+          status?: string
+          transfer_id: string
+          updated_at?: string
+          utr?: string | null
+          worker_id: string
+        }
+        Update: {
+          amount_inr?: number
+          approved_at?: string
+          approved_by?: string
+          booking_id?: string
+          confirmation_text?: string
+          earning_id?: string
+          id?: string
+          last_checked_at?: string | null
+          last_provider_status?: string | null
+          payout_id?: string
+          preflight?: NonNullable<Json>
+          provider_reference?: string | null
+          status?: string
+          transfer_id?: string
+          updated_at?: string
+          utr?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historical_settlements_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "historical_settlement_approvals"
+            referencedColumns: ["earning_id"]
+          },
+          {
+            foreignKeyName: "historical_settlements_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hybrid_payout_settings: {
         Row: {
           auto_retry_enabled: boolean
@@ -5982,6 +6157,58 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      razorpayx_readonly_checks: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          evidence: Json | null
+          executed: string
+          failure_reason: string | null
+          http_status: number | null
+          id: string
+          needs_manual: boolean
+          payout_id: string
+          provider_amount_inr: number | null
+          provider_status: string | null
+          razorpay_payout_id: string
+          reversed: boolean | null
+          utr: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          evidence?: Json | null
+          executed: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: string
+          needs_manual: boolean
+          payout_id: string
+          provider_amount_inr?: number | null
+          provider_status?: string | null
+          razorpay_payout_id: string
+          reversed?: boolean | null
+          utr?: string | null
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          evidence?: Json | null
+          executed?: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: string
+          needs_manual?: boolean
+          payout_id?: string
+          provider_amount_inr?: number | null
+          provider_status?: string | null
+          razorpay_payout_id?: string
+          reversed?: boolean | null
+          utr?: string | null
+        }
+        Relationships: []
       }
       reels_catalog: {
         Row: {
@@ -11456,6 +11683,10 @@ export type Database = {
           terms_url: string
         }[]
       }
+      admin_get_payout_health: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_get_payout_programme: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -14183,6 +14414,32 @@ export type Database = {
       heal_stuck_busy_workers: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      historical_settlement_claim: {
+        Args: {
+          _admin_id: string
+          _confirmation: string
+          _earning_id: string
+          _evidence: Json
+        }
+        Returns: Json
+      }
+      historical_settlement_preflight: {
+        Args: { _earning_id: string }
+        Returns: Json
+      }
+      historical_settlement_record: {
+        Args: {
+          _admin_id: string
+          _detail: Json
+          _outcome: string
+          _provider_ref: string
+          _provider_status: string
+          _reason: string
+          _settlement_id: string
+          _utr: string
+        }
+        Returns: Json
       }
       hold_worker_payout: {
         Args: {
