@@ -509,6 +509,9 @@ object OfferQueue {
         cancelNotification(ctx, bookingId)
     }
 
+    /** Read-only: an accepted booking whose lock the server has not yet ended (active job). */
+    fun hasAcceptedBooking(ctx: Context): Boolean = prefs(ctx).getString(KEY_ACCEPTED_ID, null) != null
+
     fun isLocallyBusy(ctx: Context): Boolean =
         prefs(ctx).getLong(KEY_BUSY_UNTIL, 0L) > System.currentTimeMillis()
 

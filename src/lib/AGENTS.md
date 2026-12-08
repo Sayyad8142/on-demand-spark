@@ -57,3 +57,4 @@
 # Inactivity reminder
 
 - Verified opens only via `useVerifiedAppOpen` → `record_verified_app_open`; push contract in `reconnectReminder.ts` + native `ReconnectReminderRules.java` (switch OFF); `ReconnectReminderNotifier` exits before booking routing and yields to offers/OTP; backend staged in `docs/reconnect-reminder-2026-12-08/`. Why: background activity must never count as an open.
+- Stay Connected display (10.0.08+): native capability ON, but each reminder needs the server verdict from `report_reconnect_reminder_event(device_received)` (`success` true + `suppress` false), is discarded if sent before the last native genuine open (MainActivity resume), and is re-decided on the main thread via `ReconnectReminderRules.decide` / TS `decideReminderDisplay`; only Admin-supported events are sent. Why: the backend switch stays the sole activation authority and late or outdated reminders must never cover bookings or OTP.

@@ -15,8 +15,12 @@ import java.util.regex.Pattern;
 public final class ReconnectReminderRules {
   private ReconnectReminderRules() {}
 
-  /** Native switch. Stays false until the backend sender is verified and the owner approves. */
-  public static final boolean ENABLED = false;
+  /**
+   * Native capability for release 10.0.08+. Not an activation switch: reminders exist only when the
+   * Admin backend (enabled + rollout_at + min_app_version) sends one, and every display also needs
+   * the server's display verdict, so installing this build alone never shows a reminder.
+   */
+  public static final boolean ENABLED = true;
   public static final String TYPE = "RECONNECT_REMINDER";
   public static final long MAX_AGE_MS = 6L * 60 * 60 * 1000;
   public static final long SKEW_MS = 5L * 60 * 1000;
@@ -48,6 +52,73 @@ public final class ReconnectReminderRules {
   public static boolean mayPresent(boolean liveOffer, boolean locallyBusy, boolean otpAlarmActive) {
     return !liveOffer && !locallyBusy && !otpAlarmActive;
   }
+
+  /** Why a reminder is or is not shown. Only DISPLAY_* lead to a presentation. */
+  public enum Outcome {
+    DISPLAY, SKIP_BOOKING_OFFER, SKIP_ACTIVE_JOB, SKIP_START_OTP, SKIP_CLOSING_OTP,
+    SUPPRESS_RECENT_OPEN, SUPPRESS_SERVER, SUPPRESS_UNVERIFIED, SUPPRESS_ACCOUNT_CHANGED,
+    SUPPRESS_BOOKING_STARTED, EXPIRED, NOTIFICATIONS_DISABLED
+  }
+
+  /** Server verdict from report_reconnect_reminder_event(device_received). */
+  public enum Verdict { ALLOW, SUPPRESS, UNVERIFIED }
+
+  /** Fail closed: only a 2xx JSON body with success=true and suppress=false allows display. */
+  public static Verdict verdict(int httpCode, String body) {
+    if (httpCode < 200 || httpCode > 299 || body == null) return Verdict.UNVERIFIED;
+    Boolean success = flag(body, "success"), suppress = flag(body, "suppress");
+    if (success == null || suppress == null || !success) return Verdict.UNVERIFIED;
+    return suppress ? Verdict.SUPPRESS : Verdict.ALLOW;
+  }
+
+  // Pure JVM (no org.json) so the rule is unit-testable; duplicate keys are treated as malformed.
+  private static Boolean flag(String body, String key) {
+    String b = body.trim();
+    if (!b.startsWith("{") || !b.endsWith("}")) return null;
+    java.util.regex.Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*(true|false)\\b").matcher(b);
+    if (!m.find()) return null;
+    Boolean v = Boolean.valueOf(m.group(1));
+    return m.find() ? null : v;
+  }
+
+  /** A reminder sent at or before the latest genuine foreground open is outdated. */
+  public static boolean outdatedByOpen(long sentAt, long lastVerifiedOpenMs) {
+    return lastVerifiedOpenMs > 0 && lastVerifiedOpenMs >= sentAt;
+  }
+
+  /**
+   * Final decision, evaluated on the main thread immediately before presenting. Priority order:
+   * expiry, account, booking/OTP (newest wins), recent open, server verdict, permissions.
+   */
+  public static Outcome decide(long now, long expiresAt, long sentAt, boolean sameAccount, long bookingYieldAt, long handlingStartedAt,
+                               boolean liveOffer, boolean locallyBusy, boolean activeJob, boolean startOtp, boolean closingOtp,
+                               long lastVerifiedOpenMs, Verdict verdict, boolean canOverlay, boolean notificationsEnabled) {
+    if (now >= expiresAt) return Outcome.EXPIRED;
+    if (!sameAccount) return Outcome.SUPPRESS_ACCOUNT_CHANGED;
+    if (bookingYieldAt >= handlingStartedAt) return Outcome.SUPPRESS_BOOKING_STARTED;
+    if (liveOffer || locallyBusy) return Outcome.SKIP_BOOKING_OFFER;
+    if (activeJob) return Outcome.SKIP_ACTIVE_JOB;
+    if (startOtp) return Outcome.SKIP_START_OTP;
+    if (closingOtp) return Outcome.SKIP_CLOSING_OTP;
+    if (outdatedByOpen(sentAt, lastVerifiedOpenMs)) return Outcome.SUPPRESS_RECENT_OPEN;
+    if (verdict == Verdict.SUPPRESS) return Outcome.SUPPRESS_SERVER;
+    if (verdict != Verdict.ALLOW) return Outcome.SUPPRESS_UNVERIFIED;
+    if (presenter(canOverlay, notificationsEnabled) == null) return Outcome.NOTIFICATIONS_DISABLED;
+    return Outcome.DISPLAY;
+  }
+
+  /**
+   * Lifecycle event for a non-display outcome, using only events the Admin contract (b994be74)
+   * accepts. Skips/suppressions have no supported event yet and stay in the local log only.
+   */
+  public static String reportFor(Outcome o) {
+    if (o == Outcome.EXPIRED) return "expired";
+    if (o == Outcome.NOTIFICATIONS_DISABLED) return "failed";
+    return null;
+  }
+
+  public static final java.util.Set<String> SUPPORTED_EVENTS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+      "device_received", "overlay_displayed", "notification_displayed", "button_clicked", "expired", "failed")));
 
   /** Which presenter to use; null = cannot present (notifications off and no overlay). */
   public static String presenter(boolean canOverlay, boolean notificationsEnabled) {

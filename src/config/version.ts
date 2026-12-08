@@ -1,5 +1,5 @@
 // Current app version - must match android/app/build.gradle versionCode/versionName
-export const CURRENT_VERSION_CODE = 107;
-export const CURRENT_VERSION_NAME = '10.0.07';
+export const CURRENT_VERSION_CODE = 108;
+export const CURRENT_VERSION_NAME = '10.0.08';
 
-// Release 107 exceeds the owner's confirmed highest Play upload, 106.
+// Release 108 (reconnect reminder capability) follows 107.

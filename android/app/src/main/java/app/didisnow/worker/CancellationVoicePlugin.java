@@ -124,6 +124,7 @@ public class CancellationVoicePlugin extends Plugin {
         totalRepeats = Math.max(1, repeats);
         repeatsRemaining = totalRepeats;
         speaking = true;
+        if (StartOtpAlarmRules.shouldYieldSpeech(phrase)) { try { ReconnectReminderNotifier.yieldToBooking(getContext()); } catch (Exception ignored) {} }
 
         Log.d(TAG, "[CANCEL_ALERT] popup_shown");
         acquireWakeLock();
@@ -150,6 +151,12 @@ public class CancellationVoicePlugin extends Plugin {
     public void stop(PluginCall call) {
         stopInternal();
         call.resolve();
+    }
+
+    /** Read-only: OTP speech (Start or Closing) is currently playing. */
+    public static boolean isSpeakingOtp() {
+        CancellationVoicePlugin plugin = activePlugin;
+        return plugin != null && plugin.speaking && StartOtpAlarmRules.shouldYieldSpeech(plugin.phrase);
     }
 
     /** Start's player must preempt already-running completion OTP speech, not cancellation voice. */

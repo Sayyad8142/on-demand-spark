@@ -121,6 +121,8 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         foreground = true
+        // Genuine foreground open: outdated Stay Connected reminders are discarded after this.
+        try { ReconnectReminderNotifier.recordVerifiedOpen(this) } catch (_: Exception) {}
         LocalBroadcastManager.getInstance(this).registerReceiver(payoutReceiver, IntentFilter("PAYOUT_UPDATED"))
         refreshPayoutScreens()
         LocalBroadcastManager.getInstance(this).registerReceiver(

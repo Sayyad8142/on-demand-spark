@@ -4,8 +4,11 @@
  * The server job (staged, not applied) mirrors these same rules.
  */
 
-/** Master client switch. Keep false until owner GO for Step 3+. */
-export const RECONNECT_REMINDER_ENABLED = false;
+/**
+ * Client capability (release 10.0.08+), not activation: reminders exist only when the Admin backend
+ * (enabled + rollout_at + min_app_version) sends one and the server display verdict allows it.
+ */
+export const RECONNECT_REMINDER_ENABLED = true;
 
 export const RECONNECT_INTERVAL_MS = 72 * 60 * 60 * 1000;
 export const VERIFIED_OPEN_DEBOUNCE_MS = 10 * 60 * 1000;
@@ -161,4 +164,65 @@ export function classifyFcmError(code: string | null | undefined, detail?: strin
       return /registration token|registration-token|not a valid fcm/i.test(detail ?? "") ? "permanent_token" : "message_invalid";
     default: return "transient";
   }
+}
+
+// ------------------------------------------------- display verdict (Admin b994be74 contract)
+/** Events report_reconnect_reminder_event accepts from the phone ("failed" = presentation_failed). */
+export const SUPPORTED_DEVICE_EVENTS = ["device_received", "overlay_displayed", "notification_displayed", "button_clicked", "expired", "failed"] as const;
+
+export type DisplayVerdict = "allow" | "suppress" | "unverified";
+/** Fail closed: only success=true with an explicit boolean suppress=false allows display. */
+export function parseDisplayVerdict(httpOk: boolean, body: unknown): DisplayVerdict {
+  if (!httpOk || !body || typeof body !== "object") return "unverified";
+  const b = body as Record<string, unknown>;
+  if (b.success !== true || typeof b.suppress !== "boolean") return "unverified";
+  return b.suppress ? "suppress" : "allow";
+}
+
+/** A reminder sent at or before the latest genuine foreground open is outdated. */
+export function isOutdatedByOpen(sentAtMs: number, lastVerifiedOpenMs: number | null): boolean {
+  return lastVerifiedOpenMs != null && lastVerifiedOpenMs > 0 && lastVerifiedOpenMs >= sentAtMs;
+}
+
+export type DisplayOutcome =
+  | "display" | "skip_booking_offer" | "skip_active_job" | "skip_start_otp" | "skip_closing_otp"
+  | "suppress_recent_open" | "suppress_server" | "suppress_unverified" | "suppress_account_changed"
+  | "suppress_booking_started" | "expired" | "notifications_disabled";
+
+/** Mirrors ReconnectReminderRules.decide (same priority order). */
+export function decideReminderDisplay(i: {
+  now: number; expiresAt: number; sentAt: number; sameAccount: boolean; bookingYieldAt: number; handlingStartedAt: number;
+  liveOffer: boolean; locallyBusy: boolean; activeJob: boolean; startOtp: boolean; closingOtp: boolean;
+  lastVerifiedOpenMs: number | null; verdict: DisplayVerdict; canOverlay: boolean; notificationsEnabled: boolean;
+}): DisplayOutcome {
+  if (i.now >= i.expiresAt) return "expired";
+  if (!i.sameAccount) return "suppress_account_changed";
+  if (i.bookingYieldAt >= i.handlingStartedAt) return "suppress_booking_started";
+  if (i.liveOffer || i.locallyBusy) return "skip_booking_offer";
+  if (i.activeJob) return "skip_active_job";
+  if (i.startOtp) return "skip_start_otp";
+  if (i.closingOtp) return "skip_closing_otp";
+  if (isOutdatedByOpen(i.sentAt, i.lastVerifiedOpenMs)) return "suppress_recent_open";
+  if (i.verdict === "suppress") return "suppress_server";
+  if (i.verdict !== "allow") return "suppress_unverified";
+  if (!i.canOverlay && !i.notificationsEnabled) return "notifications_disabled";
+  return "display";
+}
+
+/** Only supported events are ever sent; skips/suppressions stay local until Admin adds events. */
+export function lifecycleEventFor(o: DisplayOutcome): (typeof SUPPORTED_DEVICE_EVENTS)[number] | null {
+  return o === "expired" ? "expired" : o === "notifications_disabled" ? "failed" : null;
+}
+
+/** Same rule as the Admin `_app_version_at_least`: numeric dotted compare, malformed = false. */
+export function appVersionAtLeast(v: string | null | undefined, min: string | null | undefined): boolean {
+  const ok = /^\d+(\.\d+)*$/;
+  if (!v || !min || !ok.test(v) || !ok.test(min)) return false;
+  const a = v.split(".").map(Number), b = min.split(".").map(Number);
+  for (let k = 0; k < Math.max(a.length, b.length); k++) {
+    if (k >= a.length) return false; // Postgres int[] compare: shorter prefix is smaller
+    if (k >= b.length) return true;
+    if (a[k] !== b[k]) return a[k] > b[k];
+  }
+  return true;
 }

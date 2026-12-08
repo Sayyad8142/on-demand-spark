@@ -18,7 +18,7 @@ const base: ReminderInput = {
 };
 
 describe("reconnect reminder rules", () => {
-  it("switch is OFF in Step 1", () => expect(RECONNECT_REMINDER_ENABLED).toBe(false));
+  it("client capability is on; server stays the activation authority", () => expect(RECONNECT_REMINDER_ENABLED).toBe(true));
   it("72h+ without open, in window → send", () => expect(decideReconnectReminder(base).action).toBe("send_reminder"));
   it("opened 71h ago → none", () => {
     expect(decideReconnectReminder({ ...base, lastVerifiedOpenAt: "2026-11-07T07:30:00Z" })).toEqual({ action: "none", reason: "recently_opened" });
