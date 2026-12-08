@@ -57,12 +57,12 @@ public final class ReconnectReminderRules {
 
   public static String lang(String l) { return "hi".equals(l) || "te".equals(l) ? l : "en"; }
 
-  /** [title, body, open, later] */
+  /** [title, body, open] */
   public static String[] text(String lang) {
     switch (lang(lang)) {
-      case "hi": return new String[]{"जुड़े रहें", "आपने पिछले 3 दिनों से Didi Now नहीं खोला है। जुड़े रहने और नई बुकिंग के मौके न चूकने के लिए कृपया ऐप खोलें।", "Didi Now ऐप खोलें", "बाद में याद दिलाएं"};
-      case "te": return new String[]{"కనెక్ట్‌గా ఉండండి", "మీరు గత 3 రోజులుగా Didi Now తెరవలేదు. కనెక్ట్‌గా ఉండటానికి మరియు కొత్త బుకింగ్ అవకాశాలను కోల్పోకుండా ఉండటానికి దయచేసి యాప్ తెరవండి.", "Didi Now యాప్ తెరవండి", "తర్వాత గుర్తు చేయండి"};
-      default: return new String[]{"Stay Connected", "You haven't opened Didi Now for the last 3 days. Please open the app to stay connected and avoid missing new booking opportunities.", "Open Didi Now App", "Remind me later"};
+      case "hi": return new String[]{"जुड़े रहें", "आपने पिछले 3 दिनों से Didi Now नहीं खोला है। जुड़े रहने और नई बुकिंग के मौके न चूकने के लिए कृपया ऐप खोलें।", "Didi Now ऐप खोलें"};
+      case "te": return new String[]{"కనెక్ట్‌గా ఉండండి", "మీరు గత 3 రోజులుగా Didi Now తెరవలేదు. కనెక్ట్‌గా ఉండటానికి మరియు కొత్త బుకింగ్ అవకాశాలను కోల్పోకుండా ఉండటానికి దయచేసి యాప్ తెరవండి.", "Didi Now యాప్ తెరవండి"};
+      default: return new String[]{"Stay Connected", "You haven't opened Didi Now for the last 3 days. Please open the app to stay connected and avoid missing new booking opportunities.", "Open Didi Now App"};
     }
   }
 

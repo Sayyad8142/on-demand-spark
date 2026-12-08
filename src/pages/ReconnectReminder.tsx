@@ -21,12 +21,6 @@ export default function ReconnectReminder() {
       >
         {t("Reconnect_OK")}
       </button>
-      <button
-        className="mt-4 w-full max-w-sm rounded-xl py-3 text-base font-semibold text-destructive-foreground underline"
-        onClick={() => navigate("/home", { replace: true })}
-      >
-        {t("Reconnect_Later")}
-      </button>
     </div>
   );
 }

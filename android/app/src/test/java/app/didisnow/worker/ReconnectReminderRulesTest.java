@@ -42,7 +42,7 @@ public class ReconnectReminderRulesTest {
   @Test public void threeLanguages() {
     assertEquals("Stay Connected", ReconnectReminderRules.text("en")[0]);
     assertEquals("Open Didi Now App", ReconnectReminderRules.text("xx")[2]);
-    assertEquals("बाद में याद दिलाएं", ReconnectReminderRules.text("hi")[3]);
+    assertEquals(3, ReconnectReminderRules.text("hi").length);
     assertTrue(ReconnectReminderRules.text("te")[1].contains("Didi Now"));
   }
 }

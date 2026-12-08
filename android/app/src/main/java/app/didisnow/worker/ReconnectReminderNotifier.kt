@@ -88,7 +88,6 @@ object ReconnectReminderNotifier {
         box.addView(TextView(ctx).apply { text = t[0]; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         box.addView(TextView(ctx).apply { text = t[1]; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, (12 * d).toInt(), 0, (24 * d).toInt()) })
         box.addView(Button(ctx).apply { text = t[2]; textSize = 18f; setBackgroundColor(Color.parseColor("#16A34A")); setTextColor(Color.WHITE); setOnClickListener { open(ctx, id) } })
-        box.addView(Button(ctx).apply { text = t[3]; textSize = 15f; setBackgroundColor(Color.TRANSPARENT); setTextColor(Color.WHITE); setOnClickListener { report(ctx, id, "remind_later"); removeOverlay(ctx) } })
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else { @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE }
         val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER }
