@@ -1172,5 +1172,14 @@
     "Allow_unrestricted_battery": "बैटरी पर कोई रोक न लगाएं",
     "Recent_booking_alerts_did_not_reach_this_phone": "हाल के बुकिंग अलर्ट इस फ़ोन तक नहीं पहुंचे।",
     "Refresh_booking_alerts": "बुकिंग अलर्ट फिर से चालू करें"
+  },
+  "cancellation": {
+    "customerCancelled": "ग्राहक ने बुकिंग रद्द कर दी",
+    "bookingCancelled": "बुकिंग रद्द हो गई",
+    "doNotGo": "फ्लैट पर न जाएं",
+    "noAction": "आपको कुछ करने की ज़रूरत नहीं है।",
+    "afterStart": "काम शुरू होने के बाद यह बुकिंग रद्द हुई",
+    "contactSupportHint": "कृपया इस बुकिंग के बारे में सपोर्ट से संपर्क करें।",
+    "contactSupport": "सपोर्ट से संपर्क करें"
   }
 }

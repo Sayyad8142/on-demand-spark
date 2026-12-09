@@ -1172,5 +1172,14 @@
     "Allow_unrestricted_battery": "బ్యాటరీపై పరిమితి తీసేయండి",
     "Recent_booking_alerts_did_not_reach_this_phone": "ఇటీవలి బుకింగ్ అలర్ట్‌లు ఈ ఫోన్‌కు చేరలేదు.",
     "Refresh_booking_alerts": "బుకింగ్ అలర్ట్‌లను రిఫ్రెష్ చేయండి"
+  },
+  "cancellation": {
+    "customerCancelled": "కస్టమర్ బుకింగ్‌ను రద్దు చేశారు",
+    "bookingCancelled": "బుకింగ్ రద్దు చేయబడింది",
+    "doNotGo": "ఫ్లాట్‌కు వెళ్లవద్దు",
+    "noAction": "మీరు ఏమీ చేయాల్సిన అవసరం లేదు.",
+    "afterStart": "పని ప్రారంభమైన తర్వాత ఈ బుకింగ్ రద్దు చేయబడింది",
+    "contactSupportHint": "దయచేసి ఈ బుకింగ్ గురించి సపోర్ట్‌ను సంప్రదించండి.",
+    "contactSupport": "సపోర్ట్‌ను సంప్రదించండి"
   }
 }

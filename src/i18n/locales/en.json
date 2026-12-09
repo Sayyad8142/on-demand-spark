@@ -1172,5 +1172,14 @@
     "Allow_unrestricted_battery": "Allow unrestricted battery",
     "Recent_booking_alerts_did_not_reach_this_phone": "Recent booking alerts did not reach this phone.",
     "Refresh_booking_alerts": "Refresh booking alerts"
+  },
+  "cancellation": {
+    "customerCancelled": "Customer cancelled the booking",
+    "bookingCancelled": "Booking cancelled",
+    "doNotGo": "Do not go to the flat",
+    "noAction": "You don't need to do anything.",
+    "afterStart": "This booking was cancelled after work started",
+    "contactSupportHint": "Please contact support about this booking.",
+    "contactSupport": "Contact Support"
   }
 }

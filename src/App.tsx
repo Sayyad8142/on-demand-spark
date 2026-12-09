@@ -7,8 +7,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate, useLocation } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
+import { useTranslation } from "react-i18next";
 import { App as CapApp } from "@capacitor/app";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +46,7 @@ import { isSafeToInterrupt } from "@/lib/workSafety";
 import { getWorkState, setWorkState } from "@/lib/workStateStore";
 import { holdConfirmedAcceptance, resolveConfirmedAcceptance } from "@/lib/criticalOperations";
 import { logAppHealth } from "@/lib/appHealthLog";
+import { CANCELLATION_CONFIRMED_EVENT, handleCancellationSignal, installCancellationHandling, type CancellationDetail } from "@/lib/customerCancellation";
 import { startCancellationVoice, stopCancellationVoice } from "@/lib/cancellationVoice";
 import { startOtpReminderVoice, stopOtpReminderVoice } from "@/lib/otpReminderVoice";
 import { useOtpReminderEscalation, logOtpReminderEvent } from "@/hooks/useOtpReminderEscalation";
@@ -239,6 +241,7 @@ function NativeNavigationHandler() {
 }
 
 function AppInner() {
+  const { t } = useTranslation();
   const { session, loading: authLoading } = useAuth();
   useAppState(); // Refresh JWT when app comes to foreground
   useFCMTokenSync(session?.user?.id); // Sync any natively-persisted FCM token to backend
@@ -256,7 +259,7 @@ function AppInner() {
   const overlayDeclinedRef = useRef(false);
   const [showBatteryWarning, setShowBatteryWarning] = useState(false);
   const [permissionCheckLoading, setPermissionCheckLoading] = useState(false);
-  const [cancellationAlert, setCancellationAlert] = useState<{ bookingId?: string } | null>(null);
+  const [cancellationAlert, setCancellationAlert] = useState<CancellationDetail | null>(null);
   const [otpReminderAlert, setOtpReminderAlert] = useState<{ bookingId: string; count: number } | null>(null);
   const cancellationAudioRef = useRef<HTMLAudioElement | null>(null);
   const cancellationTimeoutRef = useRef<number | null>(null);
@@ -434,10 +437,10 @@ function AppInner() {
       if (id) resolveConfirmedAcceptance(id);
     };
     window.addEventListener("bookingAccepted", accepted);
-    for (const name of ["bookingCompleted", "bookingCancelledAlert", "bookingReassigned"]) window.addEventListener(name, ended);
+    for (const name of ["bookingCompleted", "bookingCancellationConfirmed", "bookingReassigned"]) window.addEventListener(name, ended);
     return () => {
       window.removeEventListener("bookingAccepted", accepted);
-      for (const name of ["bookingCompleted", "bookingCancelledAlert", "bookingReassigned"]) window.removeEventListener(name, ended);
+      for (const name of ["bookingCompleted", "bookingCancellationConfirmed", "bookingReassigned"]) window.removeEventListener(name, ended);
     };
   }, [trackedJob?.id]);
   // Single centralized update decision (Admin Panel builds; deferred during any active work).
@@ -586,38 +589,31 @@ function AppInner() {
     setCancellationAlert(null);
   }, []);
 
-  const showCancellationAlert = useCallback((bookingId?: string) => {
-    // On native Android, the red full-screen BookingCancellationActivity already
-    // handles the cancellation UI (and its own alarm/vibration) — skip the web
-    // popup + voice to avoid showing two different screens one after another.
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") {
-      console.log("[CancellationAlert] native platform — red native screen handles UI, skipping web popup", bookingId);
-      return;
-    }
-    setCancellationAlert((prev) => {
-      // Dedupe: same booking already showing → ignore.
-      if (prev && prev.bookingId === bookingId) return prev;
-      return { bookingId };
-    });
+  const showCancellationAlert = useCallback((detail: CancellationDetail) => {
+    // Android pre-start: the native red cancellation screen already covers it.
+    // After Start OTP the web popup still shows, because it points to support.
+    if (detail.kind === "before_start" && Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") return;
+    setCancellationAlert((prev) => (prev && prev.bookingId === detail.bookingId ? prev : detail));
     if (cancellationTimeoutRef.current) window.clearTimeout(cancellationTimeoutRef.current);
     startCancellationVoice();
-    // Safety: auto-close popup after 45s even if worker doesn't tap OK.
     cancellationTimeoutRef.current = window.setTimeout(closeCancellationPopup, 45000);
   }, [closeCancellationPopup]);
 
   useEffect(() => {
     const onBookingCancelled = (event: Event) => {
-      const bookingId = (event as CustomEvent)?.detail?.bookingId;
-      showCancellationAlert(bookingId);
+      const detail = (event as CustomEvent<CancellationDetail>).detail;
+      if (detail?.bookingId) showCancellationAlert(detail);
     };
     const onBookingAccepted = () => {
       // A new booking was accepted — silence cancellation voice + close popup.
       forceStopCancellationAlert();
     };
-    window.addEventListener("bookingCancelledAlert", onBookingCancelled);
+    const uninstall = installCancellationHandling();
+    window.addEventListener(CANCELLATION_CONFIRMED_EVENT, onBookingCancelled);
     window.addEventListener("bookingAccepted", onBookingAccepted);
     return () => {
-      window.removeEventListener("bookingCancelledAlert", onBookingCancelled);
+      uninstall();
+      window.removeEventListener(CANCELLATION_CONFIRMED_EVENT, onBookingCancelled);
       window.removeEventListener("bookingAccepted", onBookingAccepted);
       forceStopCancellationAlert();
     };
@@ -684,7 +680,7 @@ function AppInner() {
         // The booking alert modal will be triggered by the existing useBookingAlerts hook
         // which listens to the bookings table and shows the modal automatically
       } else if (event.data?.type === "BOOKING_CANCELLED") {
-        showCancellationAlert(event.data?.bookingId || event.data?.booking_id);
+        handleCancellationSignal(event.data?.bookingId || event.data?.booking_id, "postMessage");
       } else if (event.data?.type === "BOOKING_REASSIGNED") {
         import("@/lib/bookingReassign").then(({ handleBookingReassigned }) =>
           handleBookingReassigned(event.data?.bookingId || event.data?.booking_id, "postMessage")
@@ -694,7 +690,7 @@ function AppInner() {
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [showCancellationAlert]);
+  }, []);
 
   // If Play Store update is required, show force update screen (HARD BLOCK)
   if (update.mode === "force") {
@@ -777,9 +773,19 @@ function AppInner() {
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-foreground">Booking Cancelled</h2>
-            <p className="mt-3 text-lg font-semibold text-foreground">Do not go to the flat</p>
-            <p className="mt-2 text-sm text-muted-foreground">Your booking was cancelled.</p>
+            <h2 className="text-2xl font-bold text-foreground">{cancellationAlert.byCustomer ? t("cancellation.customerCancelled") : t("cancellation.bookingCancelled")}</h2>
+            {cancellationAlert.kind === "before_start" ? (
+              <>
+                <p className="mt-3 text-lg font-semibold text-foreground">{t("cancellation.doNotGo")}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t("cancellation.noAction")}</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 text-lg font-semibold text-foreground">{t("cancellation.afterStart")}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t("cancellation.contactSupportHint")}</p>
+                <Link to="/contact-support" onClick={closeCancellationPopup} className="mt-6 block w-full rounded-xl border border-primary py-4 text-lg font-bold text-primary">{t("cancellation.contactSupport")}</Link>
+              </>
+            )}
             <button
               className="mt-8 w-full rounded-xl bg-primary py-4 text-lg font-bold text-primary-foreground active:scale-[0.98] transition-transform"
               onClick={closeCancellationPopup}

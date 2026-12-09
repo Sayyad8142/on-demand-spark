@@ -54,7 +54,7 @@ export default function StartOtpReminderManager({ userId }: { userId: string | u
       void sync();
     };
     const onChange = () => { window.dispatchEvent(new Event("startOtpAlarmPending")); void sync(); };
-    const stops = ["startOtpVerified", "bookingStarted", "bookingCancelledAlert", "bookingCompleted", "bookingReassigned"];
+    const stops = ["startOtpVerified", "bookingStarted", "bookingCancellationConfirmed", "bookingCompleted", "bookingReassigned"];
     stops.forEach(name => window.addEventListener(name, onStop));
     window.addEventListener("bookingAccepted", onChange);
     window.addEventListener("online", onChange);

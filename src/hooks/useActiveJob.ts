@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ACTIVE_WORK_STATUSES, isActiveWorkStatus } from "@/lib/workSafety";
 import { endedBookingIdFromRefetch, endedBookingIdFromUpdate, releaseNativeBookingLock } from "@/lib/bookingEndRelease";
 import { isBeforeScheduledDispatchWindow } from "@/lib/scheduledBookingGuards";
+import { announceConfirmedCancellation, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
 import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCache";
 
 type Booking = Omit<Database["public"]["Tables"]["bookings"]["Row"], "completion_otp">;
@@ -55,7 +56,7 @@ export function useActiveJob(userId: string | undefined) {
       if (!incoming) { void refetch(); return; }
       const endedId = endedBookingIdFromUpdate(incoming, workerId);
       releaseNativeBookingLock(endedId);
-      if (incoming.status === "cancelled") window.dispatchEvent(new CustomEvent("bookingCancelledAlert", { detail: { bookingId: incoming.id, source: "realtime" } }));
+      if (incoming.status === "cancelled") announceConfirmedCancellation(incoming, workerId, "realtime");
       // Cancel an older HTTP read before writing the newer server event.
       void client.cancelQueries({ queryKey }).then(() => {
         client.setQueryData<Booking | null>(queryKey, (old) => mergeActiveBooking(old ?? null, incoming, workerId) as Booking | null);
@@ -80,14 +81,14 @@ export function useActiveJob(userId: string | undefined) {
     const visible = () => { if (document.visibilityState === "visible") refreshSoon(); };
     window.addEventListener("bookingAccepted", accepted);
     for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation", "online"]) window.addEventListener(name, refreshSoon);
-    for (const name of ["bookingCompleted", "bookingReassigned", "bookingCancelledAlert"]) window.addEventListener(name, ended);
+    for (const name of ["bookingCompleted", "bookingReassigned", CANCELLATION_CONFIRMED_EVENT]) window.addEventListener(name, ended);
     document.addEventListener("visibilitychange", visible);
     return () => {
       void supabase.removeChannel(channel);
       timers.forEach(clearTimeout);
       window.removeEventListener("bookingAccepted", accepted);
       for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation", "online"]) window.removeEventListener(name, refreshSoon);
-      for (const name of ["bookingCompleted", "bookingReassigned", "bookingCancelledAlert"]) window.removeEventListener(name, ended);
+      for (const name of ["bookingCompleted", "bookingReassigned", CANCELLATION_CONFIRMED_EVENT]) window.removeEventListener(name, ended);
       document.removeEventListener("visibilitychange", visible);
     };
   }, [client, userId, workerId, refetch]);
