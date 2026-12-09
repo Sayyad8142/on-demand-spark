@@ -155,7 +155,7 @@ function finishPlayback() {
   }
 }
 
-interface VoicePlugin { speak(o: { text: string; repeats: number }): Promise<unknown>; [k: string]: unknown }
+interface VoicePlugin { speak(o: { text: string; repeats: number }): Promise<unknown>; stop?: () => Promise<unknown> }
 function getNativePlugin(): VoicePlugin | null {
   if (!Capacitor.isNativePlatform()) return null;
   const plugin = (window as unknown as { Capacitor?: { Plugins?: { CancellationVoice?: VoicePlugin } } })?.Capacitor?.Plugins?.CancellationVoice;
