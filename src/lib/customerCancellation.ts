@@ -30,7 +30,11 @@ export interface CancellationRow {
 export interface CancellationDetail { bookingId: string; kind: CancellationKind; byCustomer: boolean; source: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CUSTOMER_SOURCES = new Set(["customer", "user", "user_app", "customer_app"]);
+/**
+ * cancel_source values Admin has CONFIRMED mean "the customer cancelled". Empty until the
+ * Admin contract is confirmed, so every message stays neutral ("Booking cancelled").
+ */
+export const CONFIRMED_CUSTOMER_CANCEL_SOURCES: ReadonlySet<string> = new Set<string>();
 const STORE_KEY = "didi.cancellation.announced.v1";
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -41,7 +45,7 @@ export function classifyCancellation(row: CancellationRow | null | undefined, my
   if (row.status === "completed") return { kind: "completed" };
   if (row.status === "cancelled") {
     const started = !!(row.started_at || row.otp_verified_at);
-    return { kind: started ? "after_start" : "before_start", byCustomer: CUSTOMER_SOURCES.has((row.cancel_source ?? "").toLowerCase()) };
+    return { kind: started ? "after_start" : "before_start", byCustomer: CONFIRMED_CUSTOMER_CANCEL_SOURCES.has((row.cancel_source ?? "").toLowerCase()) };
   }
   if (isActiveWorkStatus(row.status)) return { kind: "active" };
   return { kind: "unknown" };

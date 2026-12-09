@@ -129,11 +129,15 @@ public class MyFirebaseService extends FirebaseMessagingService {
       if ("BOOKING_CANCELLED".equals(type)) {
         String bookingId = data.get("bookingId");
         if (bookingId == null || bookingId.isEmpty()) bookingId = data.get("booking_id");
-        Log.w(TAG, "🚨 BOOKING_CANCELLED received for booking_id=" + bookingId);
-        releaseEndedBooking(bookingId);
-        showCancellationNotification(bookingId);
+        // A push is only a hint: never release the active-booking lock, stop Start OTP
+        // alarms or claim "cancelled" here. Only the pending offer is dropped (Accept is
+        // server-checked anyway); the app re-reads the booking and confirms (CancellationSignalRules).
+        bookingId = NativeEventScript.safeId(bookingId);
+        Log.w(TAG, "BOOKING_CANCELLED hint received for booking_id=" + bookingId);
+        if (bookingId.isEmpty()) return;
+        try { OfferQueue.INSTANCE.remove(getApplicationContext(), bookingId, null); } catch (Exception e) { Log.e(TAG, "offer drop failed", e); }
         broadcastCancellationToWebView(bookingId);
-        launchCancellationActivity(bookingId);
+        showCancellationNotification(bookingId);
         return;
       }
 
@@ -653,18 +657,6 @@ public class MyFirebaseService extends FirebaseMessagingService {
     LocalBroadcastManager.getInstance(this).sendBroadcast(ended);
   }
 
-  private void launchCancellationActivity(String bookingId) {
-    try {
-      Intent activityIntent = new Intent(this, BookingCancellationActivity.class);
-      activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-      activityIntent.putExtra("booking_id", bookingId != null ? bookingId : "");
-      startActivity(activityIntent);
-      Log.d(TAG, "✅ BookingCancellationActivity launched");
-    } catch (Exception e) {
-      Log.e(TAG, "❌ Failed to launch cancellation activity", e);
-    }
-  }
-  
   private void showPermissionNotification() {
     createNotificationChannel();
     
@@ -720,8 +712,8 @@ public class MyFirebaseService extends FirebaseMessagingService {
     Uri soundUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.booking_cancellation_voice);
     NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CANCELLATION_CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle("BOOKING CANCELLED")
-      .setContentText("Your booking was cancelled. Do not go to the flat.")
+      .setContentTitle(CancellationSignalRules.NOTICE_TITLE)
+      .setContentText(CancellationSignalRules.NOTICE_TEXT)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

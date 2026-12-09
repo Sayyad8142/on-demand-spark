@@ -1,0 +1,28 @@
+package app.didisnow.worker;
+
+import static org.junit.Assert.*;
+import org.junit.Test;
+import java.nio.file.*;
+
+public class CancellationSignalRulesTest {
+  @Test public void pendingSignalSurvivesKilledAppButExpires() {
+    long t = 1_000_000_000L;
+    assertTrue(CancellationSignalRules.isPendingSignalFresh(t, t + 10 * 60_000L));
+    assertFalse(CancellationSignalRules.isPendingSignalFresh(t, t + CancellationSignalRules.PENDING_SIGNAL_TTL_MS + 1));
+    assertFalse(CancellationSignalRules.isPendingSignalFresh(0L, t));
+    assertFalse(CancellationSignalRules.isPendingSignalFresh(t, t - 1));
+  }
+  @Test public void noticeNeverClaimsCancellation() {
+    String text = (CancellationSignalRules.NOTICE_TITLE + " " + CancellationSignalRules.NOTICE_TEXT).toLowerCase();
+    assertFalse(text.contains("cancel"));
+  }
+  @Test public void pushHandlerDoesNotReleaseWorkOrStopOtpAlarms() throws Exception {
+    String src = new String(Files.readAllBytes(Paths.get("src/main/java/app/didisnow/worker/MyFirebaseService.java")));
+    int start = src.indexOf("\"BOOKING_CANCELLED\".equals(type)");
+    String branch = src.substring(start, src.indexOf("return;", start));
+    assertFalse(branch.contains("releaseEndedBooking"));
+    assertFalse(branch.contains("StartOtpAlarmEngine"));
+    assertFalse(branch.contains("launchCancellationActivity"));
+    assertTrue(branch.contains("NativeEventScript.safeId"));
+  }
+}

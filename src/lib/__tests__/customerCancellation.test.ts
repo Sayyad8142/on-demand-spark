@@ -26,7 +26,12 @@ describe("customer cancellation", () => {
   beforeEach(() => { __resetCancellationState(); row.current = null; row.fail = false; dismissAlert.mockClear(); });
 
   it("classifies pre-start customer cancellation", () => {
-    expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: "customer" }, "w1")).toEqual({ kind: "before_start", byCustomer: true });
+    expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: "customer" }, "w1")).toEqual({ kind: "before_start", byCustomer: false });
+  });
+  it("never attributes a cancellation to the customer until Admin confirms the source values", () => {
+    for (const src of ["customer", "user", "user_app", "admin", null]) {
+      expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: src }, "w1")).toMatchObject({ byCustomer: false });
+    }
   });
   it("after Start OTP points to support", () => {
     expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", started_at: "2026-12-09T10:00:00Z" }, "w1").kind).toBe("after_start");
@@ -47,7 +52,7 @@ describe("customer cancellation", () => {
     handleCancellationSignal(ID, "fcm");
     expect(dismissAlert).toHaveBeenCalledWith(ID);
     await vi.waitFor(() => expect(l.events).toHaveLength(1));
-    expect(l.events[0].detail).toMatchObject({ bookingId: ID, kind: "before_start", byCustomer: true });
+    expect(l.events[0].detail).toMatchObject({ bookingId: ID, kind: "before_start", byCustomer: false });
     l.stop();
   });
 
