@@ -26,10 +26,10 @@ describe("customer cancellation", () => {
   beforeEach(() => { __resetCancellationState(); row.current = null; row.fail = false; dismissAlert.mockClear(); });
 
   it("classifies pre-start customer cancellation", () => {
-    expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: "customer" }, "w1")).toEqual({ kind: "before_start", byCustomer: false });
+    expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: "user" }, "w1")).toEqual({ kind: "before_start", byCustomer: true });
   });
-  it("never attributes a cancellation to the customer until Admin confirms the source values", () => {
-    for (const src of ["customer", "user", "user_app", "admin", null]) {
+  it("only the Admin-confirmed cancel_source=user is a customer cancellation", () => {
+    for (const src of ["customer", "user_app", "admin", "system", null]) {
       expect(classifyCancellation({ id: ID, status: "cancelled", worker_id: "w1", cancel_source: src }, "w1")).toMatchObject({ byCustomer: false });
     }
   });

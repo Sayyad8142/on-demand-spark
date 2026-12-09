@@ -31,10 +31,10 @@ export interface CancellationDetail { bookingId: string; kind: CancellationKind;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
- * cancel_source values Admin has CONFIRMED mean "the customer cancelled". Empty until the
- * Admin contract is confirmed, so every message stays neutral ("Booking cancelled").
+ * cancel_source values Admin has CONFIRMED mean "the customer cancelled" (Admin 2026-12-09:
+ * cancel_source=user). Any other value keeps the neutral "Booking cancelled" message.
  */
-export const CONFIRMED_CUSTOMER_CANCEL_SOURCES: ReadonlySet<string> = new Set<string>();
+export const CONFIRMED_CUSTOMER_CANCEL_SOURCES: ReadonlySet<string> = new Set<string>(["user"]);
 const STORE_KEY = "didi.cancellation.announced.v1";
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
