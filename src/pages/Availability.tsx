@@ -1,5 +1,5 @@
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Clock, Check } from "lucide-react";
 import { useServicePricing } from "@/hooks/useServicePricing";
@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import BottomNav from "@/components/BottomNav";
 import GuideSpeakerButton from "@/components/availability/GuideSpeakerButton";
 import { useAvailabilityGuide } from "@/hooks/useAvailabilityGuide";
+import { errorMessage } from "@/lib/errorMessage";
 type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 type Slot = {
   label: string;
@@ -64,6 +65,8 @@ export default function Availability() {
   const {
     toast
   } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const {
     user
   } = useAuth();
@@ -81,8 +84,8 @@ export default function Availability() {
   const showSurge = !pricing.error && surgeMap.size > 0;
   const guide = useAvailabilityGuide({
     onResult: (r) => {
-      if (r === "unavailable") toast({ description: t("availability.voiceUnavailable") });
-      else if (r === "fallback_english") toast({ description: t("availability.voiceEnglishOnly") });
+      if (r === "unavailable") toastRef.current({ description: t("availability.voiceUnavailable") });
+      else if (r === "fallback_english") toastRef.current({ description: t("availability.voiceEnglishOnly") });
     },
   });
   const [loading, setLoading] = useState(true);
@@ -96,11 +99,46 @@ export default function Availability() {
   const getDayName = (index: number) => t(`availability.days.${DAY_KEYS[index]}`);
   const getDayShort = (index: number) => t(`availability.daysShort.${DAY_SHORT_KEYS[index]}`);
 
-  useEffect(() => {
-    loadWorkerAndAvailability();
-  }, [user]);
+  const loadAvailability = useCallback(async (workerIdToLoad: string, endHour: number = 19) => {
+    try {
+      const {
+        data,
+        error
+      } = await supabase.from("worker_availability").select("day_of_week, slots").eq("worker_id", workerIdToLoad).order("day_of_week");
+      if (error) throw error;
+      if (data && data.length > 0) {
+        // Start fresh - all slots unselected with correct end hour
+        const newWeekData: Record<DayKey, Slot[]> = generateInitialWeekData(endHour);
 
-  const loadWorkerAndAvailability = async () => {
+        // Mark only the saved slots as selected
+        data.forEach((row: { day_of_week: number; slots: string[] | null }) => {
+          const dayKey = row.day_of_week as DayKey;
+          if (row.slots && Array.isArray(row.slots)) {
+            const savedSlots = new Set(row.slots.map((s: string) => String(s)));
+            newWeekData[dayKey] = newWeekData[dayKey].map(slot => ({
+              ...slot,
+              selected: savedSlots.has(slot.start)
+            }));
+          }
+        });
+        setWeekData(newWeekData);
+      } else {
+        // First-time worker: nothing pre-selected — they must choose and save.
+        setWeekData(generateInitialWeekData(endHour));
+      }
+    } catch (error: unknown) {
+      console.error("Error loading availability:", error);
+      toastRef.current({
+        title: displayText("Error"),
+        description: displayText("Failed to load your availability"),
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadWorkerAndAvailability = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -159,61 +197,28 @@ export default function Availability() {
         await loadAvailability(workerData.id, endHour);
       } else {
         // No worker record found
-        toast({
+        toastRef.current({
           title: displayText("Error"),
           description: displayText("Worker profile not found"),
           variant: "destructive"
         });
         setLoading(false);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error loading worker:", error);
-      toast({
+      toastRef.current({
         title: displayText("Error"),
         description: displayText("Failed to load your profile"),
         variant: "destructive"
       });
       setLoading(false);
     }
-  };
-  const loadAvailability = async (workerIdToLoad: string, endHour: number = 19) => {
-    try {
-      const {
-        data,
-        error
-      } = await supabase.from("worker_availability").select("day_of_week, slots").eq("worker_id", workerIdToLoad).order("day_of_week");
-      if (error) throw error;
-      if (data && data.length > 0) {
-        // Start fresh - all slots unselected with correct end hour
-        const newWeekData: Record<DayKey, Slot[]> = generateInitialWeekData(endHour);
-        
-        // Mark only the saved slots as selected
-        data.forEach((row: any) => {
-          const dayKey = row.day_of_week as DayKey;
-          if (row.slots && Array.isArray(row.slots)) {
-            const savedSlots = new Set(row.slots.map((s: any) => String(s)));
-            newWeekData[dayKey] = newWeekData[dayKey].map(slot => ({
-              ...slot,
-              selected: savedSlots.has(slot.start)
-            }));
-          }
-        });
-        setWeekData(newWeekData);
-      } else {
-        // First-time worker: nothing pre-selected — they must choose and save.
-        setWeekData(generateInitialWeekData(endHour));
-      }
-    } catch (error: any) {
-      console.error("Error loading availability:", error);
-      toast({
-        title: displayText("Error"),
-        description: displayText("Failed to load your availability"),
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [user, loadAvailability]);
+
+  useEffect(() => {
+    void loadWorkerAndAvailability();
+  }, [loadWorkerAndAvailability]);
+
   const mirror = (prev: Record<DayKey, Slot[]>, day: DayKey): Record<DayKey, Slot[]> => {
     if (!sameEveryDay) return prev;
     const out = { ...prev };
@@ -262,7 +267,7 @@ export default function Availability() {
       }));
     }
     setWeekData(newWeekData);
-    toast({
+    toastRef.current({
       title: t('availability.copied'),
       description: t('availability.copiedDesc')
     });
@@ -284,7 +289,7 @@ export default function Availability() {
   };
   const saveAvailability = async () => {
     if (!workerId) {
-      toast({
+      toastRef.current({
         title: displayText("Error"),
         description: displayText("Worker profile not found"),
         variant: "destructive"
@@ -295,7 +300,7 @@ export default function Availability() {
     // Check if at least one slot is selected
     const hasAnySlot = Object.values(weekData).some(slots => slots.some(s => s.selected));
     if (!hasAnySlot) {
-      toast({
+      toastRef.current({
         title: t('availability.noSlotsError'),
         description: displayText("Please select at least one time slot to continue."),
         variant: "destructive"
@@ -321,18 +326,18 @@ export default function Availability() {
         ignoreDuplicates: false
       });
       if (error) throw error;
-      toast({
+      toastRef.current({
         title: t('availability.saved'),
         description: t('availability.savedDesc')
       });
 
       // Redirect to home after saving
       navigate("/home");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error saving availability:", error);
-      toast({
+      toastRef.current({
         title: displayText("Error"),
-        description: error.message || "Failed to save availability",
+        description: errorMessage(error, "Failed to save availability"),
         variant: "destructive"
       });
     } finally {

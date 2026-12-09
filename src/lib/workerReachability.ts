@@ -47,7 +47,7 @@ export function watchdogDecision(w: {
 
 /** Proposed dispatch eligibility. Popup (overlay) permission is never a requirement. */
 export type ExclusionReason =
-  | "inactive_account" | "availability_off" | "busy" | "blocked" | "payout_not_ready"
+  | "inactive_account" | "availability_off" | "busy" | "blocked"
   | "wrong_service" | "wrong_community" | "no_slot" | "no_push_token" | "push_token_invalid"
   | "notifications_denied";
 
@@ -62,7 +62,7 @@ export function dispatchExclusions(w: {
   if (!w.isAvailable) r.push("availability_off");
   if (w.isBusy) r.push("busy");
   if (w.isBlocked) r.push("blocked");
-  if (!w.payoutReady) r.push("payout_not_ready");
+  // Bank/payout state is display-only and never excludes a worker from work.
   if (!w.servesService) r.push("wrong_service");
   if (!w.inCommunity) r.push("wrong_community");
   if (!w.hasSlot) r.push("no_slot");
@@ -116,8 +116,8 @@ export function statusSummary(s: {
 
   const availability = s.isAvailable == null ? "unknown" : s.isAvailable ? "on" : "off";
   let eligibility: EligibilityState;
-  if (s.isAvailable == null || s.payoutReady == null) eligibility = "checking";
-  else if (!s.isAvailable || s.isBusy || s.isBlocked || !s.payoutReady || alerts === "attention" || s.updateRequired) eligibility = "not_eligible";
+  if (s.isAvailable == null) eligibility = "checking";
+  else if (!s.isAvailable || s.isBusy || s.isBlocked || alerts === "attention" || s.updateRequired) eligibility = "not_eligible";
   else eligibility = "eligible";
 
   if (availability === "off") messages.push("You are OFF. Turn ON to get bookings.");

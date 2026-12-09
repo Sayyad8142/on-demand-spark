@@ -108,7 +108,7 @@ export default function Home() {
   // Unified Worker Health Engine
   const workerHealth = useWorkerHealth(isGuestMode ? undefined : worker?.id, pushHealth);
 
-  // Auto-heal missing data (service_types, availability slots)
+  // Repair only missing services; working hours require an explicit worker save.
   useAutoHeal(isGuestMode ? undefined : worker?.id, isGuestMode ? null : worker);
 
   // Heartbeat writes live in the global useWorkerHeartbeat (App). Pending-offer

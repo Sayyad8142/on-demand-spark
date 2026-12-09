@@ -2,13 +2,13 @@ import { canTurnOn } from "@/lib/availabilityGate";
 import { ToastAction } from "@/components/ui/toast";
 import { buildAvailabilityRequest } from "@/lib/availabilityRequest";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
 import { App as CapApp } from "@capacitor/app";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { Loader2 } from "lucide-react";
 import { AVAILABILITY_VIEW_TEXT, availabilityView } from "@/lib/homeSummary";
 import { approvalState, workerApproved, APPROVAL_WAIT_MESSAGE, APPROVAL_REJECTED_MESSAGE, APPROVAL_GRANTED_MESSAGE, type ApprovalState } from "@/lib/workerApproval";
@@ -55,8 +55,12 @@ export function AvailabilityToggle({
   );
   const { toast } = useToast();
   const { t } = useTranslation();
+  const toastRef = useRef(toast);
+  const tRef = useRef(t);
+  toastRef.current = toast;
+  tRef.current = t;
 
-  const loadAvailability = async (opts: { silent?: boolean } = {}) => {
+  const loadAvailability = useCallback(async (opts: { silent?: boolean } = {}) => {
     try {
       const { data, error } = await supabase
         .from("workers")
@@ -64,10 +68,10 @@ export function AvailabilityToggle({
         .eq("id", workerId)
         .single();
       if (error) throw error;
-      const nextApproval = approvalState(data as any);
+      const nextApproval = approvalState(data);
       setApproval((prev) => {
         if (opts.silent && prev === "pending" && nextApproval === "approved") {
-          toast({ title: displayText(APPROVAL_GRANTED_MESSAGE) });
+          toastRef.current({ title: displayText(APPROVAL_GRANTED_MESSAGE) });
         }
         return nextApproval;
       });
@@ -75,9 +79,9 @@ export function AvailabilityToggle({
         const next = data?.is_available || false;
         // Notify worker if backend flipped ON automatically (e.g. after 48h auto-enable).
         if (opts.silent && !prev && next) {
-          toast({
-            title: t("home.nowAvailable"),
-            description: t("home.willReceiveAlerts"),
+          toastRef.current({
+            title: tRef.current("home.nowAvailable"),
+            description: tRef.current("home.willReceiveAlerts"),
           });
         }
         return next;
@@ -87,12 +91,12 @@ export function AvailabilityToggle({
     } finally {
       setInitialLoading(false);
     }
-  };
+  }, [workerId]);
 
   useEffect(() => {
     if (!workerId) return;
-    loadAvailability();
-  }, [workerId]);
+    void loadAvailability();
+  }, [workerId, loadAvailability]);
 
   // Keep availability in sync with backend (handles 48h auto-enable, cross-device changes).
   useEffect(() => {
@@ -106,7 +110,7 @@ export function AvailabilityToggle({
     };
     document.addEventListener("visibilitychange", onVisible);
 
-    let nativeSub: any;
+    let nativeSub: PluginListenerHandle | undefined;
     if (Capacitor.isNativePlatform()) {
       CapApp.addListener("appStateChange", ({ isActive }) => {
         if (isActive) refresh();
@@ -123,10 +127,9 @@ export function AvailabilityToggle({
       void supabase.removeChannel(channel);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
-      if (nativeSub) nativeSub.remove();
+      if (nativeSub) void nativeSub.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workerId]);
+  }, [workerId, loadAvailability]);
 
 
   const handleToggle = async () => {
@@ -140,9 +143,9 @@ export function AvailabilityToggle({
         .select("approval_status, availability_requires_approval")
         .eq("id", workerId)
         .single();
-      const state = apprErr ? "pending" : approvalState(row as any);
+      const state = apprErr ? "pending" : approvalState(row);
       setApproval(state);
-      if (apprErr || !workerApproved(row as any)) {
+      if (apprErr || !workerApproved(row)) {
         setIsAvailable(false);
         toast({
           title: displayText(state === "rejected" || state === "suspended" ? APPROVAL_REJECTED_MESSAGE : APPROVAL_WAIT_MESSAGE),
@@ -160,7 +163,7 @@ export function AvailabilityToggle({
         .from("worker_availability")
         .select("slots")
         .eq("worker_id", workerId);
-      if (!slotErr) slotsOk = canTurnOn(true, slotRows as any);
+      if (!slotErr) slotsOk = canTurnOn(true, slotRows);
       if (!slotsOk) {
         setIsAvailable(false);
         toast({
@@ -231,7 +234,7 @@ export function AvailabilityToggle({
           ? t("home.willReceiveAlerts")
           : displayText("You won't receive new booking requests while unavailable."),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error updating availability:", error);
       // Roll back optimistic flip if backend update failed.
       setIsAvailable(prevValue);

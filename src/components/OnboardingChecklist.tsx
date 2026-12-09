@@ -9,9 +9,15 @@ import { Capacitor } from "@capacitor/core";
 import { getBankSetupStatus } from "@/lib/bankSetup";
 import { bankAccountState, type BankAccountState, type BankDetails } from "@/lib/bankSelfService";
 
+interface OnboardingWorker {
+  service_types?: string[] | null;
+  selected_community_id?: string | null;
+  communities?: string[] | null;
+}
+
 interface OnboardingChecklistProps {
   workerId: string;
-  worker: any;
+  worker: OnboardingWorker;
   onStatusChange?: (complete: boolean) => void;
   /** Same backend bank status as Payment Details (useBankDetails). */
   bank?: BankDetails | null;
@@ -29,7 +35,7 @@ export interface OnboardingStatus {
   availabilitySlotsKnown?: boolean;
 }
 
-export function useOnboardingStatus(workerId: string | undefined, worker: any, bank?: BankDetails | null): OnboardingStatus {
+export function useOnboardingStatus(workerId: string | undefined, worker: OnboardingWorker | null, bank?: BankDetails | null): OnboardingStatus {
   const [hasSlots, setHasSlots] = useState(true); // optimistic default
   const [slotsKnown, setSlotsKnown] = useState(false);
 
@@ -43,7 +49,7 @@ export function useOnboardingStatus(workerId: string | undefined, worker: any, b
         // On a read failure keep the optimistic default so the worker isn't
         // wrongly blocked from going online.
         if (error) return;
-        setHasSlots(hasValidSlots(data as any));
+        setHasSlots(hasValidSlots(data));
         setSlotsKnown(true);
       });
 

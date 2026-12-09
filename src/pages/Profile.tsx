@@ -32,6 +32,8 @@ import ServicePricingEntry from '@/components/profile/ServicePricingEntry';
 import { useBankDetails } from '@/hooks/useBankDetails';
 import { bankSetupFor } from '@/lib/bankSelfService';
 import { BankStatusBadge } from '@/components/bank/BankStatusBadge';
+import { readMyAccountDeletionStatus, requestMyAccountDeletion, type AccountDeletionStatus } from '@/lib/accountDeletion';
+import { errorMessage } from '@/lib/errorMessage';
 
 const SERVICES = [{
   value: "maid",
@@ -83,14 +85,23 @@ export default function Profile() {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletionStatus, setDeletionStatus] = useState<AccountDeletionStatus>("none");
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const { bank: bankDetails, refetch: refetchBank } = useBankDetails(isGuestMode ? null : user?.id);
   const bankSetup = bankSetupFor(bankDetails);
   useEffect(() => { if (editDialogOpen && user?.id && !isGuestMode) void refetchBank(); }, [editDialogOpen, user?.id, isGuestMode, refetchBank]);
+  useEffect(() => {
+    if (!user?.id || isGuestMode) return;
+    let active = true;
+    void readMyAccountDeletionStatus().then(status => {
+      if (active && status) setDeletionStatus(status);
+    });
+    return () => { active = false; };
+  }, [user?.id, isGuestMode]);
   const [phone, setPhone] = useState("");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const payoutReady = !!(worker as any)?.payout_ready;
+  const payoutReady = !!(worker as { payout_ready?: boolean } | null)?.payout_ready;
   
   // Hidden debug screen trigger - tap version 5 times
   const versionTapCount = useRef(0);
@@ -272,11 +283,11 @@ export default function Profile() {
       refetchWorker();
 
       toast({ title: displayText("✅ Photo updated"), description: displayText("Your profile photo has been saved") });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Photo upload error:', error);
       toast({
         title: displayText("Upload failed"),
-        description: error.message || "Could not upload photo. Please try again.",
+        description: errorMessage(error, "Could not upload photo. Please try again."),
         variant: "destructive"
       });
     } finally {
@@ -343,16 +354,16 @@ export default function Profile() {
         full_name: fullName,
         service_types: validServices,
         communities: selectedCommunities,
-      } as any);
+      });
       toast({
         title: displayText("Success"),
         description: displayText("Profile updated successfully")
       });
       setEditDialogOpen(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: displayText("Error"),
-        description: displayText(error.message),
+        description: displayText(errorMessage(error, "Could not update your profile")),
         variant: "destructive"
       });
     } finally {
@@ -397,7 +408,7 @@ export default function Profile() {
           description: displayText("You have been successfully logged out")
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Logout exception:', error);
       // Clear storage and navigate even on exception
       localStorage.clear();
@@ -410,34 +421,31 @@ export default function Profile() {
     }
   };
   const handleDeleteAccount = async () => {
-    if (!user) return;
+    if (!user || isGuestMode || deleting) return;
+    setDeleting(true);
     try {
-      setDeleting(true);
-
-      // Delete worker profile and related data
-      const {
-        error: deleteError
-      } = await supabase.from('workers').delete().eq('id', user.id);
-      if (deleteError) throw deleteError;
-
-      // Delete the auth user account
-      const {
-        error: authError
-      } = await supabase.auth.admin.deleteUser(user.id);
-
-      // Sign out (even if delete fails, we should sign out)
-      await supabase.auth.signOut();
-      toast({
-        title: displayText("Account Deleted"),
-        description: displayText("Your account has been permanently deleted")
-      });
-      navigate("/auth");
-    } catch (error: any) {
-      toast({
-        title: displayText("Error"),
-        description: error.message || "Failed to delete account",
-        variant: "destructive"
-      });
+      const outcome = await requestMyAccountDeletion();
+      if (outcome.kind === "pending") {
+        setDeletionStatus(outcome.status);
+        toast({
+          title: t("profile.deletionRequestPending"),
+          description: t("profile.deletionRequestedDescription")
+        });
+      } else if (outcome.kind === "completed") {
+        setDeletionStatus("completed");
+        toast({ title: displayText("Account Deleted"), description: t("profile.accountDeletedDescription") });
+        await supabase.auth.signOut();
+        navigate("/auth");
+      } else {
+        const messageKey = outcome.error === "active_booking"
+          ? "profile.deletionActiveBooking"
+          : outcome.error === "outstanding_earnings"
+            ? "profile.deletionOutstandingEarnings"
+            : outcome.error === "unavailable"
+              ? "profile.deletionUnavailable"
+              : "profile.deletionUnknown";
+        toast({ title: t("profile.deletionFailed"), description: t(messageKey), variant: "destructive" });
+      }
     } finally {
       setDeleting(false);
     }
@@ -498,22 +506,22 @@ export default function Profile() {
                 
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 h-10" disabled={deleting}>
+                    <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 h-10" disabled={deleting || deletionStatus === "pending" || deletionStatus === "approved"}>
                       <Trash2 className="w-4 h-4 mr-2" />
-                      {deleting ? t('common.loading') : t('profile.deleteAccount')}
+                      {deleting ? t('common.loading') : deletionStatus === "pending" || deletionStatus === "approved" ? t('profile.deletionPending') : t('profile.requestAccountDeletion')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>{t('profile.deleteAccount')}?</AlertDialogTitle>
+                      <AlertDialogTitle>{t('profile.requestAccountDeletion')}?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        {t('profile.deleteConfirm')}
+                        {t('profile.deleteRequestConfirm')}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>{t('profile.cancel')}</AlertDialogCancel>
                       <AlertDialogAction onClick={handleDeleteAccount} className="bg-destructive hover:bg-destructive/90">
-                        {t('common.delete')}
+                        {t('profile.submitDeletionRequest')}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

@@ -20,8 +20,10 @@ export function useBookingRequestsRealtime(
     console.log("📡 [BookingRequests] Setting up realtime for worker:", workerId);
 
     const isReconnect = createReconnectDetector();
-    const receive = async (payload: { new: Record<string, any> }) => {
-          const req = payload.new as any;
+    const receive = async (payload: { new: Record<string, unknown> }) => {
+          const req = payload.new as {
+            id: string; booking_id: string; status: string; timeout_at?: string | null;
+          };
           console.log("📡 [BookingRequests] New request:", req.id, "booking:", req.booking_id);
 
           if (req.status !== "pending") {
@@ -86,7 +88,7 @@ export function useBookingRequestsRealtime(
           filter: `worker_id=eq.${workerId}`,
         },
         (payload) => {
-          const req = payload.new as any;
+          const req = payload.new as { id: string; booking_id: string; status: string; timeout_at?: string | null };
           if (req.status === "pending") { void receive(payload); return; }
           // Another worker won the booking (status becomes lost/expired/…),
           // or this request was otherwise closed: kill the offer on this

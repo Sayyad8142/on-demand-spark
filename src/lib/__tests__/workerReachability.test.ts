@@ -50,6 +50,9 @@ describe("dispatch eligibility", () => {
   it("notifications denied excludes", () => {
     expect(dispatchExclusions({ ...ok, notificationPermission: false })).toContain("notifications_denied");
   });
+  it("missing bank or payout readiness never excludes work", () => {
+    expect(dispatchExclusions({ ...ok, payoutReady: false })).toEqual([]);
+  });
 });
 
 describe("worker status summary", () => {
@@ -75,5 +78,10 @@ describe("worker status summary", () => {
   });
   it("notifications denied", () => {
     expect(statusSummary({ ...ok, permissionGranted: false }).messages[0]).toBe("Booking alerts are disabled. Please enable notifications to receive new bookings.");
+  });
+  it("missing bank details keep work eligibility but retain a neutral payment reminder", () => {
+    const s = statusSummary({ ...ok, payoutReady: false });
+    expect(s.eligibility).toBe("eligible");
+    expect(s.messages).toContain("Payout setup pending");
   });
 });

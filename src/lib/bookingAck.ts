@@ -67,7 +67,7 @@ export function normalizeAckToken(v: unknown): string | null {
 /** Extracts `ack_token` (plus the camelCase alias) from an FCM data payload. */
 export function extractAckToken(data: Record<string, unknown> | undefined | null): string | null {
   if (!data) return null;
-  return normalizeAckToken(data[ACK_TOKEN_PAYLOAD_KEY]) ?? normalizeAckToken((data as any).ackToken);
+  return normalizeAckToken(data[ACK_TOKEN_PAYLOAD_KEY]) ?? normalizeAckToken(data.ackToken);
 }
 
 // Token registry. Exact offers are keyed by booking_request_id (preferred).
@@ -214,8 +214,11 @@ export function buildLegacyAckBody(args: {
 
 /** HTTP status from a supabase-js FunctionsHttpError, if present. */
 export function ackErrorStatus(error: unknown): number | null {
-  const s = (error as any)?.context?.status;
-  return typeof s === "number" ? s : null;
+  if (!error || typeof error !== "object") return null;
+  const context = (error as { context?: unknown }).context;
+  if (!context || typeof context !== "object") return null;
+  const status = (context as { status?: unknown }).status;
+  return typeof status === "number" ? status : null;
 }
 
 async function getWorkerId(): Promise<string | null> {
@@ -316,9 +319,8 @@ async function ensureFreshSession(): Promise<boolean> {
     const s = data?.session;
     if (!s?.access_token) return false;
     if (jwtUsable(s.access_token)) return true;
-    const refresh = (supabase.auth as any).refreshSession;
-    if (typeof refresh !== "function") return false;
-    const { data: r, error } = await refresh.call(supabase.auth);
+    const refresh = supabase.auth.refreshSession.bind(supabase.auth);
+    const { data: r, error } = await refresh();
     return !error && jwtUsable(r?.session?.access_token);
   } catch {
     return false;
@@ -370,9 +372,10 @@ function removePendingAck(args: AckArgs, event: AckEvent) {
 }
 
 type AckOutcome = "recorded" | "retry" | "terminal";
-function responseOutcome(response: { data: any; error: any }): AckOutcome {
+function responseOutcome(response: { data: unknown; error: unknown }): AckOutcome {
+  const data = response.data && typeof response.data === "object" ? response.data as { skipped?: unknown; reason?: unknown } : null;
   if (!response.error) {
-    return response.data?.skipped === true || response.data?.reason === "request_not_found" ? "terminal" : "recorded";
+    return data?.skipped === true || data?.reason === "request_not_found" ? "terminal" : "recorded";
   }
   const status = ackErrorStatus(response.error);
   return status == null || status === 408 || status === 429 || status >= 500 ? "retry" : "terminal";

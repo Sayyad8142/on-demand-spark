@@ -82,10 +82,15 @@ const SLOT_RE = /^([01]\d|2[0-3]):(00|30)(:00)?$/;
 const FIRST_SLOT_MIN = 7 * 60;   // 07:00 IST
 const LAST_SLOT_MIN = 19 * 60;   // 19:00 IST
 
-/** IST weekday (0=Sun) and minutes since midnight, independent of device timezone. */
+/** Stored week is Monday=0 … Sunday=6, matching Availability and dispatch. */
+export function mondayFirstDay(date: Date): number {
+  return (date.getUTCDay() + 6) % 7;
+}
+
+/** IST weekday (Monday=0) and minutes since midnight, independent of device timezone. */
 export function istClock(now = Date.now()): { day: number; minutes: number } {
   const ist = new Date(now + 330 * MIN);
-  return { day: ist.getUTCDay(), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes() };
+  return { day: mondayFirstDay(ist), minutes: ist.getUTCHours() * 60 + ist.getUTCMinutes() };
 }
 
 /**

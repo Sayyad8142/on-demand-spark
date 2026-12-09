@@ -21,7 +21,6 @@ import { statusSummary, type StatusSummary } from "@/lib/workerReachability";
 import { networkState, selfHelp, slotState, type SelfHelpItem, type SlotState } from "@/lib/workerDiagnostics";
 import { recordDiagnostic } from "@/lib/diagnosticsSync";
 
-// @ts-ignore
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 
 export type WorkerHealthStatus = "ready" | "warning" | "blocked";
@@ -146,18 +145,18 @@ export function useWorkerHealth(
         if (cancelled) return;
         setWorkerFlags((prev) => ({
           ...prev,
-          slotRows: slotRes.error ? prev.slotRows ?? null : ((slotRes.data as any) ?? []),
+          slotRows: slotRes.error ? prev.slotRows ?? null : slotRes.data ?? [],
           lastServerOkAt: error ? prev.lastServerOkAt ?? null : new Date().toISOString(),
         }));
         setWorkerFlags((prev) => ({
           ...prev,
-          notificationHealth: (data as any)?.notification_health ?? null,
-          fcmTokenStatus: (data as any)?.fcm_token_status ?? null,
-          isAvailable: (data as any)?.is_available ?? null,
-          isBusy: (data as any)?.is_busy ?? null,
-          isBlocked: (data as any)?.is_blocked ?? null,
+          notificationHealth: data?.notification_health ?? null,
+          fcmTokenStatus: data?.fcm_token_status ?? null,
+          isAvailable: data?.is_available ?? null,
+          isBusy: data?.is_busy ?? null,
+          isBlocked: data?.is_blocked ?? null,
           payoutReady: true,
-          lastHeartbeatAt: (data as any)?.last_heartbeat_at ?? null,
+          lastHeartbeatAt: data?.last_heartbeat_at ?? null,
         }));
       } catch {
         /* ignore */

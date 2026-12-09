@@ -1,3 +1,14 @@
+# WORKER-MASTER-FIX-0912 — Phase 1 continuation
+- [x] W09-02 Upgrade aligned Capacitor v7 dependencies to the patched release; recheck W09-01.
+- [x] W09-04 Audit current/historical credential exposure and document rotation evidence/gates.
+- [x] W09-06 Replace client-side privileged account deletion with an authenticated request flow and staged server contract.
+- [x] W09-03 Recheck Closing OTP staged completion protection and regression coverage.
+- [x] W09-05/W09-09 Verify bank corrections and prove missing bank details never block work in Worker source.
+- [x] W09-07/W09-08 Fix confirmed weekday/auto-created availability defects without changing dispatch contracts.
+- [x] W09-10/W09-11 Document Admin acceptance-deadline and commission-snapshot database requirements.
+- [x] W09-14 Reduce targeted lint errors without unrelated refactoring.
+- [x] Run full tests, security tests, lint, typecheck, build and available native checks; write consolidated report.
+
 ## Final NEFT payout completion — 7 Dec 2026
 - [x] Audit current live payout configuration, contracts, authorization, outstanding amounts and Admin sender source.
 - [x] Fix payout-only notification expiry/account isolation/order/deduplication and share status-refresh keys.

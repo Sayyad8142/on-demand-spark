@@ -81,17 +81,26 @@ describe("8. ON but disconnected", () => {
 });
 
 describe("9. busy / slots", () => {
-  it("IST clock is independent of device timezone", () => {
-    expect(istClock(NOW)).toEqual({ day: 4, minutes: 11 * 60 + 30 });
+  it("IST clock uses the stored Monday-first week in every device timezone", () => {
+    expect(istClock(NOW)).toEqual({ day: 3, minutes: 11 * 60 + 30 }); // Thursday
+    expect(istClock(Date.parse("2026-10-25T06:00:00Z")).day).toBe(6); // Sunday
+    expect(istClock(Date.parse("2026-10-26T06:00:00Z")).day).toBe(0); // Monday
   });
   it("current slot selected / not selected / none / invalid", () => {
-    expect(slotState([{ day_of_week: 4, slots: ["11:30:00"] }], NOW)).toBe("current_selected");
-    expect(slotState([{ day_of_week: 4, slots: ["07:00:00"] }], NOW)).toBe("current_not_selected");
-    expect(slotState([{ day_of_week: 5, slots: ["11:30:00"] }], NOW)).toBe("current_not_selected");
+    expect(slotState([{ day_of_week: 3, slots: ["11:30:00"] }], NOW)).toBe("current_selected");
+    expect(slotState([{ day_of_week: 3, slots: ["07:00:00"] }], NOW)).toBe("current_not_selected");
+    expect(slotState([{ day_of_week: 4, slots: ["11:30:00"] }], NOW)).toBe("current_not_selected");
     expect(slotState([], NOW)).toBe("none_configured");
-    expect(slotState([{ day_of_week: 4, slots: ["11:15"] }], NOW)).toBe("invalid");
+    expect(slotState([{ day_of_week: 3, slots: ["11:15"] }], NOW)).toBe("invalid");
     expect(slotState(null, NOW)).toBe("unknown");
-    expect(slotState([{ day_of_week: 4, slots: ["07:00:00"] }], Date.parse("2026-10-22T16:00:00Z"))).toBe("outside_hours");
+    expect(slotState([{ day_of_week: 3, slots: ["07:00:00"] }], Date.parse("2026-10-22T16:00:00Z"))).toBe("outside_hours");
+  });
+  it("Sunday and Monday select different saved rows", () => {
+    const sunday = Date.parse("2026-10-25T06:00:00Z");
+    const monday = Date.parse("2026-10-26T06:00:00Z");
+    const rows = [{ day_of_week: 6, slots: ["11:30:00"] }, { day_of_week: 0, slots: ["07:00:00"] }];
+    expect(slotState(rows, sunday)).toBe("current_selected");
+    expect(slotState(rows, monday)).toBe("current_not_selected");
   });
 });
 

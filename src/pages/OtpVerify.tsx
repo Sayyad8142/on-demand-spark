@@ -1,5 +1,5 @@
 import { displayText } from "@/i18n/display";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { signupMayUpdateExisting, ACCOUNT_RECOVERY_MESSAGE } from "@/lib/workerLinkage";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -13,11 +13,19 @@ import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { REGISTRATION_ERROR_TEXT, peekSignupBank, registerWorkerV2, takeSignupBank, requestOwnBeneficiary } from "@/lib/bankOnboarding";
 import { clearAccountBrowserData } from "@/lib/accountDataCleanup";
+import { errorMessage } from "@/lib/errorMessage";
+import type { PluginListenerHandle } from "@capacitor/core";
 
-// @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
-// @ts-ignore - SMS Retriever bridge
-const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin;
+interface SmsReceived { otp?: string; message?: string }
+interface SmsRetriever {
+  startWatching: () => Promise<unknown>;
+  addListener: (event: "smsReceived" | "smsError", callback: (data: SmsReceived) => void) => Promise<PluginListenerHandle>;
+  removeAllListeners?: () => void;
+  stopWatching?: () => Promise<void>;
+}
+// @ts-expect-error -- native-only bridge is absent from Capacitor's web type registry
+const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin as SmsRetriever | undefined;
 
 interface OtpVerifyState {
   phone: string;
@@ -59,7 +67,7 @@ export default function OtpVerify() {
     try {
       const raw = sessionStorage.getItem(OTP_STATE_KEY);
       if (raw) return JSON.parse(raw) as OtpVerifyState;
-    } catch {}
+    } catch { /* storage unavailable */ }
     return null;
   });
 
@@ -76,7 +84,7 @@ export default function OtpVerify() {
             : undefined,
         };
         sessionStorage.setItem(OTP_STATE_KEY, JSON.stringify(safe));
-      } catch {}
+      } catch { /* storage unavailable */ }
       setState(navState);
     }
   }, [navState]);
@@ -84,7 +92,7 @@ export default function OtpVerify() {
   // Redirect only when truly nothing to resume from.
   useEffect(() => {
     if (!state?.phone) {
-      try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
+      try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
       navigate("/auth", { replace: true });
     }
   }, [state, navigate]);
@@ -106,7 +114,7 @@ export default function OtpVerify() {
       return;
     }
 
-    let listenerHandle: any = null;
+    let listenerHandle: PluginListenerHandle | null = null;
 
     const startSmsRetriever = async () => {
       try {
@@ -115,7 +123,7 @@ export default function OtpVerify() {
         console.log('📱 SMS Retriever started:', result);
 
         // Listen for SMS events
-        listenerHandle = await SmsRetrieverPlugin.addListener('smsReceived', (data: any) => {
+        listenerHandle = await SmsRetrieverPlugin.addListener('smsReceived', (data: SmsReceived) => {
           console.log('📱 SMS received event');
 
           // Get OTP directly from native layer if available, or extract from message
@@ -140,7 +148,7 @@ export default function OtpVerify() {
         });
 
         // Also listen for errors
-        SmsRetrieverPlugin.addListener('smsError', (error: any) => {
+        void SmsRetrieverPlugin.addListener('smsError', (error: SmsReceived) => {
           console.log('📱 SMS Retriever error/timeout:', error);
         });
       } catch (error) {
@@ -155,7 +163,7 @@ export default function OtpVerify() {
       if (SmsRetrieverPlugin) {
         console.log('📱 Cleaning up SMS Retriever...');
         if (listenerHandle?.remove) {
-          listenerHandle.remove();
+          void listenerHandle.remove();
         }
         SmsRetrieverPlugin.removeAllListeners?.();
         SmsRetrieverPlugin.stopWatching?.().catch(() => {});
@@ -163,14 +171,7 @@ export default function OtpVerify() {
     };
   }, [toast, t]);
 
-  // Auto-verify when OTP is complete
-  useEffect(() => {
-    if (otp.length === 6 && !loading) {
-      handleVerifyOtp();
-    }
-  }, [otp]);
-
-  const normalizePhone = (phone: string) => {
+  function normalizePhone(phone: string) {
     const cleaned = phone.replace(/\D/g, '');
     if (cleaned.length === 12 && cleaned.startsWith('91')) {
       return `+${cleaned}`;
@@ -179,9 +180,9 @@ export default function OtpVerify() {
       return `+91${cleaned}`;
     }
     return cleaned.startsWith('91') ? `+${cleaned}` : `+91${cleaned}`;
-  };
+  }
 
-  const handleVerifyOtp = async () => {
+  const handleVerifyOtp = useCallback(async () => {
     if (!state?.phone || otp.length !== 6) return;
 
     try {
@@ -204,11 +205,11 @@ export default function OtpVerify() {
         const { data: registered, error: lookupError } = await supabase.rpc('worker_phone_exists', { _phone: phone });
         if (!lookupError && registered === false) {
           await supabase.auth.signOut().catch(() => undefined);
-          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
+          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
           clearAccountBrowserData();
           try {
             localStorage.setItem("didi-worker-auth-draft-v1", JSON.stringify({ activeTab: "signup", signUpPhone: phone.replace(/^\+91/, "") }));
-          } catch {}
+          } catch { /* storage unavailable */ }
           toast({ title: t('auth.accountNotRegistered', 'Account not registered'), description: t('auth.signUpFirst', 'Please sign up first to create your account'), variant: "destructive" });
           navigate("/auth", { replace: true });
           return;
@@ -229,7 +230,7 @@ export default function OtpVerify() {
           // Leave no half-registered session behind; the worker retries from sign-up.
           await supabase.auth.signOut().catch(() => undefined);
           takeSignupBank();
-          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
+          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
           clearAccountBrowserData();
           toast({ title: displayText("Registration not completed"), description: displayText(REGISTRATION_ERROR_TEXT[result.error]), variant: "destructive" });
           navigate("/auth", { replace: true });
@@ -260,7 +261,7 @@ export default function OtpVerify() {
       });
 
       // Clear resume state once OTP is verified
-      try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {}
+      try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
 
       // Navigate based on mode. Fallback with window.location because the
       // react-router navigate is occasionally swallowed by the auth-state
@@ -274,17 +275,22 @@ export default function OtpVerify() {
           window.location.replace(target);
         }
       }, 400);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('auth.error', 'Error'),
-        description: error.message,
+        description: errorMessage(error, t('auth.error', 'Error')),
         variant: "destructive"
       });
       setOtp("");
     } finally {
       setLoading(false);
     }
-  };
+  }, [state, otp, toast, t, navigate]);
+
+  // Auto-verify only after the current callback and loading state are known.
+  useEffect(() => {
+    if (otp.length === 6 && !loading) void handleVerifyOtp();
+  }, [otp, loading, handleVerifyOtp]);
 
   const handleResendOtp = async () => {
     if (!state?.phone || !canResend) return;
@@ -302,10 +308,10 @@ export default function OtpVerify() {
         title: t('auth.otpResent', 'OTP Resent'),
         description: t('auth.checkPhone', 'Check your phone for the verification code')
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('auth.error', 'Error'),
-        description: error.message,
+        description: errorMessage(error, t('auth.error', 'Error')),
         variant: "destructive"
       });
     } finally {
@@ -327,7 +333,7 @@ export default function OtpVerify() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {} navigate("/auth"); }}
+          onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -418,7 +424,7 @@ export default function OtpVerify() {
             {/* Change Number */}
             <Button
               variant="outline"
-              onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch {} navigate("/auth"); }}
+              onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
               disabled={loading}
               className="w-full"
             >

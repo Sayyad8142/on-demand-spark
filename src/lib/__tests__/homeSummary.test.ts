@@ -16,10 +16,12 @@ describe("home availability wording", () => {
     expect(availabilityView({ isAvailable: true, ...ok })).toBe("ready");
     expect(AVAILABILITY_VIEW_TEXT.ready.heading).toBe("Ready for Bookings");
   });
-  it("never shows Ready when the worker can't get offers", () => {
-    expect(availabilityView({ isAvailable: true, ...ok, payoutReady: false })).toBe("on_not_ready");
+  it("never shows Ready when notifications or slots prevent offers", () => {
     expect(availabilityView({ isAvailable: true, ...ok, pushHealthy: false })).toBe("on_not_ready");
     expect(availabilityView({ isAvailable: true, ...ok, hasSlots: false })).toBe("on_not_ready");
+  });
+  it("missing bank readiness never changes booking readiness", () => {
+    expect(availabilityView({ isAvailable: true, ...ok, payoutReady: false })).toBe("ready");
   });
 });
 

@@ -15,7 +15,8 @@ export function availabilityView(i: {
   hasSlots: boolean;
 }): AvailabilityView {
   if (!i.isAvailable) return "off";
-  return i.payoutReady && i.pushHealthy && i.hasSlots ? "ready" : "on_not_ready";
+  // Payout setup is a payment reminder only; it never changes work readiness.
+  return i.pushHealthy && i.hasSlots ? "ready" : "on_not_ready";
 }
 
 export const AVAILABILITY_VIEW_TEXT: Record<AvailabilityView, { heading: string; description: string }> = {
