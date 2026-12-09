@@ -177,28 +177,14 @@ class MainActivity : BridgeActivity() {
             dispatchCancellationAlertToWebView(bookingId ?: "")
         }
         
-        // Only a strict UUID reaches the WebView script.
-        val payoutId = intent?.getStringExtra("payout_id")?.takeIf { Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$").matches(it) } ?: ""
-        // Send event to WebView/JS
-        bridge?.webView?.post {
-            val js = """
-                window.dispatchEvent(new CustomEvent('native:navigate', {
-                  detail: { screen: '$navigateTo', bookingId: '${bookingId ?: ""}', payoutId: '$payoutId' }
-                }));
-            """.trimIndent()
-            bridge?.webView?.evaluateJavascript(js, null)
-        }
+        // Allowlisted screen + strict UUIDs, JSON-encoded (never string-interpolated into script).
+        val js = NativeEventScript.navigate(navigateTo, bookingId, intent?.getStringExtra("payout_id")) ?: return
+        bridge?.webView?.post { bridge?.webView?.evaluateJavascript(js, null) }
     }
 
     private fun dispatchCancellationAlertToWebView(bookingId: String) {
-        bridge?.webView?.post {
-            val js = """
-                window.dispatchEvent(new CustomEvent('bookingCancelledAlert', {
-                  detail: { bookingId: '$bookingId', source: 'native' }
-                }));
-            """.trimIndent()
-            bridge?.webView?.evaluateJavascript(js, null)
-        }
+        val js = NativeEventScript.cancelled(bookingId) ?: return
+        bridge?.webView?.post { bridge?.webView?.evaluateJavascript(js, null) }
     }
 
     private fun deliverPendingCancellationAlert() {
@@ -214,12 +200,8 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun dispatchReassignedAlertToWebView(bookingId: String) {
-        bridge?.webView?.post {
-            val js = """
-                window.postMessage({ type: 'BOOKING_REASSIGNED', bookingId: '$bookingId' }, '*');
-            """.trimIndent()
-            bridge?.webView?.evaluateJavascript(js, null)
-        }
+        val js = NativeEventScript.reassigned(bookingId) ?: return
+        bridge?.webView?.post { bridge?.webView?.evaluateJavascript(js, null) }
     }
 
     private fun deliverPendingReassignedAlert() {
