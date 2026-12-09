@@ -545,3 +545,13 @@
 - [x] Worker App code, tests, staged backend, Admin prompt
 - [ ] Admin applies/deploys staged backend (waits on Admin + backup)
 - [ ] Signed APK + test phone, then owner activation approval
+
+## WORKER-MASTER-FIX-0912 — remaining five issues, final verification
+- [x] Verify reassignment before active-lock/alarm cleanup; preserve prior cancellation/security fixes.
+- [x] Stage heartbeat session/token enforcement and worker protected-field guards outside auto-deploy paths.
+- [x] Verify full-screen intent removal and translate native booking-update notice into Hindi/Telugu.
+- [x] Apply compatible dependency patches and reduce lint from 263 to 243 errors (34 warnings unchanged).
+- [x] Rerun all 1,519 tests after the final voice typing correction; record completed type/build/sync/permission checks and consolidated report.
+- [ ] Admin integration/deployment and schema verification — blocked: separate Admin review and explicit deployment/migration approval.
+- [ ] Remaining dependency major-version compatibility work and lint completion — blocked: required parent/runtime migration validation; no clean audit or lint pass claimed.
+- [ ] Signed Android/native/device verification — blocked: Java/SDK/signing configuration, Play code history and real phone unavailable here.
