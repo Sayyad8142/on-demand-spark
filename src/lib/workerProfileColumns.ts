@@ -25,10 +25,31 @@ export const WORKER_PAYOUT_DETAIL_FIELDS = [
 export const WORKER_PAYOUT_DETAIL_COLUMNS = WORKER_PAYOUT_DETAIL_FIELDS.join(", ");
 export type WorkerPayoutDetails = Pick<WorkerRow, (typeof WORKER_PAYOUT_DETAIL_FIELDS)[number]>;
 
-/** Fields the client must never write; the server alone owns account linkage. */
-export const SERVER_OWNED_WORKER_FIELDS = ["id", "user_id"] as const;
+/**
+ * Fields the client must never write: account linkage, approval/blocking, payout readiness,
+ * bank verification, ratings, scores/tiers and deletion. Mirrors the staged DB guard in
+ * docs/worker-profile-guard-2026-12-09/ (the server is the real authority).
+ */
+export const SERVER_OWNED_WORKER_FIELDS = [
+  "id", "user_id", "phone",
+  "approval_status", "approval_rejection_reason", "approval_reviewed_at", "approval_reviewed_by",
+  "availability_requires_approval", "is_active",
+  "is_blocked", "blocked_at", "blocked_by", "blocked_reason", "blocked_until",
+  "payout_ready", "payout_verified_at", "payout_last_error", "bank_details_verified",
+  "bank_verification_status", "bank_verification_notes", "bank_verified_at",
+  "cashfree_beneficiary_id", "cashfree_beneficiary_status", "cashfree_review_flagged_at",
+  "cashfree_review_reason", "cashfree_review_related_worker_id",
+  "cashfree_shared_bank_approved_at", "cashfree_shared_bank_approved_by",
+  "rating", "total_ratings", "admin_override_rating", "rating_bucket",
+  "priority_score", "priority_score_updated_at", "score_reason", "reliability_score",
+  "reachability_score", "reachability_status", "acceptance_rate_7d", "admin_fault_7d",
+  "not_reached_7d", "total_requests_7d", "is_core_worker",
+  "total_bookings_completed", "total_earnings", "first_booking_completed_at", "last_booking_completed_at",
+  "dispatch_cooldown_until", "push_deprioritized_until", "push_block_reason", "respect_availability",
+  "reconnect_paused_by_admin", "deleted_at", "deleted_by", "deletion_reason", "pending_permanent_delete_at",
+] as const;
 
-/** Drops server-owned identity fields from any profile update payload. */
+/** Drops server-owned fields from any profile update payload. */
 export function sanitizeWorkerUpdate<T extends Record<string, unknown>>(updates: T): Omit<T, "id" | "user_id"> {
   const out: Record<string, unknown> = { ...updates };
   for (const f of SERVER_OWNED_WORKER_FIELDS) delete out[f];

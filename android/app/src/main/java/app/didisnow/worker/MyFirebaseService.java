@@ -144,12 +144,13 @@ public class MyFirebaseService extends FirebaseMessagingService {
       if ("BOOKING_REASSIGNED".equals(type)) {
         String bookingId = data.get("bookingId");
         if (bookingId == null || bookingId.isEmpty()) bookingId = data.get("booking_id");
+        bookingId = NativeEventScript.safeId(bookingId);
         Log.w(TAG, "[BOOKING_REASSIGNED_RECEIVED] booking_id=" + bookingId);
-        releaseEndedBooking(bookingId);
-        // Not a new offer, not a cancellation — silent local cleanup only.
-        // No notification, no overlay, no sound. Persist + broadcast so the
-        // WebView (if alive) can clear active-job state immediately, and pick
-        // it up on next resume otherwise.
+        if (bookingId.isEmpty()) return;
+        // A push is only a hint: never release the active-booking lock or stop Start OTP
+        // alarms here. Only the pending offer is dropped; the app re-reads the booking and
+        // releases the lock after the server confirms the reassignment (bookingEndRelease).
+        try { OfferQueue.INSTANCE.remove(getApplicationContext(), bookingId, null); } catch (Exception e) { Log.e(TAG, "offer drop failed", e); }
         try {
           getSharedPreferences("worker_prefs", MODE_PRIVATE)
             .edit()
@@ -647,16 +648,6 @@ public class MyFirebaseService extends FirebaseMessagingService {
     }
   }
 
-  private void releaseEndedBooking(String bookingId) {
-    if (bookingId == null || bookingId.isEmpty()) return;
-    // Both cancellation and reassignment must silence OTP audio without a live WebView.
-    StartOtpAlarmEngine.INSTANCE.cancel(getApplicationContext(), bookingId);
-    OfferQueue.INSTANCE.releaseEndedBooking(getApplicationContext(), bookingId);
-    Intent ended = new Intent("DIDI_BOOKING_ENDED");
-    ended.putExtra("booking_id", bookingId);
-    LocalBroadcastManager.getInstance(this).sendBroadcast(ended);
-  }
-
   private void showPermissionNotification() {
     createNotificationChannel();
     
@@ -710,10 +701,12 @@ public class MyFirebaseService extends FirebaseMessagingService {
     );
 
     Uri soundUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.booking_cancellation_voice);
+    String lang = null;
+    try { lang = getSharedPreferences("CapacitorStorage", MODE_PRIVATE).getString("worker_language", null); } catch (Exception ignored) { }
     NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CANCELLATION_CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle(CancellationSignalRules.NOTICE_TITLE)
-      .setContentText(CancellationSignalRules.NOTICE_TEXT)
+      .setContentTitle(CancellationSignalRules.noticeTitle(lang))
+      .setContentText(CancellationSignalRules.noticeText(lang))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

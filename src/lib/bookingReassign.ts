@@ -10,8 +10,8 @@
  *  - Do NOT show booking offer overlay/sound.
  *  - Do NOT run the cancellation refund/voice flow.
  *  - Silently clear any active booking-alert overlay if visible.
- *  - Dispatch `bookingReassigned` event so `useActiveJob` clears + refetches.
- *  - Show a single short toast and navigate Home.
+ *  - Verify with the server; only a confirmed reassignment dispatches `bookingReassigned`
+ *    (useActiveJob clears, native lock/alarms released) and shows a toast.
  */
 
 import { toast } from 'sonner';
@@ -44,17 +44,12 @@ export function handleBookingReassigned(bookingId: string | undefined | null, so
     bridge.hideOverlay().catch(() => {});
   } catch (e) { /* noop */ }
 
-  // Notify active-job hook to clear + refetch.
-  try {
-    window.dispatchEvent(
-      new CustomEvent('bookingReassigned', { detail: { bookingId, source } })
-    );
-  } catch (e) {
-    console.warn('Failed to dispatch bookingReassigned event', e);
-  }
-
-  // User-visible message — single short toast, no popup.
-  try {
-    toast('This booking has been reassigned by admin.');
-  } catch (e) { /* noop */ }
+  // A push is only a hint: the booking is cleared (and native locks / Start OTP
+  // alarms released) only after the server confirms this worker no longer holds it.
+  void import('@/lib/customerCancellation').then(async ({ verifyCancellationSignal }) => {
+    const verdict = await verifyCancellationSignal(bookingId, `reassign:${source}`);
+    if (verdict.kind === 'reassigned') {
+      try { toast('This booking has been reassigned by admin.'); } catch (e) { /* noop */ }
+    }
+  }).catch(() => { /* retried on reconnect by the verifier */ });
 }

@@ -25,4 +25,21 @@ public class CancellationSignalRulesTest {
     assertFalse(branch.contains("launchCancellationActivity"));
     assertTrue(branch.contains("NativeEventScript.safeId"));
   }
+  @Test public void reassignPushDoesNotReleaseWorkOrStopOtpAlarms() throws Exception {
+    String src = new String(Files.readAllBytes(Paths.get("src/main/java/app/didisnow/worker/MyFirebaseService.java")));
+    int start = src.indexOf("\"BOOKING_REASSIGNED\".equals(type)");
+    String branch = src.substring(start, src.indexOf("\n        return;\n      }", start));
+    assertFalse(branch.contains("releaseEndedBooking("));
+    assertFalse(branch.contains("StartOtpAlarmEngine"));
+    assertTrue(branch.contains("NativeEventScript.safeId"));
+  }
+  @Test public void noticeIsTranslatedAndNeutral() {
+    for (String lang : new String[]{"en", "hi", "te", null, "xx"}) {
+      String t = CancellationSignalRules.noticeTitle(lang), b = CancellationSignalRules.noticeText(lang);
+      assertFalse(t.isEmpty() || b.isEmpty());
+      assertFalse((t + b).toLowerCase().contains("cancel"));
+    }
+    assertNotEquals(CancellationSignalRules.NOTICE_TITLE, CancellationSignalRules.noticeTitle("hi"));
+    assertNotEquals(CancellationSignalRules.NOTICE_TITLE, CancellationSignalRules.noticeTitle("te"));
+  }
 }

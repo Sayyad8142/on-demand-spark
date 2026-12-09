@@ -11,6 +11,18 @@ object CancellationSignalRules {
     const val NOTICE_TITLE = "Booking update"
     const val NOTICE_TEXT = "Open the app to check this booking."
 
+    /** Notice in the worker's chosen app language (Capacitor Preferences "worker_language"). */
+    @JvmStatic fun noticeTitle(lang: String?): String = when (lang) {
+        "hi" -> "बुकिंग अपडेट"
+        "te" -> "బుకింగ్ అప్‌డేట్"
+        else -> NOTICE_TITLE
+    }
+    @JvmStatic fun noticeText(lang: String?): String = when (lang) {
+        "hi" -> "इस बुकिंग की जानकारी के लिए ऐप खोलें।"
+        "te" -> "ఈ బుకింగ్‌ను చెక్ చేయడానికి యాప్ తెరవండి."
+        else -> NOTICE_TEXT
+    }
+
     @JvmStatic fun isPendingSignalFresh(createdAt: Long, now: Long): Boolean =
         createdAt > 0L && now >= createdAt && now - createdAt <= PENDING_SIGNAL_TTL_MS
 }

@@ -255,7 +255,8 @@ export default function Auth() {
         });
         navigate("/home");
         return;
-      } catch (error: any) {
+      } catch (caught: unknown) {
+        const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
         toast({
           title: displayText("Demo Login Error"),
           description: displayText(error.message),
@@ -303,7 +304,8 @@ export default function Auth() {
         title: displayText("OTP sent!"),
         description: displayText("Check your phone for the verification code")
       });
-    } catch (error: any) {
+    } catch (caught: unknown) {
+        const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
       toast({
         title: displayText("Error"),
         description: displayText(error.message),
@@ -343,7 +345,8 @@ export default function Auth() {
         }
       });
       toast({ title: displayText("OTP sent!"), description: displayText("Check your phone for the verification code") });
-    } catch (error: any) {
+    } catch (caught: unknown) {
+        const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
       toast({ title: displayText("Error"), description: displayText(error?.message ?? "Error"), variant: "destructive" });
     } finally {
       setLoading(false);

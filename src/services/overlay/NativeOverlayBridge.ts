@@ -6,10 +6,10 @@ import { Capacitor } from '@capacitor/core';
  * Uses Capacitor plugin to communicate with native overlay service
  */
 export class NativeOverlayBridge implements OverlayBridge {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped custom native plugin
   private getPlugin(): any | null {
     if (!Capacitor.isNativePlatform()) return null;
-    // @ts-ignore - Custom plugin
-    return (window as any)?.Capacitor?.Plugins?.OverlayPlugin || null;
+    return (window as unknown as { Capacitor?: { Plugins?: Record<string, unknown> } })?.Capacitor?.Plugins?.OverlayPlugin || null;
   }
 
   isSupported(): boolean {

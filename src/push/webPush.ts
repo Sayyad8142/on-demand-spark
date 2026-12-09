@@ -8,7 +8,7 @@ export async function ensureServiceWorker() {
 
 export async function subscribeWebPush(userId: string, vapidPublicKey: string) {
   const reg = await navigator.serviceWorker.ready;
-  const sub = await (reg as any).pushManager.subscribe({
+  const sub = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
   });
@@ -28,7 +28,7 @@ export async function subscribeWebPush(userId: string, vapidPublicKey: string) {
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/\-/g, "+").replace(/_/g, "/");
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = atob(base64);
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
@@ -38,7 +38,7 @@ function urlBase64ToUint8Array(base64String: string) {
 export async function getCurrentSubscription(): Promise<PushSubscription | null> {
   if (!("serviceWorker" in navigator)) return null;
   const reg = await navigator.serviceWorker.ready;
-  return (reg as any).pushManager.getSubscription();
+  return reg.pushManager.getSubscription();
 }
 
 export async function unsubscribeWebPush(): Promise<boolean> {

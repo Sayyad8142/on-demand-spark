@@ -75,9 +75,10 @@ async function runSpeechLoop() {
   }
 }
 
-function getNativePlugin(): any | null {
+interface VoicePlugin { speak(o: { text: string; repeats: number }): Promise<unknown>; [k: string]: unknown }
+function getNativePlugin(): VoicePlugin | null {
   if (!Capacitor.isNativePlatform()) return null;
-  const plugin = (window as any)?.Capacitor?.Plugins?.CancellationVoice;
+  const plugin = (window as unknown as { Capacitor?: { Plugins?: { CancellationVoice?: VoicePlugin } } })?.Capacitor?.Plugins?.CancellationVoice;
   return plugin && typeof plugin.speak === "function" ? plugin : null;
 }
 
@@ -95,8 +96,8 @@ export function startOtpReminderVoice() {
   if (native) {
     native
       .speak({ text: PHRASE, repeats: REPEATS })
-      .then((res: any) => console.log("[OTP_REMINDER] native_started", res))
-      .catch((err: any) => {
+      .then((res: unknown) => console.log("[OTP_REMINDER] native_started", res))
+      .catch((err: unknown) => {
         console.warn("[OTP_REMINDER] native plugin failed, falling back to web", err);
         const id = window.setTimeout(() => {
           if (isPlaying) runSpeechLoop();

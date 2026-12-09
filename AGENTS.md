@@ -35,7 +35,7 @@
 - Reported app version/build comes from `src/lib/installedVersion.ts`; heartbeats send login JWT + own worker_id. `worker-heartbeat` is recovered production code + watch-only audit (backup in `docs/security-fixes-2026-11-11/update-system/heartbeat-watch-only/`); never deploy the old copy. Why: it drops reachability, token repair and missed-offer recovery.
 - Practice bookings: local `practiceBooking.ts`; `PRACTICE_PUSH_ENABLED` stays off until approved. Pilot builds send only via `practiceTestBuild.ts`. Sender rules: `docs/test-booking-training-2026-11-11/sender/AGENTS.md`. Unknown sends retain receipt polling; native practice skips BackendSync/OfferQueue and yields to real offers. Why: never touch real bookings/payments.
 - Alerts: nativeOverlayPayload + AlertPresentationRules + BookingNotifications; expiry/visible-only ACK. Why: no false claims.
-- Native 10-min alert lock: released only on server-confirmed end of that booking (`bookingEndRelease.ts`). Why: finished bookings must not block offers or touch dispatch.
+- Native 10-min alert lock: released only on server-confirmed end of that booking (`bookingEndRelease.ts`); cancel/reassign pushes only drop the offer. Why: pushes are unverified hints.
 - Alarm retries require playback ACKs. Why: queued starts may fail.
 - `worker_phone_exists` only after phone-code verification. Why: server answers only for the verified phone.
 - Inactivity reminder: see `src/lib/AGENTS.md`. Why: opens must be real and reminders never compete with bookings.

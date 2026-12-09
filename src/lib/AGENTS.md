@@ -21,7 +21,7 @@
 
 # Worker profile data
 
-- Worker reads use explicit columns from `workerProfileColumns.ts`; updates go through `sanitizeWorkerUpdate`. Why: no unneeded secrets; survives Admin column locks.
+- Worker reads use explicit columns from `workerProfileColumns.ts`; updates go through `sanitizeWorkerUpdate`. Why: no unneeded secrets; survives Admin column locks. `SERVER_OWNED_WORKER_FIELDS` mirrors the staged guard in `docs/worker-profile-guard-2026-12-09/`; trust/money fields are server-only.
 
 # Payout booking gate
 

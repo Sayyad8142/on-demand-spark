@@ -2,9 +2,9 @@ import { Capacitor } from '@capacitor/core';
 
 type OverlayPermissionResult = { granted: boolean };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped custom native plugin
 function getPlugin(): any | null {
-  // @ts-ignore
-  return (window as any)?.Capacitor?.Plugins?.OverlayPlugin || null;
+  return (window as unknown as { Capacitor?: { Plugins?: Record<string, unknown> } })?.Capacitor?.Plugins?.OverlayPlugin || null;
 }
 
 export async function checkOverlayPermission(): Promise<boolean> {

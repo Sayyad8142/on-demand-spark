@@ -155,9 +155,10 @@ function finishPlayback() {
   }
 }
 
-function getNativePlugin(): any | null {
+interface VoicePlugin { speak(o: { text: string; repeats: number }): Promise<unknown>; [k: string]: unknown }
+function getNativePlugin(): VoicePlugin | null {
   if (!Capacitor.isNativePlatform()) return null;
-  const plugin = (window as any)?.Capacitor?.Plugins?.CancellationVoice;
+  const plugin = (window as unknown as { Capacitor?: { Plugins?: { CancellationVoice?: VoicePlugin } } })?.Capacitor?.Plugins?.CancellationVoice;
   return plugin && typeof plugin.speak === "function" ? plugin : null;
 }
 
@@ -174,8 +175,8 @@ export function startCancellationVoice() {
     // Native path: TTS + vibration + wakelock + alarm-stream all handled in Java.
     native
       .speak({ text: PHRASE, repeats: REPEATS })
-      .then((res: any) => console.log("[CANCEL_ALERT] native_started", res))
-      .catch((err: any) => {
+      .then((res: unknown) => console.log("[CANCEL_ALERT] native_started", res))
+      .catch((err: unknown) => {
         console.warn("[CANCEL_ALERT] native plugin failed, using web fallback", err);
         vibratePattern();
         playWarningChirp();
