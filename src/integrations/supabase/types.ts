@@ -1148,6 +1148,73 @@ export type Database = {
         }
         Relationships: []
       }
+      beneficiary_ownership_approvals: {
+        Row: {
+          account_last4: string
+          approved_at: string
+          approved_by: string
+          approved_registered_name: string
+          beneficiary_id: string
+          cashfree_history_confirmed: boolean
+          created_at: string
+          id: string
+          ifsc: string
+          ownership_evidence: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_last4: string
+          approved_at?: string
+          approved_by: string
+          approved_registered_name: string
+          beneficiary_id: string
+          cashfree_history_confirmed: boolean
+          created_at?: string
+          id?: string
+          ifsc: string
+          ownership_evidence: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          worker_id: string
+        }
+        Update: {
+          account_last4?: string
+          approved_at?: string
+          approved_by?: string
+          approved_registered_name?: string
+          beneficiary_id?: string
+          cashfree_history_confirmed?: boolean
+          created_at?: string
+          id?: string
+          ifsc?: string
+          ownership_evidence?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiary_ownership_approvals_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiary_ownership_approvals_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_assignments: {
         Row: {
           assigned_at: string
@@ -1209,6 +1276,61 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      booking_cancellation_events: {
+        Row: {
+          actor_id: string | null
+          actor_type: string
+          booking_id: string
+          code: string
+          created_at: string
+          event: string
+          id: string
+          payment_status_before: string | null
+          previous_status: string | null
+          reason: string | null
+          refund_amount_inr: number
+          refund_status: string
+          request_key: string | null
+          worker_compensation_decision: string
+          worker_compensation_inr: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_type: string
+          booking_id: string
+          code: string
+          created_at?: string
+          event: string
+          id?: string
+          payment_status_before?: string | null
+          previous_status?: string | null
+          reason?: string | null
+          refund_amount_inr?: number
+          refund_status?: string
+          request_key?: string | null
+          worker_compensation_decision?: string
+          worker_compensation_inr?: number
+        }
+        Update: {
+          actor_id?: string | null
+          actor_type?: string
+          booking_id?: string
+          code?: string
+          created_at?: string
+          event?: string
+          id?: string
+          payment_status_before?: string | null
+          previous_status?: string | null
+          reason?: string | null
+          refund_amount_inr?: number
+          refund_status?: string
+          request_key?: string | null
+          worker_compensation_decision?: string
+          worker_compensation_inr?: number
+        }
+        Relationships: []
       }
       booking_events: {
         Row: {
@@ -1445,6 +1567,92 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_refund_obligation_events: {
+        Row: {
+          actor: string | null
+          amount_inr: number
+          booking_id: string
+          created_at: string
+          detail: string | null
+          event: string
+          id: string
+          source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          amount_inr?: number
+          booking_id: string
+          created_at?: string
+          detail?: string | null
+          event: string
+          id?: string
+          source?: string | null
+        }
+        Update: {
+          actor?: string | null
+          amount_inr?: number
+          booking_id?: string
+          created_at?: string
+          detail?: string | null
+          event?: string
+          id?: string
+          source?: string | null
+        }
+        Relationships: []
+      }
+      booking_refund_obligations: {
+        Row: {
+          attempts: number
+          booking_id: string
+          created_at: string
+          credited_inr: number
+          due_inr: number
+          last_error: string | null
+          last_source: string | null
+          paid_razorpay_inr: number
+          paid_wallet_inr: number
+          resolution_note: string | null
+          resolved_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          booking_id: string
+          created_at?: string
+          credited_inr?: number
+          due_inr?: number
+          last_error?: string | null
+          last_source?: string | null
+          paid_razorpay_inr?: number
+          paid_wallet_inr?: number
+          resolution_note?: string | null
+          resolved_by?: string | null
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string
+          created_at?: string
+          credited_inr?: number
+          due_inr?: number
+          last_error?: string | null
+          last_source?: string | null
+          paid_razorpay_inr?: number
+          paid_wallet_inr?: number
+          resolution_note?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       booking_request_delivery_events: {
         Row: {
           app_state: string | null
@@ -1637,6 +1845,43 @@ export type Database = {
             columns: ["worker_id"]
             isOneToOne: false
             referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_settlement_claims: {
+        Row: {
+          booking_id: string
+          claimed_at: string
+          earning_id: string
+          payout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          claimed_at?: string
+          earning_id: string
+          payout_id: string
+        }
+        Update: {
+          booking_id?: string
+          claimed_at?: string
+          earning_id?: string
+          payout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_settlement_claims_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_settlement_claims_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "worker_payouts"
             referencedColumns: ["id"]
           },
         ]
@@ -2103,9 +2348,11 @@ export type Database = {
           notes: string | null
           on_the_way_at: string | null
           otp_verified_at: string | null
+          paid_at: string | null
           paid_confirmed_at: string | null
           paid_confirmed_by_user: boolean | null
           pay_enabled_at: string | null
+          payment_amount_inr: number | null
           payment_method: string | null
           payment_status: string | null
           payout_amount: number | null
@@ -2114,11 +2361,13 @@ export type Database = {
           previous_booking_id: string | null
           price_inr: number | null
           razorpay_order_id: string | null
+          razorpay_paid_amount: number | null
           razorpay_payment_id: string | null
           razorpay_signature: string | null
           reach_confirmed_at: string | null
           reach_confirmed_by: string | null
           reach_status: string | null
+          request_id: string | null
           scheduled_date: string | null
           scheduled_time: string | null
           service_type: string
@@ -2137,6 +2386,7 @@ export type Database = {
           waiting_busy_worker_count: number | null
           waiting_started_at: string | null
           waiting_until: string | null
+          wallet_used_amount: number | null
           worker_collected_at: string | null
           worker_collected_payment: boolean | null
           worker_collection_method: string | null
@@ -2146,9 +2396,14 @@ export type Database = {
           worker_photo_url: string | null
           worker_rejected_count: number
           worker_upi: string | null
+          _cancel_eligible_amount: number | null
+          _cancel_policy_doc: Json | null
           user_can_see_booking: boolean | null
         }
-        ComputedFields: "user_can_see_booking"
+        ComputedFields:
+          | "_cancel_eligible_amount"
+          | "_cancel_policy_doc"
+          | "user_can_see_booking"
         Insert: {
           accepted_at?: string | null
           assigned_at?: string | null
@@ -2209,9 +2464,11 @@ export type Database = {
           notes?: string | null
           on_the_way_at?: string | null
           otp_verified_at?: string | null
+          paid_at?: string | null
           paid_confirmed_at?: string | null
           paid_confirmed_by_user?: boolean | null
           pay_enabled_at?: string | null
+          payment_amount_inr?: number | null
           payment_method?: string | null
           payment_status?: string | null
           payout_amount?: number | null
@@ -2220,11 +2477,13 @@ export type Database = {
           previous_booking_id?: string | null
           price_inr?: number | null
           razorpay_order_id?: string | null
+          razorpay_paid_amount?: number | null
           razorpay_payment_id?: string | null
           razorpay_signature?: string | null
           reach_confirmed_at?: string | null
           reach_confirmed_by?: string | null
           reach_status?: string | null
+          request_id?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           service_type: string
@@ -2243,6 +2502,7 @@ export type Database = {
           waiting_busy_worker_count?: number | null
           waiting_started_at?: string | null
           waiting_until?: string | null
+          wallet_used_amount?: number | null
           worker_collected_at?: string | null
           worker_collected_payment?: boolean | null
           worker_collection_method?: string | null
@@ -2313,9 +2573,11 @@ export type Database = {
           notes?: string | null
           on_the_way_at?: string | null
           otp_verified_at?: string | null
+          paid_at?: string | null
           paid_confirmed_at?: string | null
           paid_confirmed_by_user?: boolean | null
           pay_enabled_at?: string | null
+          payment_amount_inr?: number | null
           payment_method?: string | null
           payment_status?: string | null
           payout_amount?: number | null
@@ -2324,11 +2586,13 @@ export type Database = {
           previous_booking_id?: string | null
           price_inr?: number | null
           razorpay_order_id?: string | null
+          razorpay_paid_amount?: number | null
           razorpay_payment_id?: string | null
           razorpay_signature?: string | null
           reach_confirmed_at?: string | null
           reach_confirmed_by?: string | null
           reach_status?: string | null
+          request_id?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           service_type?: string
@@ -2347,6 +2611,7 @@ export type Database = {
           waiting_busy_worker_count?: number | null
           waiting_started_at?: string | null
           waiting_until?: string | null
+          wallet_used_amount?: number | null
           worker_collected_at?: string | null
           worker_collected_payment?: boolean | null
           worker_collection_method?: string | null
@@ -2496,6 +2761,67 @@ export type Database = {
           source?: string
         }
         Relationships: []
+      }
+      cashfree_instant_entitlements: {
+        Row: {
+          booking_id: string
+          created_at: string
+          earning_id: string
+          payout_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          created_at?: string
+          earning_id: string
+          payout_id: string
+          worker_id: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          earning_id?: string
+          payout_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cashfree_instant_entitlements_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cashfree_instant_entitlements_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cashfree_instant_entitlements_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cashfree_instant_entitlements_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cashfree_instant_entitlements_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       closing_otp_attempt_log: {
         Row: {
@@ -3583,6 +3909,39 @@ export type Database = {
             foreignKeyName: "historical_offline_settlements_payout_id_fkey"
             columns: ["payout_id"]
             isOneToOne: true
+            referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historical_provider_status_checks: {
+        Row: {
+          checked_at: string
+          id: number
+          payout_id: string
+          provider_status: string
+          terminal: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          id?: number
+          payout_id: string
+          provider_status: string
+          terminal: boolean
+        }
+        Update: {
+          checked_at?: string
+          id?: number
+          payout_id?: string
+          provider_status?: string
+          terminal?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historical_provider_status_checks_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
             referencedRelation: "worker_payouts"
             referencedColumns: ["id"]
           },
@@ -4690,6 +5049,52 @@ export type Database = {
         }
         Relationships: []
       }
+      orphan_payments: {
+        Row: {
+          amount_inr: number | null
+          created_at: string
+          currency: string | null
+          id: string
+          notes: string | null
+          razorpay_order_id: string | null
+          razorpay_payment_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          user_id: string | null
+          webhook_payload: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr?: number | null
+          created_at?: string
+          currency?: string | null
+          id?: string
+          notes?: string | null
+          razorpay_order_id?: string | null
+          razorpay_payment_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string | null
+          webhook_payload?: Json | null
+        }
+        Update: {
+          amount_inr?: number | null
+          created_at?: string
+          currency?: string | null
+          id?: string
+          notes?: string | null
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string | null
+          webhook_payload?: Json | null
+        }
+        Relationships: []
+      }
       otp_rate_limits: {
         Row: {
           created_at: string
@@ -4740,6 +5145,49 @@ export type Database = {
           metadata?: Json | null
           user_id?: string | null
           worker_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_compensation_claims: {
+        Row: {
+          amount_inr: number
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          evidence: string | null
+          id: string
+          method: string
+          payment_id: string
+          razorpay_refund_id: string | null
+          request_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr: number
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          evidence?: string | null
+          id?: string
+          method: string
+          payment_id: string
+          razorpay_refund_id?: string | null
+          request_id?: string | null
+          status: string
+        }
+        Update: {
+          amount_inr?: number
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          evidence?: string | null
+          id?: string
+          method?: string
+          payment_id?: string
+          razorpay_refund_id?: string | null
+          request_id?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -4971,6 +5419,68 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      payout_owner_holds: {
+        Row: {
+          amount_inr: number
+          created_at: string
+          earning_id: string
+          hold_kind: string
+          id: string
+          reason: string
+          recovery_action: string
+          released_at: string | null
+          released_by: string | null
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr: number
+          created_at?: string
+          earning_id: string
+          hold_kind: string
+          id?: string
+          reason: string
+          recovery_action: string
+          released_at?: string | null
+          released_by?: string | null
+          worker_id: string
+        }
+        Update: {
+          amount_inr?: number
+          created_at?: string
+          earning_id?: string
+          hold_kind?: string
+          id?: string
+          reason?: string
+          recovery_action?: string
+          released_at?: string | null
+          released_by?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_owner_holds_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: false
+            referencedRelation: "worker_earnings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_owner_holds_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_owner_holds_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payout_programme_audit: {
         Row: {
@@ -7093,6 +7603,58 @@ export type Database = {
             columns: ["payout_id"]
             isOneToOne: true
             referencedRelation: "worker_payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upi_worker_approvals: {
+        Row: {
+          approved_at: string
+          attempts_used: number
+          created_at: string
+          max_amount_paise: number
+          max_attempts: number
+          reason: string
+          revoked_at: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string
+          attempts_used?: number
+          created_at?: string
+          max_amount_paise: number
+          max_attempts?: number
+          reason: string
+          revoked_at?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          approved_at?: string
+          attempts_used?: number
+          created_at?: string
+          max_amount_paise?: number
+          max_attempts?: number
+          reason?: string
+          revoked_at?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upi_worker_approvals_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: true
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "upi_worker_approvals_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: true
+            referencedRelation: "workers"
             referencedColumns: ["id"]
           },
         ]
@@ -10930,6 +11492,29 @@ export type Database = {
     Functions: {
       _app_version_lt: { Args: { a: string; b: string }; Returns: boolean }
       _bank_gate_on: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _booking_paid_evidence: { Args: { p_booking_id: string }; Returns: Json }
+      _cancel_caller_is_privileged: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      _cancel_eligible_amount: {
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      _cancel_policy_doc: {
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       _cash_clear_blocker: { Args: { _payout_id: string }; Returns: string }
       _cashfree_apply_status_locked: {
         Args: {
@@ -10992,6 +11577,10 @@ export type Database = {
         Args: { _payout_id: string }
         Returns: undefined
       }
+      _cashfree_reserve_instant: {
+        Args: { _earning_id: string }
+        Returns: string
+      }
       _cashfree_status_candidates: { Args: { _ref: string }; Returns: string[] }
       _cashfree_unresolved_provider_record: {
         Args: {
@@ -11011,10 +11600,23 @@ export type Database = {
         Args: { p_booking_id: string; p_note: string }
         Returns: undefined
       }
+      _customer_cancel_core: {
+        Args: {
+          p_booking_id: string
+          p_key: string
+          p_profile: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       _earning_label: { Args: { s: string }; Returns: string }
       _get_int_setting: {
         Args: { default_val: number; k: string }
         Returns: number
+      }
+      _historical_prepare_recovery: {
+        Args: { _earning_id: string }
+        Returns: string
       }
       _imps_beneficiary_ready_safe: {
         Args: { _worker_id: string }
@@ -11117,7 +11719,12 @@ export type Database = {
         Returns: undefined
       }
       _payout_amount_text: { Args: { _a: number }; Returns: string }
+      _payout_covered_earnings: {
+        Args: { _payout_id: string }
+        Returns: string[]
+      }
       _payout_fill: { Args: { _p: Json; _s: string }; Returns: string }
+      _payout_has_owner_hold: { Args: { _payout_id: string }; Returns: boolean }
       _payout_hold_code: { Args: { _raw: string }; Returns: string }
       _payout_is_v2_fresh: {
         Args: {
@@ -11150,6 +11757,10 @@ export type Database = {
       }
       _process_late_start_penalties: { Args: { p_now: string }; Returns: Json }
       _refund_booking_tip: { Args: { p_booking_id: string }; Returns: number }
+      _refund_cancelled_booking: {
+        Args: { p_booking_id: string; p_source: string }
+        Returns: Json
+      }
       _reject_booking_request_core: {
         Args: { p_booking_id: string; p_worker_id: string }
         Returns: Json
@@ -11179,6 +11790,7 @@ export type Database = {
         Returns: undefined
       }
       _upi_hold_text: { Args: { _code: string }; Returns: string }
+      _upi_payout_permitted: { Args: { _payout_id: string }; Returns: boolean }
       _upi_try_reserve: {
         Args: {
           _amount_paise: number
@@ -11263,6 +11875,17 @@ export type Database = {
       admin_app_version_summary: {
         Args: { _app: string; _days?: number }
         Returns: Json
+      }
+      admin_approve_beneficiary_ownership: {
+        Args: {
+          p_beneficiary_id: string
+          p_cashfree_history_confirmed: boolean
+          p_confirm: string
+          p_ownership_evidence: string
+          p_registered_name: string
+          p_worker_id: string
+        }
+        Returns: string
       }
       admin_approve_worker_registration: {
         Args: { p_photo_url?: string; p_request_id: string }
@@ -11434,6 +12057,22 @@ export type Database = {
           slot_hour: number
         }[]
       }
+      admin_captured_payment_settlements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_inr: number
+          checkout_status: string
+          created_at: string
+          outstanding_inr: number
+          payment_id: string
+          razorpay_order_id: string
+          razorpay_refund_id: string
+          request_id: string
+          settlement_method: string
+          settlement_status: string
+          user_id: string
+        }[]
+      }
       admin_check_assignment_eligibility: {
         Args: { p_booking_id: string; p_worker_id: string }
         Returns: Json
@@ -11464,6 +12103,10 @@ export type Database = {
       }
       admin_complete_booking_with_otp: {
         Args: { p_booking_id: string; p_otp: string }
+        Returns: Json
+      }
+      admin_complete_source_refund: {
+        Args: { p_payment_id: string; p_refund_id: string }
         Returns: Json
       }
       admin_confirm_internal_test_payout: {
@@ -11637,6 +12280,10 @@ export type Database = {
           p_reason: string
         }
         Returns: undefined
+      }
+      admin_fail_source_refund: {
+        Args: { p_payment_id: string; p_provider_evidence: string }
+        Returns: Json
       }
       admin_find_worker_duplicates: {
         Args: { p_worker_id: string }
@@ -11873,6 +12520,15 @@ export type Database = {
           phone: string
           worker_id: string
         }[]
+      }
+      admin_open_source_refund: {
+        Args: {
+          p_amount_inr: number
+          p_consent_note: string
+          p_payment_id: string
+          p_request_id: string
+        }
+        Returns: Json
       }
       admin_ops_alerts_live: {
         Args: Record<PropertyKey, never>
@@ -12146,6 +12802,15 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_worker_id: string }
         Returns: Json
       }
+      admin_resolve_captured_payment_to_wallet: {
+        Args: {
+          p_amount_inr: number
+          p_consent_note: string
+          p_payment_id: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
       admin_resolve_case: {
         Args: {
           p_case: string
@@ -12154,6 +12819,22 @@ export type Database = {
           p_note: string
         }
         Returns: undefined
+      }
+      admin_resolve_mixed_checkout_debited_wallet: {
+        Args: {
+          p_card_amount_inr: number
+          p_payment_id: string
+          p_refund_id: string
+          p_request_id: string
+          p_verification_note: string
+          p_wallet_amount_inr: number
+          p_wallet_debit_tx_id: string
+        }
+        Returns: Json
+      }
+      admin_resolve_refund_obligation: {
+        Args: { p_action: string; p_booking_id: string; p_note: string }
+        Returns: Json
       }
       admin_restart_dispatch_engine: {
         Args: Record<PropertyKey, never>
@@ -12171,6 +12852,16 @@ export type Database = {
       admin_reverse_late_start_penalty: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: undefined
+      }
+      admin_review_post_start_case: {
+        Args: {
+          p_booking_id: string
+          p_customer_refund_inr: number
+          p_reason: string
+          p_worker_compensation_decision: string
+          p_worker_compensation_inr: number
+        }
+        Returns: Json
       }
       admin_revoke_worker_payout_ready: {
         Args: { p_reason?: string; p_worker_id: string }
@@ -13141,9 +13832,11 @@ export type Database = {
               notes: string | null
               on_the_way_at: string | null
               otp_verified_at: string | null
+              paid_at: string | null
               paid_confirmed_at: string | null
               paid_confirmed_by_user: boolean | null
               pay_enabled_at: string | null
+              payment_amount_inr: number | null
               payment_method: string | null
               payment_status: string | null
               payout_amount: number | null
@@ -13152,11 +13845,13 @@ export type Database = {
               previous_booking_id: string | null
               price_inr: number | null
               razorpay_order_id: string | null
+              razorpay_paid_amount: number | null
               razorpay_payment_id: string | null
               razorpay_signature: string | null
               reach_confirmed_at: string | null
               reach_confirmed_by: string | null
               reach_status: string | null
+              request_id: string | null
               scheduled_date: string | null
               scheduled_time: string | null
               service_type: string
@@ -13175,6 +13870,7 @@ export type Database = {
               waiting_busy_worker_count: number | null
               waiting_started_at: string | null
               waiting_until: string | null
+              wallet_used_amount: number | null
               worker_collected_at: string | null
               worker_collected_payment: boolean | null
               worker_collection_method: string | null
@@ -13401,6 +14097,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      create_booking_from_checkout_atomic: {
+        Args: { p_razorpay_payment_id?: string; p_request_id: string }
+        Returns: Json
+      }
       create_wallet_booking: {
         Args: { p_amount_inr: number; p_booking: Json; p_user_id: string }
         Returns: Json
@@ -13418,6 +14118,30 @@ export type Database = {
         Returns: Json
       }
       current_worker_id: { Args: Record<PropertyKey, never>; Returns: string }
+      customer_cancel_booking:
+        | { Args: { p_booking_id: string; p_reason?: string }; Returns: Json }
+        | {
+            Args: {
+              p_booking_id: string
+              p_idempotency_key: string
+              p_reason: string
+              p_user_id: string
+            }
+            Returns: Json
+          }
+      customer_cancellation_policy: {
+        Args: { p_booking_id: string; p_user_id: string }
+        Returns: Json
+      }
+      customer_report_issue: {
+        Args: {
+          p_booking_id: string
+          p_description: string
+          p_issue_type: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       debit_wallet_for_booking: {
         Args: { p_amount: number; p_booking_id: string }
         Returns: undefined
@@ -14415,6 +15139,12 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      historical_auto_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          earning_id: string
+        }[]
+      }
       historical_settlement_claim: {
         Args: {
           _admin_id: string
@@ -14422,6 +15152,10 @@ export type Database = {
           _earning_id: string
           _evidence: Json
         }
+        Returns: Json
+      }
+      historical_settlement_claim_system: {
+        Args: { _earning_id: string; _evidence: Json }
         Returns: Json
       }
       historical_settlement_preflight: {
@@ -15101,6 +15835,11 @@ export type Database = {
           worker_id: string
         }[]
       }
+      retry_cancellation_refunds: { Args: { p_limit?: number }; Returns: Json }
+      retry_open_cancellation_refunds: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
       run_scheduled_prealerts: {
         Args: { p_window_minutes?: number }
         Returns: undefined
@@ -15385,9 +16124,11 @@ export type Database = {
           notes: string | null
           on_the_way_at: string | null
           otp_verified_at: string | null
+          paid_at: string | null
           paid_confirmed_at: string | null
           paid_confirmed_by_user: boolean | null
           pay_enabled_at: string | null
+          payment_amount_inr: number | null
           payment_method: string | null
           payment_status: string | null
           payout_amount: number | null
@@ -15396,11 +16137,13 @@ export type Database = {
           previous_booking_id: string | null
           price_inr: number | null
           razorpay_order_id: string | null
+          razorpay_paid_amount: number | null
           razorpay_payment_id: string | null
           razorpay_signature: string | null
           reach_confirmed_at: string | null
           reach_confirmed_by: string | null
           reach_status: string | null
+          request_id: string | null
           scheduled_date: string | null
           scheduled_time: string | null
           service_type: string
@@ -15419,6 +16162,7 @@ export type Database = {
           waiting_busy_worker_count: number | null
           waiting_started_at: string | null
           waiting_until: string | null
+          wallet_used_amount: number | null
           worker_collected_at: string | null
           worker_collected_payment: boolean | null
           worker_collection_method: string | null
