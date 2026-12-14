@@ -561,3 +561,8 @@
 - [x] Add protected direct-history destination, verified Firebase tap routing and payout-only page/React-ready native navigation.
 - [x] 77 focused tests pass; browser foreground/warm/cold-page synthetic navigation passes; type validation, production build, Capacitor sync and Android permissions pass.
 - [ ] Native release and foreground/background/closed-app device tests — blocked on Android SDK/signing and a phone; no real payments required.
+
+## Android release candidate after cb0ed929
+- [x] Increment both native and app versions to candidate 10.0.09 / 109; preserve payout and booking functionality.
+- [x] 39 focused release/installed-version/payout-navigation tests pass; automatic type validation, production assets, Capacitor sync and permission guard pass.
+- [ ] Signed AAB and real-device certification — blocked on highest uploaded Play code, Mac JDK/SDK, existing upload key and a phone; upload remains owner-only.
