@@ -46,6 +46,9 @@ export async function initFCM() {
       if (error || !payoutEventForWorker(data, typeof own === 'string' ? own : null)) return;
       const p = parsePayoutSuccess(data);
       window.dispatchEvent(new CustomEvent(isBankRegistered(data) ? BANK_REGISTERED_EVENT : PAYOUT_SUCCESS_EVENT, { detail: { payoutId: p?.payoutId ?? (typeof data.payout_id === 'string' ? data.payout_id.toLowerCase() : null), tapped } }));
+      if (tapped && !isBankRegistered(data)) {
+        window.dispatchEvent(new CustomEvent('native:navigate', { detail: { screen: 'payouts', payoutId: p?.payoutId ?? data.payout_id } }));
+      }
       return;
     }
     if (data.type === 'BOOKING_REASSIGNED') {

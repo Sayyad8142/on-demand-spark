@@ -45,6 +45,20 @@ export function bankRegisteredText(lang: string): { title: string; body: string 
   return { title: "Bank account registered", body: "Your bank account is registered with Cashfree. Your held earnings will now be processed according to the payout schedule." };
 }
 
-/** Payout tap target: existing earnings screen, focused on that payout when valid. */
+/** Admin's fixed history destination; never navigate to a payload-supplied URL. */
 export const payoutTapPath = (payoutId?: string | null) =>
-  payoutId && UUID_RE.test(payoutId) ? `/earnings?payout=${payoutId.toLowerCase()}` : "/earnings";
+  payoutId && UUID_RE.test(payoutId) ? `/earnings/payouts?payout=${payoutId.toLowerCase()}` : "/earnings/payouts";
+
+declare global {
+  interface Window { __pendingPayoutNavigation?: unknown }
+}
+
+/** Native may deliver before React mounts. Consume validated, memory-only navigation once. */
+export function takePendingPayoutNavigation(): { screen: "payouts"; payoutId: string } | null {
+  const pending = window.__pendingPayoutNavigation;
+  delete window.__pendingPayoutNavigation;
+  if (!pending || typeof pending !== "object") return null;
+  const { screen, payoutId } = pending as Record<string, unknown>;
+  if (screen !== "payouts" || typeof payoutId !== "string" || !UUID_RE.test(payoutId)) return null;
+  return { screen: "payouts", payoutId: payoutId.toLowerCase() };
+}

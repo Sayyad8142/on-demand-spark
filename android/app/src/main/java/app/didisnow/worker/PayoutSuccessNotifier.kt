@@ -76,7 +76,7 @@ object PayoutSuccessNotifier {
             }
             val open = Intent(ctx, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("navigate_to", if (type == "BANK_REGISTERED" || type == "BANK_REGISTRATION_REQUIRED") "account-details" else "payouts")
+                putExtra("navigate_to", if (type == "BANK_REGISTERED" || type == "BANK_REGISTRATION_REQUIRED") "account-details" else "payout_history")
                 putExtra("payout_id", payoutId)
             }
             val pi = PendingIntent.getActivity(ctx, payoutId.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

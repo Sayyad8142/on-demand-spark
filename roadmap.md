@@ -555,3 +555,9 @@
 - [ ] Admin integration/deployment and schema verification — blocked: separate Admin review and explicit deployment/migration approval.
 - [ ] Remaining dependency major-version compatibility work and lint completion — blocked: required parent/runtime migration validation; no clean audit or lint pass claimed.
 - [ ] Signed Android/native/device verification — blocked: Java/SDK/signing configuration, Play code history and real phone unavailable here.
+
+## Admin payout history notification compatibility
+- [x] Read Admin's exact amount, payment date/time and navigation fields; preserve server text and existing payout dedupe.
+- [x] Add protected direct-history destination, verified Firebase tap routing and payout-only page/React-ready native navigation.
+- [x] 77 focused tests pass; browser foreground/warm/cold-page synthetic navigation passes; type validation, production build, Capacitor sync and Android permissions pass.
+- [ ] Native release and foreground/background/closed-app device tests — blocked on Android SDK/signing and a phone; no real payments required.

@@ -10,7 +10,7 @@ object NativeEventScript {
     val ALLOWED_SCREENS = setOf("home", "payouts", "account-details", "test-booking", "bookings", "booking_requests")
 
     @JvmStatic fun safeId(raw: String?): String = raw?.takeIf { UUID.matches(it) }?.lowercase() ?: ""
-    @JvmStatic fun safeScreen(raw: String?): String? = raw?.takeIf { it in ALLOWED_SCREENS }
+    @JvmStatic fun safeScreen(raw: String?): String? = if (raw == "payout_history") "payouts" else raw?.takeIf { it in ALLOWED_SCREENS }
 
     /** JSON string literal: quotes, backslashes, control chars and U+2028/2029 escaped. */
     @JvmStatic fun jsonString(value: String): String {
@@ -28,6 +28,10 @@ object NativeEventScript {
     /** Null when the screen is not allowlisted: nothing is dispatched. */
     @JvmStatic fun navigate(screen: String?, bookingId: String?, payoutId: String?): String? {
         val s = safeScreen(screen) ?: return null
+        if (s == "payouts") {
+            val detail = "{screen:${jsonString(s)},payoutId:${jsonString(safeId(payoutId))}}"
+            return "window.__pendingPayoutNavigation=$detail;window.dispatchEvent(new CustomEvent('native:navigate',{detail:window.__pendingPayoutNavigation}));"
+        }
         return "window.dispatchEvent(new CustomEvent('native:navigate',{detail:{screen:${jsonString(s)},bookingId:${jsonString(safeId(bookingId))},payoutId:${jsonString(safeId(payoutId))}}}));"
     }
 

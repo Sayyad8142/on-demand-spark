@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bankRegisteredText, isBankRegistered, isPayoutSuccess, parsePayoutSuccess, payoutSuccessText, payoutTapPath } from "../payoutSuccessNotification";
+import { bankRegisteredText, isBankRegistered, isPayoutSuccess, parsePayoutSuccess, payoutSuccessText, payoutTapPath, takePendingPayoutNavigation } from "../payoutSuccessNotification";
 
 const id = "3f2a1c4e-1b2d-4c3e-9a8b-7c6d5e4f3a2b";
 const msg = (extra: Record<string, unknown> = {}) => ({ type: "PAYOUT_SUCCESS", payout_id: id, amount_inr: "200", payout_type: "instant", currency: "INR", ...extra });
@@ -27,11 +27,20 @@ describe("PAYOUT_SUCCESS notification", () => {
       expect(parsePayoutSuccess(msg(bad))).toBeNull();
   });
   it("taps open that payout, or payout history for an invalid id", () => {
-    expect(payoutTapPath(id)).toBe(`/earnings?payout=${id}`);
-    expect(payoutTapPath("'><script>")).toBe("/earnings");
+    expect(payoutTapPath(id)).toBe(`/earnings/payouts?payout=${id}`);
+    expect(payoutTapPath("'><script>")).toBe("/earnings/payouts");
   });
   it("accepts the current notification_type alias", () => {
     expect(isPayoutSuccess({ notification_type: "PAYOUT_SUCCESS" })).toBe(true);
+  });
+  it("consumes cold-start payout navigation once and drops untrusted destinations", () => {
+    window.__pendingPayoutNavigation = { screen: "payouts", payoutId: id };
+    expect(takePendingPayoutNavigation()).toEqual({ screen: "payouts", payoutId: id });
+    expect(takePendingPayoutNavigation()).toBeNull();
+    for (const pending of [{ screen: "https://evil.example", payoutId: id }, { screen: "payouts", payoutId: "bad" }]) {
+      window.__pendingPayoutNavigation = pending;
+      expect(takePendingPayoutNavigation()).toBeNull();
+    }
   });
 });
 

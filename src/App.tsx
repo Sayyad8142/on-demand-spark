@@ -1,4 +1,4 @@
-import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath } from "@/lib/payoutSuccessNotification";
+import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath, takePendingPayoutNavigation } from "@/lib/payoutSuccessNotification";
 import { refreshPayoutReads } from "@/lib/payoutRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
@@ -200,6 +200,7 @@ function NativeNavigationHandler() {
         console.log("🏠 Navigating to home screen", bookingId ? `with booking ${bookingId}` : "");
         navigate("/home");
       } else if (target === "payouts") {
+        delete window.__pendingPayoutNavigation;
         window.dispatchEvent(new CustomEvent(PAYOUT_SUCCESS_EVENT, { detail: { payoutId: payoutId || null, tapped: true } }));
         navigate(payoutTapPath(payoutId));
       } else if (target === "account-details") {
@@ -215,6 +216,8 @@ function NativeNavigationHandler() {
     
     window.addEventListener("nativeNavigation", handleNativeNavigation as EventListener);
     window.addEventListener("native:navigate", handleNativeNavigation as EventListener);
+    const pendingPayout = takePendingPayoutNavigation();
+    if (pendingPayout) handleNativeNavigation(new CustomEvent("native:navigate", { detail: pendingPayout }));
 
     // Cold start: the native event can fire before this listener exists, so also
     // ask the practice plugin directly. The Test Booking screen re-validates login and work.
@@ -846,6 +849,7 @@ function AppInner() {
           <Route path="/verify-push" element={<ProtectedRoute><VerifyPush /></ProtectedRoute>} />
           <Route path="/dev-cache-reset" element={<ProtectedRoute><DevCacheReset /></ProtectedRoute>} />
           <Route path="/earnings" element={<ProtectedRoute><Earnings /></ProtectedRoute>} />
+          <Route path="/earnings/payouts" element={<ProtectedRoute><Earnings historyOnly /></ProtectedRoute>} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/contact-support" element={<ProtectedRoute><ContactSupport /></ProtectedRoute>} />

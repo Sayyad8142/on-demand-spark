@@ -45,6 +45,8 @@ class MainActivity : BridgeActivity() {
         }
     }
     private val inAppUpdateManager by lazy { InAppUpdateManager(this) }
+    private var payoutPageReady = false
+    private var pendingPayoutNavigation: Intent? = null
 
     private val payoutReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) { refreshPayoutScreens() }
@@ -90,6 +92,16 @@ class MainActivity : BridgeActivity() {
         registerPlugin(WorkerStorePlugin::class.java)
         registerPlugin(PassbookScannerPlugin::class.java)
         
+        // Only payout navigation waits for the real page; booking handling is unchanged.
+        bridgeBuilder.addWebViewListener(object : com.getcapacitor.WebViewListener() {
+            override fun onPageStarted(webView: android.webkit.WebView) { payoutPageReady = false }
+            override fun onPageLoaded(webView: android.webkit.WebView) {
+                payoutPageReady = true
+                val pending = pendingPayoutNavigation
+                pendingPayoutNavigation = null
+                if (pending != null) handleNavigationIntent(pending)
+            }
+        })
         super.onCreate(savedInstanceState)
         
         android.util.Log.d("MainActivity", "🚀 App starting — permissions handled by JS PermissionOnboarding screen")
@@ -172,6 +184,10 @@ class MainActivity : BridgeActivity() {
         android.util.Log.d("MainActivity", "🧭 Navigation intent: navigateTo=$navigateTo, bookingId=$bookingId")
         
         if (navigateTo.isNullOrEmpty()) return
+        if (NativeEventScript.safeScreen(navigateTo) == "payouts" && !payoutPageReady) {
+            pendingPayoutNavigation = intent
+            return
+        }
 
         if (intent?.getStringExtra("alert_type") == "BOOKING_CANCELLED") {
             dispatchCancellationAlertToWebView(bookingId ?: "")

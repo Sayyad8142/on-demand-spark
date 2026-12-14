@@ -27,4 +27,10 @@ public class NativeEventScriptTest {
     @Test public void jsonStringEscapes() {
         assertEquals("\"a\\\"b\\\\c\\u2028\\u003c\"", NativeEventScript.jsonString("a\"b\\c\u2028<"));
     }
+    @Test public void adminHistoryAliasWaitsForReactWithoutAcceptingArbitraryRoutes() {
+        String js = NativeEventScript.navigate("payout_history", null, ID);
+        assertTrue(js.contains("window.__pendingPayoutNavigation="));
+        assertTrue(js.contains("screen:\"payouts\""));
+        assertNull(NativeEventScript.navigate("/earnings/payouts", null, ID));
+    }
 }
