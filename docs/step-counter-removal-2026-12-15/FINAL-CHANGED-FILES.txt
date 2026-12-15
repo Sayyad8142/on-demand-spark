@@ -1,13 +1,44 @@
-docs/step-counter-removal-2026-12-15/AGENTS.md
-docs/step-counter-removal-2026-12-15/FINAL-CHANGED-FILES.txt
-docs/step-counter-removal-2026-12-15/FINAL-RELEASE-BLOCKERS.md
-docs/step-counter-removal-2026-12-15/README.md
-docs/step-counter-removal-2026-12-15/admin/ADMIN-APPROVAL.md
-docs/step-counter-removal-2026-12-15/admin/bookingLifecycle.test.ts
-docs/step-counter-removal-2026-12-15/admin/retire-movement-ui.patch
-docs/step-counter-removal-2026-12-15/database/002_recalculate_affected.sql
-docs/step-counter-removal-2026-12-15/database/004_heartbeat_priority_fairness_OPTIONAL.sql
-docs/step-counter-removal-2026-12-15/database/005_recalculate_fairness_OPTIONAL.sql
-roadmap.md
-src/test/security/stepRetirement.test.ts
-src/test/security/stepRetirementConnectivity.test.ts
+# Final continuation changed paths (git status order: index/worktree)
+
+ D supabase/functions/complete-booking-with-otp/index.ts
+ D supabase/functions/worker-health-watchdog/index.ts
+ D supabase/functions/worker-heartbeat/heartbeat_audit.ts
+ D supabase/functions/worker-heartbeat/heartbeat_audit_test.ts
+ D supabase/functions/worker-heartbeat/index.ts
+ M docs/step-counter-removal-2026-12-15/AGENTS.md
+ M docs/step-counter-removal-2026-12-15/FINAL-CHANGED-FILES.txt
+ M docs/step-counter-removal-2026-12-15/FINAL-RELEASE-BLOCKERS.md
+ M docs/step-counter-removal-2026-12-15/README.md
+ M docs/step-counter-removal-2026-12-15/admin/ADMIN-APPROVAL.md
+ M docs/step-counter-removal-2026-12-15/database/000_read_only_preview.sql
+ M docs/step-counter-removal-2026-12-15/database/001_retire_step_penalties.sql
+ M docs/step-counter-removal-2026-12-15/database/002_recalculate_affected.sql
+ M docs/step-counter-removal-2026-12-15/database/003_connectivity_thresholds.sql
+ M docs/step-counter-removal-2026-12-15/database/004_heartbeat_priority_fairness_OPTIONAL.sql
+ M docs/step-counter-removal-2026-12-15/database/005_recalculate_fairness_OPTIONAL.sql
+ M docs/step-counter-removal-2026-12-15/database/ROLLBACK.md
+ M roadmap.md
+ M src/lib/__tests__/deployAllowlist.test.ts
+ M src/test/security/stepRetirementConnectivity.test.ts
+ M supabase/config.toml
+ M supabase/deploy-allowlist.json
+?? docs/step-counter-removal-2026-12-15/CASHFREE-TEST-ROOT-CAUSE.md
+?? docs/step-counter-removal-2026-12-15/FINAL-PRODUCTION-APPROVAL-PACKAGE.md
+?? docs/step-counter-removal-2026-12-15/admin/ADMIN-INTEGRATION-PROMPT.md
+?? docs/step-counter-removal-2026-12-15/database/final/004_final_verification.sql
+?? docs/step-counter-removal-2026-12-15/database/final/ROLLBACK.md
+?? docs/step-counter-removal-2026-12-15/edge-deploy/MANIFEST.md
+?? docs/step-counter-removal-2026-12-15/edge-deploy/_shared/alert-sender-auth.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/_shared/caller-auth.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/_shared/dispatch-caller-auth.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/_shared/worker-owner-auth.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/complete-booking-with-otp/index.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/worker-health-watchdog/index.ts
+?? docs/step-counter-removal-2026-12-15/edge-deploy/worker-heartbeat/index.ts
+?? docs/step-counter-removal-2026-12-15/otp-investigation/ROOT-CAUSE.md
+?? src/test/security/stepRetirementEdgePackage.test.ts
+A  docs/step-counter-removal-2026-12-15/database/final/000_final_read_only_preview.sql
+A  docs/step-counter-removal-2026-12-15/database/final/001_final_score_policy.sql
+A  docs/step-counter-removal-2026-12-15/database/final/002_final_recalculate_all_workers.sql
+A  docs/step-counter-removal-2026-12-15/database/final/003_final_connectivity_thresholds.sql
+AM src/test/security/stepRetirementFinalPolicy.test.ts

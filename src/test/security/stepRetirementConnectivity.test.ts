@@ -14,7 +14,7 @@ beforeAll(async () => {
     INSERT INTO workers(id,last_heartbeat_at,no_ack_count,fcm_token,notification_permission_granted)
       VALUES ('${W}',now()-interval '30 minutes',0,'simulated-token',true);`);
   await db.exec(readFileSync(resolve(dir,'baseline/compute_worker_reachability.sql'),'utf8'));
-  await db.exec(readFileSync(resolve(dir,'003_connectivity_thresholds.sql'),'utf8'));
+  await db.exec(readFileSync(resolve(dir,'final/003_final_connectivity_thresholds.sql'),'utf8'));
 });
 afterAll(async () => { await db.close(); });
 it('tolerates a deferred existing WorkManager heartbeat without changing availability or priority',async()=>{

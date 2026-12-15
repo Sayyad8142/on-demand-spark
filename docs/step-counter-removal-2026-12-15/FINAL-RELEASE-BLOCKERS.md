@@ -1,5 +1,7 @@
 # Step-counter retirement — final release blocker preparation
 
+**Superseded by `FINAL-PRODUCTION-APPROVAL-PACKAGE.md`: the owner has now approved the combined score policy and 45-minute/6-hour diagnostic thresholds, and the OTP discrepancy root cause is confirmed as the Admin override.**
+
 Date: 15 December 2026. Continuation of eae68867, preserving Worker removal, cb0ed929 payout navigation and prior security/cancellation fixes.
 
 ## Decision and boundaries

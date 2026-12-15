@@ -1,3 +1,4 @@
+-- SUPERSEDED: do not execute; final/002 already includes these workers exactly once.
 -- PREPARATION ONLY. Run AFTER 001, only with separate score-correction approval.
 -- Capture returned before/after rows in the private Admin audit, never in a public report.
 BEGIN;

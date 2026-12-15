@@ -1,3 +1,4 @@
+-- SUPERSEDED: use final/003_final_connectivity_thresholds.sql.
 -- PREPARATION ONLY. Separate Admin connectivity approval required.
 -- Reuses existing authenticated heartbeat. No new service and no availability/priority writes.
 BEGIN;

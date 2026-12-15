@@ -1,10 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { classifyHeartbeat, shortId, withTimeout, type AuditOutcome } from "./heartbeat_audit.ts";
-
-// WATCH-ONLY (2026-11-11): records identity outcome; behaviour below is the
-// recovered live code, unchanged. Kill switch: HEARTBEAT_AUDIT=off.
-const AUDIT_ON = (Deno.env.get('HEARTBEAT_AUDIT') ?? 'observe') !== 'off';
+import { authorizeWorkerOwner } from "../_shared/worker-owner-auth.ts";
+import { z } from "npm:zod@3.25.76";
+const HeartbeatSchema = z.object({ worker_id: z.string().uuid(), app_state: z.enum(["foreground","background","killed"]).optional(), app_version: z.string().max(100).optional(), device_manufacturer: z.string().max(100).optional(), fcm_token: z.string().max(4096).optional(), battery_level: z.number().min(0).max(100).optional(), network_type: z.string().max(40).optional(), notification_permission_granted: z.boolean().optional(), battery_optimization_disabled: z.boolean().optional(), overlay_permission: z.enum(["granted","denied","unknown"]).optional(), battery_optimization_status: z.enum(["disabled","enabled","unknown"]).optional(), notification_permission: z.enum(["granted","denied","unknown"]).optional(), device_info: z.record(z.unknown()).optional() });
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,6 +22,8 @@ serve(async (req) => {
   }
 
   try {
+    const parsed = HeartbeatSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: corsHeaders });
     const {
       worker_id,
       app_state,        // foreground | background
@@ -39,42 +39,20 @@ serve(async (req) => {
       battery_optimization_status,   // 'disabled' | 'enabled' | 'unknown'
       device_info,                   // jsonb: { model, os, sdk, manufacturer, ... }
       notification_permission,       // 'granted' | 'denied' | 'unknown'
-    } = await req.json();
-
-    // Watch-only audit runs in parallel; awaited (max 1.5 s) only at the end, never throws.
-    let auditDone: Promise<AuditOutcome | null> = Promise.resolve(null);
-    if (AUDIT_ON) {
-      const url = Deno.env.get('SUPABASE_URL')!;
-      const svc = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-      auditDone = withTimeout(classifyHeartbeat(req.headers.get('Authorization'), worker_id, {
-        verifyUser: async (token) => {
-          const { data, error } = await svc.auth.getUser(token);
-          return error ? null : (data?.user?.id ?? null);
-        },
-        workerIdForUser: async (uid) => {
-          const { data } = await svc.from('workers').select('id').eq('user_id', uid).limit(1).maybeSingle();
-          return (data as { id?: string } | null)?.id ?? null;
-        },
-      }).then((outcome) => {
-        console.log('[heartbeat-audit]', JSON.stringify({
-          outcome, worker: shortId(worker_id), app_version: app_version ?? null, app_state: app_state ?? null,
-        }));
-        return outcome;
-      }), 1500, null);
-    }
-    const finishAudit = () => auditDone.catch(() => null);
+    } = parsed.data;
 
     if (!worker_id) {
-      await finishAudit();
       return new Response(
         JSON.stringify({ error: 'worker_id required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !supabaseKey) return new Response(JSON.stringify({ error: 'configuration_missing' }), { status: 503, headers: corsHeaders });
     const supabase = createClient(supabaseUrl, supabaseKey);
+    if (!await authorizeWorkerOwner(req, supabase, worker_id, supabaseKey)) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
 
     const now = new Date().toISOString();
 
@@ -151,7 +129,6 @@ serve(async (req) => {
       .order('offered_at', { ascending: true })
       .limit(3);
 
-    await finishAudit();
     return new Response(
       JSON.stringify({
         success: true,

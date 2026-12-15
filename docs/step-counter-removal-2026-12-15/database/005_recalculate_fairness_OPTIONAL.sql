@@ -1,3 +1,4 @@
+-- SUPERSEDED: do not execute; use final/002 once for all workers.
 -- PREPARATION ONLY: separate approval for ALL-worker score recalculation.
 -- Only needed if 004 is explicitly approved/applied; includes historical step workers.
 -- Keep returned audit rows private. Does not edit incident history or availability.

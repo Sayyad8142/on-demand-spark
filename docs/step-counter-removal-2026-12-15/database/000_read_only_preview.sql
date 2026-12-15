@@ -1,3 +1,4 @@
+-- SUPERSEDED: use final/000_final_read_only_preview.sql for the approved combined policy.
 -- READ ONLY. Same live score terms at one statement timestamp; no RPCs/mutations.
 -- Aggregates omit identities. 'Before' is recomputed, not necessarily the stored score.
 WITH affected AS (

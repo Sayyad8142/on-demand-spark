@@ -12,9 +12,6 @@ verify_jwt = false
 [functions.notify-next-tier]
 verify_jwt = false
 
-[functions.complete-booking-with-otp]
-verify_jwt = false
-
 [functions.send-webpush]
 verify_jwt = false
 
@@ -46,9 +43,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.admin-token-health]
-verify_jwt = false
-
-[functions.worker-heartbeat]
 verify_jwt = false
 
 [functions.send-practice-notification]

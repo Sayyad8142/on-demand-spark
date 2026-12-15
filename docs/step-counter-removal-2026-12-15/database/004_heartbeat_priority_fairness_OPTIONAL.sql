@@ -1,3 +1,4 @@
+-- SUPERSEDED: owner approved the combined policy; use final/001 only.
 -- PREPARATION ONLY: explicit Admin/owner scoring-policy approval required.
 -- Apply after 001, before the separately approved correction 002.
 -- Neutralize ONLY the heartbeat-age bonus for every worker. Keep ACK bonuses,

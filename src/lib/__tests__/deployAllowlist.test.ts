@@ -22,6 +22,7 @@ describe("Worker App deployment allowlist", () => {
   it("no Admin-owned function is present", () => {
     for (const a of allow.admin_owned_never_deploy) {
       expect(dirs).not.toContain(a);
+      expect(configFns).not.toContain(a);
       expect(allow.worker_app_functions).not.toContain(a);
     }
   });

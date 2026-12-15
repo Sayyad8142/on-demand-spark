@@ -1,3 +1,4 @@
+-- SUPERSEDED: do not execute; use final/001_final_score_policy.sql.
 -- PREPARATION ONLY. Admin review + separate production migration approval required.
 -- Preserves tables, records, existing priority terms and legacy telemetry endpoints.
 BEGIN;

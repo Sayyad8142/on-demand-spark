@@ -1,3 +1,13 @@
+# Step-counter final blocker resolution — 15 Dec 2026, preparation only
+- [x] Combine approved step-penalty retirement and equal +8/+3 heartbeat-bonus removal into one guarded policy migration.
+- [x] Run a private read-only combined preview for all 51 workers and prepare one all-worker correction without duplicate recalculation.
+- [x] Finalize 45-minute/6-hour diagnostic reachability; verify live availability/dispatch controls and stage an observe-only watchdog replacement.
+- [x] Confirm the scheduled Maid discrepancy as an Admin OTP override; preserve the booking and report the remaining policy decision.
+- [x] Verify current completion/heartbeat behavior, block obsolete Worker Edge deployment copies, and isolate the Cashfree test root cause without payment edits.
+- [x] Revalidate the latest Admin patch and prepare the standalone integration prompt and consolidated execution/rollback/release checklist.
+- [ ] Production migrations/score correction, Admin OTP policy implementation, actual Admin merge, any Edge deployment and Play release await separate owner approvals.
+- [ ] Signed AAB/native merged-manifest and physical-device verification await the owner's signing environment and phones.
+
 # WORKER-MASTER-FIX-0912 — Phase 1 continuation
 - [x] W09-02 Upgrade aligned Capacitor v7 dependencies to the patched release; recheck W09-01.
 - [x] W09-04 Audit current/historical credential exposure and document rotation evidence/gates.
