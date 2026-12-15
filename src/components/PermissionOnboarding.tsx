@@ -15,7 +15,6 @@ import {
   openNotificationSettings,
   checkBookingChannel,
   openBookingChannelSettings,
-  requestActivity,
 } from "@/lib/permissions";
 import type { ChannelHealth } from "@/lib/setupGate";
 import { notificationAction } from "@/lib/setupGate";
@@ -24,12 +23,11 @@ interface PermissionOnboardingProps {
   onComplete: () => void;
   /** Popups are optional: worker keeps booking notifications without the popup. */
   onContinueWithoutPopups?: () => void;
-  onActivityHandled?: () => void;
 }
 
-type StepId = "notifications" | "overlay" | "activity";
+type StepId = "notifications" | "overlay";
 
-const STEP_IDS: StepId[] = ["notifications", "overlay", "activity"];
+const STEP_IDS: StepId[] = ["notifications", "overlay"];
 
 const STEP_META: Record<
   StepId,
@@ -40,7 +38,6 @@ const STEP_META: Record<
     title: "Turn On Booking Alerts",
     doneText: "Booking Alerts Enabled",
   },
-  activity: { emoji: "🚶", title: "Physical Activity Permission", doneText: "Physical Activity Enabled" },
   overlay: {
     emoji: "📱",
     title: "Show Booking Popups",
@@ -51,13 +48,11 @@ const STEP_META: Record<
 export default function PermissionOnboarding({
   onComplete,
   onContinueWithoutPopups,
-  onActivityHandled,
 }: PermissionOnboardingProps) {
   useWorkerLanguage();
   const [states, setStates] = useState<PermissionState[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<StepId | null>(null);
-  const [activityHandled, setActivityHandled] = useState(false);
   const [popupsSkipped, setPopupsSkipped] = useState(false);
   const [channel, setChannel] = useState<ChannelHealth>("unknown");
 
@@ -88,16 +83,16 @@ export default function PermissionOnboarding({
     };
   }, [refresh]);
 
-  const getStatus = (id: StepId): PermissionState["status"] => {
+  const getStatus = useCallback((id: StepId): PermissionState["status"] => {
     const s = states.find((x) => x.id === (id as PermissionId));
     return s?.status ?? "unknown";
-  };
+  }, [states]);
 
   const isGranted = (id: StepId) => {
     const status = getStatus(id);
     const ok = status === "granted" || status === "not_required";
     if (id === "notifications") return ok && channel !== "blocked" && channel !== "app_disabled";
-    return ok || (id === "activity" && activityHandled) || (id === "overlay" && popupsSkipped);
+    return ok || (id === "overlay" && popupsSkipped);
   };
 
   const grantedCount = STEP_IDS.filter(isGranted).length;
@@ -120,12 +115,6 @@ export default function PermissionOnboarding({
           } else {
             await requestNotificationPermission();
           }
-        } else if (id === "activity") {
-          const actual = await checkAllPermissions();
-          const state = actual.find(s => s.id === "activity");
-          if (state?.status !== "granted" && state?.status !== "not_required") await requestActivity();
-          setActivityHandled(true);
-          onActivityHandled?.();
         } else {
           await requestOverlay();
         }
@@ -136,7 +125,7 @@ export default function PermissionOnboarding({
         setTimeout(refresh, 800);
       }
     },
-    [refresh, busyId, states, channel, onActivityHandled]
+    [refresh, busyId, getStatus, channel]
   );
 
   const progressPct = (grantedCount / STEP_IDS.length) * 100;
@@ -211,7 +200,7 @@ export default function PermissionOnboarding({
               busy={busyId === id}
               blocked={id === "notifications" && (getStatus(id) === "denied" || channel === "blocked")}
               onEnable={() => handleEnable(id)}
-              onSkip={id === "overlay" && isGranted("notifications") ? () => setPopupsSkipped(true) : id === "activity" ? () => { setActivityHandled(true); onActivityHandled?.(); } : undefined}
+              onSkip={id === "overlay" && isGranted("notifications") ? () => setPopupsSkipped(true) : undefined}
             />
           ))
         )}
@@ -268,7 +257,7 @@ function StepCard({
           <h3 className="text-xl font-bold leading-tight mt-1">
             {displayText(meta.title)}
           </h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{displayText(id === "activity" ? "Helps verify you’ve started travelling after accepting a job. We never track your location. This is optional." : id === "overlay" ? "Show booking alerts over other apps. This is optional." : "Allow notifications so you get booking alerts instantly.")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{displayText(id === "overlay" ? "Show booking alerts over other apps. This is optional." : "Allow notifications so you get booking alerts instantly.")}</p>
           <div className="mt-2">
             {granted ? (
               <span className="inline-flex items-center gap-1.5 text-base font-semibold text-green-700">
@@ -306,7 +295,7 @@ function StepCard({
           </Button>
           {onSkip && (
             <Button variant="outline" className="w-full min-h-12 h-auto py-3 mt-3 whitespace-normal text-base font-semibold" onClick={onSkip} disabled={busy}>
-              {displayText(id === "activity" ? "Continue without movement access" : "Continue with notifications")}
+              {displayText("Continue with notifications")}
             </Button>
           )}
         </div>

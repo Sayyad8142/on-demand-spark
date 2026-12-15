@@ -41,18 +41,6 @@ export function clearAccountSetupState(store: KVStore, userId: string | null | u
   if (userId) store.removeItem(batterySnoozeKey(userId));
 }
 
-// ---------- Movement (activity) ----------
-/** Ask at most once per account per app session, and only when the OS can still show the prompt. */
-export function shouldRequestActivity(status: SetupPermissionStatus | undefined, alreadyAsked: boolean): boolean {
-  if (alreadyAsked) return false;
-  return status === "missing" || status === "unknown";
-}
-
-/** Optional movement setup is offered once, inside onboarding, never after accepting a job. */
-export function shouldOfferActivitySetup(status: SetupPermissionStatus | undefined, handled: boolean): boolean {
-  return !handled && !isSatisfied(status);
-}
-
 /** Safe continuation exists only after returning from an attempted settings request. */
 export function batteryCanContinue(status: SetupPermissionStatus, returnedFromSettings: boolean): boolean {
   return returnedFromSettings && !isSatisfied(status);

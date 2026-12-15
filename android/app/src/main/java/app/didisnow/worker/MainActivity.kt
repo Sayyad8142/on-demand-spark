@@ -85,7 +85,6 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AuthBridge::class.java)
         registerPlugin(SmsRetrieverPlugin::class.java)
         registerPlugin(LiveUpdatePlugin::class.java) // registered as "DidiLiveUpdate" via annotation
-        registerPlugin(StepCounterPlugin::class.java)
         registerPlugin(BatteryOptimizationPlugin::class.java)
         registerPlugin(CancellationVoicePlugin::class.java)
         registerPlugin(StartOtpAlarmPlugin::class.java)

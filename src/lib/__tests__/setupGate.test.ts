@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   notificationAction, isSetupBlocking, shouldShowBatteryPrompt, snoozeBattery,
-  clearAccountSetupState, shouldRequestActivity, singleFlight, BATTERY_SNOOZE_MS, type KVStore,
+  clearAccountSetupState, singleFlight, BATTERY_SNOOZE_MS, type KVStore,
 } from "../setupGate";
 
 const mem = (): KVStore => {
@@ -41,15 +41,6 @@ describe("battery Later", () => {
     const s = mem(); snoozeBattery(s, "a", 0);
     clearAccountSetupState(s, "a");
     expect(shouldShowBatteryPrompt({ missing: true, userId: "a", store: s, now: 1 })).toBe(true);
-  });
-});
-
-describe("movement", () => {
-  it("asks once, never when denied or granted", () => {
-    expect(shouldRequestActivity("missing", false)).toBe(true);
-    expect(shouldRequestActivity("missing", true)).toBe(false);
-    expect(shouldRequestActivity("denied", false)).toBe(false);
-    expect(shouldRequestActivity("granted", false)).toBe(false);
   });
 });
 

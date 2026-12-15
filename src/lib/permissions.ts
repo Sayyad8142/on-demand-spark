@@ -1,11 +1,10 @@
 /**
  * Worker permission orchestration.
  *
- * Centralised helpers to check + request the four worker-critical permissions:
+ * Centralised helpers to check + request the booking and connectivity permissions:
  *   1. Notifications        (POST_NOTIFICATIONS / Notification API)
  *   2. Overlay              (SYSTEM_ALERT_WINDOW — Android only)
  *   3. Battery optimization (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS — Android only)
- *   4. Activity recognition (ACTIVITY_RECOGNITION — Android 10+ only)
  *
  * These power the in-app PermissionOnboarding screen so the user sees one
  * clear explanation flow instead of multiple surprise system dialogs.
@@ -14,8 +13,6 @@
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
-import { Device } from "@capacitor/device";
-import { requestActivityRecognitionPermission } from "@/lib/activityRecognition";
 
 interface OverlayPlugin {
   checkPermission(): Promise<{ granted: boolean }>;
@@ -53,8 +50,7 @@ async function checkOverlayGrantedNative(): Promise<boolean> {
 export type PermissionId =
   | "notifications"
   | "overlay"
-  | "battery"
-  | "activity";
+  | "battery";
 
 export type PermissionStatus =
   | "granted"
@@ -90,25 +86,9 @@ function reportPermissionDebug(event: Omit<PermissionDebugEvent, "at">) {
   permissionDebugReporter?.({ ...event, at: new Date().toLocaleTimeString() });
 }
 
-interface StepCounterPlugin {
-  checkSupport(): Promise<{ supported: boolean; sensorType: string }>;
-  checkPermission(): Promise<{ granted: boolean }>;
-  requestPermission(): Promise<{ granted: boolean }>;
-}
-
 interface BatteryPlugin {
   isIgnoring(): Promise<{ ignoring: boolean }>;
   request(): Promise<{ requested: boolean; opened?: boolean; manufacturer?: string }>;
-}
-
-let stepPlugin: StepCounterPlugin | null = null;
-function getStepPlugin(): StepCounterPlugin | null {
-  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return null;
-  if (!stepPlugin) {
-    try { stepPlugin = registerPlugin<StepCounterPlugin>("StepCounter"); }
-    catch { return null; }
-  }
-  return stepPlugin;
 }
 
 let batteryPlugin: BatteryPlugin | null = null;
@@ -122,7 +102,7 @@ function getBatteryPlugin(): BatteryPlugin | null {
   return batteryPlugin;
 }
 
-async function tryOpenAppSettingsFallback(reason: "overlay" | "battery" | "activity" | "notifications"): Promise<boolean> {
+async function tryOpenAppSettingsFallback(reason: "overlay" | "battery" | "notifications"): Promise<boolean> {
   try {
     const appPlugin = CapApp as unknown as { openSettings?: () => Promise<void> };
     if (typeof appPlugin.openSettings !== "function") {
@@ -341,93 +321,14 @@ export async function requestBatteryExemption(): Promise<boolean> {
   }
 }
 
-// ---------- Activity recognition (Android 10+ only) ----------
-export async function checkActivityState(): Promise<PermissionState> {
-  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") {
-    return { id: "activity", status: "not_required", canRequest: false };
-  }
-  // Below API 29 the permission is auto-granted at install time
-  try {
-    const info = await Device.getInfo();
-    const apiLevel = (info as any)?.androidSDKVersion;
-    if (typeof apiLevel === "number" && apiLevel < 29) {
-      return { id: "activity", status: "not_required", canRequest: false };
-    }
-  } catch { /* keep going — assume modern Android */ }
-
-  const p = getStepPlugin();
-  if (!p) return { id: "activity", status: "missing", canRequest: true };
-
-  // Check sensor support first — no point asking on devices without one
-  try {
-    const support = await p.checkSupport();
-    if (!support.supported) {
-      return { id: "activity", status: "not_required", canRequest: false };
-    }
-  } catch { /* assume supported */ }
-
-  try {
-    const { granted } = await p.checkPermission();
-    return { id: "activity", status: granted ? "granted" : "missing", canRequest: true };
-  } catch (error) {
-    console.warn("[Permissions] StepCounter.checkPermission failed", error);
-    return { id: "activity", status: "unknown", canRequest: true };
-  }
-}
-
-/**
- * Sentinel error type — caller (PermissionOnboarding) detects this and shows
- * a clear "open Settings manually" dialog instead of a blank toast.
- */
-export class ActivityPermissionManualFallbackError extends Error {
-  constructor() {
-    super("Please open Android Settings > Apps > Didi Now > Permissions and allow Physical activity.");
-    this.name = "ActivityPermissionManualFallbackError";
-  }
-}
-
-export async function requestActivity(): Promise<boolean> {
-  console.log("[ACTIVITY_PERMISSION_REQUEST_START]");
-  reportPermissionDebug({ permissionId: "activity", step: "requestPermission", status: "started", message: "[ACTIVITY_PERMISSION_REQUEST_START] Opening Android physical activity permission prompt" });
-
-  // Auto-grant on Android < 10 (no runtime permission required)
-  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") {
-    try {
-      const info = await Device.getInfo();
-      const apiLevel = (info as any)?.androidSDKVersion;
-      if (typeof apiLevel === "number" && apiLevel < 29) {
-        console.log("[ACTIVITY_PERMISSION_GRANTED] auto-granted (Android <10, api=" + apiLevel + ")");
-        reportPermissionDebug({ permissionId: "activity", step: "requestPermission", status: "success", message: "[ACTIVITY_PERMISSION_GRANTED] Auto-granted on Android <10" });
-        return true;
-      }
-    } catch { /* continue */ }
-  }
-
-  console.log("[ACTIVITY_PERMISSION_DIALOG_SHOWN] native OS prompt");
-  reportPermissionDebug({ permissionId: "activity", step: "dialog", status: "started", message: "[ACTIVITY_PERMISSION_DIALOG_SHOWN] Native OS prompt shown" });
-
-  const granted = await requestActivityRecognitionPermission();
-  if (granted) {
-    console.log("[ACTIVITY_PERMISSION_GRANTED]");
-    reportPermissionDebug({ permissionId: "activity", step: "requestPermission", status: "success", message: "[ACTIVITY_PERMISSION_GRANTED] Physical activity permission granted" });
-    return true;
-  }
-
-  // Denied: movement features simply stay off. Never jump to Settings automatically.
-  console.log("[ACTIVITY_PERMISSION_DENIED]");
-  reportPermissionDebug({ permissionId: "activity", step: "requestPermission", status: "failed", message: "[ACTIVITY_PERMISSION_DENIED] Movement features unavailable" });
-  return false;
-}
-
 // ---------- Aggregate ----------
 export async function checkAllPermissions(): Promise<PermissionState[]> {
-  const [notif, overlay, battery, activity] = await Promise.all([
+  const [notif, overlay, battery] = await Promise.all([
     checkNotificationPermission(),
     checkOverlayState(),
     checkBatteryState(),
-    checkActivityState(),
   ]);
-  return [notif, overlay, battery, activity];
+  return [notif, overlay, battery];
 }
 
 export function hasOutstandingPermissions(states: PermissionState[]): boolean {
@@ -455,7 +356,7 @@ export async function checkBookingChannel(): Promise<ChannelHealth> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return "not_required";
   const p = getChannelPlugin();
   if (!p) return "unknown";
-  try { return classifyChannel(await p.getBookingChannelStatus() as any); }
+  try { return classifyChannel(await p.getBookingChannelStatus()); }
   catch { return "unknown"; }
 }
 

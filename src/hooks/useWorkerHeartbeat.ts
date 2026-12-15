@@ -10,7 +10,7 @@ const INTERVAL_MS = 30 * 60 * 1000; // 30 minutes — analytics-only ping
  * regardless of online/offline status. Fires on:
  *  - mount (cold start / login)
  *  - foreground resume (native + web)
- *  - every 2 minutes while app is open
+ *  - every 30 minutes while app is open
  *
  * The backend uses these beats to compute notification_health and to know
  * which workers are reachable for booking dispatch.

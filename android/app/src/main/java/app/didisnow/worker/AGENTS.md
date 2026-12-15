@@ -11,3 +11,5 @@
 
 - `ReconnectReminderNotifier.handle` returns at once; identity, dedupe and server verdict run on a worker thread, and the final decision re-checks account epoch, booking yields, accepted-booking lock, Start/Closing OTP and expiry on the main thread. Why: reminder network calls must never delay booking messages or appear after a booking/OTP alert started.
 - A native `BOOKING_CANCELLED` push only drops the pending offer, stores a 24h hint and shows a neutral "Booking update" notice (`CancellationSignalRules.kt`); it never releases the active-booking lock, stops Start OTP alarms or opens a cancellation screen — the web app confirms with the server. Why: forged or delayed pushes must not interrupt real work.
+
+- No step sensors or health foreground service; retain authenticated WorkManager/push/boot/resume heartbeat paths and OTP media playback. Why: physical movement is not reachability or service authorization.

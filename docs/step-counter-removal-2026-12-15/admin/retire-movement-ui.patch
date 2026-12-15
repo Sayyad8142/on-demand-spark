@@ -1,0 +1,962 @@
+--- a/src/pages/Dashboard.tsx
++++ b/src/pages/Dashboard.tsx
+@@ -0,0 +1 @@
++import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
+@@ -29 +29,0 @@
+-import WorkerMovementBadge from "@/components/bookings/WorkerMovementBadge";
+@@ -32 +31,0 @@
+-import { useMovementCheck } from "@/hooks/useMovementCheck";
+@@ -1058 +1056,0 @@
+-  const { check: movementCheck } = useMovementCheck(booking.id);
+@@ -1149 +1147 @@
+-          <WorkerMovementBadge check={movementCheck} bookingStatus={booking.status} workerId={booking.worker_id} />
++          <BookingLifecycleBadge booking={booking} />
+--- a/src/pages/LiveBookings.tsx
++++ b/src/pages/LiveBookings.tsx
+@@ -0,0 +1 @@
++import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
+@@ -13,3 +13,0 @@
+-import WorkerMovementBadge from "@/components/bookings/WorkerMovementBadge";
+-import { useMovementCheck, useWorkerLiveSteps } from "@/hooks/useMovementCheck";
+-import LiveMovementBadge from "@/components/bookings/LiveMovementBadge";
+@@ -256,2 +253,0 @@
+-  const { check: movementCheck } = useMovementCheck(booking.id);
+-  const { live: liveSteps } = useWorkerLiveSteps(booking.id);
+@@ -415,9 +411 @@
+-              <LiveMovementBadge
+-                check={movementCheck}
+-                live={liveSteps}
+-                acceptedAt={booking.assigned_at}
+-                workerId={booking.worker_id}
+-                bookingStatus={booking.status}
+-                compact
+-              />
+-              <WorkerMovementBadge check={movementCheck} bookingStatus={booking.status} />
++              <BookingLifecycleBadge booking={booking} />
+--- a/src/pages/BookingDetail.tsx
++++ b/src/pages/BookingDetail.tsx
+@@ -0,0 +1 @@
++import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
+@@ -22,4 +22,0 @@
+-import MovementCheckDetail from "@/components/bookings/MovementCheckDetail";
+-import { useMovementCheck, useWorkerLiveSteps } from "@/hooks/useMovementCheck";
+-import WorkerMovementBadge from "@/components/bookings/WorkerMovementBadge";
+-import LiveMovementBadge from "@/components/bookings/LiveMovementBadge";
+@@ -27 +23,0 @@
+-import MovementDebugPanel from "@/components/bookings/MovementDebugPanel";
+@@ -94,0 +91 @@
++  start_otp_required?: boolean | null;
+@@ -147,2 +143,0 @@
+-  const { check: movementCheck, loading: movementLoading } = useMovementCheck(id);
+-  const { live: liveSteps } = useWorkerLiveSteps(id);
+@@ -366,8 +361 @@
+-                <LiveMovementBadge
+-                  check={movementCheck}
+-                  live={liveSteps}
+-                  acceptedAt={booking.assigned_at}
+-                  workerId={booking.worker_id}
+-                  bookingStatus={booking.status}
+-                />
+-                <WorkerMovementBadge check={movementCheck} alwaysShow />
++                <BookingLifecycleBadge booking={booking} />
+@@ -596,12 +583,0 @@
+-        {/* Worker Movement Check */}
+-        <MovementCheckDetail check={movementCheck} loading={movementLoading} />
+-
+-        {/* Movement Debug Panel — REAL state, not blind "Check pending" */}
+-        <MovementDebugPanel
+-          bookingId={booking.id}
+-          workerId={booking.worker_id}
+-          acceptedAt={booking.assigned_at}
+-          check={movementCheck}
+-          live={liveSteps}
+-        />
+-
+--- a/src/components/bookings/BookingsList.tsx
++++ b/src/components/bookings/BookingsList.tsx
+@@ -0,0 +1 @@
++import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
+@@ -27,6 +27,0 @@
+-import WorkerMovementBadge from "@/components/bookings/WorkerMovementBadge";
+-import {
+-  useMovementChecksForBookings,
+-  useWorkerLiveStepsForBookings,
+-} from "@/hooks/useMovementCheck";
+-import LiveMovementBadge from "@/components/bookings/LiveMovementBadge";
+@@ -74,0 +70,3 @@
++  start_otp_required?: boolean | null;
++  accepted_at?: string | null;
++  started_at?: string | null;
+@@ -113 +110,0 @@
+-  const bookingIds = filteredBookings.map(b => b.id);
+@@ -120,2 +116,0 @@
+-  const { checksMap: movementChecks } = useMovementChecksForBookings(bookingIds);
+-  const { liveMap: liveStepsMap } = useWorkerLiveStepsForBookings(bookingIds);
+@@ -509,13 +504 @@
+-                      <WorkerMovementBadge
+-                        check={movementChecks.get(booking.id) || null}
+-                        bookingStatus={booking.status}
+-                        workerId={booking.worker_id}
+-                      />
+-                      <LiveMovementBadge
+-                        check={movementChecks.get(booking.id) || null}
+-                        live={liveStepsMap.get(booking.id) || null}
+-                        acceptedAt={(booking as any).assigned_at ?? null}
+-                        workerId={booking.worker_id}
+-                        bookingStatus={booking.status}
+-                        compact
+-                      />
++                      <BookingLifecycleBadge booking={booking} />
+--- /dev/null
++++ b/src/lib/bookingLifecycle.ts
+@@ -0,0 +1,22 @@
++/** Display only: never infer worker inactivity or arrival from absent telemetry. */
++export interface LifecycleBooking {
++  status: string;
++  worker_id?: string | null;
++  start_otp_required?: boolean | null;
++  accepted_at?: string | null;
++  started_at?: string | null;
++  completed_at?: string | null;
++}
++const validTime = (value?: string | null) => !!value && Number.isFinite(Date.parse(value));
++export function bookingLifecycleLabel(b: LifecycleBooking): string {
++  if (b.status === "completed") return "Completed";
++  if (b.status === "cancelled") return "Cancelled";
++  if (b.status === "started") {
++    return validTime(b.started_at) ? "Service started · Awaiting End OTP" : "Started · Timestamp unavailable";
++  }
++  const assigned = ["assigned", "accepted", "on_the_way"].includes(b.status);
++  if (assigned && b.start_otp_required === true) return "Awaiting Start OTP";
++  if (assigned && (b.status !== "assigned" || validTime(b.accepted_at))) return "Accepted";
++  if (b.status === "assigned") return "Assigned";
++  return "Booking status: " + b.status.replace(/_/g, " ");
++}
+--- /dev/null
++++ b/src/components/bookings/BookingLifecycleBadge.tsx
+@@ -0,0 +1,5 @@
++import { Badge } from "@/components/ui/badge";
++import { bookingLifecycleLabel, type LifecycleBooking } from "@/lib/bookingLifecycle";
++export default function BookingLifecycleBadge({ booking }: { booking: LifecycleBooking }) {
++  return <Badge variant="outline">{bookingLifecycleLabel(booking)}</Badge>;
++}
+--- a/src/hooks/useMovementCheck.ts
++++ /dev/null
+@@ -1,460 +0,0 @@
+-import { useEffect, useState } from 'react';
+-import { supabase } from '@/lib/supabaseClient';
+-import { clearVisibleInterval, setVisibleInterval } from "@/lib/visibleInterval";
+-
+-export interface MovementCheck {
+-  id: string;
+-  booking_id: string;
+-  worker_id: string;
+-  movement_status: string;
+-  low_movement_flag: boolean;
+-  steps_in_window: number | null;
+-  min_required_steps: number;
+-  monitoring_window_seconds: number;
+-  sensor_supported: boolean;
+-  sensor_type_used: string | null;
+-  permission_granted: boolean;
+-  low_movement_reason: string | null;
+-  checked_at: string | null;
+-  accepted_at: string;
+-  created_at: string;
+-}
+-
+-/** Live per-second step pings from the worker app (optional table). */
+-export interface WorkerLiveSteps {
+-  booking_id: string;
+-  worker_id: string;
+-  step_count: number;
+-  last_step_at: string;
+-  motion_status: string;
+-  device_info: any;
+-  created_at: string;
+-  updated_at: string;
+-}
+-
+-/**
+- * Fetches the latest movement check for a single booking.
+- * Returns null if no check exists.
+- */
+-export function useMovementCheck(bookingId: string | undefined) {
+-  const [check, setCheck] = useState<MovementCheck | null>(null);
+-  const [loading, setLoading] = useState(false);
+-
+-  useEffect(() => {
+-    if (!bookingId) return;
+-
+-    const fetch = async () => {
+-      setLoading(true);
+-      const { data } = await supabase
+-        .from('booking_worker_movement_checks')
+-        .select('*')
+-        .eq('booking_id', bookingId)
+-        .order('created_at', { ascending: false })
+-        .limit(1)
+-        .maybeSingle();
+-
+-      setCheck(data as MovementCheck | null);
+-      setLoading(false);
+-    };
+-
+-    fetch();
+-  }, [bookingId]);
+-
+-  return { check, loading };
+-}
+-
+-/**
+- * Batch-fetches the latest movement check for multiple booking IDs.
+- * Returns a Map<bookingId, MovementCheck>.
+- * Subscribes to realtime updates on the movement checks table.
+- */
+-export function useMovementChecksForBookings(bookingIds: string[]) {
+-  const [checksMap, setChecksMap] = useState<Map<string, MovementCheck>>(new Map());
+-  const [loading, setLoading] = useState(false);
+-
+-  const fetchAll = async (ids: string[]) => {
+-    if (ids.length === 0) {
+-      setChecksMap(new Map());
+-      return;
+-    }
+-
+-    setLoading(true);
+-    // Fetch all movement checks for these bookings, ordered newest first
+-    const { data } = await supabase
+-      .from('booking_worker_movement_checks')
+-      .select('*')
+-      .in('booking_id', ids)
+-      .order('created_at', { ascending: false });
+-
+-    const map = new Map<string, MovementCheck>();
+-    // Keep only the latest per booking_id
+-    (data || []).forEach((row: any) => {
+-      if (!map.has(row.booking_id)) {
+-        map.set(row.booking_id, row as MovementCheck);
+-      }
+-    });
+-
+-    setChecksMap(map);
+-    setLoading(false);
+-  };
+-
+-  useEffect(() => {
+-    fetchAll(bookingIds);
+-  }, [bookingIds.join(',')]);
+-
+-  // Realtime subscription for movement check inserts/updates
+-  useEffect(() => {
+-    if (bookingIds.length === 0) return;
+-
+-    const channel = supabase
+-      .channel('movement-checks-realtime')
+-      .on(
+-        'postgres_changes',
+-        {
+-          event: '*',
+-          schema: 'public',
+-          table: 'booking_worker_movement_checks',
+-        },
+-        (payload) => {
+-          const row = (payload.new || payload.old) as any;
+-          if (row && bookingIds.includes(row.booking_id)) {
+-            // Refetch to get latest
+-            fetchAll(bookingIds);
+-          }
+-        }
+-      )
+-      .subscribe();
+-
+-    return () => {
+-      supabase.removeChannel(channel);
+-    };
+-  }, [bookingIds.join(',')]);
+-
+-  return { checksMap, loading };
+-}
+-
+-/** Helper: is a movement check flagged as low movement? */
+-export function isLowMovement(check: MovementCheck | undefined | null): boolean {
+-  if (!check) return false;
+-  return check.low_movement_flag === true || check.movement_status === 'low_movement';
+-}
+-
+-export type MovementUiStatus =
+-  | 'started_moving'
+-  | 'not_started'
+-  | 'permission_denied'
+-  | 'check_pending'
+-  | 'sensor_unavailable'
+-  | 'check_failed'
+-  | 'no_data';
+-
+-/**
+- * Maps a raw movement check row into a UI-facing status.
+- * Priority order: no_data → permission/sensor blockers → pending → movement result.
+- */
+-export function getMovementUiStatus(
+-  check: MovementCheck | undefined | null
+-): MovementUiStatus {
+-  if (!check) return 'no_data';
+-
+-  const status = (check.movement_status || '').toLowerCase();
+-
+-  // Explicit failure / error states recorded by the worker app
+-  if (status === 'error' || status === 'failed') return 'check_failed';
+-
+-  // Sensor not supported on the device
+-  if (check.sensor_supported === false || status === 'sensor_unavailable') {
+-    return 'sensor_unavailable';
+-  }
+-
+-  // User denied motion/activity permission
+-  if (check.permission_granted === false || status === 'permission_denied') {
+-    return 'permission_denied';
+-  }
+-
+-  // Check started but not yet finalized (no checked_at, no step count yet)
+-  if (
+-    !check.checked_at &&
+-    check.steps_in_window === null &&
+-    (status === '' || status === 'pending' || status === 'in_progress' || status === 'monitoring')
+-  ) {
+-    return 'check_pending';
+-  }
+-
+-  // Worker did not move enough within the monitoring window
+-  if (check.low_movement_flag === true || status === 'low_movement' || status === 'not_started') {
+-    return 'not_started';
+-  }
+-
+-  // Anything else with a finalized check is treated as moving
+-  return 'started_moving';
+-}
+-
+-export interface MovementUiMeta {
+-  label: string;
+-  emoji: string;
+-  /** Tailwind classes for the badge background/border/text */
+-  className: string;
+-  /** Whether the badge should be shown on compact booking cards */
+-  showOnCard: boolean;
+-}
+-
+-export function getMovementUiMeta(status: MovementUiStatus): MovementUiMeta {
+-  switch (status) {
+-    case 'started_moving':
+-      return {
+-        label: 'Started moving',
+-        emoji: '✅',
+-        className: 'bg-green-600 text-white border-green-600',
+-        showOnCard: true,
+-      };
+-    case 'not_started':
+-      return {
+-        label: 'Not started',
+-        emoji: '⚠️',
+-        className: 'bg-red-600 text-white border-red-600 animate-pulse',
+-        showOnCard: true,
+-      };
+-    case 'permission_denied':
+-      return {
+-        label: 'Permission denied',
+-        emoji: '🚫',
+-        className: 'bg-amber-500 text-white border-amber-500',
+-        showOnCard: true,
+-      };
+-    case 'check_pending':
+-      return {
+-        label: 'Check pending',
+-        emoji: '⏳',
+-        className: 'bg-amber-400 text-amber-950 border-amber-400',
+-        showOnCard: true,
+-      };
+-    case 'sensor_unavailable':
+-      return {
+-        label: 'Sensor unavailable',
+-        emoji: '📵',
+-        className: 'bg-slate-500 text-white border-slate-500',
+-        showOnCard: true,
+-      };
+-    case 'check_failed':
+-      return {
+-        label: 'Check failed',
+-        emoji: '❗',
+-        className: 'bg-red-500 text-white border-red-500',
+-        showOnCard: true,
+-      };
+-    case 'no_data':
+-    default:
+-      return {
+-        label: 'No movement data',
+-        emoji: '—',
+-        className: 'bg-muted text-muted-foreground border-border',
+-        showOnCard: false,
+-      };
+-  }
+-}
+-
+-// =====================================================================
+-// LIVE STEP TRACKING (worker_live_steps table — populated by worker app)
+-// =====================================================================
+-
+-/** UI states derived from live step pings + the one-shot movement check. */
+-export type LiveMovementStatus =
+-  | 'moving'           // recent steps and step_count increasing
+-  | 'not_moving'       // recent ping but no new steps for >2 min
+-  | 'tracking_off'     // never received a ping (or last ping >5 min ago)
+-  | 'checking'         // assigned <30s ago, awaiting first ping
+-  | 'sensor_unavailable'
+-  | 'permission_denied'
+-  | 'check_failed';
+-
+-export interface LiveMovementMeta {
+-  label: string;
+-  emoji: string;
+-  className: string;
+-}
+-
+-export function getLiveMovementMeta(status: LiveMovementStatus): LiveMovementMeta {
+-  switch (status) {
+-    case 'moving':
+-      return { label: 'Moving', emoji: '🟢', className: 'bg-green-600 text-white border-green-600' };
+-    case 'not_moving':
+-      return { label: 'Not Moving', emoji: '🔴', className: 'bg-red-600 text-white border-red-600 animate-pulse' };
+-    case 'tracking_off':
+-      return { label: 'Tracking Off', emoji: '⚫', className: 'bg-slate-700 text-white border-slate-700' };
+-    case 'checking':
+-      return { label: 'Checking…', emoji: '🟡', className: 'bg-amber-400 text-amber-950 border-amber-400' };
+-    case 'sensor_unavailable':
+-      return { label: 'Sensor unavailable', emoji: '📵', className: 'bg-slate-500 text-white border-slate-500' };
+-    case 'permission_denied':
+-      return { label: 'Permission denied', emoji: '🚫', className: 'bg-amber-500 text-white border-amber-500' };
+-    case 'check_failed':
+-      return { label: 'Check failed', emoji: '❗', className: 'bg-red-500 text-white border-red-500' };
+-  }
+-}
+-
+-/**
+- * Derive a real live-movement status from BOTH:
+- * - the one-shot booking_worker_movement_checks row (for sensor/permission verdicts), AND
+- * - the live worker_live_steps row (for moving/not-moving/tracking-off).
+- *
+- * Honest fallback: if no live row exists, we don't pretend the worker is moving.
+- * We use the one-shot check verdict if available, otherwise "tracking off / checking"
+- * based on time since acceptance.
+- */
+-export function deriveLiveMovementStatus(args: {
+-  check?: MovementCheck | null;
+-  live?: WorkerLiveSteps | null;
+-  acceptedAt?: string | null;
+-  now?: number;
+-}): LiveMovementStatus {
+-  const now = args.now ?? Date.now();
+-  const check = args.check ?? null;
+-  const live = args.live ?? null;
+-
+-  // Hard blockers from the one-shot check trump everything
+-  if (check) {
+-    if (check.sensor_supported === false) return 'sensor_unavailable';
+-    if (check.permission_granted === false) return 'permission_denied';
+-    const s = (check.movement_status || '').toLowerCase();
+-    if (s === 'error' || s === 'failed') return 'check_failed';
+-  }
+-
+-  // Live pings present → derive moving/not_moving/tracking_off
+-  if (live) {
+-    const ageMs = now - new Date(live.last_step_at).getTime();
+-    if (ageMs > 5 * 60 * 1000) return 'tracking_off';
+-    if (ageMs > 2 * 60 * 1000) return 'not_moving';
+-    if (live.step_count > 0 && live.motion_status !== 'idle') return 'moving';
+-    return 'not_moving';
+-  }
+-
+-  // No live pings → fall back to one-shot check verdict if it exists
+-  if (check) {
+-    if (check.checked_at) {
+-      return check.low_movement_flag ? 'not_moving' : 'moving';
+-    }
+-    // Check started but not finalized → still inside the 3-min window
+-    return 'checking';
+-  }
+-
+-  // No data at all
+-  if (args.acceptedAt) {
+-    const sinceAccept = now - new Date(args.acceptedAt).getTime();
+-    if (sinceAccept < 30_000) return 'checking';
+-  }
+-  return 'tracking_off';
+-}
+-
+-/** Fetch the live step row for a single booking, with realtime updates. */
+-export function useWorkerLiveSteps(bookingId: string | undefined) {
+-  const [live, setLive] = useState<WorkerLiveSteps | null>(null);
+-  const [loading, setLoading] = useState(false);
+-
+-  const fetchOnce = async (id: string) => {
+-    setLoading(true);
+-    // eslint-disable-next-line no-console
+-    console.log('[Admin Movement] booking_id loaded', id);
+-    const { data } = await (supabase as any)
+-      .from('worker_live_steps')
+-      .select('*')
+-      .eq('booking_id', id)
+-      .maybeSingle();
+-    setLive((data as WorkerLiveSteps) ?? null);
+-    // eslint-disable-next-line no-console
+-    console.log('[Admin Movement] latest movement row', data ?? null);
+-    if (data) {
+-      // eslint-disable-next-line no-console
+-      console.log('[Admin Movement] step count', (data as any).step_count);
+-      // eslint-disable-next-line no-console
+-      console.log('[Admin Movement] last updated time', (data as any).last_step_at);
+-    } else {
+-      // eslint-disable-next-line no-console
+-      console.warn('[Admin Movement] no worker_live_steps row for booking — worker app has not POSTed to /worker-movement-update', id);
+-    }
+-    setLoading(false);
+-  };
+-
+-  useEffect(() => {
+-    if (!bookingId) return;
+-    fetchOnce(bookingId);
+-
+-    const channel = supabase
+-      .channel(`live-steps-${bookingId}`)
+-      .on(
+-        'postgres_changes',
+-        { event: '*', schema: 'public', table: 'worker_live_steps', filter: `booking_id=eq.${bookingId}` },
+-        () => fetchOnce(bookingId),
+-      )
+-      .subscribe();
+-
+-    // Re-tick every 30s so "X min ago" labels stay fresh even without new pings
+-    const tick = setVisibleInterval(() => fetchOnce(bookingId), 30_000);
+-
+-    return () => {
+-      supabase.removeChannel(channel);
+-      clearVisibleInterval(tick);
+-    };
+-  }, [bookingId]);
+-
+-  return { live, loading };
+-}
+-
+-/** Batch live-step fetch for booking lists. */
+-export function useWorkerLiveStepsForBookings(bookingIds: string[]) {
+-  const [liveMap, setLiveMap] = useState<Map<string, WorkerLiveSteps>>(new Map());
+-
+-  const fetchAll = async (ids: string[]) => {
+-    if (ids.length === 0) {
+-      setLiveMap(new Map());
+-      return;
+-    }
+-    const { data } = await (supabase as any)
+-      .from('worker_live_steps')
+-      .select('*')
+-      .in('booking_id', ids);
+-    const map = new Map<string, WorkerLiveSteps>();
+-    (data || []).forEach((row: WorkerLiveSteps) => map.set(row.booking_id, row));
+-    setLiveMap(map);
+-  };
+-
+-  useEffect(() => {
+-    fetchAll(bookingIds);
+-    const tick = setVisibleInterval(() => fetchAll(bookingIds), 30_000);
+-    return () => clearVisibleInterval(tick);
+-  }, [bookingIds.join(',')]);
+-
+-  useEffect(() => {
+-    if (bookingIds.length === 0) return;
+-    const channel = supabase
+-      .channel('worker-live-steps-batch')
+-      .on(
+-        'postgres_changes',
+-        { event: '*', schema: 'public', table: 'worker_live_steps' },
+-        (payload) => {
+-          const row = (payload.new || payload.old) as any;
+-          if (row && bookingIds.includes(row.booking_id)) fetchAll(bookingIds);
+-        },
+-      )
+-      .subscribe();
+-    return () => {
+-      supabase.removeChannel(channel);
+-    };
+-  }, [bookingIds.join(',')]);
+-
+-  return { liveMap };
+-}
+-
+-/** Human-friendly "X min ago". Returns "—" if no timestamp. */
+-export function formatTimeAgo(iso: string | null | undefined, now: number = Date.now()): string {
+-  if (!iso) return '—';
+-  const ms = now - new Date(iso).getTime();
+-  if (ms < 0) return 'just now';
+-  const sec = Math.floor(ms / 1000);
+-  if (sec < 60) return `${sec}s ago`;
+-  const min = Math.floor(sec / 60);
+-  if (min < 60) return `${min} min ago`;
+-  const hr = Math.floor(min / 60);
+-  if (hr < 24) return `${hr}h ago`;
+-  return `${Math.floor(hr / 24)}d ago`;
+-}
+--- a/src/components/bookings/WorkerMovementBadge.tsx
++++ /dev/null
+@@ -1,65 +0,0 @@
+-import { Badge } from '@/components/ui/badge';
+-import {
+-  type MovementCheck,
+-  getMovementUiStatus,
+-  getMovementUiMeta,
+-  type MovementUiStatus,
+-} from '@/hooks/useMovementCheck';
+-
+-interface WorkerMovementBadgeProps {
+-  check: MovementCheck | null | undefined;
+-  /** Booking status — badge only renders for relevant operational states */
+-  bookingStatus?: string;
+-  /** Force-show badge even on irrelevant statuses (e.g., booking detail page) */
+-  alwaysShow?: boolean;
+-  /** Worker assigned to the booking — when set with no check row, show pending */
+-  workerId?: string | null;
+-}
+-
+-const RELEVANT_STATUSES = new Set([
+-  'assigned',
+-  'accepted',
+-  'on_the_way',
+-  'started',
+-  'reached',
+-]);
+-
+-/**
+- * Compact movement-status badge for booking cards.
+- * Maps booking_worker_movement_checks rows to one of:
+- *   Started moving / Not started / Permission denied /
+- *   Check pending / Sensor unavailable / Check failed / No data
+- *
+- * Hidden when no row exists or when the booking status isn't operational.
+- */
+-export default function WorkerMovementBadge({
+-  check,
+-  bookingStatus,
+-  alwaysShow = false,
+-  workerId,
+-}: WorkerMovementBadgeProps) {
+-  let uiStatus: MovementUiStatus = getMovementUiStatus(check);
+-
+-  // If a worker is assigned but no movement row exists yet, surface a pending badge
+-  // so admins can see tracking is awaiting the worker app's first report.
+-  if (uiStatus === 'no_data' && workerId) {
+-    uiStatus = 'check_pending';
+-  }
+-
+-  const meta = getMovementUiMeta(uiStatus);
+-
+-  // Hide when there's nothing useful to show on a card
+-  if (!alwaysShow && !meta.showOnCard) return null;
+-
+-  // Only render on operational booking states (unless overridden)
+-  if (!alwaysShow && bookingStatus && !RELEVANT_STATUSES.has(bookingStatus)) {
+-    return null;
+-  }
+-
+-  return (
+-    <Badge className={`text-[10px] px-2 py-0.5 gap-1 ${meta.className}`}>
+-      <span aria-hidden>{meta.emoji}</span>
+-      {meta.label}
+-    </Badge>
+-  );
+-}
+--- a/src/components/bookings/LiveMovementBadge.tsx
++++ /dev/null
+@@ -1,69 +0,0 @@
+-import { Badge } from '@/components/ui/badge';
+-import {
+-  type MovementCheck,
+-  type WorkerLiveSteps,
+-  deriveLiveMovementStatus,
+-  getLiveMovementMeta,
+-  formatTimeAgo,
+-} from '@/hooks/useMovementCheck';
+-
+-interface LiveMovementBadgeProps {
+-  check?: MovementCheck | null;
+-  live?: WorkerLiveSteps | null;
+-  acceptedAt?: string | null;
+-  bookingStatus?: string;
+-  workerId?: string | null;
+-  /** Show compact badge only, no extra step text */
+-  compact?: boolean;
+-}
+-
+-const RELEVANT = new Set(['assigned', 'accepted', 'on_the_way', 'started', 'reached']);
+-
+-/**
+- * Shows REAL movement state derived from live worker step pings + the one-shot
+- * acceptance check. Never renders "Check pending" blindly.
+- */
+-export default function LiveMovementBadge({
+-  check,
+-  live,
+-  acceptedAt,
+-  bookingStatus,
+-  workerId,
+-  compact = false,
+-}: LiveMovementBadgeProps) {
+-  // Only show on operational booking states with an assigned worker
+-  if (bookingStatus && !RELEVANT.has(bookingStatus)) return null;
+-  if (!workerId && !check && !live) return null;
+-
+-  const status = deriveLiveMovementStatus({ check, live, acceptedAt });
+-  const meta = getLiveMovementMeta(status);
+-
+-  // Console log for debugging (per task 5)
+-  if (typeof window !== 'undefined' && (window as any).__LIVE_MOVEMENT_DEBUG__) {
+-    // eslint-disable-next-line no-console
+-    console.log('[LiveMovement]', {
+-      booking_id: check?.booking_id || live?.booking_id,
+-      worker_id: workerId,
+-      step_count: live?.step_count ?? null,
+-      last_step_time: live?.last_step_at ?? null,
+-      derived_status: status,
+-    });
+-  }
+-
+-  return (
+-    <div className="flex flex-wrap items-center gap-1">
+-      <Badge className={`text-[10px] px-2 py-0.5 gap-1 ${meta.className}`}>
+-        <span aria-hidden>{meta.emoji}</span>
+-        {meta.label}
+-      </Badge>
+-      {!compact && live && (
+-        <span className="text-[10px] text-muted-foreground">
+-          {live.step_count} steps · {formatTimeAgo(live.last_step_at)}
+-        </span>
+-      )}
+-      {!compact && !live && status === 'tracking_off' && (
+-        <span className="text-[10px] text-muted-foreground">no pings received</span>
+-      )}
+-    </div>
+-  );
+-}
+\ No newline at end of file
+--- a/src/components/bookings/MovementCheckDetail.tsx
++++ /dev/null
+@@ -1,129 +0,0 @@
+-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+-import { Badge } from '@/components/ui/badge';
+-import { Footprints, Shield, ShieldOff, Smartphone, Timer, AlertTriangle, CheckCircle2 } from 'lucide-react';
+-import {
+-  type MovementCheck,
+-  getMovementUiStatus,
+-  getMovementUiMeta,
+-} from '@/hooks/useMovementCheck';
+-
+-interface MovementCheckDetailProps {
+-  check: MovementCheck | null | undefined;
+-  loading?: boolean;
+-}
+-
+-/**
+- * Shows detailed movement check info in booking detail view.
+- * Steps counted, threshold, sensor, permission, movement status.
+- */
+-export default function MovementCheckDetail({ check, loading }: MovementCheckDetailProps) {
+-  if (loading) {
+-    return (
+-      <Card>
+-        <CardHeader className="pb-2">
+-          <CardTitle className="text-lg flex items-center gap-2">
+-            <Footprints className="h-4 w-4" />
+-            Worker Movement Check
+-          </CardTitle>
+-        </CardHeader>
+-        <CardContent>
+-          <p className="text-sm text-muted-foreground">Loading…</p>
+-        </CardContent>
+-      </Card>
+-    );
+-  }
+-
+-  if (!check) return null;
+-
+-  const uiStatus = getMovementUiStatus(check);
+-  const meta = getMovementUiMeta(uiStatus);
+-  const flagged = uiStatus === 'not_started' || uiStatus === 'check_failed';
+-  const windowMinutes = Math.round(check.monitoring_window_seconds / 60);
+-
+-  return (
+-    <Card className={flagged ? 'border-orange-500/50' : ''}>
+-      <CardHeader className="pb-2">
+-        <div className="flex items-center justify-between">
+-          <CardTitle className="text-lg flex items-center gap-2">
+-            <Footprints className="h-4 w-4" />
+-            Worker Movement Check
+-          </CardTitle>
+-          <Badge className={`gap-1 ${meta.className}`}>
+-            <span aria-hidden>{meta.emoji}</span>
+-            {meta.label}
+-          </Badge>
+-        </div>
+-      </CardHeader>
+-      <CardContent className="space-y-3">
+-        {/* Steps */}
+-        <div className="flex items-center justify-between text-sm">
+-          <span className="text-muted-foreground flex items-center gap-1.5">
+-            <Footprints className="h-3.5 w-3.5" />
+-            Steps in {windowMinutes} min
+-          </span>
+-          <span className={`font-semibold ${flagged ? 'text-orange-600' : 'text-foreground'}`}>
+-            {check.steps_in_window !== null ? check.steps_in_window : '—'} / {check.min_required_steps} required
+-          </span>
+-        </div>
+-
+-        {/* Movement Status */}
+-        <div className="flex items-center justify-between text-sm">
+-          <span className="text-muted-foreground flex items-center gap-1.5">
+-            {flagged ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+-            Movement Status
+-          </span>
+-          <span className="font-medium capitalize">{check.movement_status.replace('_', ' ')}</span>
+-        </div>
+-
+-        {/* Sensor */}
+-        <div className="flex items-center justify-between text-sm">
+-          <span className="text-muted-foreground flex items-center gap-1.5">
+-            <Smartphone className="h-3.5 w-3.5" />
+-            Sensor
+-          </span>
+-          <span className="font-medium">
+-            {check.sensor_supported
+-              ? `Supported${check.sensor_type_used ? ` (${check.sensor_type_used})` : ''}`
+-              : 'Not Supported'}
+-          </span>
+-        </div>
+-
+-        {/* Permission */}
+-        <div className="flex items-center justify-between text-sm">
+-          <span className="text-muted-foreground flex items-center gap-1.5">
+-            {check.permission_granted ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5" />}
+-            Permission
+-          </span>
+-          <Badge variant={check.permission_granted ? 'secondary' : 'destructive'} className="text-xs">
+-            {check.permission_granted ? 'Granted' : 'Denied'}
+-          </Badge>
+-        </div>
+-
+-        {/* Monitoring window */}
+-        <div className="flex items-center justify-between text-sm">
+-          <span className="text-muted-foreground flex items-center gap-1.5">
+-            <Timer className="h-3.5 w-3.5" />
+-            Window
+-          </span>
+-          <span className="font-medium">{windowMinutes} minutes</span>
+-        </div>
+-
+-        {/* Low movement reason */}
+-        {check.low_movement_reason && (
+-          <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-900 rounded-lg p-3">
+-            <p className="text-xs text-orange-800 dark:text-orange-300">
+-              <strong>Reason:</strong> {check.low_movement_reason}
+-            </p>
+-          </div>
+-        )}
+-
+-        {/* Checked at */}
+-        {check.checked_at && (
+-          <p className="text-xs text-muted-foreground text-right">
+-            Checked at {new Date(check.checked_at).toLocaleString('en-US', { timeZone: "Asia/Kolkata", month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+-          </p>
+-        )}
+-      </CardContent>
+-    </Card>
+-  );
+-}
+--- a/src/components/bookings/MovementDebugPanel.tsx
++++ /dev/null
+@@ -1,80 +0,0 @@
+-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+-import { Badge } from '@/components/ui/badge';
+-import { Bug } from 'lucide-react';
+-import {
+-  type MovementCheck,
+-  type WorkerLiveSteps,
+-  deriveLiveMovementStatus,
+-  getLiveMovementMeta,
+-  formatTimeAgo,
+-} from '@/hooks/useMovementCheck';
+-
+-interface MovementDebugPanelProps {
+-  bookingId: string;
+-  workerId?: string | null;
+-  acceptedAt?: string | null;
+-  check?: MovementCheck | null;
+-  live?: WorkerLiveSteps | null;
+-}
+-
+-/**
+- * Detailed movement debug info — shows every signal we have so admins can
+- * tell whether step tracking is running, whether the worker app is reporting,
+- * and whether the worker is moving.
+- */
+-export default function MovementDebugPanel({
+-  bookingId,
+-  workerId,
+-  acceptedAt,
+-  check,
+-  live,
+-}: MovementDebugPanelProps) {
+-  const status = deriveLiveMovementStatus({ check, live, acceptedAt });
+-  const meta = getLiveMovementMeta(status);
+-  const now = Date.now();
+-
+-  const rows: Array<{ label: string; value: string }> = [
+-    { label: 'Booking ID', value: bookingId.slice(0, 8) + '…' },
+-    { label: 'Worker ID', value: workerId ? workerId.slice(0, 8) + '…' : '—' },
+-    { label: 'Accepted at', value: acceptedAt ? new Date(acceptedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : '—' },
+-    { label: 'Last step ping', value: live ? `${formatTimeAgo(live.last_step_at, now)} (${new Date(live.last_step_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })})` : 'never' },
+-    { label: 'Total steps received', value: live ? String(live.step_count) : '0' },
+-    { label: 'Reported motion status', value: live?.motion_status || '—' },
+-    { label: 'Device tracking', value: live ? 'active' : 'inactive (no pings)' },
+-    { label: 'One-shot check finalized', value: check?.checked_at ? new Date(check.checked_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : check ? 'in window' : 'no row' },
+-    { label: 'Steps in 3-min window', value: check ? `${check.steps_in_window ?? '—'} / ${check.min_required_steps}` : '—' },
+-    { label: 'Sensor', value: check ? `${check.sensor_supported ? 'supported' : 'unsupported'}${check.sensor_type_used ? ` (${check.sensor_type_used})` : ''}` : '—' },
+-    { label: 'Permission', value: check ? (check.permission_granted ? 'granted' : 'denied') : '—' },
+-    { label: 'Low movement reason', value: check?.low_movement_reason || '—' },
+-  ];
+-
+-  return (
+-    <Card className="border-dashed">
+-      <CardHeader className="pb-2">
+-        <div className="flex items-center justify-between">
+-          <CardTitle className="text-sm flex items-center gap-2">
+-            <Bug className="h-4 w-4" />
+-            Movement Debug Info
+-          </CardTitle>
+-          <Badge className={`gap-1 ${meta.className}`}>
+-            <span aria-hidden>{meta.emoji}</span>
+-            {meta.label}
+-          </Badge>
+-        </div>
+-      </CardHeader>
+-      <CardContent className="space-y-1.5">
+-        {rows.map((r) => (
+-          <div key={r.label} className="flex items-center justify-between text-xs gap-2">
+-            <span className="text-muted-foreground">{r.label}</span>
+-            <span className="font-mono text-right truncate max-w-[60%]">{r.value}</span>
+-          </div>
+-        ))}
+-        {!live && (
+-          <p className="text-[11px] text-muted-foreground pt-2 border-t mt-2">
+-            No live step pings received. Worker app must POST to <code className="bg-muted px-1">worker_live_steps</code> to enable real-time tracking.
+-          </p>
+-        )}
+-      </CardContent>
+-    </Card>
+-  );
+-}
+\ No newline at end of file

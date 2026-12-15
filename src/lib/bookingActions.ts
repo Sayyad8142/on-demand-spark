@@ -133,10 +133,6 @@ export async function tryAccept(
   
   console.log("✅ Booking accepted successfully");
 
-  // Movement tracking is started by the global active-job effect in App.tsx
-  // (single source of truth). Do NOT start it from here — duplicate starts
-  // tear down the native step-event listener mid-session.
-
   return result.already_accepted === true ? { success: true, alreadyAccepted: true } : { success: true };
 }
 

@@ -33,12 +33,11 @@ import {
   checkNotificationPermission,
   checkOverlayState,
   checkBookingChannel,
-  checkActivityState,
   requestBatteryExemption,
   requestNotificationPermission,
 } from "@/lib/permissions";
 // requestLocationPermissions intentionally not imported — see startup effect note below.
-import { isSetupBlockingV2, shouldShowBatteryPrompt, snoozeBattery, clearAccountSetupState, shouldOfferActivitySetup } from "@/lib/setupGate";
+import { isSetupBlockingV2, shouldShowBatteryPrompt, snoozeBattery, clearAccountSetupState } from "@/lib/setupGate";
 import { toast as sonnerToast } from "sonner";
 import { markOtaBootSuccess, runOtaCycle } from "@/lib/liveUpdate";
 import { OTA_DELIVERY_ENABLED } from "@/lib/otaSafety";
@@ -89,13 +88,6 @@ import BatteryOnboarding from "./pages/BatteryOnboarding";
 import BottomNav from "./components/BottomNav";
 import PermissionOnboarding from "./components/PermissionOnboarding";
 import OtpPendingBanner from "./components/OtpPendingBanner";
-import {
-  startMovementMonitoring,
-  stopMovementMonitoring,
-  startPassiveMovementMonitoring,
-  stopPassiveMovementMonitoring,
-  isPassiveMonitoringActive,
-} from "@/lib/stepMonitoring";
 import { useActiveJob } from "@/hooks/useActiveJob";
 
 const queryClient = new QueryClient();
@@ -277,13 +269,11 @@ function AppInner() {
 
   // Account switch: reset per-session launch flow and clear the previous account's setup state.
   const lastUserIdRef = useRef<string | null>(null);
-  const activityAskedRef = useRef<string | null>(null);
   useEffect(() => {
     const uid = session?.user?.id ?? null;
     if (lastUserIdRef.current && lastUserIdRef.current !== uid) {
       try { clearAccountSetupState(window.localStorage, lastUserIdRef.current); } catch { /* ignore */ }
       androidPermissionFlowRef.current = { running: false, runtimeRequested: false, completed: false };
-      activityAskedRef.current = null;
       overlayDeclinedRef.current = false;
     }
     lastUserIdRef.current = uid;
@@ -299,7 +289,7 @@ function AppInner() {
 
     setPermissionCheckLoading(true);
     try {
-      const [notif, overlay, battery, channel, activity] = await Promise.all([checkNotificationPermission(), checkOverlayState(), checkBatteryState(), checkBookingChannel(), checkActivityState()]);
+      const [notif, overlay, battery, channel] = await Promise.all([checkNotificationPermission(), checkOverlayState(), checkBatteryState(), checkBookingChannel()]);
       const batteryMissing = battery.status !== "granted" && battery.status !== "not_required";
       setShowBatteryWarning(shouldShowBatteryPrompt({ missing: batteryMissing, userId, store: window.localStorage }));
 
@@ -307,7 +297,7 @@ function AppInner() {
 
       // Real status every time. Alerts + booking channel required; popups optional once the
       // worker taps "Continue with notifications" (memory-only for this session).
-      if (isSetupBlockingV2({ notifications: notif.status, overlay: overlay.status, channel, overlayDeclined: overlayDeclinedRef.current }) || shouldOfferActivitySetup(activity.status, activityAskedRef.current === userId)) {
+      if (isSetupBlockingV2({ notifications: notif.status, overlay: overlay.status, channel, overlayDeclined: overlayDeclinedRef.current })) {
         setShowPermissionOnboarding(true);
       } else if (allowHide) {
         setShowPermissionOnboarding(false);
@@ -349,7 +339,6 @@ function AppInner() {
           console.log("[Permissions] notification permission requested");
           // Only prompts when Android can still show it; blocked state is handled on the setup screen.
           await requestNotificationPermission();
-          // Optional movement permission is explained and requested only inside onboarding.
           flow.runtimeRequested = true;
         }
 
@@ -416,18 +405,7 @@ function AppInner() {
     };
   }, [checkAndroidSettingsPermissions, session?.user?.id]);
 
-  // ── Passive movement tracking DISABLED ──
-  // Step/movement tracking now runs ONLY after a booking is accepted.
-  // The active-job effect below owns the lifecycle globally so it survives
-  // navigation between Home / Profile / Bookings / Availability.
-  useEffect(() => {
-    void stopPassiveMovementMonitoring();
-  }, [worker?.id]);
-
-  // ── Booking-driven movement tracking (global, survives navigation) ──
-  // Single source of truth for start/stop. Runs whenever the worker has an
-  // active booking in [accepted, on_the_way, started]. Stops as soon as the
-  // booking transitions to a terminal state (completed/cancelled/none).
+  // Active booking state remains shared by update and critical-operation safety.
   const { activeJob: trackedJob, checked: activeJobChecked } = useActiveJob(session?.user?.id);
   useEffect(() => {
     const accepted = (event: Event) => {
@@ -463,42 +441,6 @@ function AppInner() {
     const t = setTimeout(() => { void runOtaCycle(getWorkState); }, 5000);
     return () => clearTimeout(t);
   }, [otaSafeNow]);
-  useEffect(() => {
-    if (!worker?.id) return;
-    const status = trackedJob?.status;
-    const shouldTrack = !!trackedJob?.id && ["assigned", "accepted", "on_the_way", "started"].includes(status ?? "");
-    if (!shouldTrack) {
-      console.log(`[Movement] stopped because booking ended (status=${status ?? "none"})`);
-      void stopMovementMonitoring();
-      return;
-    }
-    console.log("[Movement] booking accepted");
-    const workerId = worker.id;
-    if (!trackedJob) return;
-    const jobId = trackedJob.id;
-    // If the booking ends / changes (or the worker logs out) while the
-    // permission prompt is still open, this run must not start tracking.
-    let cancelled = false;
-    // Runs after acceptance already succeeded — never blocks Accept. Denial = movement features off.
-    void (async () => {
-      if (cancelled) return;
-      await startMovementMonitoring(jobId, workerId);
-    })().catch((error) => {
-      console.error("[Movement] active-job start failed", error);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [worker?.id, trackedJob?.id, trackedJob?.status]);
-
-  // Logout / lost session: stop any movement check immediately.
-  useEffect(() => {
-    if (session?.user?.id) return;
-    void stopMovementMonitoring();
-    void stopPassiveMovementMonitoring();
-  }, [session?.user?.id]);
-
-
   // Initialize native push notifications when we have a session.
   useEffect(() => {
     const userId = session?.user?.id;
@@ -516,10 +458,6 @@ function AppInner() {
       .catch((e) => console.warn("initFCM failed", e));
   }, [session?.user?.id]);
 
-
-  // Movement tracking is owned exclusively by the global active-job effect above.
-  // No additional listeners — they previously caused redundant start/stop races
-  // that tore down the native step-event listener mid-session.
 
   // Handle deep links for booking acceptance
   useEffect(() => {
@@ -738,7 +676,6 @@ function AppInner() {
         <Toaster />
         <Sonner />
         <PermissionOnboarding
-          onActivityHandled={() => { activityAskedRef.current = session.user.id; }}
           onComplete={() => checkAndroidSettingsPermissions({ allowHide: true })}
           onContinueWithoutPopups={() => { overlayDeclinedRef.current = true; checkAndroidSettingsPermissions({ allowHide: true }); }}
         />

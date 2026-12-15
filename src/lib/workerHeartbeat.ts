@@ -5,7 +5,7 @@
  *  - on app open (cold start with session)
  *  - on login
  *  - on foreground resume
- *  - every 2 minutes while app is open
+ *  - every 30 minutes while app is open
  *
  * Sends full device context so admin can compute notification_health.
  */

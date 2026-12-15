@@ -566,3 +566,10 @@
 - [x] Increment both native and app versions to candidate 10.0.09 / 109; preserve payout and booking functionality.
 - [x] 39 focused release/installed-version/payout-navigation tests pass; automatic type validation, production assets, Capacitor sync and permission guard pass.
 - [ ] Signed AAB and real-device certification — blocked on highest uploaded Play code, Mac JDK/SDK, existing upload key and a phone; upload remains owner-only.
+
+## Coordinated step-counter removal — 15 December 2026
+- [x] Remove Worker/native tracking and activity-only setup; preserve active-work and connectivity paths.
+- [x] Prepare guarded Admin/database retirement, historical correction/preview and rollback packages; no production execution.
+- [x] Verify OTP/heartbeat dependencies, isolated scoring/legacy compatibility, en/hi/te UI and 1,551 full regressions; production build/type/sync/permissions pass.
+- [ ] Admin integration and production corrections — require separate review and migration/deployment approval.
+- [ ] Signed native build and physical-device certification — require JDK/SDK/signing and a phone.
