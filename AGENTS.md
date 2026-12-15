@@ -41,6 +41,8 @@
 - Inactivity reminder: see `src/lib/AGENTS.md`. Why: opens must be real and reminders never compete with bookings.
 - Only `supabase/deploy-allowlist.json` functions may live in `supabase/functions/` (tested). Why: never overwrite Admin functions.
 
+- Admin completion policy (Start required for Admin End-OTP completion; reasoned emergency override otherwise) is staged in `docs/step-counter-removal-2026-12-15/admin-otp-policy/` and proven offline by `src/test/security/adminCompletionPolicy.test.ts`; the Worker app never calls Admin completion RPCs. Why: Admin-owned database rules are prepared here but executed only with owner approval.
+
 ## Development workflow
 
 For every development task in this repository:

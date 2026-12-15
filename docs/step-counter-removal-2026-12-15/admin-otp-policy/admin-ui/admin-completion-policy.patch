@@ -1,0 +1,305 @@
+diff -ruN a/src/components/bookings/BookingsList.tsx b/src/components/bookings/BookingsList.tsx
+--- a/src/components/bookings/BookingsList.tsx	2026-12-15 12:45:49.078346629 +0000
++++ b/src/components/bookings/BookingsList.tsx	2026-12-15 12:53:25.767362961 +0000
+@@ -1,3 +1,4 @@
++import { adminCompletionFailureMessage, type AdminCompletionResult } from "@/lib/adminCompletionPolicy";
+ import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
+ import { formatIST } from "@/lib/istTime";
+ import { useEffect, useState } from "react";
+@@ -781,8 +782,9 @@
+           <DialogHeader>
+             <DialogTitle>Complete Booking with OTP</DialogTitle>
+             <DialogDescription>
+-              Enter the 4-digit OTP shared with the customer. The booking will be
+-              marked completed and the worker payout will be created as a normal
++              Enter the 4-digit End OTP shared with the customer. Where the booking
++              requires it, the worker's Start OTP must already be verified. The booking
++              will be marked completed and the worker payout will be created as a normal
+               completion.
+             </DialogDescription>
+           </DialogHeader>
+@@ -819,9 +821,9 @@
+                     { p_booking_id: completeBooking.id, p_otp: completeOtp }
+                   );
+                   if (error) throw error;
+-                  const res = data as { success: boolean; error?: string } | null;
++                  const res = data as AdminCompletionResult | null;
+                   if (!res?.success) {
+-                    toast.error(res?.error || "Failed to complete booking");
++                    toast.error(adminCompletionFailureMessage(res));
+                     return;
+                   }
+                   toast.success("Booking completed");
+diff -ruN a/src/components/bookings/EmergencyOverrideFields.tsx b/src/components/bookings/EmergencyOverrideFields.tsx
+--- a/src/components/bookings/EmergencyOverrideFields.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/bookings/EmergencyOverrideFields.tsx	2026-12-15 12:53:25.767362961 +0000
+@@ -0,0 +1,49 @@
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Textarea } from "@/components/ui/textarea";
++import { EMERGENCY_CONFIRMATION, MIN_OVERRIDE_REASON_LENGTH } from "@/lib/adminCompletionPolicy";
++
++interface Props {
++  reason: string;
++  confirmation: string;
++  onReasonChange: (value: string) => void;
++  onConfirmationChange: (value: string) => void;
++  disabled?: boolean;
++}
++
++/** Mandatory reason + typed confirmation for completing a booking without End OTP. */
++export default function EmergencyOverrideFields({ reason, confirmation, onReasonChange, onConfirmationChange, disabled }: Props) {
++  return (
++    <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-left">
++      <p className="text-sm font-medium text-destructive">Emergency override — completes without End OTP</p>
++      <p className="text-xs text-muted-foreground">
++        Your Admin account, the time, the booking's current status and this reason are recorded permanently.
++        The booking is shown as an Admin override, not as a Worker OTP completion. Start OTP records and the
++        start time are left unchanged.
++      </p>
++      <div className="space-y-1">
++        <Label htmlFor="override-reason">Reason (required)</Label>
++        <Textarea
++          id="override-reason"
++          value={reason}
++          disabled={disabled}
++          onChange={(e) => onReasonChange(e.target.value)}
++          placeholder="What happened and why OTP completion is not possible…"
++          className="min-h-[80px]"
++        />
++        <p className="text-xs text-muted-foreground">At least {MIN_OVERRIDE_REASON_LENGTH} characters.</p>
++      </div>
++      <div className="space-y-1">
++        <Label htmlFor="override-confirmation">Type {EMERGENCY_CONFIRMATION} to confirm</Label>
++        <Input
++          id="override-confirmation"
++          value={confirmation}
++          disabled={disabled}
++          autoComplete="off"
++          onChange={(e) => onConfirmationChange(e.target.value)}
++          placeholder={EMERGENCY_CONFIRMATION}
++        />
++      </div>
++    </div>
++  );
++}
+diff -ruN a/src/lib/adminCompletionPolicy.test.ts b/src/lib/adminCompletionPolicy.test.ts
+--- a/src/lib/adminCompletionPolicy.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/adminCompletionPolicy.test.ts	2026-12-15 12:53:25.768362962 +0000
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from "vitest";
++import { adminCompletionFailureMessage, canSubmitEmergencyOverride, completionMethodLabel, EMERGENCY_CONFIRMATION } from "./adminCompletionPolicy";
++
++describe("Admin completion policy", () => {
++  it("emergency override needs a real reason and the exact typed confirmation", () => {
++    expect(canSubmitEmergencyOverride("Customer confirmed by phone, worker phone dead", EMERGENCY_CONFIRMATION)).toBe(true);
++    expect(canSubmitEmergencyOverride("too short", EMERGENCY_CONFIRMATION)).toBe(false);
++    expect(canSubmitEmergencyOverride("          ", EMERGENCY_CONFIRMATION)).toBe(false);
++    expect(canSubmitEmergencyOverride("Customer confirmed by phone, worker phone dead", "emergency override")).toBe(false);
++    expect(canSubmitEmergencyOverride("Customer confirmed by phone, worker phone dead", "")).toBe(false);
++  });
++  it("a refused normal completion explains the missing Start OTP instead of a generic error", () => {
++    expect(adminCompletionFailureMessage({ success: false, code: "START_OTP_REQUIRED", error: "x" })).toMatch(/Start OTP is not verified/);
++    expect(adminCompletionFailureMessage({ success: false, error: "Incorrect OTP" })).toBe("Incorrect OTP");
++    expect(adminCompletionFailureMessage(null)).toBe("Failed to complete booking");
++  });
++  it("an override is never labelled as a Worker OTP completion", () => {
++    expect(completionMethodLabel({ status: "completed", completion_source: "admin", completed_by: "admin" })).toBe("Admin emergency override — no End OTP");
++    expect(completionMethodLabel({ status: "completed", completion_source: "otp", completed_by: "worker" })).toBe("Completed with End OTP");
++    expect(completionMethodLabel({ status: "completed" })).toBe("Completion method not recorded");
++    expect(completionMethodLabel({ status: "started", completion_source: null })).toBeNull();
++  });
++});
+diff -ruN a/src/lib/adminCompletionPolicy.ts b/src/lib/adminCompletionPolicy.ts
+--- a/src/lib/adminCompletionPolicy.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/adminCompletionPolicy.ts	2026-12-15 12:53:25.768362962 +0000
+@@ -0,0 +1,40 @@
++/**
++ * Admin completion policy (owner decision 15 Dec 2026).
++ * Normal Admin completion = End OTP + verified Start where required (server-enforced).
++ * Anything else is an emergency override: Admin only, mandatory reason, typed confirmation,
++ * recorded as an Admin override and never as a Worker OTP completion.
++ * Display/validation helpers only — the database is the authority.
++ */
++export const EMERGENCY_CONFIRMATION = "EMERGENCY OVERRIDE";
++export const MIN_OVERRIDE_REASON_LENGTH = 10;
++
++export function canSubmitEmergencyOverride(reason: string, typedConfirmation: string): boolean {
++  return reason.trim().length >= MIN_OVERRIDE_REASON_LENGTH && typedConfirmation === EMERGENCY_CONFIRMATION;
++}
++
++export interface AdminCompletionResult { success?: boolean; error?: string; code?: string }
++
++export function adminCompletionFailureMessage(res: AdminCompletionResult | null | undefined): string {
++  switch (res?.code) {
++    case "START_OTP_REQUIRED":
++      return "Start OTP is not verified for this booking. The worker must enter the Start code first. For a genuine emergency, open the booking and use Emergency override.";
++    case "CONFIRMATION_REQUIRED":
++      return `Type ${EMERGENCY_CONFIRMATION} to confirm.`;
++    case "REASON_REQUIRED":
++      return `Enter a reason of at least ${MIN_OVERRIDE_REASON_LENGTH} characters.`;
++    case "ALREADY_FINAL":
++      return res.error || "This booking is already closed.";
++    default:
++      return res?.error || "Failed to complete booking";
++  }
++}
++
++export interface CompletionEvidence { status: string; completion_source?: string | null; completed_by?: string | null }
++
++/** How a completed booking was closed. Null while the booking is still open. */
++export function completionMethodLabel(b: CompletionEvidence): string | null {
++  if (b.status !== "completed") return null;
++  if (b.completion_source === "admin" || b.completed_by === "admin") return "Admin emergency override — no End OTP";
++  if (b.completion_source === "otp") return "Completed with End OTP";
++  return "Completion method not recorded";
++}
+diff -ruN a/src/pages/BookingDetail.tsx b/src/pages/BookingDetail.tsx
+--- a/src/pages/BookingDetail.tsx	2026-12-15 12:45:49.078346629 +0000
++++ b/src/pages/BookingDetail.tsx	2026-12-15 12:53:25.765362961 +0000
+@@ -1,4 +1,6 @@
+ import BookingLifecycleBadge from "@/components/bookings/BookingLifecycleBadge";
++import EmergencyOverrideFields from "@/components/bookings/EmergencyOverrideFields";
++import { adminCompletionFailureMessage, canSubmitEmergencyOverride, completionMethodLabel, EMERGENCY_CONFIRMATION, type AdminCompletionResult, type CompletionEvidence } from "@/lib/adminCompletionPolicy";
+ import { formatIST } from "@/lib/istTime";
+ import { useEffect, useState } from "react";
+ import { useParams, useNavigate } from "react-router-dom";
+@@ -139,6 +141,9 @@
+   const [actionDialog, setActionDialog] = useState<"cancel" | "reassign" | "complete" | "complete_unpaid" | null>(null);
+   const [failDialogOpen, setFailDialogOpen] = useState(false);
+   const [failReason, setFailReason] = useState("");
++  const [overrideReason, setOverrideReason] = useState("");
++  const [overrideConfirmation, setOverrideConfirmation] = useState("");
++  const closeCompletionDialog = () => { setActionDialog(null); setOverrideReason(""); setOverrideConfirmation(""); };
+   const { user } = useAuth();
+   const [actionLoading, setActionLoading] = useState(false);
+   const { codOnly } = useCodOnlyMode();
+@@ -197,25 +202,32 @@
+     }
+   };
+ 
++  // Completion without End OTP is an audited emergency override; the server refuses anything else.
+   const handleMarkComplete = async () => {
+     if (!booking) return;
+-    
++    if (!canSubmitEmergencyOverride(overrideReason, overrideConfirmation)) {
++      toast.error(`Enter a reason and type ${EMERGENCY_CONFIRMATION} to confirm`);
++      return;
++    }
+     try {
+       setActionLoading(true);
+-      const { error } = await supabase.rpc("admin_set_booking_status", {
++      const { data, error } = await supabase.rpc("admin_emergency_complete_booking" as any, {
+         p_booking_id: booking.id,
+-        p_new_status: "completed",
+-        p_note: "Manual admin completion from booking detail",
++        p_reason: overrideReason.trim(),
++        p_confirmation: overrideConfirmation,
+       });
+-
+       if (error) throw error;
+-      
+-      toast.success("Booking marked as completed");
++      const res = data as AdminCompletionResult | null;
++      if (!res?.success) {
++        toast.error(adminCompletionFailureMessage(res));
++        return;
++      }
++      toast.success("Booking completed by Admin emergency override");
+       await fetchBookingDetail();
+-      setActionDialog(null);
+-    } catch (error) {
++      closeCompletionDialog();
++    } catch (error: any) {
+       console.error("Error completing booking:", error);
+-      toast.error("Failed to complete booking");
++      toast.error(error?.message ?? "Failed to complete booking");
+     } finally {
+       setActionLoading(false);
+     }
+@@ -359,6 +371,11 @@
+               </div>
+               <div className="flex flex-wrap items-center gap-2">
+                 <BookingLifecycleBadge booking={booking} />
++                {completionMethodLabel(booking as CompletionEvidence) && (
++                  <Badge variant={completionMethodLabel(booking as CompletionEvidence)?.startsWith("Admin") ? "destructive" : "outline"}>
++                    {completionMethodLabel(booking as CompletionEvidence)}
++                  </Badge>
++                )}
+               </div>
+             </div>
+           </CardHeader>
+@@ -743,7 +760,7 @@
+               }}
+             >
+               <CheckCircle2 className="h-4 w-4 mr-2" />
+-              Mark as Completed
++              Complete without End OTP (emergency)
+               {!PAID_STATUSES.includes(booking.payment_status || '') && booking.status !== "completed" && (
+                 <Badge
+                   variant={codOnly ? "secondary" : "destructive"}
+@@ -809,25 +826,37 @@
+         />
+       )}
+       {/* Complete Confirmation Dialog */}
+-      <AlertDialog open={actionDialog === "complete"} onOpenChange={() => setActionDialog(null)}>
++      <AlertDialog open={actionDialog === "complete"} onOpenChange={(open) => { if (!open) closeCompletionDialog(); }}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+-            <AlertDialogTitle>Mark as Completed?</AlertDialogTitle>
++            <AlertDialogTitle>Complete without End OTP?</AlertDialogTitle>
+             <AlertDialogDescription>
+-              This will mark the booking as completed. Make sure the service has been delivered.
++              The normal way to complete a booking is the customer's End OTP after a verified Start OTP.
++              Use this only for a genuine emergency, and only when the service has been delivered.
+             </AlertDialogDescription>
+           </AlertDialogHeader>
++          <EmergencyOverrideFields
++            reason={overrideReason}
++            confirmation={overrideConfirmation}
++            onReasonChange={setOverrideReason}
++            onConfirmationChange={setOverrideConfirmation}
++            disabled={actionLoading}
++          />
+           <AlertDialogFooter>
+             <AlertDialogCancel disabled={actionLoading}>Cancel</AlertDialogCancel>
+-            <AlertDialogAction onClick={handleMarkComplete} disabled={actionLoading}>
+-              {actionLoading ? "Processing..." : "Mark Complete"}
++            <AlertDialogAction
++              onClick={(e) => { e.preventDefault(); handleMarkComplete(); }}
++              disabled={actionLoading || !canSubmitEmergencyOverride(overrideReason, overrideConfirmation)}
++              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
++            >
++              {actionLoading ? "Processing..." : "Complete by emergency override"}
+             </AlertDialogAction>
+           </AlertDialogFooter>
+         </AlertDialogContent>
+       </AlertDialog>
+ 
+       {/* Unpaid Completion Warning Dialog */}
+-      <AlertDialog open={actionDialog === "complete_unpaid"} onOpenChange={() => setActionDialog(null)}>
++      <AlertDialog open={actionDialog === "complete_unpaid"} onOpenChange={(open) => { if (!open) closeCompletionDialog(); }}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+             <AlertDialogTitle className={codOnly ? "" : "text-destructive"}>
+@@ -848,11 +877,18 @@
+               )}
+             </AlertDialogDescription>
+           </AlertDialogHeader>
++          <EmergencyOverrideFields
++            reason={overrideReason}
++            confirmation={overrideConfirmation}
++            onReasonChange={setOverrideReason}
++            onConfirmationChange={setOverrideConfirmation}
++            disabled={actionLoading}
++          />
+           <AlertDialogFooter>
+             <AlertDialogCancel disabled={actionLoading}>Go Back</AlertDialogCancel>
+             <AlertDialogAction
+-              onClick={handleMarkComplete}
+-              disabled={actionLoading}
++              onClick={(e) => { e.preventDefault(); handleMarkComplete(); }}
++              disabled={actionLoading || !canSubmitEmergencyOverride(overrideReason, overrideConfirmation)}
+               className={codOnly ? "" : "bg-destructive text-destructive-foreground hover:bg-destructive/90"}
+             >
+               {actionLoading ? "Processing..." : codOnly ? "Mark Complete (Cash Collected)" : "Complete Anyway (No Payout)"}

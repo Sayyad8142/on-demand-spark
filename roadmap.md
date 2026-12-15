@@ -1,3 +1,12 @@
+# Step-counter final implementation approval — 15 Dec 2026
+- [x] Stage and test the approved Admin completion policy (Start required for Admin End-OTP completion; audited emergency override) with Admin panel patch.
+- [x] Correct and strengthen the Cashfree beneficiary test (test file only); full Admin Edge suite passes on a private copy.
+- [x] Run fresh read-only pre-execution verification: fingerprints, settings, schedulers and 51-worker score preview.
+- [x] Update the standalone Admin prompt and the consolidated package.
+- [ ] Production execution (score 001 → 003 → 002 once → 004; Admin completion 001 → 002) — waits on the owner's explicit execution confirmation and backup check.
+- [ ] Admin panel integration — waits on the owner submitting the prompt/package in the Admin project.
+- [ ] Android release — waits on Admin/backend completion, the owner's Play versionCode confirmation, signing Mac and physical phones.
+
 # Step-counter final blocker resolution — 15 Dec 2026, preparation only
 - [x] Combine approved step-penalty retirement and equal +8/+3 heartbeat-bonus removal into one guarded policy migration.
 - [x] Run a private read-only combined preview for all 51 workers and prepare one all-worker correction without duplicate recalculation.

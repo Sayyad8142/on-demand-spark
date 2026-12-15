@@ -2,9 +2,26 @@
 
 Date: 15 December 2026. Continues from `de2ec6d3`; completed Worker tracking removal and earlier Admin patch work were not repeated.
 
-**Release status: NO-GO until the Admin OTP-override policy is resolved, production changes are separately approved/executed, Admin is integrated in its own project, and signed Android/device checks pass.**
+**Release status: NO-GO until the approved production changes are executed with explicit confirmation, Admin is integrated in its own project, and signed Android/device checks pass.**
 
 No production migration, live score/availability change, Edge deployment, payment/provider change, app publication or Play upload occurred. Production evidence came from SELECT-only queries, logs and one schema-invalid heartbeat request that cannot write a heartbeat.
+
+## 0. Update — final implementation approval (15 Dec 2026, later the same day)
+
+The owner approved the Admin OTP policy, the final scoring policy, the 45-minute/6-hour diagnostic thresholds,
+the migration sequence and the Cashfree test-only correction. Since then:
+
+- **Admin completion policy prepared and tested** — `admin-otp-policy/` (migration, rollback, verification, Admin
+  panel patch, 16 isolated database tests). This supersedes the "Universal Start-before-End policy: FAIL — owner
+  must select a policy" row below: the policy is chosen and staged; it is not yet applied.
+- **Cashfree test corrected (test file only)** — `admin/cashfree-test/`. Full Admin Edge suite on a private copy:
+  192 passed, 0 failed, 12 ignored.
+- **Fresh pre-execution verification** — `PRE-EXECUTION-VERIFICATION.md`. All fingerprints match; six workers now
+  show a projected change (the table in section 2 below is the earlier reading).
+- **Final Admin prompt** — `admin/ADMIN-INTEGRATION-PROMPT.md` covers all three Admin changes.
+
+Still nothing executed in production: no migration, score, availability, function deployment, payment change,
+publication or Play upload.
 
 ## 1. New blocker decisions and evidence
 
