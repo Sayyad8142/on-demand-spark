@@ -1,6 +1,12 @@
 -- PREPARATION ONLY. Run AFTER 001, only with separate score-correction approval.
 -- Capture returned before/after rows in the private Admin audit, never in a public report.
 BEGIN;
+DO $$ BEGIN
+  IF md5(regexp_replace(pg_get_functiondef('public.recalc_worker_priority_score_one(uuid)'::regprocedure), '\s+$', ''))
+      NOT IN ('b6cda0f8b725ae55b0fc65b8175613a9', 'f3fcdfaf14d2b4a2e215764d1838ed8f') THEN
+    RAISE EXCEPTION 'STEP_RETIREMENT_BASELINE_CHANGED:correction_requires_retirement';
+  END IF;
+END $$;
 CREATE TEMP TABLE step_retirement_before ON COMMIT DROP AS
 SELECT w.id AS worker_id, w.priority_score AS before_score, w.not_reached_7d AS before_not_reached,
        w.score_reason AS before_reason, count(e.id) AS historical_step_events,

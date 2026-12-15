@@ -573,3 +573,12 @@
 - [x] Verify OTP/heartbeat dependencies, isolated scoring/legacy compatibility, en/hi/te UI and 1,551 full regressions; production build/type/sync/permissions pass.
 - [ ] Admin integration and production corrections — require separate review and migration/deployment approval.
 - [ ] Signed native build and physical-device certification — require JDK/SDK/signing and a phone.
+
+## Step retirement — final release-blocker resolution, 15 December 2026
+- [x] Recheck live heartbeat/dispatch/priority and OTP definitions/settings with SELECT-only evidence; refresh historical projection.
+- [x] Validate 000–003, guard correction ordering and prepare separately approved optional heartbeat-fairness candidate; keep production untouched.
+- [x] Rebase/check Admin patch against latest accessible 7fd5e01f; full frontend tests/build/types pass, inherited Edge payment-test failure reproduced and left unchanged.
+- [x] Add Admin lifecycle and offline fairness/threshold regression tests; inventory existing relevant lint findings without unrelated refactoring.
+- [x] Final Worker regressions (1,557), build/type, sync/asset guard and consolidated release-blocker report; no production mutation.
+- [ ] Production retirement/Admin merge/endpoint parity/fairness policy and observed OTP exception resolution — require owner/Admin approval and deployed evidence.
+- [ ] Signed Android compilation, final merged manifest, AAB and real-device certification — require JDK/SDK/upload key/phone; no publication authorized.

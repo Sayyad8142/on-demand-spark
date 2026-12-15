@@ -2,6 +2,8 @@
 
 No production migration, score correction, function deployment, Admin edit, payment, publication or Play upload is authorized by this package. Worker source removes tracking; production retirement is incomplete until Admin applies the approved backend package.
 
+Final continuation evidence is in `FINAL-RELEASE-BLOCKERS.md`. Its refreshed production preview supersedes the earlier figures below. Admin's latest accessible snapshot is still 7fd5e01f; the complete patched Admin checks have now been exercised. Optional `004_heartbeat_priority_fairness_OPTIONAL.sql` is a separate scoring-policy decision, not part of the approved production policy. Correction 002 now refuses unrecognized scoring definitions, accepting only 001 or the explicitly approved optional 004 result.
+
 ## Application changes
 
 Remove `stepMonitoring.ts`, `activityRecognition.ts`, `MovementStatusCard.tsx`, `StepCounterPlugin.kt`, `MovementTrackingService.kt`, their registration/callers, activity-only onboarding and movement-only translations. Remove ACTIVITY_RECOGNITION and FOREGROUND_SERVICE_HEALTH. Keep active booking/acceptance state, cancellation and reassignment verification, update safety, OTP alarms, earnings, commission, bank/payout policy and all genuine app-inactivity diagnostics.

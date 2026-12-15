@@ -33,3 +33,15 @@ it('preserves notification-permission and missed-ACK scoring independently of ph
   expect((await db.query('SELECT reachability_status,reachability_score FROM workers')).rows[0])
     .toEqual({reachability_status:'risky',reachability_score:50});
 });
+it.each([
+  ['44 minutes',100,'healthy'],
+  ['46 minutes',75,'healthy'],
+  ['5 hours',75,'healthy'],
+  ['7 hours',50,'risky'],
+])('proposed %s age assessment preserves manual availability and priority',async(age,score,status)=>{
+  await db.exec(`UPDATE workers SET last_heartbeat_at=now()-interval '${age}',
+    fcm_token='simulated-token',no_ack_count=0,notification_permission_granted=true;
+    SELECT compute_worker_reachability('${W}');`);
+  expect((await db.query('SELECT reachability_status,reachability_score,is_available,priority_score FROM workers')).rows[0])
+    .toEqual({reachability_status:status,reachability_score:score,is_available:true,priority_score:'70'});
+});

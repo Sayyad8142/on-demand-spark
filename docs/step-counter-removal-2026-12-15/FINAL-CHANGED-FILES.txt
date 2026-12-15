@@ -1,0 +1,13 @@
+docs/step-counter-removal-2026-12-15/AGENTS.md
+docs/step-counter-removal-2026-12-15/FINAL-CHANGED-FILES.txt
+docs/step-counter-removal-2026-12-15/FINAL-RELEASE-BLOCKERS.md
+docs/step-counter-removal-2026-12-15/README.md
+docs/step-counter-removal-2026-12-15/admin/ADMIN-APPROVAL.md
+docs/step-counter-removal-2026-12-15/admin/bookingLifecycle.test.ts
+docs/step-counter-removal-2026-12-15/admin/retire-movement-ui.patch
+docs/step-counter-removal-2026-12-15/database/002_recalculate_affected.sql
+docs/step-counter-removal-2026-12-15/database/004_heartbeat_priority_fairness_OPTIONAL.sql
+docs/step-counter-removal-2026-12-15/database/005_recalculate_fairness_OPTIONAL.sql
+roadmap.md
+src/test/security/stepRetirement.test.ts
+src/test/security/stepRetirementConnectivity.test.ts

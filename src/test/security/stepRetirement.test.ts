@@ -81,6 +81,13 @@ describe('coordinated step retirement in isolated PostgreSQL', () => {
     await db.exec(correction); expect(Number((await score()).priority_score)).toBe(40);
     expect((await db.query('SELECT * FROM worker_reach_events')).rows).toHaveLength(2);
   });
+  it('refuses historical score correction before the penalty shield is installed', async () => {
+    await expect(db.exec(correction)).rejects.toThrow('correction_requires_retirement');
+    await db.exec('ROLLBACK');
+    await expect(db.exec(readFileSync(resolve(dir, '005_recalculate_fairness_OPTIONAL.sql'), 'utf8')))
+      .rejects.toThrow('fairness_correction_requires_policy');
+    await db.exec('ROLLBACK');
+  });
   it('refuses to overwrite an Admin scoring change made after the captured baseline', async () => {
     await db.exec('CREATE OR REPLACE FUNCTION recalc_worker_priority_score_one(p_worker_id uuid) RETURNS void LANGUAGE sql AS $$ SELECT $$;');
     await expect(db.exec(retirement)).rejects.toThrow('STEP_RETIREMENT_BASELINE_CHANGED');
@@ -93,5 +100,27 @@ describe('coordinated step retirement in isolated PostgreSQL', () => {
       is_step_generated_reach_event('admin','auto-detected: Only 0 steps') AS other,
       is_step_generated_reach_event(null,null) AS missing`);
     expect(r.rows[0]).toEqual({ step: true, other: false, missing: false });
+  });
+  it('optional fairness policy gives equal scores despite Android heartbeat delays and keeps genuine incidents', async () => {
+    await db.exec(retirement);
+    await db.exec("UPDATE ops_settings SET value='on'; UPDATE workers SET last_heartbeat_at=now();");
+    await event('admin', 'Confirmed worker incident');
+    await recalc();
+    expect(Number((await score()).priority_score)).toBe(43);
+    await db.exec("UPDATE workers SET last_heartbeat_at=now()-interval '30 minutes';");
+    await recalc();
+    expect(Number((await score()).priority_score)).toBe(35);
+    await db.exec(readFileSync(resolve(dir, '004_heartbeat_priority_fairness_OPTIONAL.sql'), 'utf8'));
+    for (const age of ['0 minutes', '5 minutes', '30 minutes', '8 hours']) {
+      await db.exec(`UPDATE workers SET last_heartbeat_at=now()-interval '${age}';`);
+      await recalc();
+      expect(Number((await score()).priority_score)).toBe(35);
+      expect((await score()).not_reached_7d).toBe(1);
+    }
+    await db.exec(correction);
+    expect(Number((await score()).priority_score)).toBe(35);
+    await db.exec(readFileSync(resolve(dir, '005_recalculate_fairness_OPTIONAL.sql'), 'utf8'));
+    expect(Number((await score()).priority_score)).toBe(35);
+    expect((await db.query('SELECT * FROM worker_reach_events')).rows).toHaveLength(1);
   });
 });
