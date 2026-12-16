@@ -1,15 +1,20 @@
 // @vitest-environment node
-// Isolated proof for undeployed proposals 007/008; no live data or production calls.
+// Isolated proof for undeployed, two-stage proposals 007/008; no live calls.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const dir = resolve(__dirname, '../../../docs/security-phase1-2026-12-16');
-const FLATS = readFileSync(resolve(dir, '007_flats_public_catalogue_PROPOSED.sql'), 'utf8');
-const FLATS_ROLLBACK = readFileSync(resolve(dir, '007_flats_public_catalogue_PROPOSED_ROLLBACK.sql'), 'utf8');
-const CONFIG = readFileSync(resolve(dir, '008_app_config_public_projection_PROPOSED.sql'), 'utf8');
-const CONFIG_ROLLBACK = readFileSync(resolve(dir, '008_app_config_public_projection_PROPOSED_ROLLBACK.sql'), 'utf8');
+const FLATS_A = readFileSync(resolve(dir, '007_flats_public_catalogue_PROPOSED.sql'), 'utf8');
+const FLATS_B = readFileSync(resolve(dir, '007B_flats_base_table_restrictions_PROPOSED.sql'), 'utf8');
+const FLATS_A_ROLLBACK = readFileSync(resolve(dir, '007_flats_public_catalogue_PROPOSED_ROLLBACK.sql'), 'utf8');
+const FLATS_B_ROLLBACK = readFileSync(resolve(dir, '007B_flats_base_table_restrictions_PROPOSED_ROLLBACK.sql'), 'utf8');
+const CONFIG_A = readFileSync(resolve(dir, '008_app_config_public_projection_PROPOSED.sql'), 'utf8');
+const CONFIG_B = readFileSync(resolve(dir, '008B_app_config_base_table_restrictions_PROPOSED.sql'), 'utf8');
+const CONFIG_A_ROLLBACK = readFileSync(resolve(dir, '008_app_config_public_projection_PROPOSED_ROLLBACK.sql'), 'utf8');
+const CONFIG_B_ROLLBACK = readFileSync(resolve(dir, '008B_app_config_base_table_restrictions_PROPOSED_ROLLBACK.sql'), 'utf8');
+const VERIFY = readFileSync(resolve(dir, '009_public_access_verification_PROPOSED.sql'), 'utf8');
 const ADMIN = '33333333-3333-3333-3333-333333333333';
 const PRIVILEGED_ADMIN = '44444444-4444-4444-4444-444444444444';
 const CUSTOMER = '55555555-5555-5555-5555-555555555555';
@@ -43,6 +48,7 @@ beforeEach(async () => {
       SET search_path TO 'public' AS $$ SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id=_user_id AND role=_role) $$;
     CREATE FUNCTION is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
       SET search_path TO 'public' AS $$ SELECT public.has_role(auth.uid(), 'admin'::public.app_role) $$;
+    CREATE TABLE communities(id uuid PRIMARY KEY, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE profiles(id uuid PRIMARY KEY, flat_id uuid, community_id uuid);
     CREATE TABLE flats(id uuid PRIMARY KEY, building_id uuid, community_id uuid NOT NULL, flat_no text NOT NULL,
       created_at timestamptz, updated_at timestamptz, display_name text, tower integer, floor integer, door integer, flat_size text);
@@ -75,6 +81,7 @@ beforeEach(async () => {
     CREATE POLICY "app_config_admin_update" ON app_config FOR UPDATE TO PUBLIC USING (is_admin()) WITH CHECK (is_admin());
     INSERT INTO user_roles VALUES ('${ADMIN}','admin'), ('${PRIVILEGED_ADMIN}','admin'),
       ('${CUSTOMER}','customer'), ('${OTHER_USER}','customer'), ('${WORKER_AUTH}','worker');
+    INSERT INTO communities VALUES ('${COMMUNITY}',true), ('${OTHER_COMMUNITY}',false);
     INSERT INTO flats(id,building_id,community_id,flat_no,display_name,tower,floor,door,flat_size) VALUES
       ('${FLAT}','${BUILDING}','${COMMUNITY}','101','Synthetic home',1,1,1,'2BHK'),
       ('${OTHER_FLAT}',NULL,'${OTHER_COMMUNITY}','V1','Other home',NULL,NULL,NULL,'3BHK');
@@ -85,61 +92,85 @@ beforeEach(async () => {
 });
 afterEach(async () => { await db.close(); });
 
-describe('undeployed public-access error proposals', () => {
-  it('007 preserves flat selection and own-size reads while hiding the complete catalogue', async () => {
+describe('undeployed two-stage public-access corrections', () => {
+  it('Stage A adds minimal readers while every legacy installed-app table read remains unchanged', async () => {
     expect(await as(null, 'SELECT flat_size FROM flats', 'anon')).toHaveLength(2);
-    await db.exec(FLATS);
+    expect(await as(null, 'SELECT bypass_worker_freshness_gate FROM app_config', 'anon')).toHaveLength(1);
+    await db.exec(FLATS_A); await db.exec(CONFIG_A);
 
-    await expect(as(null, 'SELECT flat_size FROM flats', 'anon')).rejects.toThrow(/permission denied/);
-    expect(await as(CUSTOMER, 'SELECT flat_size FROM flats')).toEqual([]);
+    expect(await as(null, 'SELECT flat_size FROM flats', 'anon')).toHaveLength(2);
+    expect(await as(null, 'SELECT bypass_worker_freshness_gate FROM app_config', 'anon')).toHaveLength(1);
     const rows = await as<Record<string, unknown>>(null,
       `SELECT * FROM get_community_flats('${COMMUNITY}','${BUILDING}')`, 'anon');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toEqual({ id: FLAT, building_id: BUILDING, community_id: COMMUNITY, flat_no: '101', display_name: 'Synthetic home' });
+    expect(rows).toEqual([{ id: FLAT, building_id: BUILDING, community_id: COMMUNITY, flat_no: '101', display_name: 'Synthetic home' }]);
     expect(rows[0]).not.toHaveProperty('flat_size');
     expect(rows[0]).not.toHaveProperty('tower');
-    expect(await as(null, `SELECT * FROM get_community_flats('${OTHER_COMMUNITY}',NULL)`, 'anon')).toHaveLength(1);
+    expect(await as(null, `SELECT * FROM get_community_flats('${OTHER_COMMUNITY}',NULL)`, 'anon')).toEqual([]);
 
-    expect((await as<{ get_my_flat_size: string }>(CUSTOMER, 'SELECT get_my_flat_size()'))[0].get_my_flat_size).toBe('2BHK');
-    expect((await as<{ get_my_flat_size: string }>(OTHER_USER, 'SELECT get_my_flat_size()'))[0].get_my_flat_size).toBe('3BHK');
-    expect((await as<{ get_my_flat_size: string | null }>(WORKER_AUTH, 'SELECT get_my_flat_size()'))[0].get_my_flat_size).toBeNull();
-    await expect(as(null, 'SELECT get_my_flat_size()', 'anon')).rejects.toThrow(/permission denied/);
-
-    for (const uid of [ADMIN, PRIVILEGED_ADMIN]) {
-      expect(await as(uid, 'SELECT flat_size FROM flats')).toHaveLength(2);
+    const config = (await as<{ get_public_app_config: Record<string, unknown> }>(null, 'SELECT get_public_app_config()', 'anon'))[0].get_public_app_config;
+    expect(config).toMatchObject({ enable_pay_after_service: true, bookings_paused: false,
+      scheduled_bookings_paused: true, bookings_paused_message: 'Synthetic pause', support_phone: 'public-support' });
+    expect(Object.keys(config)).toHaveLength(17);
+    for (const key of ['bypass_worker_freshness_gate','worker_support_phone','enable_bank_payout_details',
+      'disable_online_payments','min_worker_version_code','play_store_url_worker','id','created_at']) {
+      expect(config).not.toHaveProperty(key);
     }
-    expect(await as(ADMIN, `UPDATE flats SET flat_size='4BHK' WHERE id='${FLAT}' RETURNING id`)).toHaveLength(1);
-    expect(await as(null, 'SELECT flat_size FROM flats', 'service_role')).toHaveLength(2);
   });
 
-  it('008 returns only customer-safe configuration and preserves Admin/internal management', async () => {
-    expect(await as(null, 'SELECT bypass_worker_freshness_gate FROM app_config', 'anon')).toHaveLength(1);
-    await db.exec(CONFIG);
+  it('007 Stage B hides all flat details from public base reads while preserving Admin and internal access', async () => {
+    await db.exec(FLATS_A); await db.exec(FLATS_B);
+    await expect(as(null, 'SELECT flat_size FROM flats', 'anon')).rejects.toThrow(/permission denied/);
+    expect(await as(CUSTOMER, 'SELECT flat_size FROM flats')).toEqual([]);
+    expect(await as(WORKER_AUTH, 'SELECT id FROM flats')).toEqual([]);
+    expect(await as(null, `SELECT * FROM get_community_flats('${COMMUNITY}','${BUILDING}')`, 'anon')).toHaveLength(1);
+    for (const uid of [ADMIN, PRIVILEGED_ADMIN]) expect(await as(uid, 'SELECT flat_size FROM flats')).toHaveLength(2);
+    expect(await as(ADMIN, `UPDATE flats SET flat_size='4BHK' WHERE id='${FLAT}' RETURNING id`)).toHaveLength(1);
+    expect(await as(null, 'SELECT tower,flat_size FROM flats', 'service_role')).toHaveLength(2);
+  });
 
+  it('008 Stage B hides internal configuration while preserving Admin management and public flags', async () => {
+    await db.exec(CONFIG_A); await db.exec(CONFIG_B);
     await expect(as(null, 'SELECT support_phone FROM app_config', 'anon')).rejects.toThrow(/permission denied/);
     expect(await as(CUSTOMER, 'SELECT support_phone FROM app_config')).toEqual([]);
     const result = (await as<{ get_public_app_config: Record<string, unknown> }>(null, 'SELECT get_public_app_config()', 'anon'))[0].get_public_app_config;
-    expect(result).toMatchObject({
-      enable_pay_after_service: true, bookings_paused: false, scheduled_bookings_paused: true,
-      bookings_paused_message: 'Synthetic pause', support_phone: 'public-support', play_store_url_user: 'user-store',
-    });
-    for (const privateField of ['bypass_worker_freshness_gate','worker_support_phone','worker_release_notes',
-      'enable_bank_payout_details','disable_online_payments','min_worker_version_code','play_store_url_worker','id']) {
-      expect(result).not.toHaveProperty(privateField);
-    }
-    for (const uid of [ADMIN, PRIVILEGED_ADMIN]) {
-      expect(await as(uid, 'SELECT bypass_worker_freshness_gate FROM app_config')).toHaveLength(1);
-    }
+    expect(result).toMatchObject({ enable_pay_after_service: true, bookings_paused: false,
+      scheduled_bookings_paused: true, support_phone: 'public-support', play_store_url_user: 'user-store' });
+    for (const uid of [ADMIN, PRIVILEGED_ADMIN]) expect(await as(uid, 'SELECT bypass_worker_freshness_gate FROM app_config')).toHaveLength(1);
     expect(await as(ADMIN, 'UPDATE app_config SET bookings_paused=true RETURNING id')).toHaveLength(1);
+    expect(await as(CUSTOMER, 'UPDATE app_config SET bookings_paused=true RETURNING id')).toEqual([]);
     expect(await as(null, 'SELECT bypass_worker_freshness_gate FROM app_config', 'service_role')).toHaveLength(1);
+    await as(null, 'DELETE FROM app_config', 'service_role');
+    expect(await as(ADMIN, "INSERT INTO app_config(enable_pay_after_service) VALUES(false) RETURNING id,enable_pay_after_service")).toHaveLength(1);
   });
 
-  it('targeted rollbacks restore only the captured public policies and remove proposed RPCs', async () => {
-    await db.exec(FLATS); await db.exec(CONFIG);
-    await db.exec(FLATS_ROLLBACK); await db.exec(CONFIG_ROLLBACK);
+  it('targeted rollbacks restore captured table access before removing only the new readers', async () => {
+    await db.exec(FLATS_A); await db.exec(CONFIG_A); await db.exec(FLATS_B); await db.exec(CONFIG_B);
+    await db.exec(FLATS_B_ROLLBACK); await db.exec(CONFIG_B_ROLLBACK);
     expect(await as(null, 'SELECT flat_size FROM flats', 'anon')).toHaveLength(2);
     expect(await as(null, 'SELECT support_phone FROM app_config', 'anon')).toHaveLength(1);
+    expect(await as(null, `SELECT * FROM get_community_flats('${COMMUNITY}','${BUILDING}')`, 'anon')).toHaveLength(1);
+    expect((await as(null, 'SELECT get_public_app_config()', 'anon'))).toHaveLength(1);
+    await db.exec(FLATS_A_ROLLBACK); await db.exec(CONFIG_A_ROLLBACK);
     await expect(as(null, `SELECT * FROM get_community_flats('${COMMUNITY}',NULL)`, 'anon')).rejects.toThrow(/does not exist/);
     await expect(as(null, 'SELECT get_public_app_config()', 'anon')).rejects.toThrow(/does not exist/);
+  });
+
+  it('read-only verification passes only after both Stage A and Stage B corrections', async () => {
+    await db.exec(FLATS_A); await db.exec(CONFIG_A); await db.exec(FLATS_B); await db.exec(CONFIG_B);
+    const rows = await db.query<{ label: string; ok: boolean }>(VERIFY);
+    expect(rows.rows).toHaveLength(15);
+    expect(rows.rows.every(row => row.ok)).toBe(true);
+  });
+
+  it('007 refuses to stack on the separate Admin flat-view package', async () => {
+    await db.exec(FLATS_A);
+    await db.exec('CREATE VIEW admin_flats AS SELECT * FROM flats');
+    await expect(db.exec(FLATS_B)).rejects.toThrow(/CONFLICTING_ADMIN_FLATS_PACKAGE/);
+  });
+
+  it('008 refuses to stack on the separate Admin private-config package', async () => {
+    await db.exec(CONFIG_A);
+    await db.exec('CREATE SCHEMA admin_private; CREATE TABLE admin_private.app_operational_config(singleton boolean PRIMARY KEY)');
+    await expect(db.exec(CONFIG_B)).rejects.toThrow(/CONFLICTING_ADMIN_CONFIG_PACKAGE/);
   });
 });

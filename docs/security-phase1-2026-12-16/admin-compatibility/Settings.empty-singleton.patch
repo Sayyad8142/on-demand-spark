@@ -1,0 +1,24 @@
+--- a/src/pages/Settings.tsx
++++ b/src/pages/Settings.tsx
+@@ -158,8 +158,8 @@
+ 
+       if (error) throw error;
+ 
+-      const operational = await fetchAdminOperationalConfig();
+       if (data) {
++        const operational = await fetchAdminOperationalConfig();
+         setAppConfig({ ...data, ...operational } as unknown as AppConfig);
+       } else {
+         // No row exists — create the singleton (admin-only INSERT policy).
+@@ -170,7 +170,10 @@
+           .maybeSingle();
+         console.log('[Admin app_config INSERT singleton]', { insertError, insertedId: inserted?.id });
+         if (insertError) throw insertError;
+-        if (inserted) setAppConfig({ ...inserted, ...operational } as unknown as AppConfig);
++        if (inserted) {
++          const operational = await fetchAdminOperationalConfig();
++          setAppConfig({ ...inserted, ...operational } as unknown as AppConfig);
++        }
+       }
+     } catch (error) {
+       console.error('Error fetching app config:', error);

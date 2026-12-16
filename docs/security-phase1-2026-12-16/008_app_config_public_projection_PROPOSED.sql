@@ -1,12 +1,23 @@
--- PROPOSED ONLY — NOT DEPLOYED.
--- Requires User App configuration readers to use get_public_app_config() first.
--- Administrator configuration management and internal service-role reads remain available.
+-- PROPOSED STAGE A ONLY — NOT DEPLOYED.
+-- Adds the customer-safe configuration reader without changing existing access.
+-- The canonical row is the oldest singleton, matching booking-pause enforcement.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION public.get_public_app_config()
+DO $guard$
+BEGIN
+  IF to_regclass('public.app_config') IS NULL THEN
+    RAISE EXCEPTION 'APP_CONFIG_MISSING';
+  END IF;
+  IF to_regprocedure('public.get_public_app_config()') IS NOT NULL THEN
+    RAISE EXCEPTION 'PUBLIC_CONFIG_READER_ALREADY_EXISTS';
+  END IF;
+END
+$guard$;
+
+CREATE FUNCTION public.get_public_app_config()
 RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path = ''
 AS $$
 DECLARE v_result jsonb;
 BEGIN
@@ -35,18 +46,8 @@ BEGIN
   RETURN coalesce(v_result, '{}'::jsonb);
 END;
 $$;
+
 REVOKE ALL ON FUNCTION public.get_public_app_config() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_app_config() TO anon, authenticated, service_role;
-
-DROP POLICY IF EXISTS "Public can read app_config" ON public.app_config;
-DROP POLICY IF EXISTS "app_config_authenticated_read" ON public.app_config;
-DROP POLICY IF EXISTS "app_config_admin_read" ON public.app_config;
-CREATE POLICY "app_config_admin_read" ON public.app_config
-  FOR SELECT TO authenticated USING (public.is_admin());
-DROP POLICY IF EXISTS "app_config_admin_update" ON public.app_config;
-CREATE POLICY "app_config_admin_update" ON public.app_config
-  FOR UPDATE TO authenticated
-  USING (public.is_admin()) WITH CHECK (public.is_admin());
-REVOKE ALL ON TABLE public.app_config FROM PUBLIC, anon;
 
 COMMIT;

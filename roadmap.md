@@ -12,7 +12,9 @@
 - [x] Investigate academy lesson targets, payout notification templates and current/historical QR dependencies; fresh scan has 48 findings and no scanner-only resolution is assumed.
 - [x] Deploy and independently verify Academy lesson-target 005 and payout-template 006; all 57 templates retain their fingerprint, service rendering passes 19 keys × 3 languages, and fresh scan is 47 findings.
 - [x] Investigate both remaining errors and stage undeployed 007 flats / 008 app-config fixes with rollbacks and isolated tests; full Worker regression passed 163 files / 1,615 tests plus 24 focused security tests.
-- [ ] Flats/app-config restrictions await coordinated User App reader migration, supported-version decision and separate production approval; QR remains unchanged pending signed-image compatibility.
+- [x] Split flats/app-config into function-first Stage A and restriction Stage B; replace the invalid Supabase-session own-size idea with a Firebase-verified endpoint, prepare User/Admin handoffs, add conflict guards, verification and targeted rollbacks.
+- [x] Isolated verification: 7 PGlite policy/rollback/conflict tests, 40 User reader/registration tests, 5 Deno ownership tests, 2 Admin contract tests and 484 User App regressions across 23 suites; full Worker suite passed 164 files / 1,622 tests; disposable User App build passed. No real bookings/payments/payouts.
+- [ ] Stage A deployment, User App native releases and Stage B restrictions await coordinated Admin source resolution, oldest-supported physical app checks and separate production approval; QR remains unchanged pending signed-image compatibility.
 
 # Bank document scan fix — 16 Dec 2026
 - [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.
