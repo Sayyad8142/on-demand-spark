@@ -1,3 +1,11 @@
+# Security completion — 16 Dec 2026 (continuing 611efd00, preserving 48042073)
+- [x] Finished tested User/Admin compatibility and signed-QR handoffs; one prompt per project.
+- [x] Deployed verified own-worker/own-offer diagnostic endpoint and policy 014; tests/rollback/live rejection checks passed.
+- [x] Verified paid-booking authority and prepared isolated guard/handoff without repricing commitments or changing funds.
+- [x] Completed regressions, current 22-finding tracker, exact dashboard/release actions and consolidated report.
+- [ ] User/Admin source application and mobile retirement — blocked by read-only cross-project access and store/device release gates.
+- [ ] Flats/config/QR restrictions — blocked by compatible releases; do not deploy prematurely.
+
 # Booking acceptance and diagnostic audit — 16 Dec 2026
 - [x] Read current Worker/native paths, Admin module snapshot and live event/response/availability definitions and aggregate metrics.
 - [x] Document missing timeout/cancellation events, inferred delivery, stale activity and statistic-tampering surfaces; prepare diagnostic-only corrections and rollback requirements.
@@ -12,7 +20,7 @@
 - [ ] User App release with the prepared readers — waits on owner approval to publish.
 - [ ] Admin removes its conflicting privacy package and adopts the signed-image QR handoff — waits on the Admin project.
 - [ ] 007B / 008B / QR 002 restrictions — wait on the two items above and retirement of old User App versions.
-- [ ] Server-side paid-quote validation — waits on owner approval (touches pricing/payments).
+- [ ] Server-side paid-quote integration — waits on User/Admin write access and complete transactional safety verification; no extra routine approval requested.
 - [ ] Auth dashboard settings (leaked-password protection, OTP expiry, Postgres patch) — owner action in Supabase dashboard.
 
 # Phase 1 focused security corrections — 16 Dec 2026

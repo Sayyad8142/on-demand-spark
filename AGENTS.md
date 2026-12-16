@@ -62,3 +62,5 @@ For every development task in this repository:
 Explicit approval is required before publishing, deploying Edge Functions, executing database migrations, modifying production data, or disclosing secrets. Merge approval covers the merge only. Keep credentials out of reports, logs, and pull requests.
 
 Keep reports short and clear. State what changed, which checks passed, and what still needs approval or verification.
+
+- Missed-booking diagnostics bind both session worker and offer identifiers in the handler and RLS; retain nested legacy snapshots and generic errors. Why: caller user IDs must not attribute or reveal another worker’s diagnostics.

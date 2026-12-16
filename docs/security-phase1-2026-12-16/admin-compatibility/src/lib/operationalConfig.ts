@@ -33,12 +33,17 @@ export async function saveAdminOperationalConfig(
   bypass: boolean,
   enableBank: boolean,
 ): Promise<AdminOperationalConfig> {
+  const { data: row, error: lookupError } = await supabase.from("app_config")
+    .select("id").order("created_at", { ascending: true }).limit(1).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (!row) throw new Error("Operational configuration unavailable");
   const { data, error } = await supabase
     .from("app_config")
     .update({
       bypass_worker_freshness_gate: bypass,
       enable_bank_payout_details: enableBank,
     })
+    .eq("id", row.id)
     .select(FIELDS)
     .single();
   if (error) throw error;

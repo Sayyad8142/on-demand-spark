@@ -1,0 +1,48 @@
+tests/address-catalog.test.ts:
+ 6 pass
+ 0 fail
+tests/booking-pause.test.ts:
+ 6 pass
+ 0 fail
+tests/flat-size-client.test.ts:
+ 5 pass
+ 0 fail
+tests/app-config-flags.test.ts:
+tests/app-config-flags.test.ts:22:53)
+tests/app-config-flags.test.ts:25:27)
+ 3 pass
+ 0 fail
+tests/public-access-reader-contract.test.ts:
+ 5 pass
+ 0 fail
+tests/profile-address-selection.test.ts:
+ 9 pass
+ 0 fail
+tests/profile-flat-link.test.ts:
+ 6 pass
+ 0 fail
+tests/maid-admin-pricing.test.ts:
+ 35 pass
+ 0 fail
+tests/bathroom-pricing.test.ts:
+ 52 pass
+ 0 fail
+tests/committed-quote-gate.test.ts:
+ 16 pass
+ 0 fail
+tests/paid-quote-admission.test.ts:
+ 10 pass
+ 0 fail
+tests/wallet-ledger.test.ts:
+ 20 pass
+ 0 fail
+tests/wallet-pay-cancel-safety.test.ts:
+ 7 pass
+ 0 fail
+tests/wallet-confirmation-retry.test.ts:
+tests/wallet-confirmation-retry.test.ts:17:24)",
+ 1 pass
+ 0 fail
+tests/pricing-interval.test.ts:
+ 4 pass
+ 0 fail

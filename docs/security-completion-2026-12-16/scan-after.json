@@ -1,0 +1,223 @@
+{
+  "act_on_findings": "The management field is each finding's saved scan state: 'active' findings can be fixed or ignored (manage_security_finding / ignore_security_finding); 'ignored_by_user' findings were dismissed by the user — do not fix, re-propose, or re-report them; 'not_persisted' findings are not active in the saved status (for example a fix was marked since the scanner last ran) and cannot be ignored or marked fixed — fix real issues in code and rescan to confirm.",
+  "completion_status": "complete",
+  "count": 22,
+  "counts_by_level": {
+    "error": 2,
+    "info": 12,
+    "warn": 8
+  },
+  "findings": [
+    {
+      "description": "An access rule on flats lets anyone read every record in it, with no limit on which ones they can see. The same check found 1 more problem in the same place.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_15fcd7d2e0db7263",
+      "level": "error",
+      "management": "active",
+      "name": "Anyone can read every record in flats",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on app_config lets anyone read every record, including the phone numbers stored in it. The same check found 1 more problem in the same place.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_2d9f3a1bfab6468a",
+      "level": "error",
+      "management": "active",
+      "name": "Anyone can see the phone numbers in app_config",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "The function admin_set_payout_programme assembles database commands from what whoever signs up passes in, so a crafted value can change what it runs.",
+      "id": "DB_CONFIG",
+      "internal_id": "lov_db_function_definer_executable_v1_b63a7ca628e8a4aa",
+      "level": "warn",
+      "management": "active",
+      "name": "Caller input shapes the commands admin_set_payout_programme runs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on app_bundles lets anyone read every record in it, with no limit on which ones they can see.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_35d03587c64be9bb",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can read every record in app_bundles",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on contact_leads lets anyone add any record to it without any check on what it contains.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_367e599c15741e3b",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can add any record to contact_leads",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on settings lets anyone read every record in it, with no limit on which ones they can see.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_46e6b12511026501",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can read every record in settings",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on leads lets anyone add any record to it without any check on what it contains. The same check found 1 more problem in the same place.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_8ba6c09b2179e47a",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can add any record to leads",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on callback_requests lets anyone add any record to it without any check on what it contains.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_a2f4c58c1d74ebbf",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can add any record to callback_requests",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on banners lets anyone read every record in it, with no limit on which ones they can see.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_a4254fc57f7a3eb5",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can read every record in banners",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on faq_feedback lets anyone add any record to it without any check on what it contains.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_f676ce0b0c190f9e",
+      "level": "warn",
+      "management": "active",
+      "name": "Anyone can add any record to faq_feedback",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Your app does not check new or changed passwords against known leaks, so people can pick passwords that attackers already have on their lists.",
+      "id": "AUTH_CONFIG",
+      "internal_id": "lov_db_auth_leaked_password_protection_v1",
+      "level": "info",
+      "management": "active",
+      "name": "People can choose a password that is already leaked",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on app_update_configs lets anyone read every record in it, with no limit on which ones they can see.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_15b6342939e4f82e",
+      "level": "info",
+      "management": "active",
+      "name": "Anyone can read every record in app_update_configs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "An access rule on testimonials lets anyone read every record in it, with no limit on which ones they can see.",
+      "id": "RLS_EXPOSURE",
+      "internal_id": "lov_db_rls_tautology_permissive_v1_b9d8bddab2343b19",
+      "level": "info",
+      "management": "active",
+      "name": "Anyone can read every record in testimonials",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in app-pdfs are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_18dceeccaf123af9",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in app-pdfs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in worker-photos are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_37edce43584916ab",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in worker-photos",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in ota-bundles are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_3c7ed5f75199f8a5",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in ota-bundles",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in app-pdfs are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_7f386e4caf6c5399",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in app-pdfs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in legal-pdfs are already public to anyone with a link, and this rule also lets whoever signs up list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_904fd47866e3b5a7",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets whoever signs up list files in legal-pdfs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in worker-upi-qr are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_95a0fb0798d7bb4e",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in worker-upi-qr",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in app-pdfs and legal-pdfs are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_9a35b5ee6967d0ff",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in app-pdfs and legal-pdfs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in app-pdfs are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_c39d09cef18323a8",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in app-pdfs",
+      "scanner": "lov_pgscan"
+    },
+    {
+      "description": "Files in app-pdfs are already public to anyone with a link, and this rule also lets anyone list the files it covers there.",
+      "id": "STORAGE_EXPOSURE",
+      "internal_id": "lov_db_storage_objects_owner_unbound_v1_e9efbdd0a76292d9",
+      "level": "info",
+      "management": "active",
+      "name": "A rule lets anyone list files in app-pdfs",
+      "scanner": "lov_pgscan"
+    }
+  ],
+  "metadata": {
+    "app_mcp": {
+      "items_found": 0,
+      "status": "success",
+      "version": "1.0"
+    },
+    "lov_pgscan": {
+      "items_found": 22,
+      "status": "success",
+      "version": "0.2.8"
+    }
+  },
+  "scanned_at": "2026-12-16T14:34:16.498029409Z"
+}
