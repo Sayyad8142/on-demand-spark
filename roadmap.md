@@ -2,6 +2,7 @@
 - [x] Verify retired tracking is absent from active Worker/native source and current bundled assets.
 - [x] Confirm read-only compatibility with the three installed final production policy fingerprints; no repeated migration/correction.
 - [x] Prepare exact Mac build/sign/merged-manifest/device instructions and final standalone Admin handoff.
+- [x] Final offline regressions: 160 files / 1,582 tests passed sequentially; initial two-worker setup timeouts resolved without test/application changes.
 - [ ] Actual Admin integration and restricted emergency permission — waits on work in the separate Admin project and owner approval of any new access control; OTP SQL remains on hold.
 - [ ] Signed Android release — waits on current Play maximum, Mac JDK/SDK/upload key, native compilation/manifest evidence and physical-device checks.
 

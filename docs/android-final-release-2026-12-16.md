@@ -19,6 +19,9 @@ permission has been approved. No Edge deployment or publication is part of these
   `0d832b19c0a33f33a84afd351cfb03e8`. No database writes or score correction were performed.
 - Version files agree on **10.0.09 / 109**, package `app.didisnow.worker`, min SDK 24, target/compile SDK 36.
   Release planner/check passed with a synthetic maximum of 108; this is **not** Play Console clearance.
+- Final offline suite passed sequentially: **160 files / 1,582 tests**. The initial two-worker run had two
+  PostgreSQL setup timeouts; rerunning with one worker passed without changing tests, timeouts or app logic.
+  The documented manifest verifier also passed isolated positive/forbidden-service/forbidden-permission fixtures.
 - Java, Android SDK, upload keystore and physical phones are unavailable in this sandbox. Native compilation,
   merged manifest, signing and device results must be obtained on the Mac. No signed AAB is included in this kit.
 
@@ -57,7 +60,7 @@ the existing planner, then review its output. If it reports any other result, st
 # Run only when the previous result was "planned":
 # bun run release:plan -- --highest "$HIGHEST_PLAY_CODE" --write
 bun run android:release-check -- "$HIGHEST_PLAY_CODE"
-bun run test --maxWorkers=2
+bun run test --maxWorkers=1
 bunx tsgo -b --noEmit
 bun run build
 bunx cap sync android
