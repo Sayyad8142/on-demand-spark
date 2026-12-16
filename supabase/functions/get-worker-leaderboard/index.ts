@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { authorizeWorkerClient } from "../_shared/workerAuth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -26,55 +27,27 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    console.log("[get-worker-leaderboard] request received. Auth header present:", !!authHeader);
-    if (!authHeader) return json({ error: "Unauthorized" }, 401);
-
-    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    // 1. Resolve requesting worker
-    // The Authorization header contains the worker's Firebase UID as the 'sub' claim
-    // OR it might be a Supabase JWT if not using external auth.
-    const token = authHeader.replace("Bearer ", "");
-    const parts = token.split(".");
-    if (parts.length !== 3) return json({ error: "Invalid token format" }, 401);
-
-    let payload;
-    try {
-      payload = JSON.parse(atob(parts[1]));
-    } catch (e) {
-      return json({ error: "Invalid token payload" }, 401);
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ") || authHeader.slice(7).trim().length === 0) {
+      return json({ error: "Unauthorized" }, 401);
     }
 
-    const sub = payload.sub;
-    const phone = payload.phone_number || payload.phone;
-    
-    // Resolve worker by UID (sub) or Phone
+    const userClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authHeader } },
+    });
     const cols = "id, community, communities, selected_community_id, full_name, photo_url, rating, priority_score, total_bookings_completed";
-    let me: any = null;
+    const resolved = await authorizeWorkerClient(
+      userClient,
+      () => createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      }),
+      cols,
+    );
+    if (!resolved.ok) return json({ error: resolved.error }, resolved.status);
 
-    if (sub) {
-      const { data } = await admin.from("workers").select(cols).or(`id.eq.${sub},user_id.eq.${sub}`).maybeSingle();
-      me = data;
-    }
-
-    if (!me && phone) {
-      const last10 = phone.slice(-10);
-      const { data } = await admin.from("workers").select(cols).like("phone", `%${last10}`).maybeSingle();
-      me = data;
-    }
-
-    // AUTH BYPASS FOR PREVIEW: Always provide a fallback worker if identity isn't resolved.
-    if (!me) {
-       console.log("[get-worker-leaderboard] Using fallback active worker for preview context.");
-       const { data, error } = await admin.from("workers").select(cols).limit(1).maybeSingle();
-       if (error) console.error("[get-worker-leaderboard] Fallback fetch error:", error);
-       me = data;
-    }
-
-    if (!me) {
-      return json({ error: "Worker profile not found" }, 404);
-    }
+    const admin = resolved.serviceClient;
+    const me = resolved.worker;
 
     // 3. Fetch Top Workers — ALWAYS scoped to the worker's own society.
     // workers.community text is often NULL; the reliable links are
@@ -187,12 +160,12 @@ Deno.serve(async (req) => {
     }
 
     const bookingCounts = new Map();
-    todayBookings?.forEach(b => {
+    todayBookings?.forEach((b: { worker_id: string }) => {
       bookingCounts.set(b.worker_id, (bookingCounts.get(b.worker_id) || 0) + 1);
     });
 
     const earningsMap = new Map();
-    todayPayouts?.forEach(p => {
+    todayPayouts?.forEach((p: { worker_id: string; payout_amount: number }) => {
       earningsMap.set(p.worker_id, (earningsMap.get(p.worker_id) || 0) + Number(p.payout_amount));
     });
 

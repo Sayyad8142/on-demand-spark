@@ -2,6 +2,7 @@
 // Uses service_role internally to bypass RLS and validate worker_id server-side.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { authorizeWorkerClient } from "../_shared/workerAuth.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -11,8 +12,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const {
-      worker_id,
-      user_id,
+      worker_id: requestedWorkerId,
+      user_id: requestedUserId,
       booking_id,
       booking_request_id,
       reason,
@@ -34,25 +35,50 @@ Deno.serve(async (req) => {
       extra,
     } = body ?? {};
 
-    if (!reason || (!worker_id && !user_id)) {
+    if (!reason || (!requestedWorkerId && !requestedUserId)) {
       return new Response(
         JSON.stringify({ error: "reason and worker_id or user_id are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const authorization = req.headers.get("Authorization") ?? "";
+    if (!authorization.startsWith("Bearer ") || authorization.slice(7).trim().length === 0) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const resolved = await authorizeWorkerClient(
+      userClient,
+      () => createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      }),
+      "id",
     );
+    if (!resolved.ok) {
+      return new Response(JSON.stringify({ error: resolved.error }), {
+        status: resolved.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const supabase = resolved.serviceClient;
+    const workerId = resolved.worker.id;
+    const userId = resolved.userId;
 
-    // Dedupe: if we already have a row for this booking_id+worker in the last 10 minutes, skip.
-    if (booking_id && (worker_id || user_id)) {
+    // Dedupe only within the verified worker's own diagnostics.
+    if (booking_id) {
       const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
       const { data: existing } = await supabase
         .from("worker_missed_booking_diagnostics")
         .select("id")
         .eq("booking_id", booking_id)
+        .eq("worker_id", workerId)
         .gte("created_at", tenMinAgo)
         .limit(1)
         .maybeSingle();
@@ -66,8 +92,8 @@ Deno.serve(async (req) => {
     const { data, error } = await supabase
       .from("worker_missed_booking_diagnostics")
       .insert({
-        worker_id: worker_id ?? null,
-        user_id: user_id ?? null,
+        worker_id: workerId,
+        user_id: userId,
         booking_id: booking_id ?? null,
         booking_request_id: booking_request_id ?? null,
         reason: String(reason).slice(0, 200),

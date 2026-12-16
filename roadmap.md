@@ -1,3 +1,14 @@
+# End-to-end security corrections — 16 Dec 2026
+- [x] Stage A readers (`get_community_flats`, `get_public_app_config`) confirmed live from the Admin project.
+- [x] Deployed verified-session authorization for admin-upload-qr, get-worker-leaderboard and report-missed-booking; anonymous/forged callers 401 live.
+- [x] Deployed 010 (56 search paths), 011 (operational config Admin-only), 012 (index cleanup), 013 (trigger execute revoke); each verified, rollbacks kept.
+- [x] Fresh scan 47 → 22 findings; linter security 255 → 185. Report: `docs/security-phase1-2026-12-16/production/end-to-end-final-report.md`.
+- [ ] User App release with the prepared readers — waits on owner approval to publish.
+- [ ] Admin removes its conflicting privacy package and adopts the signed-image QR handoff — waits on the Admin project.
+- [ ] 007B / 008B / QR 002 restrictions — wait on the two items above and retirement of old User App versions.
+- [ ] Server-side paid-quote validation — waits on owner approval (touches pricing/payments).
+- [ ] Auth dashboard settings (leaked-password protection, OTP expiry, Postgres patch) — owner action in Supabase dashboard.
+
 # Phase 1 focused security corrections — 16 Dec 2026
 - [x] Run a fresh 51-row scan and preserve the prior read-only verification; no completed OTP, pricing or payout audits repeated.
 - [x] Add verified Admin authorization to admin-token-health and its browser request; seven Deno authorization tests pass.

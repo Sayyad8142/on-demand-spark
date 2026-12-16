@@ -40,6 +40,7 @@
 - `worker_phone_exists` only after phone-code verification. Why: server answers only for the verified phone.
 - Inactivity reminder: see `src/lib/AGENTS.md`. Why: opens must be real and reminders never compete with bookings.
 - Only `supabase/deploy-allowlist.json` functions may live in `supabase/functions/` (tested). Why: never overwrite Admin functions.
+- Worker-facing Edge functions take worker identity only from `_shared/workerAuth.ts` (verified session → own `workers` row) and ignore supplied worker/user IDs or decoded token claims. Why: forged tokens previously read or wrote as another worker.
 - Admin-only Edge diagnostics verify the caller JWT and `is_admin()` through `_shared/adminAuth.ts` with a caller-scoped client before constructing a service-role client. Why: service credentials must never authorize or run before identity and role verification.
 - Public `flats`/`app_config` restrictions are two-stage: deploy minimal readers first, release User/Admin compatibility source, then restrict base tables after oldest-installed-app checks. Customer own-flat size requires Firebase verification, never `auth.uid()` or a supplied flat ID; conflicting Admin privacy packages must not be stacked. Why: tighten anonymous access without breaking registration, booking admission or installed native apps.
 
