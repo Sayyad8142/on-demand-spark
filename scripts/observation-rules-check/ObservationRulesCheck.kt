@@ -7,6 +7,10 @@ fun main() {
     check(!B.legacyOwnerMatches(null, "current-account"))
     check(!B.legacyOwnerMatches("same-account", null))
     check(!O.DIAGNOSTIC_BATCH_UPLOAD_ENABLED)
+    check(O.batchSettled(3, 2, 1))
+    check(!O.batchSettled(3, 2, 0))
+    check(!O.batchSettled(0, 0, 0))
+    check(!O.batchSettled(2, -1, 3))
     check(O.watchdogDeadline(99, null) == 99L)
     check(O.watchdogDeadline(99, 199) == 99L)
     check(O.watchdogDeadline(0, 199) == 199L)
@@ -22,5 +26,5 @@ fun main() {
     check(H.appStateFor("open", false) == "background")
     check(H.appStateFor("foreground", true) == "foreground")
     check(H.appStateFor("fcm_received", true) == "background")
-    println("20 native observation/activity rule checks passed")
+    println("24 native observation/activity rule checks passed")
 }

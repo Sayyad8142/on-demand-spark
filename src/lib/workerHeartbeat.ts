@@ -1,4 +1,4 @@
-import { diagnosticHeartbeatBatch, DIAGNOSTICS_SERVER_SYNC_ENABLED } from "./diagnosticsSync";
+import { diagnosticHeartbeatBatch, settleHeartbeatBatch, DIAGNOSTICS_SERVER_SYNC_ENABLED } from "./diagnosticsSync";
 /**
  * Worker heartbeat — calls the worker-heartbeat edge function.
  *
@@ -102,6 +102,7 @@ export async function sendWorkerHeartbeat(
     // worker_id and answers 400 without it, so we send the signed-in worker's OWN id
     // until the staged identity guard (docs/security-fixes-2026-11-11/update-system/03)
     // is deployed. Dropping it early made every web check-in fail.
+    const diagnosticBatch = DIAGNOSTICS_SERVER_SYNC_ENABLED ? diagnosticHeartbeatBatch() : [];
     const body = {
         worker_id: workerIdOrUserId,
         fcm_token: fcmToken ?? undefined,
@@ -116,7 +117,7 @@ export async function sendWorkerHeartbeat(
           notification_permission: deviceInfo.notification_permission,
           notification_permission_granted: deviceInfo.notification_permission === "granted",
         } : {}),
-        device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), ...(DIAGNOSTICS_SERVER_SYNC_ENABLED ? { diagnostic_observations: diagnosticHeartbeatBatch() } : {}), observed_at: new Date().toISOString(), activity_source: reason,
+        device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), ...(diagnosticBatch.length ? { diagnostic_observations: diagnosticBatch } : {}), observed_at: new Date().toISOString(), activity_source: reason,
           foreground_open_observed: ["open", "login", "foreground"].includes(reason) && document.visibilityState === "visible" },
     };
     let { data, error } = await supabase.functions.invoke("worker-heartbeat", { body });
@@ -132,6 +133,7 @@ export async function sendWorkerHeartbeat(
       return;
     }
     console.log(`💓 [heartbeat:${reason}] ok`);
+    try { settleHeartbeatBatch(diagnosticBatch, data); } catch { /* diagnostics never affect the heartbeat */ }
 
     // If the edge function picked up a native token and persisted it, clear pending.
     if (fcmToken && (data as any)?.token_changed && AuthBridge?.clearPendingFCMToken) {

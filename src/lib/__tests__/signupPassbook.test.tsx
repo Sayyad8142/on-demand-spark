@@ -14,7 +14,7 @@ beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.lookup.mockResolv
 afterEach(cleanup);
 async function open() {
   const view = render(<MemoryRouter><Auth /></MemoryRouter>);
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Sign Up" }), { button: 0, ctrlKey: false });
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Create new account/ }), { button: 0, ctrlKey: false });
   await waitFor(() => expect(view.container.querySelector("#signup-name")).not.toBeNull());
   const input = (id: string) => { const element = view.container.querySelector<HTMLInputElement>(`#${id}`); if (!element) throw new Error(id); return element; };
   fireEvent.change(input("signup-name"), { target: { value: "Asha Rao" } });

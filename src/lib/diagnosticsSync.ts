@@ -61,3 +61,20 @@ export function clearDiagnostics() { try { localStorage.removeItem(KEY); } catch
 export function diagnosticHeartbeatBatch(now = Date.now()): DiagnosticEvent[] {
   return read().filter(e => { const age = now - Date.parse(e.observed_at); return age >= 0 && age < 24 * 60 * 60 * 1000; }).slice(-12);
 }
+
+/**
+ * Removes a heartbeat batch only when the receiver's reply counts a final answer
+ * (stored or refused) for every event sent. A missing or partial count keeps the
+ * events for the next existing heartbeat; nothing here schedules a retry.
+ */
+export function settleHeartbeatBatch(sent: DiagnosticEvent[], reply: unknown): number {
+  if (sent.length === 0) return 0;
+  const counts = (reply as { diagnostics?: { accepted?: unknown; rejected?: unknown } } | null | undefined)?.diagnostics;
+  const accepted = counts?.accepted, rejected = counts?.rejected;
+  if (typeof accepted !== "number" || typeof rejected !== "number") return 0;
+  if (!Number.isInteger(accepted) || !Number.isInteger(rejected) || accepted < 0 || rejected < 0) return 0;
+  if (accepted + rejected < sent.length) return 0;
+  const done = new Set(sent.map((e) => e.id));
+  write(read().filter((e) => !done.has(e.id)));
+  return done.size;
+}

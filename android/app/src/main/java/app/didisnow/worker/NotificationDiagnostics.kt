@@ -49,14 +49,40 @@ object NotificationDiagnostics {
     @JvmStatic @Synchronized fun batch(ctx: Context, request: String?, generation: Int?): org.json.JSONArray {
         val all = try { org.json.JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("events", "[]")) } catch (_: Throwable) { org.json.JSONArray() }
         val out = org.json.JSONArray()
+        val ids = HashSet<String>()
         for (i in 0 until all.length()) {
             val e = all.optJSONObject(i) ?: continue
             if (!ObservationRules.keep(System.currentTimeMillis(), e.optLong("queued_at"), 0)) continue
             if (request != null && (e.optString("booking_request_id") != request || e.optInt("offer_generation", 0) != (generation ?: 0))) continue
+            if (!ids.add(e.optString("event_id"))) continue
             out.put(e)
             if (out.length() >= ObservationRules.BATCH_SIZE) break
         }
         return out
+    }
+    /**
+     * Removes a sent batch only after the receiver's reply counts a final answer
+     * (stored or refused) for every event. A missing or partial count keeps the
+     * events for a later existing ACK/heartbeat; nothing here schedules a retry.
+     */
+    @JvmStatic @Synchronized fun settle(ctx: Context, sent: org.json.JSONArray?, responseBody: String?) {
+        try {
+            if (sent == null || sent.length() == 0 || responseBody.isNullOrBlank()) return
+            val counts = org.json.JSONObject(responseBody).optJSONObject("diagnostics") ?: return
+            if (!ObservationRules.batchSettled(sent.length(), counts.optInt("accepted", -1), counts.optInt("rejected", -1))) return
+            val done = HashSet<String>()
+            for (i in 0 until sent.length()) sent.optJSONObject(i)?.optString("event_id")?.let { done.add(it) }
+            val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val old = org.json.JSONArray(prefs.getString("events", "[]"))
+            val out = org.json.JSONArray()
+            for (i in 0 until old.length()) {
+                val e = old.optJSONObject(i) ?: continue
+                if (e.optString("event_id") !in done) out.put(e)
+            }
+            prefs.edit().putString("events", out.toString()).apply()
+        } catch (_: Throwable) {
+            // Never affect booking receipt, display, ACK or acceptance.
+        }
     }
     private fun part(value: String?, fallback: String = "unknown"): String {
         val safe = value?.take(64)?.replace(Regex("[^A-Za-z0-9_.:-]"), "_") ?: return fallback

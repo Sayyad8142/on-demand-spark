@@ -693,3 +693,9 @@
 - [x] Final Worker regressions (1,557), build/type, sync/asset guard and consolidated release-blocker report; no production mutation.
 - [ ] Production retirement/Admin merge/endpoint parity/fairness policy and observed OTP exception resolution — require owner/Admin approval and deployed evidence.
 - [ ] Signed Android compilation, final merged manifest, AAB and real-device certification — require JDK/SDK/upload key/phone; no publication authorized.
+
+## Diagnostic integration after Admin 1a894eb3 — 16 December 2026
+- [x] Recheck hosted receiver (now live), auth/bounds/refusals, table protection and offline contract against the Admin validator.
+- [x] Remove sent diagnostic batches only on the receiver's full per-batch count (web + Android), still behind OFF switches; 1,727 tests, build, sync and native rule checks pass.
+- [ ] Switch diagnostic uploads on — waits on a dedicated test worker login and one isolated test offer to prove stored ingestion.
+- [ ] Play versionCode confirmation, Mac compilation/signing and device checklist — owner environment.

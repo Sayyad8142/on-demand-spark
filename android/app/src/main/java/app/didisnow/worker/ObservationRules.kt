@@ -12,6 +12,9 @@ object ObservationRules {
     const val MAX_EVENTS = 50
     const val BATCH_SIZE = 12
     const val MAX_AGE_MS = 24L * 60 * 60 * 1000
+    /** A sent batch is finished only when the receiver gives a final answer for every event in it. */
+    fun batchSettled(sent: Int, accepted: Int, rejected: Int): Boolean =
+        sent > 0 && accepted >= 0 && rejected >= 0 && accepted + rejected >= sent
     fun generation(value: String?): Int? = value?.toIntOrNull()?.takeIf { it > 0 }
     fun keep(now: Long, queuedAt: Long, attempts: Int): Boolean =
         queuedAt > 0 && now >= queuedAt && now - queuedAt < MAX_AGE_MS && attempts < 6

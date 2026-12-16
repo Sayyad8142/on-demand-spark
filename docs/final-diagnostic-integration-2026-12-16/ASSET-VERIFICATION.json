@@ -1,0 +1,15 @@
+{
+ "asset_files": 60,
+ "dist_files": 58,
+ "all_dist_files_byte_identical_in_android_assets": true,
+ "android_only_files": [
+  "cordova.js",
+  "cordova_plugins.js"
+ ],
+ "diagnostic_observations_occurrences": [
+  {
+   "file": "assets/App-0iVwL7v8.js",
+   "excerpt": "info:{...l,...n?{availability_last_known:n}:{},...f.length?{diagnostic_observations:f}:{},observed_at:new Date().toISOStrin"
+  }
+ ]
+}

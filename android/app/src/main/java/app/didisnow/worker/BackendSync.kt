@@ -453,6 +453,7 @@ object BackendSync {
                     return AckResult.RETRY
                 }
             }
+            if (response.code in 200..299) NotificationDiagnostics.settle(ctx, body.optJSONObject("device_info")?.optJSONArray("native_observations"), response.body)
             var result = classifyAckHttp(response.code, !usableToken.isNullOrBlank())
             if (result == AckResult.OK && skippedAckBody(response.body)) result = AckResult.REJECTED
             val ok = result == AckResult.OK
@@ -749,6 +750,7 @@ object BackendSync {
             })
         }
 
+        var replyBody = ""
         fun post(auth: String): Int {
             val conn = (URL(HEARTBEAT_ENDPOINT).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -761,6 +763,10 @@ object BackendSync {
             }
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
+            // The reply is read only to settle a sent diagnostic batch; never needed for the heartbeat itself.
+            replyBody = if (ObservationRules.DIAGNOSTIC_BATCH_UPLOAD_ENABLED && code in 200..299) {
+                try { conn.inputStream.bufferedReader().use { it.readText() } } catch (_: Exception) { "" }
+            } else ""
             conn.disconnect()
             return code
         }
@@ -774,6 +780,7 @@ object BackendSync {
                 if (code == 401 || code == 403) WorkerLog.add(ctx, "HEARTBEAT", "login refused — sign-in needed in app")
             }
             val ok = code in 200..299
+            if (ok) NotificationDiagnostics.settle(ctx, body.optJSONObject("device_info")?.optJSONArray("native_observations"), replyBody)
             if (ok) try { PendingAuthCalls.flush(ctx) } catch (_: Exception) {}
             WorkerLog.add(ctx, "HEARTBEAT", "state=$appState auth=${if (jwt != null) "session" else "legacy"} token=${fcmToken != null} → http=$code")
             ok

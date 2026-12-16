@@ -1,0 +1,63 @@
+// Offline contract check: real Worker App event shapes against the deployed Admin validator (commit 1a894eb3).
+import { expect, test } from "bun:test";
+import { normalizeDiagnosticEvent, ingestWorkerDiagnostics, NATIVE_DIAGNOSTIC_STAGES } from "/tmp/cross-project/didi-now-dashboard-3c4d97b311f3418db4d4faec01b035de/supabase/functions/_shared/worker-diagnostics.ts";
+import { makeEvent } from "/dev-server/src/lib/workerDiagnostics.ts";
+import { readFileSync, readdirSync } from "node:fs";
+
+const NOW = Date.parse("2026-12-16T12:00:00Z");
+const REQ = "33333333-3333-4333-8333-333333333333", BOOK = "44444444-4444-4444-8444-444444444444", W = "55555555-5555-4555-8555-555555555555";
+const native = (over: Record<string, unknown> = {}) => ({
+  event_id: `${REQ}:2:popup_displayed:${NOW - 3600_000}`, stage: "popup_displayed", outcome: "ok", booking_id: BOOK,
+  booking_request_id: REQ, offer_generation: 2, observed_at: new Date(NOW - 3600_000).toISOString(), queued_at: NOW - 3600_000,
+  app_state: "background", app_version: "10.0.10", app_build: 110, network: "cellular", notification_permission: "true",
+  overlay_permission: "true", battery: "optimized", booking_channel_importance: 4, booking_channel_sound_configured: true, http_category: "2xx", ...over });
+function admin(offers: any[]) {
+  const state = { rows: [] as any[], status: [] as any[] };
+  return { state, from(t: string) {
+    if (t === "booking_requests") { const q: any = { select: () => q, eq: () => q, in: () => q, then: (r: any) => r({ data: offers, error: null }) }; return q; }
+    return { upsert: async (rows: any[]) => { for (const r of rows) if (!state.rows.some((o) => o.event_id === r.event_id)) state.rows.push(r); return { error: null }; } };
+  }, rpc: async (n: string, a: unknown) => { state.status.push({ n, a }); return { error: null }; } };
+}
+
+test("web network events from the app's own builder are accepted with original time", () => {
+  for (const kind of ["network_lost", "network_restored"] as const) {
+    const ev = makeEvent(kind, {}, NOW - 2 * 3600_000);
+    const r = normalizeDiagnosticEvent(ev, NOW, "worker-heartbeat:network");
+    expect(r.rejection).toBeUndefined();
+    expect(r.event!.observedAt).toBe(ev.observed_at.replace("Z", ".000Z").replace(".000.000Z", ".000Z"));
+    expect(r.event!.eventId).toBe(ev.id);
+  }
+});
+test("every stage the Android source records is an accepted stage", () => {
+  const dir = "/dev-server/android/app/src/main/java/app/didisnow/worker";
+  const stages = new Set<string>();
+  for (const f of readdirSync(dir)) for (const m of readFileSync(`${dir}/${f}`, "utf8").matchAll(/NotificationDiagnostics\.record\([^,]+,\s*"([a-z_]+)"/g)) stages.add(m[1]);
+  expect(stages.size).toBeGreaterThan(8);
+  for (const s of stages) expect(NATIVE_DIAGNOSTIC_STAGES.has(s)).toBe(true);
+});
+test("native shape: own offer + matching generation stored once with original time; replay deduped", async () => {
+  const a = admin([{ id: REQ, booking_id: BOOK, offer_generation: 2 }]);
+  const r1 = await ingestWorkerDiagnostics(a, W, "ack-booking-delivery", [native()], NOW);
+  const r2 = await ingestWorkerDiagnostics(a, W, "worker-heartbeat:native", [native()], NOW);
+  expect(r1.acceptedIds.length).toBe(1); expect(r1.rejected).toEqual([]); expect(r2.acceptedIds.length).toBe(1);
+  expect(a.state.rows.length).toBe(1);
+  expect(a.state.rows[0].worker_id).toBe(W);
+  expect(a.state.rows[0].observed_at).toBe(new Date(NOW - 3600_000).toISOString());
+  expect(a.state.rows[0].data.evidence).toBe("device_reported_unverified");
+});
+test("native shape: foreign offer, stale generation, wrong booking and missing generation are rejected, never stored", async () => {
+  const a = admin([{ id: REQ, booking_id: BOOK, offer_generation: 3 }]);
+  const r = await ingestWorkerDiagnostics(a, W, "x", [
+    native({ event_id: "stale" }), native({ event_id: "wrongbook", offer_generation: 3, booking_id: W }),
+    native({ event_id: "foreign", booking_request_id: W, offer_generation: 3 }),
+    (() => { const e: any = native({ event_id: "nogen" }); delete e.offer_generation; return e; })(),
+  ], NOW);
+  expect(r.acceptedIds).toEqual([]);
+  expect(Object.fromEntries(r.rejected.map((x) => [x.id, x.reason]))).toEqual({ stale: "generation_mismatch", wrongbook: "booking_mismatch", foreign: "not_own_offer", nogen: "generation_required_for_offer" });
+  expect(a.state.rows.length).toBe(0);
+});
+test("native shape without an offer reference (heartbeat-only stage) is accepted", async () => {
+  const e: any = native({ event_id: "null:unknown:ack_retry:1" }); delete e.booking_request_id; delete e.booking_id; delete e.offer_generation;
+  const r = await ingestWorkerDiagnostics(admin([]), W, "x", [e], NOW);
+  expect(r.acceptedIds).toEqual(["null:unknown:ack_retry:1"]);
+});
