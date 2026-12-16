@@ -1,5 +1,12 @@
 # Admin completion policy — staged, not applied
 
+**16 December release hold:** The owner's final restriction is owner or explicitly authorized super Admin
+accounts only for emergency overrides. This original SQL and UI patch permit any `admin` and are reference
+preparation, **not deployable as-is**. Prepare and approve server-side restricted access in the actual Admin
+project first; coordinate the OTP migration only when its real Panel integration is ready. Do not copy this
+SQL into an automatic migration directory or execute it independently. Historical Admin completions must
+not be relabelled emergency overrides without authoritative audit evidence. See `../admin/ADMIN-INTEGRATION-PROMPT.md`.
+
 Owner decision, 15 December 2026. Fixes the gap found in `../otp-investigation/ROOT-CAUSE.md`
 (Admin End-OTP completion skipped Start verification). Nothing here has been run against production.
 
@@ -18,8 +25,8 @@ It writes exactly the completion columns the previous manual Admin completion wr
 handling for Admin completions is the same as before. A completed or cancelled booking is refused under a row
 lock and `admin_completion_overrides.booking_id` is unique, so one booking cannot be completed or overridden twice.
 
-"Authorized Admin" = an account holding the existing `admin` role (4 accounts at preparation time). The role
-model has no narrower tier; restricting overrides to named Admins would need a separate owner decision.
+The original package uses the existing `admin` role (4 accounts at preparation time). That is broader than
+the owner's final requirement and must be replaced by approved restricted server authorization before deployment.
 
 ## Files
 
@@ -52,6 +59,9 @@ model has no narrower tier; restricting overrides to named Admins would need a s
 - Production usage since the completion lock (7 Dec): one Admin completion event in total — the investigated booking.
 
 ## Rollout order
+
+The following original sequence is on hold and applies only after the restricted authorization is prepared,
+approved and the actual Admin Panel is ready. It is not permission to execute this broad-Admin SQL.
 
 1. Apply `001_admin_completion_policy.sql`, then run `002_…verification.sql`.
 2. Publish the Admin panel patch immediately after. Between the two, the old "Mark as Completed" button shows an

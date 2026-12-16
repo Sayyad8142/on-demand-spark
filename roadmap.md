@@ -1,9 +1,16 @@
+# Final Worker release — 16 Dec 2026
+- [x] Verify retired tracking is absent from active Worker/native source and current bundled assets.
+- [x] Confirm read-only compatibility with the three installed final production policy fingerprints; no repeated migration/correction.
+- [x] Prepare exact Mac build/sign/merged-manifest/device instructions and final standalone Admin handoff.
+- [ ] Actual Admin integration and restricted emergency permission — waits on work in the separate Admin project and owner approval of any new access control; OTP SQL remains on hold.
+- [ ] Signed Android release — waits on current Play maximum, Mac JDK/SDK/upload key, native compilation/manifest evidence and physical-device checks.
+
 # Step-counter final implementation approval — 15 Dec 2026
 - [x] Stage and test the approved Admin completion policy (Start required for Admin End-OTP completion; audited emergency override) with Admin panel patch.
 - [x] Correct and strengthen the Cashfree beneficiary test (test file only); full Admin Edge suite passes on a private copy.
 - [x] Run fresh read-only pre-execution verification: fingerprints, settings, schedulers and 51-worker score preview.
 - [x] Update the standalone Admin prompt and the consolidated package.
-- [ ] Production execution (score 001 → 003 → 002 once → 004; Admin completion 001 → 002) — waits on the owner's explicit execution confirmation and backup check.
+- [x] Production score 001 → 003 → 002 once → 004 completed in 8b227ec9; never repeat. Admin OTP SQL remains on hold for real Panel readiness and restricted authorization.
 - [ ] Admin panel integration — waits on the owner submitting the prompt/package in the Admin project.
 - [ ] Android release — waits on Admin/backend completion, the owner's Play versionCode confirmation, signing Mac and physical phones.
 
@@ -14,7 +21,8 @@
 - [x] Confirm the scheduled Maid discrepancy as an Admin OTP override; preserve the booking and report the remaining policy decision.
 - [x] Verify current completion/heartbeat behavior, block obsolete Worker Edge deployment copies, and isolate the Cashfree test root cause without payment edits.
 - [x] Revalidate the latest Admin patch and prepare the standalone integration prompt and consolidated execution/rollback/release checklist.
-- [ ] Production migrations/score correction, Admin OTP policy implementation, actual Admin merge, any Edge deployment and Play release await separate owner approvals.
+- [x] Final production score/threshold changes and one-time recalculation completed in 8b227ec9; superseded migrations remain prohibited.
+- [ ] Admin OTP policy, actual Admin integration and Play release remain blocked as listed above; no Edge deployment requested.
 - [ ] Signed AAB/native merged-manifest and physical-device verification await the owner's signing environment and phones.
 
 # WORKER-MASTER-FIX-0912 — Phase 1 continuation
