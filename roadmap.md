@@ -1,9 +1,12 @@
-# Focused security verification — 16 Dec 2026
-- [x] Run a fresh scan and assess all 51 active rows; consolidate overlapping storage findings and separately verify academy_lesson_targets.
-- [x] Verify live wallet/mixed-payment grants and pricing trigger, current User App server pricing, safe deployed token rejection, and isolated pricing/wallet tests (193 passed).
-- [x] Verify flats/app_config field requirements, quiz/lesson/training policies, push-repair grants, remaining RLS/storage/auth findings, and cross-app impact.
-- [x] Write one consolidated report: docs/security-verification-2026-12-16.md; no production changes, deployments, finding dismissals, payments, or payout edits.
-- [ ] Targeted production corrections await separate owner approval and coordinated User/Admin changes; deployed cross-user ownership checks await synthetic staging sessions.
+# Phase 1 focused security corrections — 16 Dec 2026
+- [x] Run a fresh 51-row scan and preserve the prior read-only verification; no completed OTP, pricing or payout audits repeated.
+- [x] Add verified Admin authorization to admin-token-health and its browser request; seven Deno authorization tests pass.
+- [x] Stage quiz answer-safe delivery/server scoring, Admin-only ingestion metadata, active-only FAQs and private legacy QR policies with rollbacks.
+- [x] Prove the staged policies using synthetic anonymous/customer/worker/Admin/service fixtures; 14 PGlite tests pass.
+- [x] Investigate the QR dependencies and excluded User App UI test; its nine tests pass after installing the snapshot's locked dependencies.
+- [x] Write the consolidated 51-row report and rerun the fresh scan: identical IDs/counts, no findings dismissed or marked fixed.
+- [x] Full sequential Worker regression passed: 162 files / 1,608 tests; no timeouts, production change, deployment, payment or publication.
+- [ ] Production corrections await separate owner approval; QR storage restriction also waits for coordinated Admin/User signed-image handling.
 
 # Bank document scan fix — 16 Dec 2026
 - [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.

@@ -40,6 +40,7 @@
 - `worker_phone_exists` only after phone-code verification. Why: server answers only for the verified phone.
 - Inactivity reminder: see `src/lib/AGENTS.md`. Why: opens must be real and reminders never compete with bookings.
 - Only `supabase/deploy-allowlist.json` functions may live in `supabase/functions/` (tested). Why: never overwrite Admin functions.
+- Admin-only Edge diagnostics verify the caller JWT and `is_admin()` through `_shared/adminAuth.ts` with a caller-scoped client before constructing a service-role client. Why: service credentials must never authorize or run before identity and role verification.
 
 - Admin completion policy (Start required for Admin End-OTP completion; reasoned emergency override otherwise) is staged in `docs/step-counter-removal-2026-12-15/admin-otp-policy/` and proven offline by `src/test/security/adminCompletionPolicy.test.ts`; the Worker app never calls Admin completion RPCs. Why: Admin-owned database rules are prepared here but executed only with owner approval.
 

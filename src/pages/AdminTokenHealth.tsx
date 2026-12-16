@@ -77,9 +77,12 @@ export default function AdminTokenHealth() {
       if (q) params.set("search", q);
       if (f) params.set("filter", f);
       const url = `https://paywwbuqycovjopryele.supabase.co/functions/v1/admin-token-health${params.toString() ? `?${params.toString()}` : ""}`;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Admin sign-in required");
       const res = await fetch(url, {
         headers: {
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
+          Authorization: `Bearer ${session.access_token}`,
         },
       });
       const payload = await res.json();
