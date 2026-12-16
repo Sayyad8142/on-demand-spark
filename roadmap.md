@@ -1,3 +1,9 @@
+# Final performance verification and release preparation — 16 Dec 2026
+- [x] Fresh complete regressions: 182 files / 1,765 tests; type check, production build, 62 native rule checks and Android sync/hash verification passed.
+- [x] Read-only production snapshot/policy verification, guarded Mac commands, device checklist, release notes and NOT READY report complete.
+- [ ] Real-worker/live offer and low-end Android/old-installed-app matrix — need isolated worker accounts, test offers and physical phones.
+- [ ] Confirm current highest Play versionCode and compile/sign APK/AAB with existing key — need Play Console and owner signing environment.
+
 # Start-up performance Phase 2 — 16 Dec 2026
 - [x] Combined identity + active booking read audited, applied to production, verified live (signed-out refused, demo login, no input accepted); rollback file ready.
 - [x] Start-up requests 24 → 17 (first open) / 23 → 15 (reopen), return from background 12 → 9; languages on demand; 182 files / 1,764 tests, type check, build, Android sync passed.

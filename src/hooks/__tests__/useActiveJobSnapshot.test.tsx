@@ -6,11 +6,11 @@ import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 
 const W = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const OTHER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const h = vi.hoisted(() => ({ rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null, directError: null as { code: string; message: string } | null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => {
     const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, abortSignal: () => q,
-      maybeSingle: () => { h.tables.push(table); return Promise.resolve({ data: table === "workers" ? { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } : h.booking, error: null }); },
+      maybeSingle: () => { h.tables.push(table); return Promise.resolve({ data: h.directError ? null : table === "workers" ? { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } : h.booking, error: h.directError }); },
     }; return q;
   },
   rpc: (name: string) => ({ abortSignal: () => h.rpc(name) }),
@@ -30,7 +30,7 @@ const setup = () => {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, wrapper };
 };
-beforeEach(() => { h.rpc.mockReset(); h.tables.length = 0; h.booking = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
+beforeEach(() => { h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
 
 describe("one start-up read for identity and booking", () => {
   it("first open: a single server read gives the worker and the active booking", async () => {
@@ -95,6 +95,19 @@ describe("one start-up read for identity and booking", () => {
     await act(async () => { await hook.result.current.refetch(); });
     await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b1"));
     expect(h.rpc).toHaveBeenCalledTimes(1);
+    hook.unmount(); client.clear();
+  });
+
+  it("fallback preserves an authentication refusal instead of returning a booking", async () => {
+    h.rpc.mockResolvedValue({ data: null, error: { code: "PGRST301", message: "JWT expired" }, status: 401 });
+    h.directError = { code: "PGRST301", message: "JWT expired" };
+    h.booking = booking;
+    const { client, wrapper } = setup();
+    const hook = renderHook(() => useActiveJob("u1"), { wrapper });
+    await waitFor(() => expect(hook.result.current.error).toBe(true));
+    expect(hook.result.current.checked).toBe(false);
+    expect(hook.result.current.activeJob).toBeNull();
+    expect(h.tables).toEqual(["workers"]);
     hook.unmount(); client.clear();
   });
 

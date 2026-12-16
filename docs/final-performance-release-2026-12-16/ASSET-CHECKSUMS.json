@@ -1,0 +1,587 @@
+{
+  "accepted_source": "a227f221",
+  "version": "10.0.10",
+  "versionCode": 110,
+  "play_maximum_confirmed": false,
+  "byte_identical_files": 107,
+  "total_web_bytes": 3484538,
+  "selected_chunks": {
+    "App-fsKjDuVH.js": {
+      "bytes": 701675,
+      "gzip_bytes": 212995
+    },
+    "config-CjtNLG2D.js": {
+      "bytes": 198804,
+      "gzip_bytes": 51221
+    },
+    "index-DY1mTVV5.js": {
+      "bytes": 333,
+      "gzip_bytes": 241
+    },
+    "index-CZQeYoU5.js": {
+      "bytes": 159273,
+      "gzip_bytes": 52146
+    },
+    "index-BdQq_4o_.js": {
+      "bytes": 64,
+      "gzip_bytes": 79
+    },
+    "index-ELM4Wptb.js": {
+      "bytes": 232,
+      "gzip_bytes": 174
+    },
+    "hi-B92a003U.js": {
+      "bytes": 104437,
+      "gzip_bytes": 24433
+    },
+    "te-CFCfF48a.js": {
+      "bytes": 118722,
+      "gzip_bytes": 25166
+    },
+    "index-C_8PUo1u.js": {
+      "bytes": 14863,
+      "gzip_bytes": 6375
+    },
+    "index-L7q5o1Hd.js": {
+      "bytes": 449,
+      "gzip_bytes": 306
+    }
+  },
+  "files": [
+    {
+      "path": "app-icon.png",
+      "bytes": 23059,
+      "sha256": "566abb57afeec12f3eb870e8a188eea518047d954b829e522aee2b97d03238ff"
+    },
+    {
+      "path": "apple-touch-icon.png",
+      "bytes": 26406,
+      "sha256": "e93661194bcb8bb18e8f6aa95314d342f3724794ea458048665d5d9085948785"
+    },
+    {
+      "path": "assets/AccountDetails-Bc9iXoRf.js",
+      "bytes": 14017,
+      "sha256": "40f55e84c237086f31d8e5b4c394cc4f0b88e162e9350edf4bd272767f2f415e"
+    },
+    {
+      "path": "assets/AdminDispatchTelemetry-D0YOxfxd.js",
+      "bytes": 8811,
+      "sha256": "925886e2444534a673977ddc076e42849e4c168ce8aac9bfa5dfe6f4e10c842f"
+    },
+    {
+      "path": "assets/AdminPriorityShadow-D2D3kPrA.js",
+      "bytes": 6251,
+      "sha256": "3afedb3f6470c3ddabccf907445209749e5004d457a2982ab0b9d3a2a182b4d5"
+    },
+    {
+      "path": "assets/AdminTokenHealth-BnDx7X_g.js",
+      "bytes": 7172,
+      "sha256": "99149689f084cc4dc91795956d3b40f63775b1aa214de2d0f943ed848bb430a1"
+    },
+    {
+      "path": "assets/AdminUploadQr-DtTjlgPf.js",
+      "bytes": 3442,
+      "sha256": "279be1bfd1fe6a08f00558606bbbcecf718f62105867a902497f527feec684f9"
+    },
+    {
+      "path": "assets/App-fsKjDuVH.js",
+      "bytes": 701675,
+      "sha256": "f10c3473e2cde8bee9a25071cd0029cdd1dc71f483e7086ad1cb12e3c9749c89"
+    },
+    {
+      "path": "assets/AuthDebug-B-91gtLu.js",
+      "bytes": 15612,
+      "sha256": "06c638d71ed174e5e6a902215aa60a5e40d7274c934673c4ad3eca33d7c9a8b1"
+    },
+    {
+      "path": "assets/Availability-bIwGV4Rh.js",
+      "bytes": 18046,
+      "sha256": "0476ab0424af68899946e05f9e4345aa8e27e44085f5b86958e8b53ce50a6b51"
+    },
+    {
+      "path": "assets/BookingDiagnostics-CqV2WAJI.js",
+      "bytes": 9093,
+      "sha256": "990c20cc79aed04eafa6ef661dd14830c029a3d8ab0b9407d51749ad61d23df7"
+    },
+    {
+      "path": "assets/Bookings-DI4JbANv.js",
+      "bytes": 15331,
+      "sha256": "8a04e9099ca09be6cd12933cf91716b415778162acdfb197b717ad756595964d"
+    },
+    {
+      "path": "assets/ContactSupport-DNq3-wzT.js",
+      "bytes": 15186,
+      "sha256": "07dfeed7bf5ffab17c81a62f7708e01fdd2992ecdeafe61d666d3a8a7a8e5a53"
+    },
+    {
+      "path": "assets/CustomerReviews-C3fmK2Bo.js",
+      "bytes": 6106,
+      "sha256": "25c4e45e94b0b4e5921f03273fc15217ad5f700ca625366b9e3b4ed149646bad"
+    },
+    {
+      "path": "assets/DevCacheReset-Doh5sa7E.js",
+      "bytes": 2593,
+      "sha256": "d54f1d694c33e8af56ed58d93716942e1934ff448dd181e24b5f708d9b081d21"
+    },
+    {
+      "path": "assets/DeviceReadiness-Cvy8Q-0A.js",
+      "bytes": 6176,
+      "sha256": "8c8600238a4f038c6969b75322cd13396bf1bbd93ee0838375c58e73069b109c"
+    },
+    {
+      "path": "assets/Earnings-DRT3UtOW.js",
+      "bytes": 22896,
+      "sha256": "ddfde639b1d535fe77b4fd0ae0fef2af22308ece8a272589c5a378dcd3f804a4"
+    },
+    {
+      "path": "assets/Leaderboard-BcDFfJNX.js",
+      "bytes": 10254,
+      "sha256": "a604dc654cbd1e29b434845f74f5ba539c6c212f9e566c8e851200ab42c9c939"
+    },
+    {
+      "path": "assets/PrivacyPolicy-CsveJUzA.js",
+      "bytes": 10187,
+      "sha256": "341e57f58d63eb776652f3a18c26d9a538005f416cd164e13451ce84c3869ab4"
+    },
+    {
+      "path": "assets/Profile-DYecbyWA.js",
+      "bytes": 60677,
+      "sha256": "70884bc334a3aba23f2f65ada3db295e63845203abe4a18cc1ac5bd5247e6436"
+    },
+    {
+      "path": "assets/ReconnectReminder-CrIHW50A.js",
+      "bytes": 940,
+      "sha256": "c8d2e644ca798aaf2d2e02f8b60847e5858c5a59bddf582f32e46741e37acc96"
+    },
+    {
+      "path": "assets/ServicePricing-BBYqHCLH.js",
+      "bytes": 9599,
+      "sha256": "3422de5aac664040fdd9cc02d7324c5a618765ab24948d0d3931468502f3b3d7"
+    },
+    {
+      "path": "assets/Settings-CZp9gX-J.js",
+      "bytes": 15073,
+      "sha256": "1e1850dfb3cb1a784cceb4916aab5de30321b950045624f4c4abd827ff710a12"
+    },
+    {
+      "path": "assets/TermsOfService-DmMLI1Us.js",
+      "bytes": 12973,
+      "sha256": "6f1e06d04a2d159ccacbeffb358dc93b305723755ade6baf07654de2ae6dc488"
+    },
+    {
+      "path": "assets/TestBooking-C60Hn7PM.js",
+      "bytes": 14341,
+      "sha256": "dfe6361b21d98dddced02eeb6be041919fe525ad7b22c164f53a853e5d607b3b"
+    },
+    {
+      "path": "assets/Troubleshoot-CrKshXoO.js",
+      "bytes": 14963,
+      "sha256": "7b830437a2b5b0470342d0fd3e54650b368b0308e242a8ffbc33c7c404552b21"
+    },
+    {
+      "path": "assets/VerifyPush-DL_HV4AK.js",
+      "bytes": 3573,
+      "sha256": "82b70986645744790e7989df66a74b733f8a700ff58f72c66c79bdef0d962ae9"
+    },
+    {
+      "path": "assets/arrange_dishes-DJeuRhUY.webp",
+      "bytes": 45806,
+      "sha256": "3fa5c535290e45844dce6628fef8b45d1c524d6e384cd13686acbc202f836f35"
+    },
+    {
+      "path": "assets/badge-Bf0I_DNU.js",
+      "bytes": 741,
+      "sha256": "c0b8f5c0975cf06285ea29cf520f571d20dc3ca3a9c4fc509525e9c2b12e0d61"
+    },
+    {
+      "path": "assets/bathroom_basin-C_YO7ysf.webp",
+      "bytes": 51262,
+      "sha256": "39b82acc0b18f91b8df1726eee0a047a5bf3a5d79596d88639331fb58572e69e"
+    },
+    {
+      "path": "assets/bathroom_before-CkPIVQJB.webp",
+      "bytes": 55390,
+      "sha256": "f460bae412540dca90e63eb76badd7cd00dea8050b28dc06bf929ea409813f76"
+    },
+    {
+      "path": "assets/bathroom_final-ov4CWsR4.webp",
+      "bytes": 43092,
+      "sha256": "6cb8a9381d0e53c79208955fc18ebeb3c7f3873424723dea786f1b5edc72b17c"
+    },
+    {
+      "path": "assets/bathroom_floor-BdKHaNvZ.webp",
+      "bytes": 56530,
+      "sha256": "a8200b3e9ec0ef5078dfd97cace5ed0f004a11322d7743a7db19cb20a550d020"
+    },
+    {
+      "path": "assets/bathroom_glass-BsOSWPyb.webp",
+      "bytes": 56102,
+      "sha256": "5bb90c12ff1537140593d7c6c4b07efff804dcf110b92a8c03a74ccce3e5c235"
+    },
+    {
+      "path": "assets/bathroom_tiles-IUYkhgay.webp",
+      "bytes": 55138,
+      "sha256": "89b1ecb6ae62d6ad581d01d60437a55541f23bfa0686c56cfa83eb61cd5fe1bc"
+    },
+    {
+      "path": "assets/bathroom_toilet-CCy7OSrt.webp",
+      "bytes": 52574,
+      "sha256": "55ca24302b02b9d9d3ac7b7c236592e5eb8b381f3e19947dfc9aef121e66877d"
+    },
+    {
+      "path": "assets/before_washing-CynTLP5G.webp",
+      "bytes": 59382,
+      "sha256": "c1cf7d247ef6893e7737c856195093d8f70f544a11cbefe610cc5c840210aca9"
+    },
+    {
+      "path": "assets/bookingReassign-CbCFNZ2y.js",
+      "bytes": 5031,
+      "sha256": "ab56451d5a1de96c7262a574ad44d4eac6c2f536d448f500826442285f709a45"
+    },
+    {
+      "path": "assets/bootTelemetry-DldOluVL.js",
+      "bytes": 363,
+      "sha256": "c32466f3c32d51d55db2e5739848c2f8d7cae46dace580c56b78185037c98e42"
+    },
+    {
+      "path": "assets/circle-check-big-EiuO8qM_.js",
+      "bytes": 354,
+      "sha256": "0656177f9dfe3b50d638b95fa3ec3b1e3c99cc8d0af05ab21147ab78505a226c"
+    },
+    {
+      "path": "assets/clean_floor-DIKHTO_h.webp",
+      "bytes": 45624,
+      "sha256": "cf731ab7146903e3f073bf1d511a8ff34da66202a77b8209c19d236873625bad"
+    },
+    {
+      "path": "assets/clean_granite-BLYomYoD.webp",
+      "bytes": 57432,
+      "sha256": "d29d6853bcdc2b6d28a06a4d0c20d6f3ffb545f24cf0f0512c84c425b1d8267b"
+    },
+    {
+      "path": "assets/client-Bp1mK_5k.js",
+      "bytes": 131327,
+      "sha256": "f897128e208cd2cc4793c9a4fbd87b49fa6e3cc2a6a59c26c845c298de1f34b3"
+    },
+    {
+      "path": "assets/communityTypes-Dk1PRTX3.js",
+      "bytes": 1456,
+      "sha256": "26356c8516f1aef278d19938addde8ac2069075d614e26a39b96e7144e5d3ff2"
+    },
+    {
+      "path": "assets/config-CjtNLG2D.js",
+      "bytes": 198804,
+      "sha256": "199245d497966ab2ef2dd1cf5b1d74dc15e6ef47d17ed9028a04c1a6dac0ebf9"
+    },
+    {
+      "path": "assets/copy-ybolrbCm.js",
+      "bytes": 398,
+      "sha256": "e8590b72884b8d92ba8d3b128e30877826cd7ed0a55c21dd410b6a5162044f59"
+    },
+    {
+      "path": "assets/didi-partner-logo-DK64RJUF.png",
+      "bytes": 23059,
+      "sha256": "2a46b64965503368788f89cd74a058e7270c6fc1cc702ab667f39e007c5353da"
+    },
+    {
+      "path": "assets/env-BoIgV9LY.js",
+      "bytes": 484,
+      "sha256": "a61f2284556b2c3198d11297efc755257e92edcdbca44b6cba3968f7be4a1997"
+    },
+    {
+      "path": "assets/fcm-Bt4Fxfsu.js",
+      "bytes": 5939,
+      "sha256": "7f820147fe463a32841a6c114d92d5eb60c823755957d02073864684b6b5513c"
+    },
+    {
+      "path": "assets/fcmAckTracker-Qxg6NTU3.js",
+      "bytes": 1346,
+      "sha256": "28c18b03dc92a3821c3c9cd835a867664e2e9dd4c6dc50aac6450b774667c496"
+    },
+    {
+      "path": "assets/file-text-Cpl0Q-HG.js",
+      "bytes": 499,
+      "sha256": "1bbb9f0c52ddc41dfcee7c02093b9992b30446a892e2ddcff4103cf84de1a961"
+    },
+    {
+      "path": "assets/flask-conical-CpYiR5kL.js",
+      "bytes": 475,
+      "sha256": "1398641b005b0489894a75a2ca7252440216f9846d52acd2e428a67a1a1a4002"
+    },
+    {
+      "path": "assets/floor_before-BUf2qk4h.webp",
+      "bytes": 63050,
+      "sha256": "78a193051ca3184c47bebd909c73a7a881e02701b50edb8762e62cb249182684"
+    },
+    {
+      "path": "assets/floor_corners-Y_zqpdp4.webp",
+      "bytes": 62370,
+      "sha256": "0302c319483b74423e932a2572fbb48d29f52bcb08440d6d08d3f9413270584b"
+    },
+    {
+      "path": "assets/floor_final-CXGFSo_u.webp",
+      "bytes": 57202,
+      "sha256": "1aa35d11edd8ab2ca8b4ef4bc59d016ce6867381e4090bf48f654b4fda162efd"
+    },
+    {
+      "path": "assets/floor_mopping-rF95DtMW.webp",
+      "bytes": 62520,
+      "sha256": "edafcb96b74546d03cc46639b78ef07a7d564d82dac4bfdd6d87460993dde89a"
+    },
+    {
+      "path": "assets/floor_sweeping-BxudaiGW.webp",
+      "bytes": 63192,
+      "sha256": "4cd661ef0813fd3bb08c79f1227cb27612197d6d73891a76ab5021b63ba9801a"
+    },
+    {
+      "path": "assets/hi-B92a003U.js",
+      "bytes": 104437,
+      "sha256": "91866af2c45f3642218a1aae8fa6a2bbc87e99ad9cf372375c157a2aa873e4e0"
+    },
+    {
+      "path": "assets/index-BVwwRMvJ.css",
+      "bytes": 106653,
+      "sha256": "04d3fa63f58c293cf70f616e4a05f0d6aef7f3cd64ee4c369dd77035837bfeaa"
+    },
+    {
+      "path": "assets/index-BdQq_4o_.js",
+      "bytes": 64,
+      "sha256": "302541c92aa7e2402be57fa8241a0d67e3b17496cdf3645c716ff3b239f03e28"
+    },
+    {
+      "path": "assets/index-CZQeYoU5.js",
+      "bytes": 159273,
+      "sha256": "58a0ddeeab465c2ef221ebf2098ac0e9b03044207b579856a00634f7a8359d9d"
+    },
+    {
+      "path": "assets/index-C_8PUo1u.js",
+      "bytes": 14863,
+      "sha256": "f9fd9101e1f055d5ce09171e9564dea695a86ccf37a340860199a5eb8f9edd33"
+    },
+    {
+      "path": "assets/index-DY1mTVV5.js",
+      "bytes": 333,
+      "sha256": "587d4e1ce82535b1eea75f6042a62ec754dccdfbda8bed550d3bad6379a8e452"
+    },
+    {
+      "path": "assets/index-ELM4Wptb.js",
+      "bytes": 232,
+      "sha256": "a8606f3f4f3e493b5cdb3e58857645c3d1584938625e5e81cd4f69dece984946"
+    },
+    {
+      "path": "assets/index-L7q5o1Hd.js",
+      "bytes": 449,
+      "sha256": "3127cb0812ad8ff3322e46c105cf5539f67884daba3f68db66494588ef9a00e1"
+    },
+    {
+      "path": "assets/installedVersion-BofPshtX.js",
+      "bytes": 3746,
+      "sha256": "432145a8be98ee885f4e72c911c1c92b86e2ff87e544fede324949aef6a0fe9d"
+    },
+    {
+      "path": "assets/liveUpdateBridge-BhElJPbm.js",
+      "bytes": 103,
+      "sha256": "fa2291741b69b1f9f12dd6d53488f2d7e2703c20e90cca4741caed381e3463b6"
+    },
+    {
+      "path": "assets/notificationLanguageSync-BRd59mrt.js",
+      "bytes": 2012,
+      "sha256": "3f4b3e38b2080841fb89cf59b8ba0a1e1650e393f94a4c6262e4ab30dce34e64"
+    },
+    {
+      "path": "assets/overlay-DsvgFb8p.js",
+      "bytes": 975,
+      "sha256": "322d4d79ff810bcb356e406b7af1ef9554f5908acd11d437befb432c60f74850"
+    },
+    {
+      "path": "assets/payoutInfoV1-CWJliTpk.js",
+      "bytes": 15167,
+      "sha256": "303ef8dbcfa7fb4ecbe15169578e6f0084c60231059bbbead52e046f20509a3b"
+    },
+    {
+      "path": "assets/pencil-D-7GpJon.js",
+      "bytes": 443,
+      "sha256": "1a74ca67b2321f71f2f28c34e9a7b151a6317b936d3daa177250c0f3e1e927dd"
+    },
+    {
+      "path": "assets/practice-ConMqztE.js",
+      "bytes": 13884,
+      "sha256": "9553b63c1558aad89ec9ca9d58a3b553f6335559fd8bb6f42a2069d88c1f2cf4"
+    },
+    {
+      "path": "assets/practiceNotification-lownZ-e8.js",
+      "bytes": 2909,
+      "sha256": "7a282ccde9b8c6616c42e0c32661019c3c4270b16635ca86097f79c62c295d27"
+    },
+    {
+      "path": "assets/progress-Clk9Jukq.js",
+      "bytes": 1956,
+      "sha256": "782c5c562c0dcbd4b337a711a6d5b4bca53b8135bf4a61dfff674a647b227769"
+    },
+    {
+      "path": "assets/scroll-area-7-QwENKE.js",
+      "bytes": 12516,
+      "sha256": "3ffd831d9a2884ce0fb708f18fe7f6c1bccd8128e87cf1b5d168dd4756749ac9"
+    },
+    {
+      "path": "assets/select-BEuU6Ydm.js",
+      "bytes": 21303,
+      "sha256": "7d8f8600c76d791cc98c40242eb8127f25be488975c44f6a765cb27284372a46"
+    },
+    {
+      "path": "assets/service-bathroom-DFfiu4AG.webp",
+      "bytes": 20710,
+      "sha256": "0ed4ed7c6911ebadee70d6a8987254789eb2fb880de8e62edfd5a78ee4d17cb6"
+    },
+    {
+      "path": "assets/service-bathroom-toilet-cleaning-DjfC44yy.jpg",
+      "bytes": 77660,
+      "sha256": "e286e13a816c51db36f87e9d13134e3d911742590c74ba8b649ec56e4ce5a898"
+    },
+    {
+      "path": "assets/service-dish-washing-CN0VdMY2.webp",
+      "bytes": 41274,
+      "sha256": "f308992b9787d51173629f3e318561eac8b94118ea14f83a2f458b880d8c2a3c"
+    },
+    {
+      "path": "assets/service-floor-cleaning-5NmFOdQB.webp",
+      "bytes": 31135,
+      "sha256": "f00055fabc3f90d3f626113e42bb083488954654ebce8ff2f7ee6a52b036cc42"
+    },
+    {
+      "path": "assets/service-maid-CFvMfZj4.webp",
+      "bytes": 38354,
+      "sha256": "812b9c1eb9f203a0f9d82515bbf7f04690ba4a5d7b8657c5133866c26274accb"
+    },
+    {
+      "path": "assets/skeleton-DJOcEJ6t.js",
+      "bytes": 203,
+      "sha256": "d615ecb2cb26b803e355740a85d2783b0a11e9d8617136b39ca3d0bbc4299c77"
+    },
+    {
+      "path": "assets/switch-DW2yC5yg.js",
+      "bytes": 2510,
+      "sha256": "43ff7deef964bef99bc89cfe3776c144c4938b711fdb0b2ec2bf715d601623bd"
+    },
+    {
+      "path": "assets/te-CFCfF48a.js",
+      "bytes": 118722,
+      "sha256": "b3c80682598881e87e70bdb8d4e16db57db25c6c8cf3e48eb776855189a2fbbf"
+    },
+    {
+      "path": "assets/trash-2-9WZQQAIJ.js",
+      "bytes": 524,
+      "sha256": "4919fe9219d2979025c0d48af23295151a324ac8017e5345bad9597a9926d8e4"
+    },
+    {
+      "path": "assets/usePayoutInfoV1-BRapuoHb.js",
+      "bytes": 221,
+      "sha256": "3bc60b3ef7808d8732536c26bf4f378ae9a62f680ba225be61a21ac578454124"
+    },
+    {
+      "path": "assets/useServicePricing-j0FupTTg.js",
+      "bytes": 8308,
+      "sha256": "933ce43648744dad1147aa6c97982795532e10debbbc3d08464015b727f17640"
+    },
+    {
+      "path": "assets/useWorkerPayouts-DCypEFmQ.js",
+      "bytes": 2450,
+      "sha256": "d09c6af9704b271627c948b960147d1a068df80e4b4e7bbd3d82baaca7977ca8"
+    },
+    {
+      "path": "assets/wallet-bkHJM4c_.js",
+      "bytes": 453,
+      "sha256": "7144ba56d069f0899ad9e664964f99b5d11eb70b5085733abbcf01fc67e0e2fb"
+    },
+    {
+      "path": "assets/washing_dishes-HlmYY-qo.webp",
+      "bytes": 59550,
+      "sha256": "8c5166067201d540ea1fab96ba757415d595c22981f13843220b4509fee4ddd3"
+    },
+    {
+      "path": "assets/web-C8Ettj03.js",
+      "bytes": 1245,
+      "sha256": "cf188f947dd52d05b80b654769c71b700e5dc2284fba5533d4d896e281c0a059"
+    },
+    {
+      "path": "assets/web-D7kPldgB.js",
+      "bytes": 1647,
+      "sha256": "22d3bea58eca66c1b42fccb64790449b4e74c9c4cc5eb1d563800a05dbc0ad4d"
+    },
+    {
+      "path": "assets/web-DE3KLYiV.js",
+      "bytes": 758,
+      "sha256": "6e45cffabe525ed2f753909008ea86c434b0c28228ee690ef6f3a865c0869822"
+    },
+    {
+      "path": "assets/web-Pgq5gQpv.js",
+      "bytes": 3435,
+      "sha256": "564e4a1a5bb36f0854f3d7272ce1241ab44e36f5559f97bc44855cd3b3bfae34"
+    },
+    {
+      "path": "assets/webPush-DHZEJN-m.js",
+      "bytes": 1024,
+      "sha256": "5e1b50c3d5aa1e74392f421969c37d36af3262687157a30216b7fedb08b3bc18"
+    },
+    {
+      "path": "favicon.png",
+      "bytes": 6005,
+      "sha256": "00a89872c783dbf6b961aa380ffbd25f7c6004ae6927ca6c8960c2f8da9d2b87"
+    },
+    {
+      "path": "icon-192.png",
+      "bytes": 23059,
+      "sha256": "71cd697f096b2e9b43c022d5f9f908a57453a50934a57bedb92ba0676fd3358d"
+    },
+    {
+      "path": "icon-512.png",
+      "bytes": 72781,
+      "sha256": "dccf0e8fc316ec836cf108b051f886cb930720611577b19e7adc1440043acc2e"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1974,
+      "sha256": "9619e171b4abe4f75ff557b60f8ffbe7be6d97e7bba14b2cbbc21cc6f9164254"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 372,
+      "sha256": "d62a4e6af4c9a8bff17aa831c3c9db469013e4aae459a5eca63e9f5e7cf43d46"
+    },
+    {
+      "path": "placeholder.svg",
+      "bytes": 3253,
+      "sha256": "64badf7aabda0b9630b87020ffb6095cb858ccbcf66b355c2aa08b1063954d3b"
+    },
+    {
+      "path": "robots.txt",
+      "bytes": 160,
+      "sha256": "a3d27b3ca5ce32341fa9f96f01169b521b1657c05d1860c45d1e53a6258e9e8b"
+    },
+    {
+      "path": "sounds/.gitkeep",
+      "bytes": 79,
+      "sha256": "363dcf2c6c3c4c12c30299e9ca25950a094b4fbd8b65c4876a2019169376a9bc"
+    },
+    {
+      "path": "sounds/booking_alert.mp3",
+      "bytes": 64409,
+      "sha256": "e815ef070c2a9eec63fdf11cf0843268884e48adea66f80294970c1b275e0e19"
+    },
+    {
+      "path": "sounds/booking_cancellation_voice.mp3",
+      "bytes": 36524,
+      "sha256": "71308d4117fc253c1a364d02784fe41c05d2a30d8f85143cd9d2cc6f25e12664"
+    },
+    {
+      "path": "sw.js",
+      "bytes": 872,
+      "sha256": "e0b5bd70995aaa5d701967ea566367df9a2663286ad7a74c2957d9c140324732"
+    },
+    {
+      "path": "temp-qr.jpeg",
+      "bytes": 92155,
+      "sha256": "7afe0d4903df2d528117975bb5f94472ff951befeb6a3dcb14b0c943a79d5c63"
+    }
+  ]
+}
