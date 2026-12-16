@@ -8,11 +8,11 @@
 | Quiz answers | Deployed and resolved | Anonymous table/RPC denial; reviewed server-scoring functions and Admin/service grants live |
 | `events_ingestion` | Deployed and resolved | Anonymous denial; Admin-only policy and service access live |
 | FAQs | Corrected fix deployed and resolved | Anonymous active reads 200/four rows; inactive reads zero; only active-public and Admin policies remain |
-| `academy_lesson_targets` | **Unresolved; staged 005 only** | Table empty but unrestricted PUBLIC SELECT remains; anonymous HTTP 200 confirms path; scanner omission is not resolution |
-| `payout_notification_templates` | **Confirmed unnecessary signed-in read; unchanged** | 57 generic templates; no app reader; server-only localization functions do not need client SELECT |
+| `academy_lesson_targets` | **Resolved and production-verified** | `005` deployed; anonymous HTTP 401, Administrator policy and service access remain, table still empty; scanner omission was not treated as resolution |
+| `payout_notification_templates` | **Resolved and production-verified** | `006` deployed; Admin-only read remains, all 57 rows and their fingerprint are unchanged, service-only rendering permissions remain |
 | Legacy QR storage | **Unresolved and retained** | Public bucket/five objects unchanged; current upload/export and historical public-URL dependencies remain |
 
-Latest fresh scan: **48 findings — 2 errors, 33 warnings, 13 info**. No finding was dismissed or manually marked fixed. Full deployment evidence and remaining Admin checks are in `security-phase1-2026-12-16/production/final-report.md` and `follow-up-report.md`.
+Latest fresh scan: **47 findings — 2 errors, 32 warnings, 13 info**. No finding was dismissed or manually marked fixed. The two errors are confirmed read exposures with undeployed `007`/`008` proposals. Full current classifications are in `security-phase1-2026-12-16/production/consolidated-security-tracker.md`; deployment evidence and remaining Admin checks are in `security-phase1-2026-12-16/production/final-report.md`, `follow-up-report.md` and the permission-corrections report.
 
 ## Original 51-finding source-phase snapshot
 

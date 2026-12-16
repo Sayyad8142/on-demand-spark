@@ -5,8 +5,11 @@
 - `admin-token-health` already matched the secured handler before the approved deployment began: anonymous `GET limit=0` returned 401 and `POST limit=0` returned 405 with no Worker rows. It was not redeployed. The reviewed source and rollback fingerprints are recorded in `production/preflight.md`.
 - Quiz answer protection and `events_ingestion` restrictions are deployed and verified. The quiz functions were aligned with the reviewed source in this directory, including Administrator authoring permissions and explicit anonymous EXECUTE revocation.
 - The first FAQ policy removal caused public active FAQ reads to fail because the redundant `admin_write_faqs` PUBLIC policy invokes `is_admin()`, which anonymous users cannot execute. That FAQ change was rolled back immediately and public access was restored.
-- The corrected `004_faq_policy_scope_fix.sql` is now **deployed and verified**: anonymous active reads return four rows, inactive requests return none, and only `faqs_admin_all` plus active-only `faqs_public_read` remain. The fresh scan has 48 findings.
-- `005_academy_lesson_targets_private.sql` is **staged only**. It removes unnecessary PUBLIC access to raw lesson targeting while preserving Admin/service access; the live table remains unchanged and empty.
+- The corrected `004_faq_policy_scope_fix.sql` is now **deployed and verified**: anonymous active reads return four rows, inactive requests return none, and only `faqs_admin_all` plus active-only `faqs_public_read` remain.
+- `005_academy_lesson_targets_private.sql` is **deployed and verified**: anonymous API access returns 401, only the Administrator policy remains, service access is preserved and the table remains empty.
+- `006_payout_notification_templates_private.sql` is **deployed and verified**: ordinary signed-in users no longer have a read policy, Administrators retain reads, service-only notification functions are unchanged, and all 57 templates retain fingerprint `ae63c1ca089ae5e29ec2f90611ab1f6c`.
+- The fresh scan has **47 findings: 2 errors, 32 warnings and 13 info**. The payout-template warning is resolved; no new finding appeared. See `production/consolidated-security-tracker.md`.
+- `007_flats_public_catalogue_PROPOSED.sql` and `008_app_config_public_projection_PROPOSED.sql` are **undeployed proposals** for the two remaining errors. Both require coordinated User App reader changes and separate approval before base-table restrictions.
 - QR storage remains unchanged. Do not execute `002_worker_upi_qr_private.sql` until the coordinated Admin/User signed-image handoff is complete and separately approved. The follow-up review recommends retention now and private archival only after compatibility and access review.
 
 Do not rerun `001_quiz_events_faq.sql` against production. Its quiz and ingestion changes are already installed, and its original FAQ portion was rolled back. See `production/` for the captured preflight, individual rollbacks and final execution report.
@@ -52,8 +55,8 @@ This handoff requires a User App source update and therefore a new User App AAB 
 
 ## Remaining approval-gated work
 
-1. Review and test `004_faq_policy_scope_fix.sql`; deploy only with fresh approval. Its matching rollback restores both captured overlapping FAQ policies.
-2. Complete the QR handoff before applying `002_worker_upi_qr_private.sql`; run `003_verification.sql` and a real authorized image-read check.
+1. Complete the QR handoff before applying `002_worker_upi_qr_private.sql`; run `003_verification.sql` and a real authorized image-read check.
+2. Migrate the User App flat and configuration readers before considering `007` or `008`; test installed-version compatibility and obtain separate production approval. Neither proposal is deployed.
 3. Use targeted rollbacks only for an emergency restore. They reopen the old exposure and therefore require approval unless immediate rollback is needed to stop a regression.
 
 No payout, Cashfree, Razorpay, wallet, booking, dispatch, OTP, attendance, availability or bank-scanning file is changed by this package.

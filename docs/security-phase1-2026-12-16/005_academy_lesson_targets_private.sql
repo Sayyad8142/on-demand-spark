@@ -1,4 +1,4 @@
--- STAGED ONLY: academy lesson-target protection; not deployed.
+-- DEPLOYED 16 December 2026: academy lesson-target protection; do not rerun as a new correction.
 -- No current User, Worker or Admin application reads this base table.
 -- Preserve authenticated Administrator management and service-role access.
 BEGIN;

@@ -10,7 +10,9 @@
 - [x] Deploy and verify quiz answer protection and Admin/service-only ingestion metadata independently; final scan has 49 findings, with those two targets resolved.
 - [x] Roll back the initial FAQ policy removal after its public-read regression; subsequently deploy corrected 004 independently and verify active public/Admin-only draft behavior.
 - [x] Investigate academy lesson targets, payout notification templates and current/historical QR dependencies; fresh scan has 48 findings and no scanner-only resolution is assumed.
-- [ ] Academy lesson-target 005 awaits separate approval; QR restriction awaits coordinated signed-image compatibility and approval; payout-template narrowing is proposed only.
+- [x] Deploy and independently verify Academy lesson-target 005 and payout-template 006; all 57 templates retain their fingerprint, service rendering passes 19 keys × 3 languages, and fresh scan is 47 findings.
+- [x] Investigate both remaining errors and stage undeployed 007 flats / 008 app-config fixes with rollbacks and isolated tests; full Worker regression passed 163 files / 1,615 tests plus 24 focused security tests.
+- [ ] Flats/app-config restrictions await coordinated User App reader migration, supported-version decision and separate production approval; QR remains unchanged pending signed-image compatibility.
 
 # Bank document scan fix — 16 Dec 2026
 - [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.
