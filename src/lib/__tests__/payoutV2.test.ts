@@ -33,7 +33,7 @@ describe("new-worker bank setup", () => {
     const rpc = vi.fn().mockResolvedValue(success);
     expect(await registerWorkerV2({ ...base, bank }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: true });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("register_worker_v2", expect.objectContaining({ p_upi_id: null, p_account_number: "001234567890" }));
-    expect(scanToForm({ holder: null, account: bank.account, ifsc: null, bankName: null })).toMatchObject({ account: bank.account, confirmation: bank.account });
+    expect(scanToForm({ holder: null, account: bank.account, ifsc: null, bankName: null, confidence: { account: "high" } })).toMatchObject({ account: bank.account, confirmation: bank.account });
   });
   it("refuses a partially filled or mismatched bank before making an RPC", async () => {
     const rpc = vi.fn();

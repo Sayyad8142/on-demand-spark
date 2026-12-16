@@ -44,6 +44,7 @@ export default function AccountDetails() {
   useEffect(() => { if (params.get("edit") === "bank" && canSubmitBank(bank)) setEditing(true); }, [params, bank]);
   useEffect(() => { setEditing(false); }, [user?.id]);
   const status = bank?.status ?? null;
+  const showingBankForm = canSubmitBank(bank) && !!bank && (editing || status === "none");
   const holdDisplay = payoutHoldDisplay(v2?.holdReason);
   const correctionRequired = holdDisplay.bankCorrection;
   const setup = correctionRequired && bank ? "correction" : bank?.setup ?? null;
@@ -71,7 +72,11 @@ export default function AccountDetails() {
           <h1 className="text-xl font-semibold">{displayText("Payment Details")}</h1>
         </div>
       </header>
-      <main className="max-w-2xl mx-auto px-4 py-5 space-y-5">
+      <main className={`${showingBankForm ? "max-w-md" : "max-w-2xl"} mx-auto px-5 py-5 space-y-5`}>
+        {showingBankForm ? <>
+          <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>
+          {setupRequired && <Button variant="ghost" className="h-11 w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Skip for now")}</Button>}
+        </> : <>
         {setupRequired && <div className="space-y-2">
           <p className="text-sm text-muted-foreground">{displayText("You can add your bank account later and continue setting up your working hours.")}</p>
           <Button className="w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Continue")}</Button>
@@ -127,9 +132,9 @@ export default function AccountDetails() {
         )}
 
         {bank && status !== "none" && !editing && <Button variant="outline" className="w-full min-h-12 h-auto py-3 whitespace-normal" disabled={!canSubmitBank(bank)} onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4 shrink-0" />{displayText("Edit Bank Account Details")}</Button>}
-        {canSubmitBank(bank) && bank && (editing || status === "none") && <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>}
         {bank && !canSubmitBank(bank) && status !== "none" && <p role="status" className="text-sm text-muted-foreground">{displayText(setup === "shared" || setup === "shared_requested" ? "Bank changes for this account will open after the Didi Now update. Your earnings are safe." : "The payment service currently does not allow changes to this bank account.")}</p>}
         {bank && <Button variant="ghost" className="w-full h-11" onClick={() => void Promise.all([refetch(), refreshPayoutReads(queryClient)])}><RefreshCw className="mr-2 h-4 w-4" />{displayText("Refresh bank status")}</Button>}
+        </>}
       </main>
     </div>
   );

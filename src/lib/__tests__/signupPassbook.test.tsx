@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-const h = vi.hoisted(() => ({ scan: vi.fn(), otp: vi.fn(), toast: vi.fn() }));
+const h = vi.hoisted(() => ({ scan: vi.fn(), lookup: vi.fn(), otp: vi.fn(), toast: vi.fn() }));
 vi.mock("@/lib/passbookScan", () => ({ hasNativePassbookScanner: () => true, scanPassbook: h.scan }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn().mockResolvedValue({ data: { collect_worker_upi: false }, error: null }), auth: { signInWithOtp: h.otp } } }));
 vi.mock("@/components/CommunityPicker", () => ({ CommunityPicker: ({ onChange }: { onChange: (value: string) => void }) => <select aria-label="Community" onChange={e => onChange(e.target.value)}><option value="">Choose</option><option value="phf">PHF</option></select> }));
+vi.mock("@/lib/passbookDirectory", () => ({ lookupIfsc: h.lookup }));
 import Auth from "@/pages/Auth";
-const fields = { holder: "Asha Rao", account: "123456789012", ifsc: "HDFC0001234", bankName: "HDFC Bank" };
-beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.scan.mockResolvedValue(fields); });
+const fields = { holder: "Asha Rao", account: "123456789012", ifsc: "HDFC0001234", bankName: "HDFC Bank", confidence: { account: "high" as const } };
+beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.lookup.mockResolvedValue(null); h.scan.mockResolvedValue(fields); });
 afterEach(cleanup);
 async function open() {
   const view = render(<MemoryRouter><Auth /></MemoryRouter>);
@@ -24,6 +25,38 @@ async function open() {
   return input;
 }
 describe("new-worker passbook review", () => {
+  it("refreshes automatic branch metadata after an IFSC correction in registration", async () => {
+    h.lookup.mockImplementation(async (ifsc: string) => ifsc === "HDFC0001234" ? { ifsc, bank: "HDFC Bank", branch: "FIRST ROAD" } : ifsc === "SBIN0004321" ? { ifsc, bank: "State Bank of India", branch: "SECOND ROAD" } : null);
+    const input = await open();
+    fireEvent.change(input("signup-ifsc"), { target: { value: "HDFC0001234" } });
+    await waitFor(() => expect(input("signup-bank-branch")).toHaveValue("FIRST ROAD"));
+    fireEvent.change(input("signup-ifsc"), { target: { value: "SBIN0004321" } });
+    await waitFor(() => expect(input("signup-bank-name")).toHaveValue("State Bank of India"));
+    expect(input("signup-bank-branch")).toHaveValue("SECOND ROAD");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+  it("keeps low-confidence scan confirmation empty in registration", async () => {
+    h.scan.mockResolvedValue({ ...fields, confidence: { account: "review" } });
+    const input = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
+    await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
+    expect(input("signup-acct-no-confirm")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
+    expect(input("signup-acct-no-confirm")).toHaveFocus();
+    expect(input("signup-acct-no-confirm-error")).toHaveTextContent("Account numbers do not match");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+  it("preserves confirmation typed during recognition in registration", async () => {
+    let resolve: (value: typeof fields) => void = () => {};
+    h.scan.mockReturnValue(new Promise(r => { resolve = r; }));
+    const input = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
+    fireEvent.change(input("signup-acct-no-confirm"), { target: { value: "009876543210" } });
+    resolve(fields);
+    await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
+    expect(input("signup-acct-no-confirm")).toHaveValue("009876543210");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
   it("fills both account fields locally and continues after review", async () => {
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
@@ -46,7 +79,7 @@ describe("new-worker passbook review", () => {
     fireEvent.change(input("signup-acct-name"), { target: { value: "Manual Name" } });
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
     expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /Confirm$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: "Take Photo" })).toBeInTheDocument();
     resolve(fields);
     await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));

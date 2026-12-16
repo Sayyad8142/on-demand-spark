@@ -205,5 +205,5 @@ export const hasRequiredPassbookFields = (fields: PassbookFields) =>
 
 /** A clearly read account fills both inputs; later manual account edits clear confirmation. */
 export function scanToForm(fields: PassbookFields) {
-  return { ...fields, confirmation: fields.confidence?.account === "review" ? "" : fields.account };
+  return { ...fields, confirmation: fields.confidence?.account === "high" && /^\d{9,18}$/.test(fields.account) ? fields.account : "" };
 }

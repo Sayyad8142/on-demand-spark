@@ -1,6 +1,15 @@
 export const bankSelfServiceMessages = {
   en: { Not_Added: "Not Added", Registering: "Registering", Ready_for_Payouts: "Ready for Payouts", Correction_Required: "Correction Required" } as Record<string, string>,
   hi: {
+    Scan_passbook_or_cheque: "पासबुक या चेक स्कैन करें",
+    Reading_your_bank_details: "आपके बैंक विवरण पढ़े जा रहे हैं…",
+    Please_verify: "कृपया जाँचें",
+    Account_numbers_match: "खाता नंबर मेल खाते हैं",
+    Save_Bank_Details: "बैंक विवरण सेव करें",
+    Add_your_bank_account_to_receive_payments_directly: "सीधे भुगतान पाने के लिए अपना बैंक खाता जोड़ें।",
+    Step_2_of_3: "3 में से चरण 2",
+    Your_document_stays_on_your_device_Matching_numbers_do_not_verify_account_ownership: "आपका दस्तावेज़ आपके फ़ोन पर ही रहता है। नंबर मेल खाने से खाते का मालिकाना सत्यापित नहीं होता।",
+
     Bank_details_scanned_Please_verify_the_highlighted_fields: "बैंक विवरण स्कैन हो गए। कृपया हाइलाइट किए गए विवरण जाँचें।",
     Scanning_your_bank_document: "आपका बैंक दस्तावेज़ पढ़ा जा रहा है…",
     Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "कुछ बैंक विवरण पढ़े नहीं जा सके। कृपया बाकी विवरण भरें।",
@@ -75,6 +84,15 @@ export const bankSelfServiceMessages = {
     Didi_Now_sends_your_payouts_to_this_bank_account: "Didi Now आपका भुगतान इसी बैंक खाते में भेजता है।",
   },
   te: {
+    Scan_passbook_or_cheque: "పాస్‌బుక్ లేదా చెక్ స్కాన్ చేయండి",
+    Reading_your_bank_details: "మీ బ్యాంక్ వివరాలను చదువుతున్నాం…",
+    Please_verify: "దయచేసి తనిఖీ చేయండి",
+    Account_numbers_match: "ఖాతా నంబర్లు సరిపోలాయి",
+    Save_Bank_Details: "బ్యాంక్ వివరాలను సేవ్ చేయండి",
+    Add_your_bank_account_to_receive_payments_directly: "చెల్లింపులను నేరుగా అందుకోవడానికి మీ బ్యాంక్ ఖాతాను జోడించండి.",
+    Step_2_of_3: "3 దశల్లో 2వ దశ",
+    Your_document_stays_on_your_device_Matching_numbers_do_not_verify_account_ownership: "మీ పత్రం మీ ఫోన్‌లోనే ఉంటుంది. నంబర్లు సరిపోలినా ఖాతా యాజమాన్యం నిర్ధారించబడదు.",
+
     Bank_details_scanned_Please_verify_the_highlighted_fields: "బ్యాంక్ వివరాలు స్కాన్ అయ్యాయి. దయచేసి హైలైట్ చేసిన వివరాలను తనిఖీ చేయండి.",
     Scanning_your_bank_document: "మీ బ్యాంక్ పత్రాన్ని చదువుతున్నాము…",
     Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "కొన్ని బ్యాంక్ వివరాలు చదవలేకపోయాం. దయచేసి మిగిలిన వివరాలు నింపండి.",

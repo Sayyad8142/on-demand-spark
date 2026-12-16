@@ -1,6 +1,6 @@
 import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,11 @@ import bathroomServiceIcon from "@/assets/service-bathroom.png";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
-import { scanToForm, type PassbookFields } from "@/lib/passbookText";
+import { type PassbookFields } from "@/lib/passbookText";
+import { BankFields, BankSecurityNote, focusBankError } from "@/components/bank/BankFields";
+import { mergeBankScan, type BankFormKey, type BankManualEdits } from "@/lib/bankFormScan";
+import type { PassbookKey } from "@/lib/passbookConfidence";
+import type { IfscEntry } from "@/lib/passbookDirectory";
 
 
 // @ts-ignore - Capacitor bridge
@@ -176,29 +180,37 @@ export default function Auth() {
 
   const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
   const signupBankError = () => validateOptionalSignupBank(signupBankInput());
-  const [scanReview, setScanReview] = useState<string[]>([]);
-  const applySignupScan = (fields: PassbookFields) => {
-    setScanReview(["holder", "account", "ifsc", "bankName", "branch"].filter(key => !fields[key] || fields.confidence?.[key] === "review"));
-    const result = scanToForm(fields);
-    if (result.holder) setSignUpAccountHolderName(current => current || result.holder);
-    if (result.account) {
-      setSignUpBankAccountNumber(current => {
-        const nextAccount = current || result.account;
-        setSignUpConfirmAccountNumber(nextAccount === result.account ? result.confirmation : "");
-        return nextAccount;
-      });
-    }
-    if (result.ifsc) setSignUpIfscCode(current => current || result.ifsc);
-    if (result.bankName) setSignUpBankName(current => current || result.bankName);
-    if (result.branch) setSignUpBranch(current => current || result.branch);
+  const [scanReview, setScanReview] = useState<PassbookKey[]>([]);
+  const signupEdits = useRef<BankManualEdits>({});
+  const signupValues = { ...signupBankInput(), bankName: signUpBankName, branch: signUpBranch };
+  const signupCurrent = useRef(signupValues); signupCurrent.current = signupValues;
+  const changeSignupBank = (key: BankFormKey, value: string) => {
+    signupEdits.current[key] = true;
+    const setters = { holder: setSignUpAccountHolderName, account: setSignUpBankAccountNumber, confirmation: setSignUpConfirmAccountNumber, ifsc: setSignUpIfscCode, bankName: setSignUpBankName, branch: setSignUpBranch };
+    setters[key](value);
+    if (key === "account") setSignUpConfirmAccountNumber("");
+    if (key === "ifsc") { if (!signupEdits.current.bankName) setSignUpBankName(""); if (!signupEdits.current.branch) setSignUpBranch(""); }
     setShowSignupBankErrors(false);
+  };
+  const signupDirectory = useCallback((entry: IfscEntry) => {
+    if (signupCurrent.current.ifsc !== entry.ifsc) return;
+    if (!signupEdits.current.bankName) setSignUpBankName(entry.bank);
+    if (!signupEdits.current.branch) setSignUpBranch(entry.branch);
+    setScanReview(prev => prev.filter(key => (key !== "bankName" && key !== "branch") || signupEdits.current[key]));
+  }, []);
+  const applySignupScan = (fields: PassbookFields) => {
+    const next = mergeBankScan(signupCurrent.current, fields, signupEdits.current);
+    setSignUpAccountHolderName(next.values.holder); setSignUpBankAccountNumber(next.values.account);
+    setSignUpConfirmAccountNumber(next.values.confirmation); setSignUpIfscCode(next.values.ifsc);
+    setSignUpBankName(next.values.bankName); setSignUpBranch(next.values.branch);
+    setScanReview(prev => [...new Set([...next.review, ...prev.filter(key => signupEdits.current[key])])]); setShowSignupBankErrors(false);
   };
   const goToSignupStepThree = () => {
     if (extractingPassbook || loading) return;
     const error = signupBankError();
     if (error) {
       setShowSignupBankErrors(true);
-      if (bankErrorField(error)) setShowBankDetails(true);
+      if (bankErrorField(error)) { setShowBankDetails(true); focusBankError(error, true); }
       return;
     }
     setShowSignupBankErrors(false);
@@ -367,10 +379,10 @@ export default function Auth() {
   }, [signUpStep]);
 
   // OTP verification is now handled in OtpVerify page
-  return <div className="safe-area-pt safe-area-pb min-h-screen flex items-start justify-center bg-gradient-to-br from-primary/5 to-primary/10 p-2 sm:items-center sm:p-4">
-      <div className="w-full min-w-0 max-w-md space-y-3">
+  return <div className={activeTab === "signup" && signUpStep === 2 ? "safe-area-pt safe-area-pb min-h-screen bg-background px-5 py-3 sm:px-6" : "safe-area-pt safe-area-pb min-h-screen flex items-start justify-center bg-gradient-to-br from-primary/5 to-primary/10 p-2 sm:items-center sm:p-4"}>
+      <div className="mx-auto w-full min-w-0 max-w-md space-y-3">
         {/* Guest Button - Top Right */}
-        <div className="flex justify-end">
+        <div className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "flex justify-end"}>
           <Button variant="ghost" size="icon" onClick={() => {
           localStorage.setItem('guest_mode', 'true');
           toast({
@@ -383,17 +395,17 @@ export default function Auth() {
           </Button>
         </div>
 
-        <Card className="w-full min-w-0">
-        <CardHeader className={activeTab === "signup" && signUpStep === 2 ? "p-3 pb-0" : "space-y-1"}>
+        <Card className={activeTab === "signup" && signUpStep === 2 ? "w-full min-w-0 border-0 bg-background shadow-none" : "w-full min-w-0"}>
+        <CardHeader className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "space-y-1"}>
           <div className={`flex justify-center ${activeTab === "signup" && signUpStep === 2 ? "mb-1" : "mb-4"}`}>
             <img src={didiPartnerLogo} alt="Didi Now Partner" className={activeTab === "signup" && signUpStep === 2 ? "h-14 w-14" : "h-24 w-24"} />
           </div>
           
           
         </CardHeader>
-        <CardContent className={activeTab === "signup" && signUpStep === 2 ? "p-3 pt-2" : undefined}>
+        <CardContent className={activeTab === "signup" && signUpStep === 2 ? "p-0" : undefined}>
             <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) setActiveTab(value); }} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "grid w-full grid-cols-2"}>
               <TabsTrigger value="signin">{t('auth.signIn')}</TabsTrigger>
               <TabsTrigger value="signup">{t('auth.signUp')}</TabsTrigger>
             </TabsList>
@@ -412,7 +424,7 @@ export default function Auth() {
 
             {/* Sign Up Tab */}
             <TabsContent value="signup" className={signUpStep === 2 ? "space-y-3" : "space-y-5"}>
-              <div className={signUpStep === 2 ? "rounded-xl bg-primary/10 p-0.5" : "rounded-2xl bg-primary/10 p-1"}>
+              <div className={signUpStep === 2 ? "hidden" : "rounded-2xl bg-primary/10 p-1"}>
                 <div className={`grid grid-cols-3 gap-1 text-center font-semibold ${signUpStep === 2 ? "text-[10px]" : "text-[11px]"}`}>
                   {[displayText("Basic"), displayText("Payout"), displayText("Confirm")].map((label, index) => {
                     const stepNumber = index + 1;
@@ -540,71 +552,28 @@ export default function Auth() {
 
               {signUpStep === 2 && (() => {
                 const bankValidationError = showSignupBankErrors ? signupBankError() : null;
-                const fieldError = (field: BankField) => bankErrorField(bankValidationError) === field ? bankValidationError : null;
-                return (
-                <div className="min-w-0 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="ghost" size="icon" onClick={() => setSignUpStep(1)} disabled={extractingPassbook || loading} className="h-9 w-9 shrink-0" aria-label={displayText("Back")}>
-                      <ChevronLeft className="h-5 w-5" />
-                    </Button>
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-bold leading-tight">{displayText("Receive your earnings")}</h2>
-                      <p className="text-xs text-muted-foreground">{displayText("Add your bank account now, or skip and add it later.")}</p>
-                    </div>
+                return <div className="min-w-0 space-y-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <Button type="button" variant="ghost" size="icon" onClick={() => setSignUpStep(1)} disabled={extractingPassbook || loading} className="h-11 w-11 shrink-0 -ml-2" aria-label={displayText("Back")}><ChevronLeft className="h-5 w-5" /></Button>
+                    <p className="text-xs font-medium text-muted-foreground">{displayText("Step 2 of 3")}</p>
                   </div>
-                  <Button type="button" variant="outline" className="h-auto min-h-12 w-full justify-between gap-2 whitespace-normal text-left" aria-expanded={showBankDetails} disabled={loading || extractingPassbook} onClick={() => setShowBankDetails(value => !value)}>
-                    <span className="flex min-w-0 items-center gap-2"><Landmark className="h-5 w-5 shrink-0" /><span>{displayText("Bank account")} <span className="text-xs text-primary">· {displayText("Recommended")}</span></span></span><ChevronDown className={`h-4 w-4 shrink-0 ${showBankDetails ? "rotate-180" : ""}`} />
-                  </Button>
-                  {showBankDetails && <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground">{displayText("Receive your earnings directly in your bank account.")}</p>
+                  <div className="space-y-2">
+                    <h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>
+                  </div>
+                  <BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} />
                   <PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-acct-name" className="text-sm">{displayText("Account Holder Name")}</Label>
-                      <Input data-scan-review={scanReview.includes("holder") || undefined} id="signup-acct-name" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" value={signUpAccountHolderName} onChange={e => setSignUpAccountHolderName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("holder")} aria-describedby={fieldError("holder") ? "signup-acct-name-error" : undefined} />
-                      {fieldError("holder") && <p id="signup-acct-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("holder") ?? "")}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-acct-no" className="text-sm">{displayText("Account Number")}</Label>
-                      <Input data-scan-review={scanReview.includes("account") || undefined} id="signup-acct-no" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpBankAccountNumber} onChange={e => { setSignUpBankAccountNumber(e.target.value.replace(/\D/g, "")); setSignUpConfirmAccountNumber(""); }} autoComplete="off" aria-invalid={!!fieldError("account")} aria-describedby={fieldError("account") ? "signup-acct-no-error" : undefined} />
-                      {fieldError("account") && <p id="signup-acct-no-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("account") ?? "")}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-acct-no-confirm" className="text-sm">{displayText("Confirm Account Number")}</Label>
-                      <Input id="signup-acct-no-confirm" className="h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpConfirmAccountNumber} onChange={e => setSignUpConfirmAccountNumber(e.target.value.replace(/\D/g, ""))} onPaste={e => e.preventDefault()} autoComplete="off" aria-invalid={!!fieldError("confirmation")} aria-describedby={fieldError("confirmation") ? "signup-acct-no-confirm-error" : undefined} />
-                      {fieldError("confirmation") && <p id="signup-acct-no-confirm-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("confirmation") ?? "")}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-ifsc" className="text-sm">{displayText("IFSC Code")}</Label>
-                      <Input data-scan-review={scanReview.includes("ifsc") || undefined} id="signup-ifsc" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg uppercase" maxLength={11} value={signUpIfscCode} onChange={e => setSignUpIfscCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} autoComplete="off" aria-invalid={!!fieldError("ifsc")} aria-describedby={fieldError("ifsc") ? "signup-ifsc-error" : undefined} />
-                      {fieldError("ifsc") && <p id="signup-ifsc-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("ifsc") ?? "")}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-bank-name" className="text-sm">{displayText("Bank Name")}</Label>
-                      <Input data-scan-review={scanReview.includes("bankName") || undefined} id="signup-bank-name" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" maxLength={80} value={signUpBankName} onChange={e => setSignUpBankName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("bankName")} aria-describedby={fieldError("bankName") ? "signup-bank-name-error" : undefined} />
-                      {fieldError("bankName") && <p id="signup-bank-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("bankName") ?? "")}</p>}
-                    </div>
-                    <div className="space-y-1"><Label htmlFor="signup-bank-branch">{displayText("Branch name")}</Label><Input data-scan-review={scanReview.includes("branch") || undefined} className="data-[scan-review=true]:border-warning" id="signup-bank-branch" value={signUpBranch} maxLength={100} onChange={e => setSignUpBranch(e.target.value)} autoComplete="off" /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
-                  </div>
-                  </div>}
-                  <p className="text-sm text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>
-                  {/* Normal-flow actions stay clear of the mobile keyboard and safe area. */}
-                  <div className="sticky bottom-0 z-10 space-y-1 bg-card pt-2 pb-[env(safe-area-inset-bottom)] text-center">
-                    <Button
-                      type="button"
-                      onClick={goToSignupStepThree}
-                      disabled={loading || extractingPassbook}
-                      className="h-11 w-full rounded-lg text-base font-semibold"
-                    >
-                      {displayText(isBankInputEmpty(signupBankInput()) ? "Skip for now" : "Save & Continue")}
+                  <BankSecurityNote />
+                  <div className="space-y-2 pb-[env(safe-area-inset-bottom)] text-center">
+                    <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
+                      {displayText(isBankInputEmpty(signupBankInput()) ? "Continue" : "Save & Continue")}
                     </Button>
-                    {showSignupBankErrors && signupBankError() && !bankErrorField(signupBankError()) && <p role="alert" className="text-xs text-destructive">{displayText(signupBankError() ?? "")}</p>}
+                    <Button type="button" variant="ghost" disabled={loading || extractingPassbook} className="h-11 w-full rounded-xl text-sm text-muted-foreground" onClick={() => { setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber(""); setSignUpIfscCode(""); setSignUpBankName(""); setSignUpBranch(""); setScanReview([]); signupEdits.current = {}; setShowSignupBankErrors(false); setSignUpStep(3); }}>{displayText("Skip for now")}</Button>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>
+                    {bankValidationError && !bankErrorField(bankValidationError) && <p role="alert" className="text-xs text-destructive">{displayText(bankValidationError)}</p>}
                   </div>
-                </div>
-                );
+                </div>;
               })()}
-
-
 
               {signUpStep === 3 && (
                 <div className="space-y-5 rounded-3xl border bg-card p-4 shadow-sm">

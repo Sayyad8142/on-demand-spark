@@ -8,3 +8,5 @@
 - Scan completion requires valid holder/account/IFSC and a bank name; optional branch alone is partial. Web OCR retains colour and region readings, has a bounded timeout, and ignores stale account state during form mapping. Why: no misleading success, frozen scan or overwrite of manual corrections.
 
 - Browser recognition prioritizes a neutral paper band below a coloured cover and labelled account crops, with field evidence in `passbookConfidence.ts`; exact-match public IFSC directory reads send no account/image/credentials and cannot verify ownership. External vision policy is staged under docs, OFF with no deployed transport. Why: improve speed/branch accuracy without sending bank documents or weakening review.
+
+- Signup/setup/edit use BankFields and bankFormScan: confirmation copies only valid high-confidence scanned digits, manual account edits clear it, and manual edits (including blanks) win during scanning/IFSC lookup. Refresh automatic bank/branch metadata on IFSC changes and retain uncertainty beside fields. Why: consistent minimal mobile entry without changing server contracts or claiming ownership verification.

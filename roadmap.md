@@ -1,3 +1,9 @@
+# Bank setup redesign — 16 Dec 2026
+- [x] Confidence-aware confirmation filling and manual-edit preservation in signup/setup/edit.
+- [x] Minimal shared fields, below-field scanner and English/Hindi/Telugu layouts.
+- [x] Original SBI all-five-field checks in signup/setup/edit, high-confidence synthetic autofill, mobile screenshots, 172 files / 1,682 tests, type/build and release report.
+- [ ] Physical Android camera/gallery and keyboard verification — requires signed package and phones; no publishing.
+
 # Hybrid bank scan follow-up — 16 Dec 2026
 - [x] Original SBI now fills exact holder/account/IFSC/bank/branch in registration and shared bank forms; direct OCR 4.3–4.6 s, full form paths 5.3–7.2 s.
 - [x] Conservative field confidence, public-code-only directory lookup and tested OFF/zero-budget server-only AI/Admin preparation completed.
