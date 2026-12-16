@@ -378,6 +378,74 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_completion_overrides: {
+        Row: {
+          admin_user_id: string
+          booking_id: string
+          created_at: string
+          id: string
+          previous_status: string
+          reason: string
+          start_otp_required: boolean
+          start_otp_verified: boolean
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id: string
+          booking_id: string
+          created_at?: string
+          id?: string
+          previous_status: string
+          reason: string
+          start_otp_required: boolean
+          start_otp_verified: boolean
+          worker_id?: string | null
+        }
+        Update: {
+          admin_user_id?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+          previous_status?: string
+          reason?: string
+          start_otp_required?: boolean
+          start_otp_verified?: boolean
+          worker_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_completion_permissions: {
+        Row: {
+          created_at: string
+          granted_at: string
+          granted_by: string
+          revoked_at: string | null
+          revoked_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_at?: string
+          granted_by: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_at?: string
+          granted_by?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_fcm_tokens: {
         Row: {
           app_version: string | null
@@ -12023,6 +12091,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_can_emergency_complete: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       admin_cancel_booking: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: undefined
@@ -12258,6 +12330,10 @@ export type Database = {
           p_service?: string
           p_to: string
         }
+        Returns: Json
+      }
+      admin_emergency_complete_booking: {
+        Args: { p_booking_id: string; p_confirmation: string; p_reason: string }
         Returns: Json
       }
       admin_emergency_manual_assign: {
