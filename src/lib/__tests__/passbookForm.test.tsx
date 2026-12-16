@@ -84,6 +84,16 @@ describe("scan review and bank submission", () => {
     expect(done).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account);
   });
+  it("shows the extracted branch without sending it to bank registration", async () => {
+    mocks.scan.mockResolvedValue({ ...fields, branch: "TEST ROAD" });
+    render(<BankDetailsForm onSubmitted={vi.fn()} />);
+    await scan();
+    expect(screen.getByLabelText("Branch name")).toHaveValue("TEST ROAD");
+    expect(mocks.submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Submit bank details" }));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
+    expect(mocks.submit).toHaveBeenCalledWith({ ...fields, confirmation: fields.account });
+  });
   it("keeps typed bank values when scanning fails", async () => {
     mocks.scan.mockRejectedValue(new Error("scan_failed"));
     render(<BankDetailsForm onSubmitted={vi.fn()} />);

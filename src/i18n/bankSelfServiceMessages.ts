@@ -1,6 +1,9 @@
 export const bankSelfServiceMessages = {
   en: { Not_Added: "Not Added", Registering: "Registering", Ready_for_Payouts: "Ready for Payouts", Correction_Required: "Correction Required" } as Record<string, string>,
   hi: {
+    Branch_name: "शाखा का नाम",
+    For_your_review_only_not_submitted_to_the_bank: "केवल आपकी जाँच के लिए; बैंक को नहीं भेजा जाता।",
+    This_image_format_cannot_be_opened_Choose_a_JPG_or_PNG_photo: "यह फोटो नहीं खुल सकती। JPG या PNG फोटो चुनें।",
     Shared_account_verification_required: "साझा खाते की जाँच ज़रूरी",
     Verification_in_progress: "जाँच चल रही है",
     This_bank_account_is_already_registered_You_can_update_your_bank_details_or_request_verification_to_use_this_account: "यह बैंक खाता पहले से पंजीकृत है। आप अपने बैंक विवरण बदल सकती हैं या इस खाते का उपयोग करने के लिए जाँच का अनुरोध कर सकती हैं।",
@@ -67,6 +70,9 @@ export const bankSelfServiceMessages = {
     Didi_Now_sends_your_payouts_to_this_bank_account: "Didi Now आपका भुगतान इसी बैंक खाते में भेजता है।",
   },
   te: {
+    Branch_name: "శాఖ పేరు",
+    For_your_review_only_not_submitted_to_the_bank: "మీ సమీక్ష కోసం మాత్రమే; బ్యాంకుకు పంపబడదు.",
+    This_image_format_cannot_be_opened_Choose_a_JPG_or_PNG_photo: "ఈ చిత్రాన్ని తెరవలేము. JPG లేదా PNG ఫోటోను ఎంచుకోండి.",
     Shared_account_verification_required: "షేర్డ్ ఖాతా ధృవీకరణ అవసరం",
     Verification_in_progress: "ధృవీకరణ జరుగుతోంది",
     This_bank_account_is_already_registered_You_can_update_your_bank_details_or_request_verification_to_use_this_account: "ఈ బ్యాంక్ ఖాతా ఇప్పటికే రిజిస్టర్ అయి ఉంది. మీరు మీ బ్యాంక్ వివరాలు మార్చవచ్చు లేదా ఈ ఖాతాను ఉపయోగించడానికి ధృవీకరణ కోరవచ్చు.",

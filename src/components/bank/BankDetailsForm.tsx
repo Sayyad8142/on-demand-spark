@@ -17,6 +17,8 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   const [confirmation, setConfirmation] = useState("");
   const [ifsc, setIfsc] = useState(initialBank?.ifsc ?? "");
   const [bankName, setBankName] = useState(initialBank?.bankName ?? "");
+  const [branch, setBranch] = useState("");
+  const branchEdited = useRef(false);
   const edited = useRef({ holder: false, ifsc: false, bankName: false });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -33,6 +35,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     }
     if (result.ifsc && !edited.current.ifsc) setIfsc(result.ifsc);
     if (result.bankName && !edited.current.bankName) setBankName(result.bankName);
+    if (result.branch && !branchEdited.current) setBranch(result.branch);
     setError(null);
   };
 
@@ -75,6 +78,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
       {field("bank-confirm", "Confirm account number", <Hash className="h-4 w-4" />, <Input id="bank-confirm" className={cls} inputMode="numeric" pattern="[0-9]*" value={confirmation} onChange={(e) => { setConfirmation(e.target.value.replace(/\D/g, "")); setError(null); }} maxLength={18} onPaste={(e) => e.preventDefault()} />, "confirmation")}
       {field("bank-ifsc", "IFSC code", <KeyRound className="h-4 w-4" />, <Input id="bank-ifsc" className={`${cls} uppercase`} value={ifsc} onChange={(e) => { setIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); edited.current.ifsc = true; setError(null); }} maxLength={11} placeholder="HDFC0001234" />, "ifsc")}
       {field("bank-name", "Bank name", <Building2 className="h-4 w-4" />, <Input id="bank-name" className={cls} value={bankName} onChange={(e) => { setBankName(e.target.value); edited.current.bankName = true; setError(null); }} maxLength={60} />, "bankName")}
+      <div className="space-y-1"><Label htmlFor="bank-branch">{displayText("Branch name")}</Label><Input id="bank-branch" value={branch} maxLength={100} onChange={e => { setBranch(e.target.value); branchEdited.current = true; }} /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
       {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
       <Button type="submit" className="w-full h-11 rounded-lg text-base" disabled={saving || scanning} data-testid="bank-submit">
         {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(initialBank ? "Save Changes" : "Submit bank details")}

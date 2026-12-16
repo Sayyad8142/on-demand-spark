@@ -17,6 +17,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
   const busy = useRef(false);
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
   useEffect(() => () => controller.current?.abort(), []);
 
   const scan = async (source: PassbookSource, file?: File) => {
@@ -24,13 +25,17 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
     busy.current = true;
     const task = new AbortController();
     controller.current = task;
-    setScanning(true); onScanningChange(true); setMessage(null);
+    setScanning(true); onScanningChange(true); setMessage(null); setMissing([]);
     try {
       const fields = await scanPassbook(source, file, task.signal);
       if (task.signal.aborted) return;
       // Every readable field is filled on its own; failure is shown only when nothing was read.
       const found = countPassbookFields(fields) > 0;
       if (found) onDetected(fields);
+      if (found) setMissing(([
+        ["holder", "Account holder name"], ["account", "Bank account number"],
+        ["ifsc", "IFSC code"], ["bankName", "Bank name"], ["branch", "Branch name"],
+      ] as const).filter(([key]) => !fields[key]).map(([, label]) => label));
       setMessage(found
         ? { success: true, text: "Bank details detected. Please review and confirm." }
         : { success: false, text: "No bank details could be read. Retake a clear photo or enter the details manually." });
@@ -39,6 +44,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       const code = error && typeof error === "object" && "message" in error ? String(error.message) : "";
       if (code !== "cancelled") setMessage({ success: false, text: code === "invalid_image"
         ? "Choose a photo smaller than 12 MB, or enter the details manually."
+        : code === "unsupported_image" ? "This image format cannot be opened. Choose a JPG or PNG photo."
         : "Could not scan this photo. Retake it or enter the details manually." });
     } finally {
       busy.current = false;
@@ -80,6 +86,10 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
           {displayText(message.text)}
         </p>
       )}
+      {missing.length > 0 && <div className="rounded border border-warning/40 p-2 text-xs" role="status">
+        <p>{displayText("Some details could not be read. Retake a clear photo or enter the missing details manually.")}</p>
+        <ul className="list-disc pl-4">{missing.map(label => <li key={label}>{displayText(label)}</li>)}</ul>
+      </div>}
     </section>
   );
 }

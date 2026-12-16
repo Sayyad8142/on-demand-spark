@@ -95,6 +95,7 @@ export default function Auth() {
   const [signUpConfirmAccountNumber, setSignUpConfirmAccountNumber] = useState("");
   const [signUpIfscCode, setSignUpIfscCode] = useState("");
   const [signUpBankName, setSignUpBankName] = useState("");
+  const [signUpBranch, setSignUpBranch] = useState("");
   const [showSignupBankErrors, setShowSignupBankErrors] = useState(false);
   const [signUpPassbookFile, setSignUpPassbookFile] = useState<File | null>(null);
   const [extractingPassbook, setExtractingPassbook] = useState(false);
@@ -185,6 +186,7 @@ export default function Auth() {
     }
     if (result.ifsc) setSignUpIfscCode(current => current || result.ifsc);
     if (result.bankName) setSignUpBankName(current => current || result.bankName);
+    if (result.branch) setSignUpBranch(current => current || result.branch);
     setShowSignupBankErrors(false);
   };
   const goToSignupStepThree = () => {
@@ -578,6 +580,7 @@ export default function Auth() {
                       <Input id="signup-bank-name" className="h-11 rounded-lg" maxLength={80} value={signUpBankName} onChange={e => setSignUpBankName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("bankName")} aria-describedby={fieldError("bankName") ? "signup-bank-name-error" : undefined} />
                       {fieldError("bankName") && <p id="signup-bank-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("bankName") ?? "")}</p>}
                     </div>
+                    <div className="space-y-1"><Label htmlFor="signup-bank-branch">{displayText("Branch name")}</Label><Input id="signup-bank-branch" value={signUpBranch} maxLength={100} onChange={e => setSignUpBranch(e.target.value)} autoComplete="off" /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
                   </div>
                   </div>}
                   <p className="text-sm text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>

@@ -3,10 +3,12 @@ export interface PassbookFields {
   account: string;
   ifsc: string;
   bankName: string;
+  /** Display-only; never sent to bank registration. */
+  branch?: string;
 }
 
 const EMPTY: PassbookFields = { holder: "", account: "", ifsc: "", bankName: "" };
-export const PASSBOOK_FIELD_COUNT = 4;
+export const PASSBOOK_FIELD_COUNT = 5;
 
 // Visible bank names only (longest first so "Union Bank of India" never reads as "Bank of India").
 // The bank name is never derived from the IFSC code.
@@ -30,11 +32,12 @@ const BANKS: Array<[RegExp, string]> = ([
 const ACCOUNT_LABEL = /(?:\b(?:savings|sb|current|ca)?\s*(?:account|a\s*\/?\s*c\.?)\s*(?:number|no\.?|num\.?|#)|खाता\s*(?:संख्या|नंबर|सं\.?|क्र\.?)|ఖాతా\s*(?:నంబర్|సంఖ్య))\s*[:：.\-]?\s*/i;
 const HOLDER_LABEL = /^(?:(?:name\s+of\s+(?:the\s+)?)?(?:account|a\s*\/\s*c)\s*holder(?:'?s)?(?:\s*name)?|customer\s*name|name|खाता\s*धारक(?:\s*का\s*नाम)?|खाताधारक(?:\s*का\s*नाम)?|ఖాతాదారుని\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
 const BANK_LABEL = /^(?:bank\s*name|name\s+of\s+(?:the\s+)?bank|बैंक\s*का\s*नाम|బ్యాంక్\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
+const BRANCH_LABEL = /^(?:branch(?:\s*name)?|name\s+of\s+branch)\s*[:：\-]\s*(.*)$/i;
 const IFSC_LABEL = /\bIFS(?:C)?\b(?:\s*code)?\s*[:：.\-]?\s*/i;
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const IFSC_TOKEN = /(?<![A-Za-z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Za-z0-9])/g;
 // Numbers that are not the account: cheque, MICR, branch, customer and transaction identifiers.
-const NOT_ACCOUNT = /\b(?:cheque|chq|micr|cust(?:omer)?|cif|crn|client|id|brn|branch|pdt|txn|transaction|ref|utr|phone|mobile|mob|tel|ph|pin|pincode|date|amount|balance|rs|inr|aadhaar|pan|card|loan)\b/i;
+const NOT_ACCOUNT = /\b(?:cheque|chq|micr|nominee|nomination|registration|cust(?:omer)?|cif|crn|client|id|brn|branch|pdt|txn|transaction|ref|utr|phone|mobile|mob|tel|ph|pin|pincode|date|amount|balance|rs|inr|aadhaar|pan|card|loan)\b/i;
 const CHEQUE_HINTS = /\b(?:or\s+bearer|payable\s+at\s+par|please\s+sign|sign\s+above|valid\s+for\s+3\s+months|rupees|cts[-\s]?2010)\b/i;
 const SIGNATURE_LINE = /\b(?:please\s+si[gq][nh]|si[gq][nh]\s+above|authori[sz]ed\s+signator|signature)\b/i;
 const NOT_NAME = /\b(?:bank|ltd|limited|branch|payable|please|sign|sigh|above|signature|signator\w*|authori[sz]ed|bearer|rupees|pay|valid|months|only|date|account|ifsc|rtgs|neft|micr|cheque|savings|current|address|customer|for)\b/i;
@@ -96,7 +99,8 @@ function readIfsc(lines: string[]): string {
     const match = lines[i].match(IFSC_LABEL);
     if (!match || match.index === undefined) continue;
     const rest = lines[i].slice(match.index + match[0].length).trim() || lines[i + 1]?.trim() || "";
-    const token = rest.split(/[\s,;|]+/)[0]?.toUpperCase() || "";
+    const spaced = rest.match(/^([A-Za-z0-9](?:[ \t]+[A-Za-z0-9]){10})(?=$|[\s,;|])/);
+    const token = (spaced ? spaced[1].replace(/[ \t]/g, "") : rest.split(/[\s,;|]+/)[0] || "").toUpperCase();
     if (IFSC.test(token)) labelled.push(token);
     else if (/^[A-Z0-9]{9,13}$/.test(token)) damaged = true; // e.g. HDFCO001234 – never correct OCR letters
   }
@@ -154,9 +158,12 @@ function readBank(lines: string[]): string {
  * Only clearly readable values are returned; ambiguous, masked or damaged values stay blank.
  */
 export function parsePassbookText(text: string): PassbookFields {
-  const lines = text.slice(0, 20000).split(/\r?\n/).map((line) => line.replace(/[ \t]+/g, " ").trim()).filter(Boolean);
+  // Separate labelled columns before collapsing whitespace. Never select an unlabelled digit run.
+  const columns = text.slice(0, 20000).replace(/[ \t]+(?=(?:CIF|MICR|mobile|phone|nominee(?:\s+registration)?|account\s*(?:no\.?|number)|IFSC(?:\s+code)?|branch(?:\s+name)?|bank\s+name|customer\s+name)\s*[:：]|(?:CIF|MICR|nominee(?:\s+registration)?)\s*(?:no\.?|number)\s*[:：])/gi, "\n");
+  const lines = columns.split(/\r?\n/).map((line) => line.replace(/[ \t]+/g, " ").trim()).filter(Boolean);
   if (!lines.length) return { ...EMPTY };
-  return { holder: readHolder(lines), account: readAccount(lines), ifsc: readIfsc(lines), bankName: readBank(lines) };
+  const branch = readLabelled(lines, BRANCH_LABEL, s => s.length >= 2 && s.length <= 100 && /^[\p{L}\p{M}\d .&'()/-]+$/u.test(s));
+  return { holder: readHolder(lines), account: readAccount(lines), ifsc: readIfsc(lines), bankName: readBank(lines), ...(branch ? { branch } : {}) };
 }
 
 /**
@@ -170,11 +177,12 @@ export function mergePassbookReadings(readings: PassbookFields[]): PassbookField
     const ranked = Array.from(votes).sort((a, b) => b[1] - a[1]);
     return ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : "";
   };
-  return { holder: pick("holder"), account: pick("account"), ifsc: pick("ifsc"), bankName: pick("bankName") };
+  const branch = pick("branch");
+  return { holder: pick("holder"), account: pick("account"), ifsc: pick("ifsc"), bankName: pick("bankName"), ...(branch ? { branch } : {}) };
 }
 
 export const countPassbookFields = (fields: PassbookFields) =>
-  (["holder", "account", "ifsc", "bankName"] as const).filter((key) => fields[key]).length;
+  (["holder", "account", "ifsc", "bankName", "branch"] as const).filter((key) => fields[key]).length;
 
 /** A clearly read account fills both inputs; later manual account edits clear confirmation. */
 export function scanToForm(fields: PassbookFields) {

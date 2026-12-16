@@ -47,7 +47,7 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
   // Lazy load only after a worker chooses a picture. Model downloads contain no bank data.
   const { createWorker } = await import("tesseract.js");
   if (signal?.aborted) throw new Error("cancelled");
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw new Error("unsupported_image"); });
   // Small photos are enlarged (up to 2x) so thin print stays readable; large ones are reduced.
   const longSide = Math.max(bitmap.width, bitmap.height);
   const scale = longSide < 1400 ? Math.min(2, 2000 / longSide) : Math.min(1, 2400 / longSide);
@@ -61,7 +61,8 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
   let gray = toGray(ctx.getImageData(0, 0, source2d.width, source2d.height).data, source2d.width, source2d.height);
   source2d.width = 0; source2d.height = 0;
   const bounds = documentBounds(gray);
-  if (bounds) gray = crop(gray, bounds);
+  // Keep the full page first: stamps/shadows can fool automatic page bounds.
+  const pageCrop = bounds ? crop(gray, bounds) : null;
   const enhanced = sharpen(stretchContrast(gray));
 
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
@@ -77,19 +78,21 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
       if (signal?.aborted) throw new Error("cancelled");
       return { fields: parsePassbookText(textFromTesseract(data as TesseractData)), confidence: Number(data.confidence) || 0 };
     };
-    // A portrait photo may be a sideways cheque: keep the orientation that reads best.
-    const turns = gray.height > gray.width ? [0, 1, -1] : [0];
+    // Gallery documents may be sideways or upside down in either aspect ratio.
+    const turns = [0, 1, -1, 2];
+    const rotate = (img: Gray, turn: number) => turn === 2 ? rotate90(rotate90(img, true), true) : turn ? rotate90(img, turn > 0) : img;
     let best = { turn: 0, fields: { holder: "", account: "", ifsc: "", bankName: "" } as PassbookFields, score: -1 };
     for (const turn of turns) {
-      const result = await read(turn ? rotate90(gray, turn > 0) : gray);
+      const result = await read(rotate(gray, turn));
       const score = countPassbookFields(result.fields) * 100 + result.confidence;
       if (score > best.score) best = { turn, fields: result.fields, score };
       if (countPassbookFields(result.fields) === PASSBOOK_FIELD_COUNT) break;
     }
-    const orient = (img: Gray) => (best.turn ? rotate90(img, best.turn > 0) : img);
+    const orient = (img: Gray) => rotate(img, best.turn);
     // Up to three clean-ups of the same photo; a field keeps the value most passes agree on.
     const readings = [best.fields];
     const merged = () => mergePassbookReadings(readings);
+    if (pageCrop && countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(pageCrop))).fields);
     if (countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(enhanced))).fields);
     if (countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(binarize(enhanced)))).fields);
     return merged();

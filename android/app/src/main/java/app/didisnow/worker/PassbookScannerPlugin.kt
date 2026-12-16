@@ -30,6 +30,7 @@ import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Bundled on-device recognition: no network, uploads, saved bank data or logs. */
 @CapacitorPlugin(name = "PassbookScanner")
@@ -94,9 +95,9 @@ class PassbookScannerPlugin : Plugin() {
                 val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                     ?: throw IllegalArgumentException()
                 owned.add(decoded)
-                val orientation = context.contentResolver.openInputStream(uri)?.use {
+                val orientation = runCatching { context.contentResolver.openInputStream(uri)?.use {
                     ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-                } ?: ExifInterface.ORIENTATION_NORMAL
+                } ?: ExifInterface.ORIENTATION_NORMAL }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
                 val exifTurn = when (orientation) {
                     ExifInterface.ORIENTATION_ROTATE_90 -> 90
                     ExifInterface.ORIENTATION_ROTATE_180 -> 180
@@ -121,7 +122,9 @@ class PassbookScannerPlugin : Plugin() {
                 // Second reading: grey, high-contrast copy that fades blue/green security patterns.
                 val turned = if (bestTurn == 0) upright else transform(upright, bestTurn, 1f).also { owned.add(it) }
                 val enhanced = enhance(turned).also { owned.add(it) }
-                val texts = JSArray().apply { put(bestText); put(read(reader, enhanced)) }
+                // A gentler contrast pass preserves faded print that the strong pass may clip.
+                val gentle = enhance(turned, 1.2f).also { owned.add(it) }
+                val texts = JSArray().apply { put(bestText); put(read(reader, enhanced)); put(read(reader, gentle)) }
                 val result = JSObject()
                 result.put("text", bestText)
                 result.put("texts", texts)
@@ -137,7 +140,7 @@ class PassbookScannerPlugin : Plugin() {
     }
 
     private fun read(reader: TextRecognizer, bitmap: Bitmap): String =
-        linesOf(Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0))))
+        linesOf(Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0)), 30, TimeUnit.SECONDS))
 
     private fun linesOf(text: Text): String {
         val out = ArrayList<String>()
@@ -157,9 +160,8 @@ class PassbookScannerPlugin : Plugin() {
         return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
     }
 
-    private fun enhance(src: Bitmap): Bitmap {
+    private fun enhance(src: Bitmap, c: Float = 1.6f): Bitmap {
         val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
-        val c = 1.6f
         val t = (-0.5f * c + 0.5f) * 255f
         val r = 0.6f * c; val g = 0.3f * c; val b = 0.1f * c
         val matrix = ColorMatrix(floatArrayOf(r, g, b, 0f, t, r, g, b, 0f, t, r, g, b, 0f, t, 0f, 0f, 0f, 1f, 0f))

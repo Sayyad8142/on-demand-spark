@@ -25,8 +25,8 @@ object PassbookOcrRules {
     /** Orientation score: readable letters and digits; a sideways photo reads far fewer. */
     fun readableScore(text: String): Int = text.count { it.isLetterOrDigit() }
 
-    /** Sideways cheques are only tried for portrait photos. */
-    fun turnsToTry(width: Int, height: Int): List<Int> = if (height > width) listOf(0, 90, 270) else listOf(0)
+    /** Gallery documents can be sideways or upside down in either aspect ratio. */
+    fun turnsToTry(width: Int, height: Int): List<Int> = listOf(0, 90, 270, 180)
 
     /** Long side kept between 1400 and 2400 px: enlarge small photos (max 2x), reduce large ones. */
     fun targetScale(width: Int, height: Int): Float {

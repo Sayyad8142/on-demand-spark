@@ -1,3 +1,11 @@
+# Bank document scan fix — 16 Dec 2026
+- [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.
+- [x] Improve full-page/rotation/faded-text handling and add branch review in both shared bank editing and signup.
+- [x] Real browser PNG/JPG/WEBP Gallery, upside-down, faded partial and invalid image checks; 49 focused tests, 7 compiled native rules and permission-bundle check passed.
+- [ ] Finish full sequential offline regression run.
+- [ ] Exact SBI sample verification — waits on reattaching the missing sample.
+- [ ] Native camera/gallery compilation and device verification — waits on Android SDK/JDK and a physical phone; new signed AAB required.
+
 # Final Worker release — 16 Dec 2026
 - [x] Verify retired tracking is absent from active Worker/native source and current bundled assets.
 - [x] Confirm read-only compatibility with the three installed final production policy fingerprints; no repeated migration/correction.
