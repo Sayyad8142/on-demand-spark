@@ -14475,6 +14475,16 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: Json
       }
+      get_community_flats: {
+        Args: { _building_id?: string; _community_id: string }
+        Returns: {
+          building_id: string
+          community_id: string
+          display_name: string
+          flat_no: string
+          id: string
+        }[]
+      }
       get_community_platform_fee_percent: {
         Args: { _community: string }
         Returns: number
@@ -14860,6 +14870,7 @@ export type Database = {
         }[]
       }
       get_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_public_app_config: { Args: Record<PropertyKey, never>; Returns: Json }
       get_realtime_active_workers: {
         Args: { p_community?: string; p_service?: string }
         Returns: {
