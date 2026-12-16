@@ -14,6 +14,50 @@ import androidx.core.app.NotificationManagerCompat
  * Every failure is swallowed: diagnostics must never block delivery or acceptance.
  */
 object NotificationDiagnostics {
+    private const val PREFS = "booking_observations"
+    private val generations = java.util.LinkedHashMap<String, Int>()
+    @JvmStatic @Synchronized fun clear(ctx: Context) { generations.clear(); ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply() }
+    @JvmStatic @Synchronized fun rememberOffer(ctx: Context, request: String?, value: String?) {
+        val generation = ObservationRules.generation(value) ?: return
+        if (request.isNullOrBlank()) return
+        if (generations.size >= 100) generations.remove(generations.keys.first())
+        generations[request] = generation
+    }
+    // Token claims are copied as untrusted evidence; the hosted ACK verifies them.
+    @JvmStatic @Synchronized fun offerGeneration(ctx: Context, request: String?, token: String?): Int? {
+        if (!token.isNullOrBlank()) try {
+            val part = token.split(".")[1]
+            val claims = org.json.JSONObject(String(android.util.Base64.decode(part, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP), Charsets.UTF_8))
+            if (request != null && claims.optString("r") != request) return null
+            return claims.optInt("g", 0).takeIf { it > 0 }
+        } catch (_: Throwable) { return null }
+        if (request.isNullOrBlank()) return null
+        return generations[request]
+    }
+    @Synchronized private fun persist(ctx: Context, event: org.json.JSONObject) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val old = try { org.json.JSONArray(prefs.getString("events", "[]")) } catch (_: Throwable) { org.json.JSONArray() }
+        val out = org.json.JSONArray()
+        val now = System.currentTimeMillis()
+        for (i in maxOf(0, old.length() - ObservationRules.MAX_EVENTS + 1) until old.length()) {
+            val e = old.optJSONObject(i) ?: continue
+            if (ObservationRules.keep(now, e.optLong("queued_at"), 0)) out.put(e)
+        }
+        out.put(event)
+        prefs.edit().putString("events", out.toString()).apply()
+    }
+    @JvmStatic @Synchronized fun batch(ctx: Context, request: String?, generation: Int?): org.json.JSONArray {
+        val all = try { org.json.JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("events", "[]")) } catch (_: Throwable) { org.json.JSONArray() }
+        val out = org.json.JSONArray()
+        for (i in 0 until all.length()) {
+            val e = all.optJSONObject(i) ?: continue
+            if (!ObservationRules.keep(System.currentTimeMillis(), e.optLong("queued_at"), 0)) continue
+            if (request != null && (e.optString("booking_request_id") != request || e.optInt("offer_generation", 0) != (generation ?: 0))) continue
+            out.put(e)
+            if (out.length() >= ObservationRules.BATCH_SIZE) break
+        }
+        return out
+    }
     private fun part(value: String?, fallback: String = "unknown"): String {
         val safe = value?.take(64)?.replace(Regex("[^A-Za-z0-9_.:-]"), "_") ?: return fallback
         return safe.ifBlank { fallback }
@@ -52,6 +96,7 @@ object NotificationDiagnostics {
         bookingRequestId: String? = null,
         outcome: String = "ok",
         httpCode: Int? = null,
+        observedOfferGeneration: Int? = null,
     ) {
         try {
             val app = ctx.applicationContext
@@ -84,6 +129,27 @@ object NotificationDiagnostics {
                 append(" battery=").append(battery)
                 httpCode?.let { append(" http=").append(httpCategory(it)) }
             }
+            val observed = System.currentTimeMillis()
+            // Only receipt/payload handling may use the immediately captured wire registry.
+            // Older visible UI/server responses carry their own original token generation.
+            val eventGeneration = observedOfferGeneration ?: if (stage in setOf("fcm_received", "payload_validated")) generations[bookingRequestId] else null
+            persist(app, org.json.JSONObject().apply {
+                put("event_id", "$bookingRequestId:${eventGeneration ?: "unknown"}:${part(stage)}:$observed")
+                put("stage", part(stage)); put("outcome", part(outcome))
+                put("booking_id", bookingId); put("booking_request_id", bookingRequestId)
+                eventGeneration?.let { put("offer_generation", it) }
+                put("observed_at", ObservationRules.iso(observed)); put("queued_at", observed)
+                put("app_state", MainActivity.appStateForDiagnostics()); put("app_version", pi.versionName); put("app_build", build)
+                put("network", network(app)); put("notification_permission", notifications)
+                put("overlay_permission", overlay); put("battery", battery)
+                if (Build.VERSION.SDK_INT >= 26) try {
+                    val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+                    val channel = manager?.getNotificationChannel("booking_alerts")
+                    put("booking_channel_importance", channel?.importance)
+                    put("booking_channel_sound_configured", channel?.sound != null)
+                } catch (_: Throwable) { /* unknown, never an audible-playback claim */ }
+                httpCode?.let { put("http_category", httpCategory(it)) }
+            })
             WorkerLog.add(app, "BOOKING_DIAG", message)
         } catch (_: Throwable) {
             // Never affect booking receipt, display, ACK or acceptance.

@@ -41,11 +41,11 @@ function bundleCheck({ hasDist = true, differs = false, delayedStyles = true, ex
 }
 
 describe("Android release guards", () => {
-  it("keeps requested versionName 10.0.09", () => {
-    expect(CURRENT_VERSION_NAME).toBe("10.0.09");
+  it("keeps requested versionName 10.0.10", () => {
+    expect(CURRENT_VERSION_NAME).toBe("10.0.10");
   });
-  it("keeps requested versionCode 109", () => {
-    expect(CURRENT_VERSION_CODE).toBe(109);
+  it("keeps requested versionCode 110", () => {
+    expect(CURRENT_VERSION_CODE).toBe(110);
   });
   it("accepts candidate 107 when the confirmed highest upload is 106", () => {
     expect(check(["106"]).status).toBe(0);

@@ -22,7 +22,7 @@ export function useBookingRequestsRealtime(
     const isReconnect = createReconnectDetector();
     const receive = async (payload: { new: Record<string, unknown> }) => {
           const req = payload.new as {
-            id: string; booking_id: string; status: string; timeout_at?: string | null;
+            id: string; booking_id: string; status: string; timeout_at?: string | null; offer_generation?: number;
           };
           console.log("📡 [BookingRequests] New request:", req.id, "booking:", req.booking_id);
 
@@ -61,6 +61,7 @@ export function useBookingRequestsRealtime(
           await processIncomingBooking({
             bookingId: booking.id,
             bookingRequestId: req.id,
+            diagnosticOfferGeneration: req.offer_generation,
             custName: booking.cust_name || "Customer",
             community: booking.community || "",
             serviceType: booking.service_type || "",

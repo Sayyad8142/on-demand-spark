@@ -393,12 +393,12 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     }
 
                     try {
-                        NotificationDiagnostics.record(applicationContext, "popup_requested", bookingId, currentBookingRequestId, "overlay")
+                        NotificationDiagnostics.record(applicationContext, "popup_requested", bookingId, currentBookingRequestId, "overlay", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                         showOverlay(bookingId, customer, community, serviceType, flatNo, price, buildingName,
                             intent.getBooleanExtra("suppress_alert_sound", false))
                     } catch (e: Exception) {
                         android.util.Log.e("BookingOverlay", "❌ showOverlay failed, falling back to activity", e)
-                        NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "overlay_create")
+                        NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "overlay_create", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                         fallbackToActivity(intent)
                         stopSelf()
                     }
@@ -598,7 +598,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             }
             acceptInFlight = true
             android.util.Log.d("BookingOverlay", "✅ Accept button clicked")
-            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "accept_tapped")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "accept_tapped", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "accept_tapped", currentBookingRequestId, currentAckToken)
             
             // Disable buttons immediately to prevent double taps
@@ -739,7 +739,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             
             acceptInFlight = true
             android.util.Log.d("BookingOverlay", "❌ Reject button clicked")
-            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "reject_tapped")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, currentBookingRequestId, "reject_tapped", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "reject_tapped", currentBookingRequestId, currentAckToken)
             
             // Disable buttons immediately
@@ -815,7 +815,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                             view.isShown, true, isShuttingDown, OfferTimer.remainingUntil(offerDeadline))) {
                         acked = true
                         view.post { if (!isShuttingDown && view.isShown) {
-                            NotificationDiagnostics.record(applicationContext, "popup_displayed", bookingId, currentBookingRequestId, "visible")
+                            NotificationDiagnostics.record(applicationContext, "popup_displayed", bookingId, currentBookingRequestId, "visible", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "popup_shown", currentBookingRequestId, currentAckToken)
                         } }
                     }
@@ -832,7 +832,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             android.util.Log.e("BookingOverlay", "❌ Failed to add overlay to window", e)
             e.printStackTrace()
             // Tell backend exactly why the popup did not show
-            NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "window_add")
+            NotificationDiagnostics.record(applicationContext, "popup_failed", bookingId, currentBookingRequestId, "window_add", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
             BackendSync.ackFailureAsync(applicationContext, bookingId, "popup_failed", currentBookingRequestId, currentAckToken)
             Toast.makeText(this, "Failed to show overlay: ${e.message}", Toast.LENGTH_LONG).show()
             OverlaySingleton.isShowing = false
@@ -1225,7 +1225,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                         val success = json.optBoolean("success", false)
                         
                         if (success) {
-                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "accepted", responseCode)
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "accepted", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                             android.util.Log.d("BookingOverlay", "✅ Accept success")
                             val newWin = OfferAcceptanceContract.newAcceptanceEffects(success, json.opt("already_accepted"))
                             if (newWin) {
@@ -1247,17 +1247,17 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                             android.util.Log.d("BookingOverlay", "📡 Broadcast sent: DIDI_BOOKING_ACCEPTED")
                             }
                         } else {
-                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "refused", responseCode)
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                             val error = json.optString("error", "Unknown error")
                             android.util.Log.d("BookingOverlay", "❌ Accept failed: $error")
                             throw IllegalStateException("Server rejected: $error")
                         }
                     } else if (responseBody.contains("BOOKING_ACCEPTANCE_CLOSED:")) {
-                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "closed", responseCode)
+                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "closed", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                         // Outside operating hours (P0001). Final answer — no retry.
                         throw IllegalStateException(ACCEPTANCE_CLOSED_MSG)
                     } else {
-                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "http_error", responseCode)
+                        NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "http_error", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                         // HTTP error - throw with details
                         val errorMsg = try {
                             val json = JSONObject(responseBody)
@@ -1289,12 +1289,12 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 val json = try { JSONObject(body.ifEmpty { "{}" }) } catch (_: Exception) { JSONObject() }
                 val confirmed = code in 200..299 && json.optBoolean("success", false) && json.optBoolean("confirmed", false)
                 if (confirmed) {
-                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "confirmed", code)
+                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "confirmed", code, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                     android.util.Log.d("BookingOverlay", "✅ Reject confirmed by backend")
                     val msg = if (json.optBoolean("should_notify", false)) "Booking offered to next available workers" else "Booking rejected"
                     withContext(Dispatchers.Main) { ui { Toast.makeText(this@BookingOverlayService, msg, Toast.LENGTH_SHORT).show() } }
                 } else {
-                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "not_confirmed", code)
+                    NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, currentBookingRequestId, "not_confirmed", code, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                     val err = json.optString("error", "HTTP $code")
                     android.util.Log.d("BookingOverlay", "❌ Reject not confirmed: $err")
                     val msg = when (err) {

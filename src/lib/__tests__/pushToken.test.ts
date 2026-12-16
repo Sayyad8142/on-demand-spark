@@ -39,10 +39,11 @@ describe('Android push registration', () => {
     h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null });
     const select = vi.fn().mockResolvedValue({ data: [{ id: 'own-worker' }], error: null });
     const eq = vi.fn(() => ({ select }));
-    const update = vi.fn(() => ({ eq }));
+    const update = vi.fn((_payload: Record<string, unknown>) => ({ eq }));
     h.from.mockImplementation((table) => table === 'workers' ? { update } : { upsert: vi.fn().mockResolvedValue({ error: null }) });
     expect(await syncTokenToBackend('device-token', 'current', 'test')).toBe(true);
     expect(eq).toHaveBeenCalledWith('user_id', 'current');
+    expect(update.mock.calls[0][0]).not.toHaveProperty('last_app_opened_at');
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ fcm_token: 'device-token', fcm_token_status: 'active', fcm_token_platform: 'android' }));
   });
 });

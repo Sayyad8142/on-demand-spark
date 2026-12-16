@@ -65,8 +65,12 @@ object AckQueue {
         val appState: String?,
         /** Phase 1C: signed ack token carried with this ACK (never logged). */
         val ackToken: String? = null,
-        /** Server offer generation, derived from token expiry; never a local extension. */
+        /** Legacy token-expiry dedupe identity only; never numeric generation or response deadline. */
         val offerDeadline: Long = 0L,
+        val clientEventAt: String? = null,
+        val offerGeneration: Int? = null,
+        val observedAppState: String? = null,
+        val appBuild: Long? = null,
     )
 
     private fun prefs(ctx: Context) =
@@ -78,6 +82,7 @@ object AckQueue {
     }
 
     @Synchronized
+    @JvmOverloads
     fun enqueue(
         ctx: Context,
         bookingId: String?,
@@ -87,12 +92,16 @@ object AckQueue {
         appState: String? = null,
         ackToken: String? = null,
         expectedGeneration: Long? = null,
+        clientEventAt: String? = null,
+        offerGeneration: Int? = null,
+        observedAppState: String? = null,
     ) {
         if (bookingId.isNullOrBlank() && bookingRequestId.isNullOrBlank()) return
         if (expectedGeneration != null && expectedGeneration != generation(ctx)) {
             WorkerLog.add(ctx, "ACK_QUEUE", "drop stale-generation event=$event (logout/account switch)")
             return
         }
+        val eventGeneration = offerGeneration ?: NotificationDiagnostics.offerGeneration(ctx, bookingRequestId, ackToken)
         val offerDeadline = tokenExpiryMs(ackToken)?.let { it / 1000L } ?: 0L
         // Expired token: delivery confirmations are kept WITHOUT the token and
         // go through the worker login later; anything else is dropped.
@@ -111,7 +120,7 @@ object AckQueue {
             val o = arr.optJSONObject(i) ?: continue
             val sameBooking = (bookingRequestId != null && o.optString("booking_request_id") == bookingRequestId) ||
                 (bookingRequestId == null && o.optString("booking_id") == bookingId)
-            if (sameBooking && o.optString("event") == event && o.optLong("offer_deadline", 0L) == offerDeadline) {
+            if (sameBooking && o.optString("event") == event && o.optLong("offer_deadline", 0L) == offerDeadline && o.optInt("offer_generation", 0) == (eventGeneration ?: 0)) {
                 WorkerLog.add(ctx, "ACK_QUEUE", "dedupe event=$event booking=${bookingId ?: bookingRequestId}")
                 return
             }
@@ -122,6 +131,11 @@ object AckQueue {
             put("booking_request_id", bookingRequestId ?: "")
             put("event", event)
             put("queued_at", now)
+            put("client_event_at", clientEventAt ?: ObservationRules.iso(now))
+            eventGeneration?.let { put("offer_generation", it) }
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            put("app_build", if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong())
+            put("observed_app_state", observedAppState ?: MainActivity.appStateForDiagnostics())
             put("attempts", 0)
             put("offer_deadline", offerDeadline)
             if (appVersion != null) put("app_version", appVersion)
@@ -148,6 +162,7 @@ object AckQueue {
         val out = mutableListOf<Entry>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
+            if (!ObservationRules.keep(System.currentTimeMillis(), o.optLong("queued_at", 0), o.optInt("attempts", 0))) continue
             out.add(
                 Entry(
                     bookingId = o.optString("booking_id").ifBlank { null },
@@ -159,9 +174,20 @@ object AckQueue {
                     appState = o.optString("app_state").ifBlank { null },
                     ackToken = o.optString("ack_token").ifBlank { null },
                     offerDeadline = o.optLong("offer_deadline", 0L),
+                    clientEventAt = o.optString("client_event_at").ifBlank { null },
+                    offerGeneration = o.optInt("offer_generation", 0).takeIf { it > 0 },
+                    observedAppState = o.optString("observed_app_state").ifBlank { null },
+                    appBuild = o.optLong("app_build", 0L).takeIf { it > 0 },
                 )
             )
         }
+        // Prune stale entries so resume/heartbeat cannot schedule empty retry work forever.
+        val retained = JSONArray()
+        for (i in 0 until arr.length()) {
+            val e = arr.optJSONObject(i) ?: continue
+            if (ObservationRules.keep(System.currentTimeMillis(), e.optLong("queued_at", 0), e.optInt("attempts", 0))) retained.put(e)
+        }
+        prefs(ctx).edit().putString(KEY, retained.toString()).apply()
         return out
     }
 
@@ -183,7 +209,7 @@ object AckQueue {
             val ev = o.optString("event")
             val matchByReq = entry.bookingRequestId != null && brid == entry.bookingRequestId
             val matchByBooking = entry.bookingRequestId == null && bid == (entry.bookingId ?: "")
-            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline) continue
+            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline && o.optInt("offer_generation", 0) == (entry.offerGeneration ?: 0)) continue
             out.put(o)
         }
         prefs(ctx).edit().putString(KEY, out.toString()).apply()
@@ -209,7 +235,7 @@ object AckQueue {
             val ev = o.optString("event")
             val matchByReq = entry.bookingRequestId != null && brid == entry.bookingRequestId
             val matchByBooking = entry.bookingRequestId == null && bid == (entry.bookingId ?: "")
-            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline) {
+            if ((matchByReq || matchByBooking) && ev == entry.event && o.optLong("offer_deadline", 0L) == entry.offerDeadline && o.optInt("offer_generation", 0) == (entry.offerGeneration ?: 0)) {
                 o.put("attempts", o.optInt("attempts", 0) + 1)
             }
             out.put(o)
@@ -219,6 +245,8 @@ object AckQueue {
 
     @Synchronized
     fun clear(ctx: Context) {
+        PendingAuthCalls.clear(ctx)
+        NotificationDiagnostics.clear(ctx)
         prefs(ctx).edit().remove(KEY).putLong(KEY_GEN, generation(ctx) + 1).commit()
     }
 }

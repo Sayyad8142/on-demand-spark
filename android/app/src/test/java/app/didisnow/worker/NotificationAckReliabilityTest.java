@@ -47,9 +47,55 @@ public class NotificationAckReliabilityTest {
         assertEquals(1, AckQueue.INSTANCE.size(ctx));
     }
 
+    @Test public void delayedQueuePreservesOriginalTimeAndGeneration() {
+        long now = System.currentTimeMillis() / 1000;
+        String observation = "2026-12-16T10:00:00.000Z";
+        AckQueue.INSTANCE.enqueue(ctx, "booking", "request", "popup_shown", "old-version", "background", token(now + 60), 0L, observation, 2, "background");
+        AckQueue.INSTANCE.enqueue(ctx, "booking", "request", "popup_shown", "new-version", "foreground", token(now + 60), 0L, "2026-12-16T10:01:00.000Z", 2, "foreground");
+        AckQueue.Entry entry = AckQueue.INSTANCE.snapshot(ctx).get(0);
+        assertEquals(1, AckQueue.INSTANCE.size(ctx));
+        assertEquals(observation, entry.getClientEventAt());
+        assertEquals(Integer.valueOf(2), entry.getOfferGeneration());
+        assertEquals("background", entry.getObservedAppState());
+        assertEquals(now + 60, entry.getOfferDeadline());
+    }
+
+    @Test public void sameDeadlineDifferentNumericGenerationIsIndependent() {
+        long now = System.currentTimeMillis() / 1000;
+        AckQueue.INSTANCE.enqueue(ctx, "booking", "request", "push_received", "test", "foreground", token(now + 60), 0L, "2026-12-16T10:00:00.000Z", 1, "foreground");
+        AckQueue.INSTANCE.enqueue(ctx, "booking", "request", "push_received", "test", "foreground", token(now + 60), 0L, "2026-12-16T10:00:00.000Z", 2, "foreground");
+        assertEquals(2, AckQueue.INSTANCE.size(ctx));
+        AckQueue.INSTANCE.remove(ctx, AckQueue.INSTANCE.snapshot(ctx).get(0));
+        assertEquals(Integer.valueOf(2), AckQueue.INSTANCE.snapshot(ctx).get(0).getOfferGeneration());
+    }
+
+    @Test public void pendingAuthDuplicateKeepsOriginalObservation() {
+        AckQueue.INSTANCE.clear(ctx);
+        org.json.JSONObject first = new org.json.JSONObject();
+        org.json.JSONObject later = new org.json.JSONObject();
+        try { first.put("client_event_at", "original"); later.put("client_event_at", "later"); } catch (Exception e) { throw new AssertionError(e); }
+        PendingAuthCalls.INSTANCE.enqueue(ctx, "endpoint", first, "own-request:g2");
+        PendingAuthCalls.INSTANCE.enqueue(ctx, "endpoint", later, "own-request:g2");
+        String stored = ctx.getSharedPreferences("pending_auth_calls", Context.MODE_PRIVATE).getString("queue", "[]");
+        assertTrue(stored.contains("original"));
+        assertFalse(stored.contains("later"));
+        AckQueue.INSTANCE.clear(ctx);
+        assertEquals("[]", ctx.getSharedPreferences("pending_auth_calls", Context.MODE_PRIVATE).getString("queue", "[]"));
+    }
+
+    @Test public void olderPopupNeverInheritsNewerRegistryGeneration() {
+        NotificationDiagnostics.rememberOffer(ctx, "request", "2");
+        NotificationDiagnostics.record(ctx, "popup_displayed", "booking", "request", "visible", null, 1);
+        org.json.JSONArray old = NotificationDiagnostics.batch(ctx, "request", 1);
+        assertEquals(1, old.length());
+        assertEquals(0, NotificationDiagnostics.batch(ctx, "request", 2).length());
+    }
+
     @Test public void skippedResponseIsNeverDeliveryEvidence() {
         assertTrue(BackendSync.INSTANCE.skippedAckBody("{\"skipped\":true,\"reason\":\"request_not_found\"}"));
         assertFalse(BackendSync.INSTANCE.skippedAckBody("{\"ok\":true}"));
+        assertTrue(BackendSync.INSTANCE.skippedAckBody("{\"ok\":false}"));
+        assertTrue(BackendSync.INSTANCE.skippedAckBody("{\"stale_generation\":true,\"applied\":false}"));
         assertFalse(BackendSync.INSTANCE.skippedAckBody("not-json"));
     }
 

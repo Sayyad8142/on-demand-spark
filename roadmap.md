@@ -1,3 +1,9 @@
+# Booking acceptance implementation — 16 Dec 2026
+- [x] Implemented original-time/generation ACKs, native metadata synchronization, account-scoped retries and conservative diagnostics without changing booking authority.
+- [x] Hosted refusal/source contracts checked; 176 files / 1,722 tests passed, native rule/fixture compilation, production build/Android sync/bundle verification and consolidated release/rollback report complete.
+- [ ] Confirm native/network batch ingestion and shared server analytics corrections — separately managed Admin package; legitimate role sessions unavailable here.
+- [ ] Signed Android package and physical-device checks — require Mac SDK/signing and phones; no iOS target exists.
+
 # Bank setup redesign — 16 Dec 2026
 - [x] Confidence-aware confirmation filling and manual-edit preservation in signup/setup/edit.
 - [x] Minimal shared fields, below-field scanner and English/Hindi/Telugu layouts.
@@ -30,7 +36,7 @@
 - [x] Read current Worker/native paths, Admin module snapshot and live event/response/availability definitions and aggregate metrics.
 - [x] Document missing timeout/cancellation events, inferred delivery, stale activity and statistic-tampering surfaces; prepare diagnostic-only corrections and rollback requirements.
 - [x] Full Worker baseline 166 files / 1,626 tests, five separate audit reproductions, 89 Admin classification tests and 11 generation-aware ACK tests passed; results in `docs/booking-acceptance-audit-2026-12-16/TEST-RESULTS.md`.
-- [ ] Production implementation/release waits on audit approval, hosted ACK/heartbeat source confirmation, legitimate role sessions and installed-device compatibility checks.
+- [x] Worker implementation approved; Admin module/server corrections remain independently coordinated.
 
 # End-to-end security corrections — 16 Dec 2026
 - [x] Stage A readers (`get_community_flats`, `get_public_app_config`) confirmed live from the Admin project.

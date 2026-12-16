@@ -38,9 +38,9 @@ android {
         applicationId "app.didisnow.worker"
         minSdk 24
         targetSdk 36
-        // Release candidate 109 follows 108; confirm the highest uploaded Play code before packaging.
-        versionCode 109
-        versionName "10.0.09"
+        // Release candidate 110 follows source build 109; confirm the highest uploaded Play code before packaging.
+        versionCode 110
+        versionName "10.0.10"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

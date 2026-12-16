@@ -1,3 +1,4 @@
+import { diagnosticHeartbeatBatch } from "./diagnosticsSync";
 /**
  * Worker heartbeat — calls the worker-heartbeat edge function.
  *
@@ -18,6 +19,12 @@ import { heartbeatAppState } from "@/lib/heartbeatAppState";
 // @ts-ignore - native bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 
+export interface AvailabilityObservation {
+  is_available: boolean | null;
+  is_busy: boolean | null;
+  observed_at: string | null;
+  source: "server_profile_cache";
+}
 export type HeartbeatReason = "open" | "login" | "foreground" | "interval" | "post_boot_verify";
 
 let inFlight = false;
@@ -74,6 +81,7 @@ async function getDeviceInfo() {
 export async function sendWorkerHeartbeat(
   workerIdOrUserId: string | undefined | null,
   reason: HeartbeatReason,
+  availability?: AvailabilityObservation,
 ): Promise<void> {
   if (!workerIdOrUserId) return;
   if (inFlight) return;
@@ -99,11 +107,17 @@ export async function sendWorkerHeartbeat(
         fcm_token: fcmToken ?? undefined,
         app_state: heartbeatAppState(reason, typeof document === "undefined" || document.visibilityState !== "hidden"),
         heartbeat_reason: reason,
-        app_version: installed.version,
+        ...(installed.source !== "unknown" ? { app_version: installed.version } : {}),
         build_number: installed.build ?? undefined,
         app_platform: installed.platform,
         version_source: installed.source,
-        device_info: deviceInfo,
+        // Top-level aliases match the hosted contract; unknown never becomes denied.
+        ...(deviceInfo.notification_permission === "granted" || deviceInfo.notification_permission === "denied" ? {
+          notification_permission: deviceInfo.notification_permission,
+          notification_permission_granted: deviceInfo.notification_permission === "granted",
+        } : {}),
+        device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), diagnostic_observations: diagnosticHeartbeatBatch(), observed_at: new Date().toISOString(), activity_source: reason,
+          foreground_open_observed: ["open", "login", "foreground"].includes(reason) && document.visibilityState === "visible" },
     };
     let { data, error } = await supabase.functions.invoke("worker-heartbeat", { body });
     // The receiver requires the worker's own login: on 401 refresh the login once and
@@ -117,7 +131,7 @@ export async function sendWorkerHeartbeat(
       console.warn(`💓 [heartbeat:${reason}] failed`, error.message);
       return;
     }
-    console.log(`💓 [heartbeat:${reason}] ok`, data);
+    console.log(`💓 [heartbeat:${reason}] ok`);
 
     // If the edge function picked up a native token and persisted it, clear pending.
     if (fcmToken && (data as any)?.token_changed && AuthBridge?.clearPendingFCMToken) {

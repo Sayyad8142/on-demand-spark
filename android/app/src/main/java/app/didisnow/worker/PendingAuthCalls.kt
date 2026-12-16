@@ -18,6 +18,11 @@ object PendingAuthCalls {
     fun enqueue(ctx: Context, endpoint: String, body: JSONObject, dedupKey: String) {
         synchronized(lock) {
             val arr = read(ctx)
+            for (i in 0 until arr.length()) {
+                val prior = arr.optJSONObject(i) ?: continue
+                if (prior.optString("key") == dedupKey && prior.optLong("account_epoch", -1L) == AckQueue.generation(ctx) &&
+                    BackgroundAuthRules.keepPending(System.currentTimeMillis(), prior.optLong("created"), prior.optInt("attempts"))) return
+            }
             val out = JSONArray()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
@@ -25,7 +30,7 @@ object PendingAuthCalls {
             }
             out.put(JSONObject().apply {
                 put("key", dedupKey); put("endpoint", endpoint); put("body", body)
-                put("created", System.currentTimeMillis()); put("attempts", 0)
+                put("created", System.currentTimeMillis()); put("attempts", 0); put("account_epoch", AckQueue.generation(ctx))
             })
             val start = maxOf(0, out.length() - BackgroundAuthRules.PENDING_MAX_ENTRIES)
             val trimmed = JSONArray()
@@ -36,12 +41,15 @@ object PendingAuthCalls {
 
     /** Sends queued calls with the current login; keeps only retryable ones. */
     fun flush(ctx: Context) {
+        val accountEpoch = AckQueue.generation(ctx)
         val items = synchronized(lock) { read(ctx).also { write(ctx, JSONArray()) } }
         if (items.length() == 0) return
         val keep = JSONArray()
         val now = System.currentTimeMillis()
         for (i in 0 until items.length()) {
             val o = items.optJSONObject(i) ?: continue
+            if (accountEpoch != AckQueue.generation(ctx)) return
+            if (o.optLong("account_epoch", -1L) != accountEpoch) continue
             val attempts = o.optInt("attempts", 0)
             if (!BackgroundAuthRules.keepPending(now, o.optLong("created", 0L), attempts)) continue
             val body = o.optJSONObject("body") ?: continue
@@ -52,11 +60,14 @@ object PendingAuthCalls {
         }
         WorkerLog.add(ctx, "AUTHQ", "flushed ${items.length()} kept ${keep.length()}")
         if (keep.length() > 0) synchronized(lock) {
+            if (accountEpoch != AckQueue.generation(ctx)) return
             val cur = read(ctx)
             for (i in 0 until cur.length()) keep.put(cur.get(i))
             write(ctx, keep)
         }
     }
+
+    fun clear(ctx: Context) { synchronized(lock) { write(ctx, JSONArray()) } }
 
     private fun read(ctx: Context): JSONArray = try {
         JSONArray(ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"))

@@ -306,7 +306,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             acceptInFlight = true
-            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, ackRequestId, "accept_tapped")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, ackRequestId, "accept_tapped", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "accept_tapped", ackRequestId, ackToken)
 
             stopAlertSound()
@@ -331,7 +331,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             Log.d("BookingAlert", "❌ Reject button clicked")
-            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, ackRequestId, "reject_tapped")
+            NotificationDiagnostics.record(applicationContext, "worker_interaction", bookingId, ackRequestId, "reject_tapped", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
             BackendSync.ackDeliveryAsync(applicationContext, bookingId, "reject_tapped", ackRequestId, ackToken)
             stopAlertSound()
             stopVibration()
@@ -354,7 +354,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 AlertPresentationRules.mayAcknowledge(view.isAttachedToWindow, view.isShown,
                     hasWindowFocus(), isFinishing || isDestroyed, OfferTimer.remainingUntil(offerDeadline))) {
                 popupAcked = true
-                NotificationDiagnostics.record(applicationContext, "popup_displayed", ackBookingId, ackRequestId, "visible")
+                NotificationDiagnostics.record(applicationContext, "popup_displayed", ackBookingId, ackRequestId, "visible", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                 BackendSync.ackDeliveryAsync(applicationContext, ackBookingId, "popup_shown", ackRequestId, ackToken)
             }
         }
@@ -884,7 +884,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                 val success = jsonResponse.optBoolean("success", false)
 
                                 if (success) {
-                                    NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "accepted", responseCode)
+                                    NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "accepted", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                     // Backend confirmed WE won this booking.
                                     val newWin = OfferAcceptanceContract.newAcceptanceEffects(success, jsonResponse.opt("already_accepted"))
                                     if (newWin) StartOtpAlarmEngine.reconcile(applicationContext, false)
@@ -898,7 +898,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                     // Backend confirmed — worker is busy: drop every queued offer.
                                     retireOffer(accepted = true)
                                 } else {
-                                    NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "refused", responseCode)
+                                    NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                     // Explicit backend answer: somebody else won / no longer open.
                                     val errorMsg = jsonResponse.optString(
                                         "error",
@@ -933,7 +933,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                 ).show()
                             }
                         } else if (responseBody.contains("BOOKING_ACCEPTANCE_CLOSED:")) {
-                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "closed", responseCode)
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "closed", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                             // Outside operating hours (P0001). Close for good — no retry.
                             acceptInFlight = false
                             OfferQueue.endAcceptance(applicationContext, bookingId)
@@ -947,7 +947,7 @@ class BookingAlertActivity : AppCompatActivity() {
                             ).show()
                             Log.w("BookingAlert", "⛔ Acceptance closed (operating hours)")
                         } else {
-                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "http_error", responseCode)
+                            NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "http_error", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                             // Network / server error — NOT a loss. Let her retry.
                             val errorText = try {
                                 val json = JSONObject(responseBody)
@@ -995,7 +995,7 @@ class BookingAlertActivity : AppCompatActivity() {
                     withContext(Dispatchers.Main) {
                         when {
                             confirmed -> {
-                                NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, ackRequestId, "confirmed", code)
+                                NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, ackRequestId, "confirmed", code, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                 val msg = if (json.optBoolean("should_notify", false)) "Booking offered to next available workers" else "Booking rejected"
                                 Toast.makeText(this@BookingAlertActivity, msg, Toast.LENGTH_SHORT).show()
                                 Log.d("BookingAlert", "✅ Reject confirmed by backend")
@@ -1009,7 +1009,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                 finish()
                             }
                             else -> {
-                                NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, ackRequestId, "not_confirmed", code)
+                                NotificationDiagnostics.record(applicationContext, "server_rejection_result", bookingId, ackRequestId, "not_confirmed", code, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                 // Not confirmed (session / network / server) — keep the offer open.
                                 Log.w("BookingAlert", "⚠️ Reject not confirmed: $err")
                                 val msg = if (err == "session-expired") "Please open the app and log in to reject" else "Couldn't reject. Please try again."

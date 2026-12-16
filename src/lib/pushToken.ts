@@ -153,12 +153,11 @@ export async function syncTokenToBackend(token: string, userId: string, reason: 
         fcm_token_status: 'active',
         fcm_token_updated_at: now,
         last_fcm_token_refresh_at: now,
-        fcm_token_platform: Capacitor.isNativePlatform() ? 'android' : 'web',
+        fcm_token_platform: Capacitor.isNativePlatform() ? (window.Capacitor?.getPlatform?.() ?? 'android') : 'web',
         // A token sync does NOT prove delivery: never claim availability_state,
         // notification_health, no_ack_count or fail history here. Only real
         // device ACKs / server health checks may change those.
-        last_app_opened_at: now,
-        app_version: getInstalledVersionSync().version,
+        ...(getInstalledVersionSync().source !== "unknown" ? { app_version: getInstalledVersionSync().version } : {}),
         updated_at: now,
       })
       .eq('user_id', userId)

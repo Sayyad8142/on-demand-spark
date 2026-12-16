@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit
 class AckRetryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        val accountGeneration = AckQueue.generation(ctx)
         val entries = AckQueue.snapshot(ctx)
         if (entries.isEmpty()) return Result.success()
 
@@ -34,6 +35,7 @@ class AckRetryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
         var anyFailed = false
         for (entry in entries) {
+            if (accountGeneration != AckQueue.generation(ctx)) return Result.success()
             // Phase 1C: token-bearing ACKs authenticate with a short-lived
             // signed ack_token (offer TTL + grace). Bound their retries so an
             // expired token is never replayed; later ACKs fall back to the
@@ -55,6 +57,12 @@ class AckRetryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 event = entry.event,
                 attempt = entry.attempts + 1,
                 ackToken = if (tokenExpired) null else entry.ackToken,
+                clientEventAt = entry.clientEventAt,
+                offerGeneration = entry.offerGeneration,
+                observedAppState = entry.observedAppState,
+                originalOfferDeadline = entry.offerDeadline,
+                observedAppVersion = entry.appVersion,
+                observedAppBuild = entry.appBuild,
             )
             if (result == BackendSync.AckResult.REJECTED) {
                 AckQueue.remove(ctx, entry)

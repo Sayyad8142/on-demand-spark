@@ -1,3 +1,4 @@
+import { rememberOfferObservation } from "@/lib/offerObservation";
 /**
  * BookingAlertCoordinator — Single source of truth for booking alert state.
  *
@@ -23,6 +24,9 @@ export interface BookingAlert {
   bookingRequestId?: string;
   committedOfferId?: string | null;
   offerGeneration?: string | null;
+  /** Numeric offer-v2 telemetry identity; distinct from favorite-v1 UUID. */
+  diagnosticOfferGeneration?: number;
+  receiptObserved?: boolean;
   custName: string;
   community: string;
   serviceType: string;
@@ -179,6 +183,7 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
     if (!deadline) return false;
     alert = { ...alert, timeoutAt: deadline };
   }
+  rememberOfferObservation(alert.bookingRequestId, alert.diagnosticOfferGeneration, alert.timeoutAt);
   const generation = offerGenerationKey(alert);
   if (invalidatedBookingIds.has(bookingId) || acceptedByMeBookingIds.has(bookingId)) return false;
   if (alert.timeoutAt && (!Number.isFinite(Date.parse(alert.timeoutAt)) || Date.parse(alert.timeoutAt) <= Date.now())) return false;
@@ -283,7 +288,7 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
 
   // Send delivery "received" acknowledgment (legacy table)
   // Polling/realtime recovery is not proof of an FCM receipt.
-  if (alert.source === 'fcm') sendDeliveryAck(alert, "received");
+  if (alert.source === 'fcm' && alert.receiptObserved !== false) sendDeliveryAck(alert, "received");
 
   // NOTE: popup_shown is NOT sent here — dispatching an alert is not proof the
   // worker saw it. Presentation paths call markAlertRendered() when the alert
@@ -299,13 +304,14 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
  * Send delivery acknowledgment through the authorized edge-function receiver.
  */
 export async function sendDeliveryAck(
-  alert: Pick<BookingAlert, "bookingId" | "bookingRequestId" | "ackToken" | "timeoutAt">,
+  alert: Pick<BookingAlert, "bookingId" | "bookingRequestId" | "ackToken" | "timeoutAt" | "diagnosticOfferGeneration">,
   eventType: "received" | "opened"
 ) {
   // Legacy direct-table writes bypassed the authorized receiver and its RLS contract.
   const { ackBookingDelivery } = await import("@/lib/bookingAck");
   await ackBookingDelivery({
     ...alert,
+    offerGeneration: alert.diagnosticOfferGeneration,
     event: eventType === "received" ? "push_received" : "worker_seen",
   });
 }
@@ -325,8 +331,9 @@ export function markAlertOpened(bookingId: string, bookingRequestId?: string, ti
 export function markAlertRendered(bookingId: string, bookingRequestId?: string, timeoutAt?: string) {
   if (!bookingId) return;
   console.log(`📨 [Coordinator] popup_shown (rendered) ${bookingId}`);
+  const clientEventAt = new Date().toISOString();
   import("@/lib/bookingAck").then(({ ackBookingDelivery }) =>
-    ackBookingDelivery({ bookingId, bookingRequestId, timeoutAt, event: "popup_shown" })
+    ackBookingDelivery({ bookingId, bookingRequestId, timeoutAt, clientEventAt, event: "popup_shown" })
   ).catch(() => {});
   import("@/lib/fcmAckTracker").then(({ resolveFcmOffer }) =>
     resolveFcmOffer(bookingId, "popup_shown", bookingRequestId, timeoutAt)

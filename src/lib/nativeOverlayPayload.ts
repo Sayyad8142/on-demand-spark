@@ -18,6 +18,7 @@ export function buildNativeOverlayPayload(alert: BookingAlert, nowMs: number = D
     booking_request_id: alert.bookingRequestId ?? "",
     offer_id: alert.committedOfferId ?? null,
     offer_generation: alert.offerGeneration ?? null,
+    diagnostic_offer_generation: alert.diagnosticOfferGeneration ?? null,
     cust_name: alert.custName,
     community: alert.community,
     service_type: alert.serviceType,

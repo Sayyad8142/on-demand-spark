@@ -8,6 +8,6 @@ package app.didisnow.worker
 object HeartbeatRules {
     private val FOREGROUND_REASONS = setOf("foreground", "open", "login")
 
-    fun appStateFor(reason: String): String =
-        if (reason in FOREGROUND_REASONS) "foreground" else "background"
+    fun appStateFor(reason: String, foreground: Boolean = true): String =
+        if (foreground && reason in FOREGROUND_REASONS) "foreground" else "background"
 }

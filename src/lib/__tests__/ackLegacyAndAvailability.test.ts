@@ -34,8 +34,8 @@ describe("availability request", () => {
     const r = buildAvailabilityRequest(false, "toggle_tap");
     expect(r.is_available).toBe(false);
     expect(r.action_source).toBe("toggle_tap");
-    expect(r.app_version).toBe("10.0.09");
-    expect(r.app_version_code).toBe(109);
+    expect(r.app_version).toBe("10.0.10");
+    expect(r.app_version_code).toBe(110);
   });
   it("refuses unknown sources", () => {
     expect(() => buildAvailabilityRequest(false, "app_resume" as any)).toThrow();

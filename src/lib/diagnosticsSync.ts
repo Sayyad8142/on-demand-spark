@@ -20,7 +20,7 @@ function read(): DiagnosticEvent[] {
   try {
     const raw = localStorage.getItem(KEY);
     const v = raw ? JSON.parse(raw) : [];
-    return Array.isArray(v) ? v : [];
+    return Array.isArray(v) ? v.slice(-50) : [];
   } catch { return []; }
 }
 function write(q: DiagnosticEvent[]) {
@@ -56,3 +56,8 @@ export async function flushDiagnostics(sender: DiagnosticsSender | null): Promis
 
 /** Logout clears the queue so the next worker on this phone never sends someone else's events. */
 export function clearDiagnostics() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
+
+/** Piggyback on existing heartbeat metadata; never call a missing receiver or discard unconfirmed events. */
+export function diagnosticHeartbeatBatch(now = Date.now()): DiagnosticEvent[] {
+  return read().filter(e => { const age = now - Date.parse(e.observed_at); return age >= 0 && age < 24 * 60 * 60 * 1000; }).slice(-12);
+}

@@ -1,3 +1,4 @@
+import { queueReport, flushReports, clearReports } from "./diagnosticReports";
 /**
  * Missed booking diagnostics uploader.
  *
@@ -21,6 +22,8 @@ export interface MissedBookingContext {
   bookingId?: string;
   bookingRequestId?: string;
   reason: string;
+  clientEventAt?: string;
+  offerGeneration?: number;
   isOnlineToggle?: boolean;
   lastHeartbeatAt?: string | null;
   lastNotificationAt?: string | null;
@@ -74,15 +77,21 @@ export async function reportMissedBooking(input: MissedBookingContext): Promise<
   try {
     if (!input.reason) return;
     if (!input.workerId && !input.userId) return;
+    const observationTime = Date.now();
+    const { data: login } = await supabase.auth.getSession();
+    const account = login?.session?.user?.id;
+    if (!account) return;
 
     // Local dedupe by bookingId (or request id, or reason-only fallback).
-    const dedupeKey = input.bookingId || input.bookingRequestId || `${input.workerId || input.userId}:${input.reason}`;
-    const now = Date.now();
+    const dedupeKey = `${input.bookingRequestId ?? input.bookingId ?? "none"}:${input.offerGeneration ?? input.extra?.offer_deadline ?? "unknown"}:${input.reason}`;
+    const now = observationTime;
+    const clientEventAt = input.clientEventAt ?? new Date(now).toISOString();
     const last = recentlyReported.get(dedupeKey) || 0;
     if (now - last < DEDUPE_MS) {
       return;
     }
     recentlyReported.set(dedupeKey, now);
+    if (recentlyReported.size > 100) recentlyReported.delete(recentlyReported.keys().next().value);
 
     const ctx = await captureDeviceContext();
 
@@ -112,16 +121,34 @@ export async function reportMissedBooking(input: MissedBookingContext): Promise<
       fcm_token_status: fcmTokenStatus,
       fcm_token_present: fcmTokenPresent,
       ...ctx,
-      extra: input.extra ?? {},
+      extra: { ...input.extra, client_event_at: clientEventAt, offer_generation: input.offerGeneration ?? null, delivery_verdict: "unverified" },
     };
 
     console.warn("📉 [MissedBooking] uploading diagnostic:", input.reason, input.bookingId);
 
-    const { error } = await supabase.functions.invoke("report-missed-booking", { body: payload });
-    if (error) {
-      console.warn("📉 [MissedBooking] upload failed:", error.message);
-    }
+    queueReport({ key: dedupeKey, account, observedAt: observationTime, body: payload });
+    void flushPendingMissedReports();
   } catch (e) {
     console.warn("📉 [MissedBooking] threw:", e);
   }
+}
+
+/** Opportunistic resume/reconnect transport only; no timer or background poll. */
+export async function flushPendingMissedReports() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const account = data?.session?.user?.id;
+    if (!account) return;
+    await flushReports(account, async body => {
+      const response = await supabase.functions.invoke("report-missed-booking", { body });
+      if (!response.error) return response.data?.ok === true ? "ok" : "drop";
+      const status = (response.error as { context?: { status?: number } }).context?.status;
+      return status == null || status === 401 || status === 408 || status === 429 || status >= 500 ? "retry" : "drop";
+    });
+  } catch { /* non-blocking */ }
+}
+export function clearMissedReports() { recentlyReported.clear(); clearReports(); }
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => { void flushPendingMissedReports(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void flushPendingMissedReports(); });
 }

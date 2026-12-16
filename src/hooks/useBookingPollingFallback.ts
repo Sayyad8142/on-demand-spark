@@ -26,11 +26,12 @@ import { reportMissedBooking } from "@/lib/missedBookingDiagnostics";
 
 const POLL_FOREGROUND_MS = 10_000;
 const POLL_BACKGROUND_MS = 30_000;
-// If the backup poll finds an offer older than this, FCM/realtime failed to deliver → report.
+// Recovery after this age is an observation, not proof of FCM/realtime failure.
 const MISSED_BOOKING_THRESHOLD_MS = 45 * 1000;
 
 interface PendingItem {
   booking_request_id: string;
+  offer_generation?: number;
   booking_id: string;
   status: string;
   timeout_at: string;
@@ -96,23 +97,26 @@ export function useBookingPollingFallback(workerId: string | undefined | null, i
           logScheduledOfferDecision(offerLogInput, "poll", true);
           // Missed-delivery diagnostics (moved here from the old heartbeat
           // poller): if the backup poll is the first to find an offer that is
-          // already old, FCM/realtime failed to surface it in time.
+          // already old, record recovery without attributing a delivery failure.
           const offeredMs = item.offered_at ? Date.parse(item.offered_at) : 0;
           const ageMs = offeredMs ? Date.now() - offeredMs : 0;
-          if (offeredMs && ageMs > MISSED_BOOKING_THRESHOLD_MS && !reportedMissedRef.current.has(item.booking_request_id)) {
-            reportedMissedRef.current.add(item.booking_request_id);
+          if (offeredMs && ageMs > MISSED_BOOKING_THRESHOLD_MS && !reportedMissedRef.current.has(`${item.booking_request_id}:${item.offer_generation ?? item.timeout_at}`)) {
+            reportedMissedRef.current.add(`${item.booking_request_id}:${item.offer_generation ?? item.timeout_at}`);
+            if (reportedMissedRef.current.size > 200) reportedMissedRef.current.delete(reportedMissedRef.current.values().next().value);
             void reportMissedBooking({
               workerId,
               bookingId: item.booking.id,
               bookingRequestId: item.booking_request_id,
               reason: "heartbeat_recovered_stale_pending",
+              offerGeneration: item.offer_generation,
               isOnlineToggle: true,
-              extra: { request_age_ms: ageMs, source: "poll" },
+              extra: { request_age_ms: ageMs, source: "poll", offer_deadline: item.timeout_at, delivery_verdict: "unverified" },
             });
           }
           await processIncomingBooking({
             bookingId: item.booking.id,
             bookingRequestId: item.booking_request_id,
+            diagnosticOfferGeneration: item.offer_generation,
             custName: item.booking.cust_name || "Customer",
             community: item.booking.community || "",
             serviceType: item.booking.service_type || "",

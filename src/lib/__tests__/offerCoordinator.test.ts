@@ -82,3 +82,10 @@ describe("coordinator generation dedupe", () => {
     dismissAlert("live");
   });
 });
+it('opening an FCM notification is not a new device receipt', async () => {
+  const { ackBookingDelivery } = await import('@/lib/bookingAck');
+  vi.mocked(ackBookingDelivery).mockClear();
+  await processIncomingBooking({ ...offer('tap-only', new Date(Date.now() + 60000).toISOString()), receiptObserved: false });
+  await vi.dynamicImportSettled();
+  expect(ackBookingDelivery).not.toHaveBeenCalledWith(expect.objectContaining({ event: 'push_received' }));
+});

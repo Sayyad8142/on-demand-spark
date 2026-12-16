@@ -144,20 +144,23 @@ object BackendSync {
         }
 
         val event = canonicalAckEvent(rawEvent)
+        val clientEventAt = ObservationRules.iso()
+        val observedAppState = MainActivity.appStateForDiagnostics()
+        val offerGeneration = NotificationDiagnostics.offerGeneration(ctx, bookingRequestId, ackToken)
         val gen = AckQueue.generation(ctx)
         val workerId = resolveWorkerId(ctx)
         // Phase 1C: a signed ack_token authenticates on its own, so a missing
         // local worker_id only blocks token-less ACKs.
         if (workerId.isNullOrBlank() && ackToken.isNullOrBlank() && sessionJwt(ctx) == null) {
             WorkerLog.add(ctx, "ACK", "queue $event — no worker_id available yet")
-            AckQueue.enqueue(ctx, bookingId, bookingRequestId, event, appVersion(ctx), "no_worker_id", ackToken, gen)
+            AckQueue.enqueue(ctx, bookingId, bookingRequestId, event, appVersion(ctx), "no_worker_id", ackToken, gen, clientEventAt, offerGeneration, observedAppState)
             return false
         }
 
-        val result = sendAckHttp(ctx, workerId, bookingId, bookingRequestId, event, attempt = 1, ackToken = ackToken)
+        val result = sendAckHttp(ctx, workerId, bookingId, bookingRequestId, event, attempt = 1, ackToken = ackToken, clientEventAt = clientEventAt, offerGeneration = offerGeneration, observedAppState = observedAppState)
         val ok = result == AckResult.OK
         if (result == AckResult.RETRY) {
-            AckQueue.enqueue(ctx, bookingId, bookingRequestId, event, appVersion(ctx), "http_fail", ackToken, gen)
+            AckQueue.enqueue(ctx, bookingId, bookingRequestId, event, appVersion(ctx), "http_fail", ackToken, gen, clientEventAt, offerGeneration, observedAppState)
             AckRetryWorker.enqueue(ctx, "ack_fail:$event")
         }
         return ok
@@ -171,10 +174,16 @@ object BackendSync {
         event: String,
         attempt: Int,
         ackToken: String? = null,
+        clientEventAt: String? = null,
+        offerGeneration: Int? = null,
+        observedAppState: String? = null,
+        originalOfferDeadline: Long = 0L,
+        observedAppVersion: String? = null,
+        observedAppBuild: Long? = null,
     ): AckResult {
         val workerId = resolveWorkerId(ctx)
         if (workerId.isNullOrBlank() && ackToken.isNullOrBlank() && sessionJwt(ctx) == null) return AckResult.RETRY
-        return sendAckHttp(ctx, workerId, bookingId, bookingRequestId, event, attempt, ackToken)
+        return sendAckHttp(ctx, workerId, bookingId, bookingRequestId, event, attempt, ackToken, clientEventAt, offerGeneration, observedAppState, originalOfferDeadline, observedAppVersion, observedAppBuild)
     }
 
     /**
@@ -341,7 +350,9 @@ object BackendSync {
     /** A 2xx skipped response is terminal but is not device delivery evidence. */
     fun skippedAckBody(body: String): Boolean = try {
         val json = JSONObject(body.ifBlank { "{}" })
-        json.optBoolean("skipped", false) || json.optString("reason") == "request_not_found"
+        json.optBoolean("skipped", false) || json.optString("reason") == "request_not_found" ||
+            (json.has("ok") && !json.optBoolean("ok")) || (json.has("logged") && !json.optBoolean("logged")) ||
+            json.optBoolean("stale_generation", false) || (json.has("applied") && !json.optBoolean("applied"))
     } catch (_: Exception) { false }
 
     private fun sendAckHttp(
@@ -352,6 +363,12 @@ object BackendSync {
         event: String,
         attempt: Int,
         ackToken: String? = null,
+        clientEventAt: String? = null,
+        offerGeneration: Int? = null,
+        observedAppState: String? = null,
+        originalOfferDeadline: Long = 0L,
+        observedAppVersion: String? = null,
+        observedAppBuild: Long? = null,
     ): AckResult {
         val url = "$SUPABASE_URL/functions/v1/ack-booking-delivery"
         val usableToken = if (AckQueue.isTokenExpired(ackToken)) null else ackToken
@@ -365,17 +382,21 @@ object BackendSync {
             // The signed token is the primary proof. A phone-supplied worker id is never identity proof.
             if (!usableToken.isNullOrBlank()) put("ack_token", usableToken)
             put("event_type", event)
-            put("app_version", appVersion(ctx))
-            put("native_app_version", appVersion(ctx))
-            put("native_version_code", nativeVersionCode(ctx))
-            put("build_number", nativeVersionCode(ctx))
+            clientEventAt?.let { put("client_event_at", it) }
+            offerGeneration?.let { put("offer_generation", it) }
+            put("app_state", observedAppState ?: MainActivity.appStateForDiagnostics())
+            put("app_version", observedAppVersion ?: appVersion(ctx))
+            put("native_app_version", observedAppVersion ?: appVersion(ctx))
+            put("native_version_code", observedAppBuild ?: nativeVersionCode(ctx))
+            put("build_number", observedAppBuild ?: nativeVersionCode(ctx))
             put("app_platform", "android")
             put("attempt", attempt)
             put("device_info", JSONObject().apply {
+                put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, offerGeneration))
                 put("oem", "${Build.MANUFACTURER}/${Build.MODEL}")
                 put("android_version", Build.VERSION.RELEASE)
                 put("sdk", Build.VERSION.SDK_INT)
-                put("app_state", MainActivity.appStateForDiagnostics())
+                put("app_state", observedAppState ?: MainActivity.appStateForDiagnostics())
                 put("network", networkType(ctx))
                 put("notification_permission", if (notificationsEnabled(ctx)) "granted" else "denied")
                 put("battery_optimized", !batteryOptimizationDisabled(ctx))
@@ -421,7 +442,7 @@ object BackendSync {
                 "${event}_${result.name.lowercase()}", response.code)
 
             if (ok && !bookingId.isNullOrBlank() && (event == "popup_shown" || event == "worker_seen")) {
-                try { AckWatchdogWorker.cancel(ctx, bookingId) } catch (_: Exception) {}
+                try { AckWatchdogWorker.cancel(ctx, bookingId, bookingRequestId, offerGeneration, ObservationRules.watchdogDeadline(originalOfferDeadline, AckQueue.tokenExpiryMs(ackToken)?.let { it / 1000L })) } catch (_: Exception) {}
             }
             if (result == AckResult.REJECTED) {
                 WorkerLog.add(ctx, "ACK", "$event REJECTED http=${response.code} — not acknowledged, dropping")
@@ -459,7 +480,7 @@ object BackendSync {
             if (!bookingRequestId.isNullOrBlank()) put("booking_request_id", bookingRequestId)
             put("reason", reason)
             put("platform", "android")
-            put("app_state", "background_native")
+            put("app_state", MainActivity.appStateForDiagnostics())
             put("app_version", appVersion(ctx))
             put("network_online", networkType(ctx) != "none")
             put("notification_permission", if (notificationsEnabled(ctx)) "granted" else "denied")
@@ -467,13 +488,17 @@ object BackendSync {
             put("manufacturer", Build.MANUFACTURER)
             put("model", Build.MODEL)
             put("sdk", Build.VERSION.SDK_INT)
-            if (extra != null) put("extra", extra)
+            put("extra", JSONObject(extra?.toString() ?: "{}").apply {
+                if (!has("client_event_at")) put("client_event_at", ObservationRules.iso())
+                put("delivery_verdict", "unverified")
+                put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, optInt("offer_generation", 0).takeIf { it > 0 }))
+            })
         }
 
         val r = authedPost(ctx, MISSED_ENDPOINT, body)
         WorkerLog.add(ctx, "MISSED", "$reason booking=$bookingId → $r")
         if (r == BackgroundAuthRules.Outcome.WAIT_FOR_LOGIN || r == BackgroundAuthRules.Outcome.RETRY_LATER) {
-            PendingAuthCalls.enqueue(ctx, MISSED_ENDPOINT, body, "missed:$reason:${bookingId ?: bookingRequestId}")
+            PendingAuthCalls.enqueue(ctx, MISSED_ENDPOINT, body, "missed:$reason:${bookingRequestId ?: bookingId}:${extra?.optInt("offer_generation", 0) ?: 0}")
         }
         return r == BackgroundAuthRules.Outcome.OK
     }
@@ -536,35 +561,39 @@ object BackendSync {
         if (bookingId.isNullOrBlank() && bookingRequestId.isNullOrBlank()) return
         val app = ctx.applicationContext
         val gen = AckQueue.generation(app)
+        val clientEventAt = ObservationRules.iso()
+        val offerGeneration = NotificationDiagnostics.offerGeneration(app, bookingRequestId, ackToken)
+        val observedAppState = MainActivity.appStateForDiagnostics()
         val offerDeadline = AckQueue.tokenExpiryMs(ackToken)?.let { it / 1000L } ?: 0L
         // Duplicate protection: Activity + Overlay can both present the same
         // offer (fallback races). Presentation events are emitted exactly once
         // per offer per device within DEDUP_TTL_MS.
         if (event in ONCE_PER_OFFER_EVENTS) {
-            if (!markAckOnce(app, event, "${bookingRequestId ?: bookingId!!}:$offerDeadline")) {
+            if (!markAckOnce(app, event, ObservationRules.identity(bookingRequestId, bookingId, offerGeneration, offerDeadline, event))) {
                 WorkerLog.add(app, "ACK", "skip duplicate $event booking=${bookingId ?: bookingRequestId}")
                 return
             }
         }
 
         try {
-            AckQueue.enqueue(app, bookingId, bookingRequestId, event, appVersion(app), "durable", ackToken, gen)
+            AckQueue.enqueue(app, bookingId, bookingRequestId, event, appVersion(app), "durable", ackToken, gen, clientEventAt, offerGeneration, observedAppState)
             AckRetryWorker.enqueue(app, "ack:$event")
         } catch (e: Exception) {
             WorkerLog.add(app, "ACK", "durable enqueue failed: ${e.message}")
         }
         Thread({
+            if (gen != AckQueue.generation(app)) return@Thread
             val effectiveToken = if (AckQueue.isTokenExpired(ackToken)) null else ackToken
             if (effectiveToken.isNullOrBlank() && event !in SESSION_FALLBACK_EVENTS) return@Thread
             val result = try {
-                sendAckDirect(app, bookingId, bookingRequestId, event, attempt = 1, ackToken = effectiveToken)
+                sendAckDirect(app, bookingId, bookingRequestId, event, attempt = 1, ackToken = effectiveToken, clientEventAt = clientEventAt, offerGeneration = offerGeneration, observedAppState = observedAppState, originalOfferDeadline = offerDeadline)
             } catch (_: Exception) { AckResult.RETRY }
             // OK → done; REJECTED → never acked, drop so the bad token is not replayed.
             if (result != AckResult.RETRY) {
                 try {
                     AckQueue.remove(
                         app,
-                        AckQueue.Entry(bookingId, bookingRequestId, event, System.currentTimeMillis(), 0, null, null, null, offerDeadline),
+                        AckQueue.Entry(bookingId, bookingRequestId, event, System.currentTimeMillis(), 0, null, null, null, offerDeadline, clientEventAt, offerGeneration, observedAppState),
                     )
                 } catch (_: Exception) {}
             }
@@ -672,18 +701,25 @@ object BackendSync {
             // until the staged identity guard is deployed. The login JWT is still sent when fresh.
             put("worker_id", workerId)
             put("auth_mode", if (jwt != null) "session" else "legacy_worker_id")
-            put("app_state", HeartbeatRules.appStateFor(appState))
+            put("app_state", HeartbeatRules.appStateFor(appState, MainActivity.appStateForDiagnostics() == "foreground"))
             put("heartbeat_reason", appState)
             put("battery_level", batteryLevel(ctx))
             put("network_type", networkType(ctx))
             put("app_version", appVersion(ctx))
             put("native_app_version", appVersion(ctx))
             put("native_version_code", nativeVersionCode(ctx))
+            put("build_number", nativeVersionCode(ctx))
+            put("app_platform", "android")
+            put("notification_permission", if (notificationsEnabled(ctx)) "granted" else "denied")
             put("notification_permission_granted", notificationsEnabled(ctx))
             put("battery_optimization_disabled", batteryOptimizationDisabled(ctx))
             put("device_manufacturer", Build.MANUFACTURER.lowercase())
             if (!fcmToken.isNullOrBlank()) put("fcm_token", fcmToken)
             put("device_info", JSONObject().apply {
+                put("native_observations", NotificationDiagnostics.batch(ctx, null, null))
+                put("observed_at", ObservationRules.iso())
+                put("activity_source", appState)
+                put("foreground_open_observed", appState in setOf("open", "login", "foreground") && MainActivity.appStateForDiagnostics() == "foreground")
                 put("manufacturer", Build.MANUFACTURER)
                 put("model", Build.MODEL)
                 put("android_version", Build.VERSION.RELEASE)

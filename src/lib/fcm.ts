@@ -1,3 +1,4 @@
+import { numericOfferGeneration, rememberOfferObservation } from "@/lib/offerObservation";
 import { payoutEventType, payoutEventForWorker } from '@/lib/payoutEvents';
 import { supabase } from '@/integrations/supabase/client';
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, isBankRegistered, isPayoutSuccess, parsePayoutSuccess } from '@/lib/payoutSuccessNotification';
@@ -66,15 +67,17 @@ export async function initFCM() {
       }
       return;
     }
+    const clientEventAt = new Date().toISOString();
     const ackToken = extractAckToken(data) ?? undefined;
     if (!tapped && bookingId && isBookingAlertMessage(data)
       && String(data.actionable ?? 'true').toLowerCase() !== 'false') {
       const bookingRequestId = typeof data.booking_request_id === 'string' ? data.booking_request_id
         : typeof data.bookingRequestId === 'string' ? data.bookingRequestId : undefined;
+      rememberOfferObservation(bookingRequestId, data.offer_generation, fcmOfferDeadline(data));
       // Record an actual receipt even when expiry must be recovered. A tap,
       // poll or successful acceptance is never substituted for push receipt.
       import('@/lib/bookingAck').then(({ ackBookingDelivery }) =>
-        ackBookingDelivery({ bookingId, bookingRequestId, ackToken, timeoutAt: fcmOfferDeadline(data), event: 'push_received' })
+        ackBookingDelivery({ bookingId, bookingRequestId, ackToken, clientEventAt, offerGeneration: numericOfferGeneration(data.offer_generation), timeoutAt: fcmOfferDeadline(data), event: 'push_received' })
       ).catch(() => {});
     }
     const offer = parseFcmOffer(data);
@@ -94,7 +97,7 @@ export async function initFCM() {
         trackFcmOffer(offer.bookingId, offer.bookingRequestId, offer.timeoutAt)
       ).catch(() => {});
     }
-    await processIncomingBooking({ ...offer, ackToken });
+    await processIncomingBooking({ ...offer, ackToken, receiptObserved: !tapped });
   };
   PushNotifications.addListener('pushNotificationReceived', notification =>
     route(notification.data || {}, false));

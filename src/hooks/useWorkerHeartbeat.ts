@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { sendWorkerHeartbeat } from "@/lib/workerHeartbeat";
+import { sendWorkerHeartbeat, type AvailabilityObservation } from "@/lib/workerHeartbeat";
 
 const INTERVAL_MS = 30 * 60 * 1000; // 30 minutes — analytics-only ping
 
@@ -15,7 +15,9 @@ const INTERVAL_MS = 30 * 60 * 1000; // 30 minutes — analytics-only ping
  * The backend uses these beats to compute notification_health and to know
  * which workers are reachable for booking dispatch.
  */
-export function useWorkerHeartbeat(workerIdOrUserId: string | undefined | null) {
+export function useWorkerHeartbeat(workerIdOrUserId: string | undefined | null, availability?: AvailabilityObservation) {
+  const availabilityRef = useRef(availability);
+  availabilityRef.current = availability;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const firedOnceRef = useRef(false);
 
@@ -25,16 +27,16 @@ export function useWorkerHeartbeat(workerIdOrUserId: string | undefined | null) 
     // First beat — treated as "open" on cold start, "login" if mounted later.
     const reason = firedOnceRef.current ? "login" : "open";
     firedOnceRef.current = true;
-    sendWorkerHeartbeat(workerIdOrUserId, reason);
+    sendWorkerHeartbeat(workerIdOrUserId, reason, availabilityRef.current);
 
     intervalRef.current = setInterval(() => {
-      sendWorkerHeartbeat(workerIdOrUserId, "interval");
+      sendWorkerHeartbeat(workerIdOrUserId, "interval", availabilityRef.current);
     }, INTERVAL_MS);
 
     // Web visibility resume
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        sendWorkerHeartbeat(workerIdOrUserId, "foreground");
+        sendWorkerHeartbeat(workerIdOrUserId, "foreground", availabilityRef.current);
       }
     };
     document.addEventListener("visibilitychange", onVisible);
@@ -46,7 +48,7 @@ export function useWorkerHeartbeat(workerIdOrUserId: string | undefined | null) 
     let disposed = false;
     if (Capacitor.isNativePlatform()) {
       CapApp.addListener("appStateChange", ({ isActive }) => {
-        if (isActive) sendWorkerHeartbeat(workerIdOrUserId, "foreground");
+        if (isActive) sendWorkerHeartbeat(workerIdOrUserId, "foreground", availabilityRef.current);
       })
         .then((sub) => {
           if (disposed) void sub.remove();

@@ -66,3 +66,5 @@ Keep reports short and clear. State what changed, which checks passed, and what 
 - Missed-booking diagnostics bind both session worker and offer identifiers in the handler and RLS; retain nested legacy snapshots and generic errors. Why: caller user IDs must not attribute or reveal another worker’s diagnostics.
 
 - Hybrid bank scans keep local recognition primary, field confidence conservative, public IFSC lookups limited to branch metadata, and external vision settings/transport staged OFF until owner-approved consent, budget and retention verification. Why: accuracy improvements must never disclose bank images, invent certainty or authorize financial actions.
+
+- Worker telemetry rules: src/lib/AGENTS.md. Why: keep Admin corrections separate.

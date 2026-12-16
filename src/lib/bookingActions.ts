@@ -47,6 +47,9 @@ export async function tryAccept(
   originalTimeoutAt?: string,
   originalRequestId?: string,
 ): Promise<{ success: boolean; error?: string; acceptanceClosed?: boolean; alreadyAccepted?: boolean }> {
+  const clientEventAt = new Date().toISOString();
+  // Capture intent at entry, before asynchronous checks; it is never a confirmed response.
+  void ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, clientEventAt, event: "accept_tapped" }).catch(() => {});
   if (mandatoryAcceptanceBlocked()) return { success: false, error: "App Update Required" };
   // Ensure valid session before accepting
   const sessionValid = await ensureValidSession();
@@ -102,7 +105,7 @@ export async function tryAccept(
   
   // ACK that the worker tapped Accept (fire-and-forget, never blocks)
   ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "worker_seen" }).catch(() => {});
-  ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "accept_tapped" }).catch(() => {});
+
 
   // Recheck after asynchronous preflight; the server remains the final authority.
   if (deadline <= Date.now()) return { success: false, error: "offer-expired" };

@@ -44,15 +44,8 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
 
   if (profile) {
     console.log('✅ Worker fetched:', profile.full_name, '| user_id:', profile.user_id);
-    // Heartbeat: update last_active_at
-    supabase
-      .from('workers')
-      .update({ last_active_at: new Date().toISOString() })
-      .eq('id', profile.id)
-      .then(({ error: hbErr }) => {
-        if (hbErr) console.warn('⚠️ Heartbeat update failed:', hbErr.message);
-        else console.log('💓 Heartbeat: last_active_at updated');
-      });
+    // Reading a cached profile is not proof of foreground activity.
+    // Existing authenticated heartbeat and verified-open paths own server activity times.
   } else {
     console.log('⚠️ No worker found for user:', userId);
   }
@@ -63,7 +56,7 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
 export function useWorkerProfile(userId: string | undefined) {
   const queryClient = useQueryClient();
 
-  const { data: worker = null, isLoading: loading } = useQuery({
+  const { data: worker = null, isLoading: loading, dataUpdatedAt } = useQuery({
     queryKey: ['worker-profile', userId],
     queryFn: () => userId ? fetchWorkerData(userId) : Promise.resolve(null),
     enabled: !!userId,
@@ -103,5 +96,5 @@ export function useWorkerProfile(userId: string | undefined) {
     refetch();
   }, [worker, refetch]);
 
-  return { worker, loading, updateAvailability, updateWorker, refetch };
+  return { worker, loading, observedAt: dataUpdatedAt > 0 ? new Date(dataUpdatedAt).toISOString() : null, updateAvailability, updateWorker, refetch };
 }

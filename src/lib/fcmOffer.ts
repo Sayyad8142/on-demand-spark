@@ -1,3 +1,4 @@
+import { numericOfferGeneration } from "./offerObservation";
 import { isOfferUuid } from '@/lib/favoriteOfferStatus';
 import type { BookingAlert } from '@/services/bookingAlertCoordinator';
 
@@ -35,6 +36,7 @@ export function parseFcmOffer(data: Record<string, unknown>, now = Date.now()): 
   const price = Number(rawPrice.replace(/[₹,\s]/g, ''));
   return {
     bookingId,
+    diagnosticOfferGeneration: numericOfferGeneration(data.offer_generation),
     bookingRequestId: text(data.booking_request_id, data.bookingRequestId),
     committedOfferId: isOfferUuid(data.offer_id) ? data.offer_id : null,
     offerGeneration: isOfferUuid(data.offer_generation) && data.offer_generation === (data.offer_id ?? data.booking_request_id ?? data.bookingRequestId) ? data.offer_generation : null,

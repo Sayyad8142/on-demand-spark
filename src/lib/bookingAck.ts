@@ -26,6 +26,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getInstalledVersionSync } from "@/lib/installedVersion";
 import { Capacitor } from "@capacitor/core";
+import { numericOfferGeneration, tokenOfferGeneration, recallOfferGeneration, clearOfferObservations } from "./offerObservation";
 
 
 export type AckEvent =
@@ -162,6 +163,8 @@ export function buildAckBody(args: {
   appVersion?: string;
   ackToken?: string | null;
   deviceInfo?: Record<string, unknown>;
+  clientEventAt?: string;
+  offerGeneration?: number;
 }): Record<string, unknown> {
   const token = normalizeAckToken(args.ackToken);
   return {
@@ -169,6 +172,8 @@ export function buildAckBody(args: {
     booking_request_id: args.bookingRequestId,
     ...(args.workerId ? { worker_id: args.workerId } : {}),
     event_type: args.event,
+    ...(args.clientEventAt ? { client_event_at: args.clientEventAt } : {}),
+    ...(numericOfferGeneration(args.offerGeneration) !== undefined ? { offer_generation: args.offerGeneration } : {}),
     app_state: args.appState ?? appState(),
     app_version: args.appVersion ?? getInstalledVersionSync().version,
     ...(token ? { [ACK_TOKEN_BODY_KEY]: token } : {}),
@@ -273,6 +278,13 @@ interface AckArgs {
   ackToken?: string | null;
   /** Authoritative server deadline; distinguishes a reopened same-request offer. */
   timeoutAt?: string;
+  /** Original observation, preserved unchanged through retries; not trusted server time. */
+  clientEventAt?: string;
+  offerGeneration?: number;
+  observedAppState?: string;
+  observedAppVersion?: string;
+  /** Freeze token resolution at observation time; replay must not adopt a later offer token. */
+  tokenCaptured?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -337,18 +349,19 @@ const PENDING_ACK_KEY = "didi_pending_booking_acks_v1";
 const MAX_PENDING_ACKS = 100;
 const MAX_PENDING_AGE_MS = 24 * 60 * 60 * 1000;
 const inFlight = new Set<string>();
+let accountEpoch = 0;
 
 function ackIdentity(args: AckArgs, event: AckEvent): string {
   const tokenExpiry = args.ackToken ? ackTokenExpiryMs(args.ackToken) : null;
   const parsed = args.timeoutAt ? Date.parse(args.timeoutAt) : NaN;
   const deadline = Number.isFinite(parsed) ? parsed : tokenExpiry ?? 0;
-  return key(`${args.bookingRequestId ?? args.bookingId ?? "?"}:${deadline}`, event);
+  return key(`${args.bookingRequestId ?? args.bookingId ?? "?"}:${args.offerGeneration ?? "unknown"}:${deadline}`, event);
 }
 
 function readPendingAcks(): PendingAck[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(PENDING_ACK_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter((p) => p && Date.now() - Number(p.queuedAt) < MAX_PENDING_AGE_MS) : [];
+    return Array.isArray(parsed) ? parsed.filter((p) => p && Date.now() - Number(p.queuedAt) >= 0 && Date.now() - Number(p.queuedAt) < MAX_PENDING_AGE_MS) : [];
   } catch { return []; }
 }
 function writePendingAcks(items: PendingAck[]) {
@@ -362,7 +375,7 @@ function upsertPendingAck(args: AckArgs, event: AckEvent): boolean {
   const items = all.filter((p) => p !== prior);
   const attempts = (prior?.attempts ?? 0) + 1;
   if (attempts > MAX_PENDING_ACK_ATTEMPTS) { writePendingAcks(items); return false; }
-  items.push({ ...args, event, queuedAt: prior?.queuedAt ?? Date.now(), attempts });
+  items.push({ ...args, ...prior, event, queuedAt: prior?.queuedAt ?? Date.now(), attempts });
   writePendingAcks(items);
   return true;
 }
@@ -373,23 +386,23 @@ function removePendingAck(args: AckArgs, event: AckEvent) {
 
 type AckOutcome = "recorded" | "retry" | "terminal";
 function responseOutcome(response: { data: unknown; error: unknown }): AckOutcome {
-  const data = response.data && typeof response.data === "object" ? response.data as { skipped?: unknown; reason?: unknown } : null;
+  const data = response.data && typeof response.data === "object" ? response.data as { skipped?: unknown; reason?: unknown; ok?: unknown; logged?: unknown; stale_generation?: unknown; applied?: unknown } : null;
   if (!response.error) {
-    return data?.skipped === true || data?.reason === "request_not_found" ? "terminal" : "recorded";
+    return data?.skipped === true || data?.reason === "request_not_found" || data?.ok === false || data?.logged === false || data?.stale_generation === true || data?.applied === false ? "terminal" : "recorded";
   }
   const status = ackErrorStatus(response.error);
   return status == null || status === 408 || status === 429 || status >= 500 ? "retry" : "terminal";
 }
 
 async function performAck(args: AckArgs, event: AckEvent): Promise<AckOutcome> {
-  const suppliedToken = normalizeAckToken(args.ackToken) ?? recallAckToken(args.bookingId, args.bookingRequestId);
+  const suppliedToken = normalizeAckToken(args.ackToken) ?? (args.tokenCaptured ? null : recallAckToken(args.bookingId, args.bookingRequestId));
   const tokenExpiry = suppliedToken ? ackTokenExpiryMs(suppliedToken) : null;
   const token = suppliedToken && (tokenExpiry == null || tokenExpiry > Date.now()) ? suppliedToken : null;
   if (!token && !SESSION_FALLBACK_EVENTS.has(event)) return "terminal";
   if (!token && !(await ensureFreshSession())) return "retry";
 
   // Signed tokens need no worker lookup. Session requests never send a phone-claimed worker_id.
-  const primaryBody = buildAckBody({ ...args, workerId: null, event, ackToken: token });
+  const primaryBody = buildAckBody({ ...args, workerId: null, event, ackToken: token, appState: args.observedAppState, appVersion: args.observedAppVersion });
   const primary = await supabase.functions.invoke("ack-booking-delivery", { body: primaryBody });
   let outcome = responseOutcome(primary);
   if (outcome === "recorded") return outcome;
@@ -408,7 +421,7 @@ async function performAck(args: AckArgs, event: AckEvent): Promise<AckOutcome> {
   }
 
   // Legacy event-name compatibility remains session-attached; worker_id is only a validated hint.
-  if (primary.error && ackErrorStatus(primary.error) === 400) {
+  if (primary.error && ackErrorStatus(primary.error) === 400 && args.offerGeneration === undefined) {
     const workerId = await getWorkerId();
     const legacyBody = buildLegacyAckBody({ bookingId: args.bookingId, workerId, event });
     if (legacyBody) return responseOutcome(await supabase.functions.invoke("ack-booking-delivery", { body: legacyBody }));
@@ -417,10 +430,16 @@ async function performAck(args: AckArgs, event: AckEvent): Promise<AckOutcome> {
 }
 
 export async function ackBookingDelivery(args: AckArgs): Promise<void> {
+  const epoch = accountEpoch;
   const event = canonicalAckEvent(args.event);
   if (!args.bookingId && !args.bookingRequestId) return;
-  const token = normalizeAckToken(args.ackToken) ?? recallAckToken(args.bookingId, args.bookingRequestId);
-  const normalized = { ...args, event, ackToken: token };
+  const token = normalizeAckToken(args.ackToken) ?? (args.tokenCaptured ? null : recallAckToken(args.bookingId, args.bookingRequestId));
+  const normalized = { ...args, event, ackToken: token, tokenCaptured: true,
+    clientEventAt: args.clientEventAt ?? new Date().toISOString(),
+    offerGeneration: numericOfferGeneration(args.offerGeneration) ?? tokenOfferGeneration(token) ?? (args.tokenCaptured ? undefined : recallOfferGeneration(args.bookingRequestId, args.timeoutAt)),
+    observedAppState: args.observedAppState ?? appState(),
+    observedAppVersion: args.observedAppVersion ?? getInstalledVersionSync().version,
+  };
   const cacheKey = ackIdentity(normalized, event);
   if (acked.has(cacheKey) || inFlight.has(cacheKey)) return;
 
@@ -431,8 +450,11 @@ export async function ackBookingDelivery(args: AckArgs): Promise<void> {
   }
   inFlight.add(cacheKey);
   try {
-    const outcome = await performAck(normalized, event);
+    const original = readPendingAcks().find(p => ackIdentity(p, canonicalAckEvent(p.event)) === cacheKey) ?? normalized;
+    const outcome = await performAck(original, event);
+    if (epoch !== accountEpoch) return;
     if (outcome === "recorded") {
+      if (acked.size >= 500) acked.delete(acked.values().next().value);
       acked.add(cacheKey);
       removePendingAck(normalized, event);
       console.log(`[ACK] ${event} ok`);
@@ -470,6 +492,8 @@ if (typeof window !== "undefined") {
 
 /** Reset the in-memory cache (e.g. on logout or test) */
 export function resetAckCache() {
+  accountEpoch += 1;
+  clearOfferObservations();
   acked.clear();
   rememberedTokens.clear();
   bookingAlias.clear();

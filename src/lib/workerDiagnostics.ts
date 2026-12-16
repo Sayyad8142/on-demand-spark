@@ -129,7 +129,7 @@ export function offerDiagnosis(e: { sent: number; received: number; popupShown: 
 
 /** A notification problem needs evidence from the phone, never just "no offers". */
 export function isNotificationProblem(d: { permission: "granted" | "denied" | "unknown"; tokenRegistered: boolean | null; offer: OfferDiagnosis }): boolean {
-  return d.permission === "denied" || d.tokenRegistered === false || d.offer === "sent_not_confirmed";
+  return d.permission === "denied" || d.tokenRegistered === false;
 }
 
 /* ---------------- 6. Worker self-help ---------------- */
@@ -162,7 +162,7 @@ export function selfHelp(s: {
   if (s.tokenRegistered === false) out.push({ code: "push_registration_failed", message: "Booking alerts are not registered.", action: "retry_registration", actionLabel: "Retry registration" });
   if (s.slots === "none_configured" || s.slots === "invalid") out.push({ code: "no_working_slot", message: "No working slots selected.", action: "select_slots", actionLabel: "Select working slots" });
   if (s.batteryOptimized === true) out.push({ code: "battery_saver", message: "Battery saver may delay booking alerts.", action: "open_battery_settings", actionLabel: "Allow unrestricted battery" });
-  if (s.recentMissedAlerts === true && s.tokenRegistered !== false) out.push({ code: "recent_missed_alerts", message: "Recent booking alerts did not reach this phone.", action: "retry_registration", actionLabel: "Refresh booking alerts" });
+  if (s.recentMissedAlerts === true && s.tokenRegistered !== false) out.push({ code: "recent_missed_alerts", message: "Recent booking alert delivery could not be confirmed.", action: "retry_registration", actionLabel: "Refresh booking alerts" });
   return out;
 }
 

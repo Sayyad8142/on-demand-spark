@@ -242,9 +242,12 @@ function AppInner() {
   useFCMTokenSync(session?.user?.id); // Sync any natively-persisted FCM token to backend
   useAutoPushRepair(session?.user?.id); // Auto-heal push token on login, open, and resume
   useVerifiedAppOpen(session?.user?.id); // Genuine foreground opens only (inactivity reminder timer)
-  const { worker, loading: workerLoading } = useWorkerProfile(session?.user?.id);
+  const { worker, loading: workerLoading, observedAt: workerObservedAt } = useWorkerProfile(session?.user?.id);
   // Global always-on worker heartbeat (works regardless of online toggle).
-  useWorkerHeartbeat(worker?.id ?? session?.user?.id);
+  useWorkerHeartbeat(worker?.id ?? session?.user?.id, worker ? {
+    is_available: worker.is_available, is_busy: worker.is_busy,
+    observed_at: workerObservedAt, source: "server_profile_cache",
+  } : undefined);
   // Pass 3: verify recovery actually succeeded after boot/app-update.
   usePostBootVerification(session?.user?.id, worker?.id);
   // Pass 3: watch for permission regressions (notification/overlay/battery) and auto-repair.

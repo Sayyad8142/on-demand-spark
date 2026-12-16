@@ -261,6 +261,7 @@ public class OverlayPlugin extends Plugin {
             intent.putExtra("delivery_retry", b.optBoolean("delivery_retry", false));
             intent.putExtra("actionable", "true");
 
+            NotificationDiagnostics.rememberOffer(ctx, reqId, b.optString("diagnostic_offer_generation", b.optString("offer_generation", "")));
             JSONObject offer = OfferQueue.INSTANCE.offerFromIntent(intent);
             if (offer == null || OfferQueue.INSTANCE.isExpired(offer) ||
                 OfferQueue.INSTANCE.isRetired(ctx, offer) || OfferQueue.INSTANCE.isLocallyBusy(ctx) ||

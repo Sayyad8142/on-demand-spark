@@ -168,6 +168,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
 
       // Handle BOOKING_ALERT for BOTH instant AND scheduled bookings
       if (bookingAlert) {
+        NotificationDiagnostics.rememberOffer(getApplicationContext(), data.get("booking_request_id") != null ? data.get("booking_request_id") : data.get("bookingRequestId"), data.get("offer_generation"));
         NotificationDiagnostics.record(getApplicationContext(), "fcm_received", data.get("booking_id") != null ? data.get("booking_id") : data.get("bookingId"),
             data.get("booking_request_id") != null ? data.get("booking_request_id") : data.get("bookingRequestId"), "received");
         Log.d(TAG, "═══════════════════════════════════════════════════════════");
@@ -370,7 +371,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         // after the actual popup already acknowledged. Only a new queued offer
         // expects presentation; popup_shown / worker_seen cancels this watchdog.
         try {
-          AckWatchdogWorker.Companion.schedule(getApplicationContext(), bookingId, bookingRequestId);
+          AckWatchdogWorker.Companion.schedule(getApplicationContext(), bookingId, bookingRequestId, ObservationRules.INSTANCE.generation(data.get("offer_generation")), AckQueue.INSTANCE.tokenExpiryMs(ackToken) != null ? AckQueue.INSTANCE.tokenExpiryMs(ackToken) / 1000L : 0L);
         } catch (Exception e) {
           Log.w(TAG, "AckWatchdogWorker schedule failed", e);
         }

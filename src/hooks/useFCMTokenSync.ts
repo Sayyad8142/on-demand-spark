@@ -128,19 +128,20 @@ export function useFCMTokenSync(userId: string | undefined) {
       }
     }
 
-    // Sync current app_version + last_app_opened_at so admins can see which
+    // Sync the installed app version only; a token refresh is not a foreground open.
+    // Admins can see which
     // build the worker is on. Best-effort; never blocks.
     (async () => {
       try {
         const { loadInstalledVersion } = await import('@/lib/installedVersion');
         const v = await loadInstalledVersion();
+        if (v.source === "unknown") return;
         await supabase
           .from('workers')
           .update({
             app_version: v.version,
             // Real installed build from the phone (null on web preview → leave unchanged).
             ...(v.source === 'native' && v.build !== null ? { build_number: String(v.build), app_platform: v.platform } : {}),
-            last_app_opened_at: new Date().toISOString(),
           })
           .eq('user_id', userId);
       } catch (e) {
