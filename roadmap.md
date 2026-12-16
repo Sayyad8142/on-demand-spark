@@ -1,3 +1,9 @@
+# Booking acceptance and diagnostic audit — 16 Dec 2026
+- [x] Read current Worker/native paths, Admin module snapshot and live event/response/availability definitions and aggregate metrics.
+- [x] Document missing timeout/cancellation events, inferred delivery, stale activity and statistic-tampering surfaces; prepare diagnostic-only corrections and rollback requirements.
+- [x] Full Worker baseline 166 files / 1,626 tests, five separate audit reproductions, 89 Admin classification tests and 11 generation-aware ACK tests passed; results in `docs/booking-acceptance-audit-2026-12-16/TEST-RESULTS.md`.
+- [ ] Production implementation/release waits on audit approval, hosted ACK/heartbeat source confirmation, legitimate role sessions and installed-device compatibility checks.
+
 # End-to-end security corrections — 16 Dec 2026
 - [x] Stage A readers (`get_community_flats`, `get_public_app_config`) confirmed live from the Admin project.
 - [x] Deployed verified-session authorization for admin-upload-qr, get-worker-leaderboard and report-missed-booking; anonymous/forged callers 401 live.
