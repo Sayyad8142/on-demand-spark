@@ -9,6 +9,8 @@
  * active status. Per-booking state is persisted to localStorage so the cadence
  * survives reloads.
  */
+import { captureStartupScope, STARTUP_RECOVERY } from "@/lib/startupSession";
+import { boundedRead } from "@/lib/requestTimeout";
 import { ownWorkerId } from "@/lib/ownWorker";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,12 +80,14 @@ export type OtpPendingBooking = {
 export function useOtpReminderEscalation(userId: string | undefined) {
   const workerIdRef = useRef<string | null>(null);
   const previouslyOtpVerifiedRef = useRef<Set<string>>(new Set());
-  const [pendingBookings, setPendingBookings] = useState<OtpPendingBooking[]>([]);
+  const [pendingState, setPendingState] = useState<{ owner?: string; bookings: OtpPendingBooking[] }>({ bookings: [] });
+  const setPendingBookings = (bookings: OtpPendingBooking[]) => setPendingState({ owner: userId, bookings });
 
   // Resolve worker id once per user.
   useEffect(() => {
     let cancelled = false;
     workerIdRef.current = null;
+    previouslyOtpVerifiedRef.current.clear();
     if (!userId) return;
 
     (async () => {
@@ -103,25 +107,28 @@ export function useOtpReminderEscalation(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return;
 
-    let cancelled = false;
+    let cancelled = false, running = false;
+    const scope = captureStartupScope(userId);
 
     const check = async () => {
-      const workerId = workerIdRef.current;
-      if (!workerId) return;
-
+      if (cancelled || !scope.current() || running) return;
+      running = true;
       try {
-        const { data, error } = await supabase
+        const workerId = workerIdRef.current ?? await ownWorkerId(userId);
+        if (cancelled || !scope.current() || !workerId) return;
+        workerIdRef.current = workerId;
+        const { data, error } = await boundedRead(signal => { const query = supabase
           .from("bookings")
           .select("id, status, accepted_at, otp_verified_at,start_otp_required,started_at")
           .eq("worker_id", workerId)
           .in("status", [...ACTIVE_STATUSES, "assigned"])
-          .limit(20);
+          .limit(20); return typeof query.abortSignal === "function" ? query.abortSignal(signal) : query; });
 
         if (error) {
           console.warn("[OTP_REMINDER] poll failed", error);
           return;
         }
-        if (cancelled || !data) return;
+        if (cancelled || !scope.current() || !data) return;
 
         // Start takes precedence across ALL the worker's jobs, not just the same row.
         if (hasPendingStartOtp(data)) {
@@ -207,21 +214,24 @@ export function useOtpReminderEscalation(userId: string | undefined) {
         }
       } catch (err) {
         console.warn("[OTP_REMINDER] check failed", err);
-      }
+      } finally { running = false; }
     };
 
-    // Run once shortly after mount, then on an interval.
+    const recover = (event: Event) => { if ((event as CustomEvent<{ userId?: string }>).detail?.userId === userId) void check(); };
+    window.addEventListener(STARTUP_RECOVERY, recover);
+    // Run once shortly after mount, then on the existing interval (cadence unchanged).
     const initial = window.setTimeout(check, 5000);
     const interval = window.setInterval(check, POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
+      window.removeEventListener(STARTUP_RECOVERY, recover);
       window.clearTimeout(initial);
       window.clearInterval(interval);
     };
   }, [userId]);
 
-  return { pendingBookings };
+  return { pendingBookings: pendingState.owner === userId ? pendingState.bookings : [] };
 }
 
 export { logEvent as logOtpReminderEvent };

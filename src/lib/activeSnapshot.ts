@@ -7,7 +7,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 import { ACTIVE_WORK_STATUSES } from "@/lib/workSafety";
-import { timeoutSignal } from "@/lib/requestTimeout";
+import { boundedRead } from "@/lib/requestTimeout";
+import { captureStartupScope, assertStartupScope } from "@/lib/startupSession";
 import { registerOwnWorkerSource } from "@/lib/ownWorker";
 
 export type ActiveSnapshot = { workerId: string | null; booking: Record<string, unknown> | null };
@@ -34,6 +35,7 @@ export function parseActiveSnapshot(value: unknown): ActiveSnapshot | null {
 }
 
 let unsupported = false;
+let generation = 0;
 const running = new Map<string, { at: number; request: Promise<ActiveSnapshot | null> }>();
 
 /** The server does not have the function (older database): stop asking for this session. */
@@ -46,14 +48,18 @@ function serverAnswered(error: { code?: string } | null | undefined): boolean {
 }
 
 /** One fresh snapshot. `null` = not available on this server (use the direct reads). Throws on network failure/time-out. */
-export async function fetchActiveSnapshot(signal?: AbortSignal): Promise<ActiveSnapshot | null> {
+export async function fetchActiveSnapshot(signal?: AbortSignal, userId?: string): Promise<ActiveSnapshot | null> {
+  if (userId) assertStartupScope(captureStartupScope(userId));
   if (unsupported) return null;
-  const t = timeoutSignal(signal);
-  try {
+  const held = generation;
+  const scope = captureStartupScope(userId);
+  const answer = await boundedRead(async inner => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- function is newer than the generated types
     const builder = (supabase.rpc as any)("get_my_active_booking");
-    const answer: { data: unknown; error: { code?: string; message?: string } | null; status?: number } | undefined =
-      await (typeof builder?.abortSignal === "function" ? builder.abortSignal(t.signal) : builder);
+    return await (typeof builder?.abortSignal === "function" ? builder.abortSignal(inner) : builder) as { data: unknown; error: { code?: string; message?: string } | null; status?: number } | undefined;
+  }, signal);
+    if (held !== generation) throw new Error("Obsolete snapshot read");
+    if (userId) assertStartupScope(scope);
     if (!answer) { unsupported = true; return null; }
     if (answer.error) {
       if (functionMissing(answer.error, answer.status)) { unsupported = true; return null; }
@@ -64,17 +70,16 @@ export async function fetchActiveSnapshot(signal?: AbortSignal): Promise<ActiveS
     const parsed = parseActiveSnapshot(answer.data);
     if (!parsed) { unsupported = true; return null; }
     return parsed;
-  } finally { t.done(); }
 }
 
 /** First-load callers that ask at the same moment share one request; later refreshes always ask again. */
 export function sharedActiveSnapshot(userId: string): Promise<ActiveSnapshot | null> {
   const current = running.get(userId);
   if (current && Date.now() - current.at < 1_000) return current.request;
-  const entry = { at: Date.now(), request: fetchActiveSnapshot().finally(() => { if (running.get(userId) === entry) running.delete(userId); }) };
+  const entry = { at: Date.now(), request: fetchActiveSnapshot(undefined, userId).finally(() => { if (running.get(userId) === entry) running.delete(userId); }) };
   running.set(userId, entry);
   registerOwnWorkerSource(userId, entry.request.then((s) => s?.workerId));
   return entry.request;
 }
 
-export function resetActiveSnapshot(): void { unsupported = false; running.clear(); }
+export function resetActiveSnapshot(): void { generation += 1; unsupported = false; running.clear(); }

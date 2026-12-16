@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 import { ACTIVE_WORK_STATUSES } from "@/lib/workSafety";
 import { parseActiveSnapshot } from "@/lib/activeSnapshot";
+import { isBeforeScheduledDispatchWindow } from "@/lib/scheduledBookingGuards";
 
 const dir = resolve(__dirname, "../../../docs/startup-performance-phase2-2026-12-16");
 const M001 = readFileSync(`${dir}/001_get_my_active_booking.sql`, "utf8");
@@ -48,6 +49,17 @@ beforeAll(async () => { db = new PGlite(); await db.exec(BASE); }, 120_000);
 beforeEach(async () => { await db.exec("DELETE FROM bookings"); await db.exec(M001); }, 60_000);
 
 describe("get_my_active_booking (start-up snapshot)", () => {
+  test("documents the unchanged newer-future-assigned selection that can hide an older ongoing job", async () => {
+    await book(WA, "started", "ongoing", "2026-12-16 08:00+00");
+    await book(WA, "assigned", "future", "2026-12-16 09:00+00");
+    await db.exec("UPDATE bookings SET scheduled_date='2026-12-17', scheduled_time='12:00:00', booking_type='scheduled' WHERE flat_no='future'");
+    const b = (await snap(A)).booking as Record<string, unknown>;
+    expect(b.flat_no).toBe("future");
+    expect(b.status).toBe("assigned");
+    expect(isBeforeScheduledDispatchWindow(b, new Date("2026-12-16T12:00:00"))).toBe(true);
+    // The current Home filter therefore returns null; no selection-policy change is made here.
+    expect(b.status === "assigned" && isBeforeScheduledDispatchWindow(b, new Date("2026-12-16T12:00:00")) ? null : b).toBeNull();
+  });
   test("returns the caller's own worker id and newest active booking, never the completion code", async () => {
     await book(WA, "accepted", "A-1", "2026-12-16 08:00+00");
     await book(WA, "started", "A-2", "2026-12-16 09:00+00");

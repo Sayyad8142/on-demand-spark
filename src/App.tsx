@@ -248,8 +248,8 @@ function AppInner() {
   useVerifiedAppOpen(session?.user?.id); // Genuine foreground opens only (inactivity reminder timer)
   const { worker, loading: workerLoading, observedAt: workerObservedAt } = useWorkerProfile(session?.user?.id);
   // Global always-on worker heartbeat (works regardless of online toggle).
-  // One beat per open: wait for the worker's own id instead of first sending the login id and then repeating.
-  useWorkerHeartbeat(worker?.id ?? (workerLoading ? undefined : session?.user?.id), worker ? {
+  // Resolve the authenticated own worker independently; a stalled profile cannot block connectivity.
+  useWorkerHeartbeat(session?.user?.id, worker ? {
     is_available: worker.is_available, is_busy: worker.is_busy,
     observed_at: workerObservedAt, source: "server_profile_cache",
   } : undefined);

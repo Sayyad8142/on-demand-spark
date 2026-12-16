@@ -104,7 +104,7 @@ export function usePostBootVerification(userId: string | undefined | null, worke
       }
       try {
         // Same signed-in path and payload shape as every other heartbeat (own login + own worker id).
-        await sendWorkerHeartbeat(workerId, "post_boot_verify");
+        await sendWorkerHeartbeat(workerId, "post_boot_verify", undefined, userId);
       } catch (e) {
         console.warn("[PostBootVerify] heartbeat retry failed:", e);
       }

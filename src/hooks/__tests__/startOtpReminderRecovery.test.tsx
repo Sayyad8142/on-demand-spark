@@ -1,0 +1,21 @@
+import { act, render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+const h = vi.hoisted(() => ({ own: vi.fn(), channels: 0, sync: vi.fn() }));
+vi.mock("@/lib/ownWorker", () => ({ ownWorkerId: h.own }));
+vi.mock("@/native/startOtpAlarm", () => ({ hasStartOtpAlarm: () => true, StartOtpAlarm: { configure: vi.fn(), reconcile: vi.fn(), sync: h.sync, stopAll: vi.fn(async () => {}), cancel: vi.fn() } }));
+vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: { getPending: async () => ({ notifications: [] }), cancel: vi.fn() } }));
+vi.mock("@capacitor/app", () => ({ App: { addListener: async () => ({ remove: vi.fn() }) } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { channel: () => { h.channels++; const q = { on: () => q, subscribe: () => q }; return q; }, removeChannel: vi.fn() } }));
+import StartOtpReminderManager from "@/components/StartOtpReminderManager";
+import { setStartupAccount, STARTUP_RECOVERY } from "@/lib/startupSession";
+beforeEach(() => { setStartupAccount(undefined); h.channels = 0; h.own.mockReset(); h.sync.mockReset(); });
+it("retries missing reminder-channel identity on recovery, without creating duplicate channels", async () => {
+  h.own.mockRejectedValueOnce(Error("timeout")).mockResolvedValue("wa");
+  let view!: ReturnType<typeof render>;
+  await act(async () => { view = render(<StartOtpReminderManager userId="a" />); });
+  expect(h.channels).toBe(0);
+  await act(async () => { window.dispatchEvent(new CustomEvent(STARTUP_RECOVERY, { detail: { userId: "a" } })); });
+  expect(h.channels).toBe(1);
+  await act(async () => { window.dispatchEvent(new Event("online")); window.dispatchEvent(new CustomEvent(STARTUP_RECOVERY, { detail: { userId: "a" } })); });
+  expect(h.channels).toBe(1); view.unmount();
+});

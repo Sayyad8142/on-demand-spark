@@ -14,6 +14,8 @@ import { diagnosticHeartbeatBatch, settleHeartbeatBatch, DIAGNOSTICS_SERVER_SYNC
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 import { loadInstalledVersion } from "@/lib/installedVersion";
+import { boundedRead } from "@/lib/requestTimeout";
+import { captureStartupScope } from "@/lib/startupSession";
 import { heartbeatAppState } from "@/lib/heartbeatAppState";
 
 // @ts-ignore - native bridge
@@ -82,15 +84,18 @@ export async function sendWorkerHeartbeat(
   workerIdOrUserId: string | undefined | null,
   reason: HeartbeatReason,
   availability?: AvailabilityObservation,
-): Promise<void> {
-  if (!workerIdOrUserId) return;
-  if (inFlight) return;
+  expectedUserId?: string,
+): Promise<boolean> {
+  if (!workerIdOrUserId) return false;
+  if (inFlight) return false;
   inFlight = true;
 
+  const scope = captureStartupScope(expectedUserId);
   try {
+    return await boundedRead(async signal => {
     // No login → nothing to prove identity with; skip instead of sending an anonymous call.
     const { data: sess } = await supabase.auth.getSession();
-    if (!sess?.session?.access_token) return;
+    if (!sess?.session?.access_token || (expectedUserId && sess.session.user.id !== expectedUserId) || !scope.current() || signal.aborted) return false;
 
     const [fcmToken, deviceInfo, installed] = await Promise.all([
       getNativeFcmToken(),
@@ -98,6 +103,7 @@ export async function sendWorkerHeartbeat(
       loadInstalledVersion(),
     ]);
 
+    if (!scope.current() || signal.aborted) return false;
     // The login JWT is always sent (supabase-js). The live receiver still requires
     // worker_id and answers 400 without it, so we send the signed-in worker's OWN id
     // until the staged identity guard (docs/security-fixes-2026-11-11/update-system/03)
@@ -120,17 +126,19 @@ export async function sendWorkerHeartbeat(
         device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), ...(diagnosticBatch.length ? { diagnostic_observations: diagnosticBatch } : {}), observed_at: new Date().toISOString(), activity_source: reason,
           foreground_open_observed: ["open", "login", "foreground"].includes(reason) && document.visibilityState === "visible" },
     };
-    let { data, error } = await supabase.functions.invoke("worker-heartbeat", { body });
+    let { data, error } = await supabase.functions.invoke("worker-heartbeat", { body, headers: { Authorization: `Bearer ${sess.session.access_token}` }, signal });
     // The receiver requires the worker's own login: on 401 refresh the login once and
     // retry once; if that fails the worker is asked to sign in by the normal auth flow.
     if (error && (error as { context?: { status?: number } })?.context?.status === 401) {
       const { data: refreshed } = await supabase.auth.refreshSession();
-      if (refreshed?.session?.access_token) ({ data, error } = await supabase.functions.invoke("worker-heartbeat", { body }));
+      if (!scope.current() || signal.aborted) return false;
+      if (refreshed?.session?.access_token && refreshed.session.user.id === sess.session.user.id) ({ data, error } = await supabase.functions.invoke("worker-heartbeat", { body, headers: { Authorization: `Bearer ${refreshed.session.access_token}` }, signal }));
     }
 
+    if (!scope.current() || signal.aborted) return false;
     if (error) {
       console.warn(`💓 [heartbeat:${reason}] failed`, error.message);
-      return;
+      return false;
     }
     console.log(`💓 [heartbeat:${reason}] ok`);
     try { settleHeartbeatBatch(diagnosticBatch, data); } catch { /* diagnostics never affect the heartbeat */ }
@@ -139,8 +147,11 @@ export async function sendWorkerHeartbeat(
     if (fcmToken && (data as any)?.token_changed && AuthBridge?.clearPendingFCMToken) {
       try { await AuthBridge.clearPendingFCMToken(); } catch {/* ignore */}
     }
+    return true;
+    });
   } catch (e) {
     console.warn(`💓 [heartbeat:${reason}] threw`, e);
+    return false;
   } finally {
     inFlight = false;
   }

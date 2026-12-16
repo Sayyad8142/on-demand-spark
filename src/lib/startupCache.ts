@@ -1,3 +1,5 @@
+import { captureStartupScope } from "./startupSession";
+
 /**
  * Small account-keyed display cache so the first screen can render before the
  * network answers. Display only: never use a value read here to authorise a
@@ -21,7 +23,7 @@ export function readStartupCache<T>(name: string, userId: string | undefined | n
 }
 
 export function writeStartupCache<T>(name: string, userId: string | undefined | null, value: T | null | undefined, now = Date.now()): void {
-  if (!userId) return;
+  if (!userId || !captureStartupScope(userId).current()) return;
   try {
     if (value === null || value === undefined) localStorage.removeItem(key(name, userId));
     else localStorage.setItem(key(name, userId), JSON.stringify({ v: value, at: now } satisfies Entry<T>));

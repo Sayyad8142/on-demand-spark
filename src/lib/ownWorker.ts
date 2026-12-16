@@ -5,6 +5,11 @@
  * keep their own server checks at tap time and never read from here.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { boundedRead } from "@/lib/requestTimeout";
+import { captureStartupScope, assertStartupScope } from "@/lib/startupSession";
+
+let generation = 0;
+export const IDENTITY_SOURCE_WAIT_MS = 1_500;
 
 const ID_MAX_AGE_MS = 5 * 60_000;
 /** Callers arriving within this window of a request that is still running share it. */
@@ -22,11 +27,13 @@ export function primeOwnWorkerId(userId: string | null | undefined, workerId: st
 /** A request already in the air that will reveal the worker id; identity callers wait for it instead of asking again. */
 export function registerOwnWorkerSource(userId: string | null | undefined, source: Promise<string | null | undefined>): void {
   if (!userId) return;
+  const held = generation;
+  const scope = captureStartupScope(userId);
   const set = idSources.get(userId) ?? new Set();
   idSources.set(userId, set);
   const tracked = source.catch(() => undefined);
   set.add(tracked);
-  void tracked.then((id) => { set.delete(tracked); if (!set.size && idSources.get(userId) === set) idSources.delete(userId); primeOwnWorkerId(userId, id); });
+  void tracked.then((id) => { set.delete(tracked); if (!set.size && idSources.get(userId) === set) idSources.delete(userId); if (held === generation && scope.current()) primeOwnWorkerId(userId, id); });
 }
 
 /** Already-proven own worker id, if any (no request). */
@@ -42,11 +49,14 @@ function firstId(sources: Promise<string | null | undefined>[]): Promise<string 
   });
 }
 
-async function readId(userId: string): Promise<string | null> {
-  const own = await supabase.from("workers").select("id").eq("user_id", userId).maybeSingle();
+async function readId(userId: string, signal: AbortSignal): Promise<string | null> {
+  const ownQuery = supabase.from("workers").select("id").eq("user_id", userId);
+  const own = await (typeof ownQuery.abortSignal === "function" ? ownQuery.abortSignal(signal) : ownQuery).maybeSingle();
   if (own.error) throw own.error;
   if (own.data?.id) return own.data.id;
-  const legacy = await supabase.from("workers").select("id").eq("id", userId).maybeSingle();
+  if (signal.aborted) throw new Error("Identity read cancelled");
+  const legacyQuery = supabase.from("workers").select("id").eq("id", userId);
+  const legacy = await (typeof legacyQuery.abortSignal === "function" ? legacyQuery.abortSignal(signal) : legacyQuery).maybeSingle();
   if (legacy.error) throw legacy.error;
   return legacy.data?.id ?? null;
 }
@@ -57,24 +67,39 @@ async function readId(userId: string): Promise<string | null> {
  */
 export async function ownWorkerId(userId: string | null | undefined, opts: { fresh?: boolean } = {}): Promise<string | null> {
   if (!userId) return null;
+  const scope = captureStartupScope(userId);
+  assertStartupScope(scope);
   if (!opts.fresh) {
-    // Let requests started in the same screen update register first.
     await Promise.resolve(); await Promise.resolve();
+    assertStartupScope(scope);
     const known = knownIds.get(userId);
     if (known && Date.now() - known.at < ID_MAX_AGE_MS) return known.id;
-    const sources = idSources.get(userId);
-    if (sources?.size) {
-      const id = await firstId([...sources]);
-      if (id) return id;
-    }
-    const running = idReads.get(userId);
-    if (running) return running;
   }
-  const read = readId(userId).then(
-    (id) => { if (idReads.get(userId) === read) idReads.delete(userId); primeOwnWorkerId(userId, id); return id; },
-    (error) => { if (idReads.get(userId) === read) idReads.delete(userId); throw error; },
-  );
-  if (!opts.fresh) idReads.set(userId, read);
+  const running = idReads.get(userId);
+  if (running) return running;
+  const held = generation;
+  const read = boundedRead(async signal => {
+    if (!opts.fresh) {
+      // A registered source may settle between the caller's check and this microtask.
+      const settled = knownIds.get(userId);
+      if (settled && Date.now() - settled.at < ID_MAX_AGE_MS) return settled.id;
+      const sources = idSources.get(userId);
+      if (sources?.size) {
+        let timer: ReturnType<typeof setTimeout>;
+        const id = await Promise.race([firstId([...sources]), new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), IDENTITY_SOURCE_WAIT_MS); })]).finally(() => clearTimeout(timer!));
+        assertStartupScope(scope);
+        if (id) return id;
+      }
+    }
+    assertStartupScope(scope);
+    return readId(userId, signal);
+  }).then(id => {
+    assertStartupScope(scope);
+    if (held !== generation) throw new Error("Obsolete identity read");
+    primeOwnWorkerId(userId, id);
+    return id;
+  }).finally(() => { if (idReads.get(userId) === read) idReads.delete(userId); });
+  idReads.set(userId, read);
   return read;
 }
 
@@ -82,8 +107,9 @@ type Answer<T> = { data: T | null; error: unknown };
 function joinable<T>(running: Map<string, { at: number; request: Promise<Answer<T>> }>, key: string, start: () => PromiseLike<{ data: unknown; error: unknown }>): Promise<Answer<T>> {
   const current = running.get(key);
   if (current && Date.now() - current.at < JOIN_WINDOW_MS) return current.request;
-  const entry = { at: Date.now(), request: Promise.resolve(start()).then(
-    (answer) => ({ data: (answer.data ?? null) as T | null, error: answer.error }),
+  const held = generation;
+  const entry = { at: Date.now(), request: boundedRead(() => start()).then(
+    (answer) => held === generation ? ({ data: (answer.data ?? null) as T | null, error: answer.error }) : ({ data: null, error: new Error("Obsolete account read") }),
     (error) => ({ data: null, error }),
   ).finally(() => { if (running.get(key) === entry) running.delete(key); }) };
   running.set(key, entry);
@@ -110,5 +136,6 @@ export function readSavedSlotRows(workerId: string): Promise<Answer<SavedSlotRow
 
 /** Logout / account change. */
 export function forgetOwnWorker(): void {
+  generation += 1;
   knownIds.clear(); idReads.clear(); idSources.clear(); statusReads.clear(); slotReads.clear();
 }

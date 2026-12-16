@@ -19,7 +19,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
 } }));
 vi.mock("@/lib/bookingEndRelease", () => ({ endedBookingIdFromRefetch: () => null, endedBookingIdFromUpdate: () => null, releaseNativeBookingLock: vi.fn() }));
 import { useActiveJob } from "../useActiveJob";
-import { parseActiveSnapshot, resetActiveSnapshot } from "@/lib/activeSnapshot";
+import { parseActiveSnapshot, resetActiveSnapshot, fetchActiveSnapshot } from "@/lib/activeSnapshot";
+import { setStartupAccount } from "@/lib/startupSession";
 import { forgetOwnWorker } from "@/lib/ownWorker";
 
 const full = (over: Record<string, unknown>) => ({ ...Object.fromEntries(WORKER_BOOKING_COLUMNS.split(",").map((c) => [c, null])), ...over });
@@ -30,9 +31,36 @@ const setup = () => {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, wrapper };
 };
-beforeEach(() => { h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
+beforeEach(() => { setStartupAccount(undefined); h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
 
 describe("one start-up read for identity and booking", () => {
+  it("a truly offline first open fails visibly instead of pausing indefinitely, then recovers online", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    h.rpc.mockResolvedValue(answer(booking));
+    const { client, wrapper } = setup();
+    const hook = renderHook(() => useActiveJob("a"), { wrapper });
+    try {
+      await waitFor(() => expect(hook.result.current.error).toBe(true));
+      expect(hook.result.current.loading).toBe(false);
+      expect(h.rpc).not.toHaveBeenCalled();
+      online.mockReturnValue(true);
+      await act(async () => { window.dispatchEvent(new Event("online")); });
+      await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b1"));
+      expect(h.rpc).toHaveBeenCalledTimes(1);
+    } finally { online.mockRestore(); hook.unmount(); client.clear(); }
+  });
+  it("a late missing-function answer from A cannot disable the reader for account B", async () => {
+    setStartupAccount("a");
+    let release!: (value: unknown) => void;
+    h.rpc.mockReturnValue(new Promise(r => { release = r; }));
+    const old = fetchActiveSnapshot(undefined, "a");
+    await Promise.resolve(); await Promise.resolve();
+    setStartupAccount("b"); resetActiveSnapshot();
+    release({ data: null, error: { code: "PGRST202" }, status: 404 });
+    await expect(old).rejects.toThrow(/Obsolete/);
+    h.rpc.mockResolvedValue(answer(booking));
+    expect((await fetchActiveSnapshot(undefined, "b"))?.booking?.id).toBe("b1");
+  });
   it("first open: a single server read gives the worker and the active booking", async () => {
     h.rpc.mockResolvedValue(answer(booking));
     const { client, wrapper } = setup();

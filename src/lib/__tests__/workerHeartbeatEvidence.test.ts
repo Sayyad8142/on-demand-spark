@@ -5,8 +5,20 @@ vi.mock('@capacitor/core',()=>({Capacitor:{getPlatform:()=> 'android',isNativePl
 vi.mock('@capacitor/push-notifications',()=>({PushNotifications:{checkPermissions:h.permission}}));
 vi.mock('@/lib/installedVersion',()=>({loadInstalledVersion:h.installed}));
 import {sendWorkerHeartbeat} from '../workerHeartbeat';
+import {setStartupAccount} from '../startupSession';
 import {clearDiagnostics,recordDiagnostic,pendingDiagnostics} from '../diagnosticsSync';
-beforeEach(()=>{vi.clearAllMocks();clearDiagnostics();h.session.mockResolvedValue({data:{session:{access_token:'synthetic',user:{id:'own'}}}});h.permission.mockResolvedValue({receive:'denied'});h.installed.mockResolvedValue({version:'10.0.10',build:110,platform:'android',source:'native'});h.invoke.mockResolvedValue({data:{ok:true},error:null});});
+beforeEach(()=>{setStartupAccount(undefined);vi.clearAllMocks();clearDiagnostics();h.session.mockResolvedValue({data:{session:{access_token:'synthetic',user:{id:'own'}}}});h.permission.mockResolvedValue({receive:'denied'});h.installed.mockResolvedValue({version:'10.0.10',build:110,platform:'android',source:'native'});h.invoke.mockResolvedValue({data:{ok:true},error:null});});
+it('post-boot repair uses the adopted account and its authenticated token',async()=>{
+ setStartupAccount('own');
+ expect(await sendWorkerHeartbeat('own-worker','post_boot_verify',undefined,'own')).toBe(true);
+ expect(h.invoke.mock.calls[0][1]).toMatchObject({body:{worker_id:'own-worker',heartbeat_reason:'post_boot_verify'},headers:{Authorization:'Bearer synthetic'}});
+ setStartupAccount(undefined);
+});
+it('a different verified session never sends the initiating worker heartbeat',async()=>{
+ setStartupAccount('expected');
+ expect(await sendWorkerHeartbeat('expected-worker','open',undefined,'expected')).toBe(false);
+ expect(h.invoke).not.toHaveBeenCalled(); setStartupAccount(undefined);
+});
 it('denied permission and actual version/build use the hosted top-level contract',async()=>{
  await sendWorkerHeartbeat('own-worker','interval');
  expect(h.invoke.mock.calls[0][1].body).toMatchObject({worker_id:'own-worker',app_version:'10.0.10',build_number:110,notification_permission:'denied',notification_permission_granted:false,heartbeat_reason:'interval',device_info:{foreground_open_observed:false}});

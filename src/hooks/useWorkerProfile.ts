@@ -1,3 +1,6 @@
+import { useStartupRecovery } from "@/hooks/useStartupRecovery";
+import { boundedRead, LIVE_READ_RETRY, assertOnline } from "@/lib/requestTimeout";
+import { captureStartupScope, assertStartupScope } from "@/lib/startupSession";
 import { registerOwnWorkerSource } from "@/lib/ownWorker";
 import { displayText } from "@/i18n/display";
 import { isAccountRecoveryRequired, ACCOUNT_RECOVERY_MESSAGE } from "@/lib/workerLinkage";
@@ -21,7 +24,10 @@ type WorkerUpdate = Partial<Database["public"]["Tables"]["workers"]["Update"]>;
 
 let ensuredForUser: string | null = null;
 
-async function fetchWorkerData(userId: string): Promise<Worker | null> {
+async function fetchWorkerData(userId: string, signal: AbortSignal): Promise<Worker | null> {
+  assertOnline();
+  const scope = captureStartupScope(userId);
+  assertStartupScope(scope);
   console.log('🔍 Fetching worker for user_id:', userId);
 
   // First, try by user_id
@@ -29,8 +35,11 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
     .from('workers')
     .select(WORKER_PROFILE_COLUMNS)
     .eq('user_id', userId)
+    .abortSignal(signal)
     .maybeSingle();
 
+  assertStartupScope(scope);
+  if (signal.aborted) throw new Error("Profile read cancelled");
   // Fallback: try by id (legacy)
   if (!data && !error) {
     console.log('⚠️ No worker found by user_id, trying by id');
@@ -38,6 +47,7 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
       .from('workers')
       .select(WORKER_PROFILE_COLUMNS)
       .eq('id', userId)
+      .abortSignal(signal)
       .maybeSingle();
 
     data = legacyResult.data;
@@ -59,6 +69,8 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
     console.log('⚠️ No worker found for user:', userId);
   }
 
+  assertStartupScope(scope);
+  if (signal.aborted) throw new Error("Profile read cancelled");
   // Display cache for the next app open; a missing profile removes it.
   writeStartupCache(PROFILE_CACHE, userId, profile ? cacheableProfile(profile) : null);
   return profile;
@@ -66,12 +78,15 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
 
 export function useWorkerProfile(userId: string | undefined) {
   const queryClient = useQueryClient();
+  useStartupRecovery(userId);
 
   const { data: worker = null, isLoading: loading, dataUpdatedAt } = useQuery({
     queryKey: ['worker-profile', userId],
-    queryFn: () => {
+    ...LIVE_READ_RETRY,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
+    queryFn: ({ signal }) => {
       if (!userId) return Promise.resolve(null);
-      const request = fetchWorkerData(userId);
+      const request = boundedRead(inner => fetchWorkerData(userId, inner), signal);
       registerOwnWorkerSource(userId, request.then((w) => w?.id));
       return request;
     },

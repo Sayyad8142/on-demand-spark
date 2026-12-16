@@ -6,6 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Capacitor } from '@capacitor/core';
 import { triggerAutomaticPushRepair } from '@/services/pushRepairCoordinator';
 import { capacitorStorage, reloadSessionFromStorage, getStorageCacheDebug, forcePersistSession } from '@/lib/capacitorStorage';
+import { setStartupAccount, invalidateStartupAccount, captureStartupScope, STARTUP_AUTH_RECOVERED } from '@/lib/startupSession';
+import { forgetOwnWorker } from '@/lib/ownWorker';
+import { resetActiveSnapshot } from '@/lib/activeSnapshot';
+import { clearStartupCache } from '@/lib/startupCache';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -31,6 +35,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const mountedRef = useRef(true);
   const lastRefreshTimeRef = useRef<number>(0);
+  const startupUserRef = useRef<string | null | undefined>();
+  const adoptStartupAccount = useCallback((uid: string | null) => {
+    if (startupUserRef.current !== uid) {
+      setStartupAccount(uid);
+      forgetOwnWorker(); resetActiveSnapshot();
+      if (startupUserRef.current !== undefined) {
+        void queryClient.cancelQueries(); queryClient.clear(); clearStartupCache();
+      }
+      startupUserRef.current = uid;
+    }
+  }, [queryClient]);
 
   const saveSession = useCallback(async (sess: Session | null) => {
     if (!Capacitor.isNativePlatform() || !sess) return false;
@@ -67,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSessionCompletely = useCallback(async () => {
     console.log('🗑️ Clearing session completely');
+    adoptStartupAccount(null);
     setSession(null);
     setUser(null);
     if (Capacitor.isNativePlatform()) {
@@ -78,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('❌ Failed to clear session:', e);
       }
     }
-  }, []);
+  }, [adoptStartupAccount]);
 
   const refreshSession = useCallback(async (): Promise<Session | null> => {
     const now = Date.now();
@@ -91,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isRefreshing = true;
     lastRefreshTimeRef.current = now;
 
+    const scope = captureStartupScope(startupUserRef.current);
     refreshPromise = (async () => {
       try {
         await reloadSessionFromStorage();
@@ -104,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               await reloadSessionFromStorage();
               const { data: retryData, error: retryError } = await supabase.auth.refreshSession();
               if (retryData.session && !retryError) {
+                if (!scope.current()) return null;
                 if (mountedRef.current) { setSession(retryData.session); setUser(retryData.session.user); }
                 await saveSession(retryData.session);
                 if (retryData.session.access_token) await saveJWT(retryData.session.access_token);
@@ -117,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return sessionData.session;
         }
         if (data.session) {
+          if (!scope.current()) return null;
           if (mountedRef.current) { setSession(data.session); setUser(data.session.user); }
           await saveSession(data.session);
           if (data.session.access_token) await saveJWT(data.session.access_token);
@@ -139,6 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mountedRef.current = true;
 
     const initAuth = async () => {
+      const scope = captureStartupScope(startupUserRef.current);
       try {
         console.log('[AUTH_INIT] starting auth bootstrap');
         await reloadSessionFromStorage();
@@ -195,7 +215,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.log('[SESSION_RESTORE] no session in storage');
         }
 
-        if (mountedRef.current) {
+        if (mountedRef.current && scope.current()) {
+          adoptStartupAccount(currentSession?.user?.id ?? null);
           setSession(currentSession);
           setUser(currentSession?.user ?? null);
           setLoading(false);
@@ -217,13 +238,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
       console.log('🔄 Auth state:', event, newSession ? 'session' : 'no session');
       if (!mountedRef.current) return;
+      adoptStartupAccount(newSession?.user?.id ?? null);
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setLoading(false);
       if (newSession?.access_token) {
+        if (event === 'TOKEN_REFRESHED') setTimeout(() => {
+          window.dispatchEvent(new CustomEvent(STARTUP_AUTH_RECOVERED, { detail: { userId: newSession.user.id } }));
+        }, 0);
+        const scope = captureStartupScope(newSession.user.id);
         setTimeout(async () => {
+          if (!scope.current()) return;
           await saveSession(newSession);
-          await saveJWT(newSession.access_token);
+          if (scope.current()) await saveJWT(newSession.access_token);
         }, 0);
 
         // Immediately trigger FCM token capture on login/token-refresh (new device, reinstall, etc.)
@@ -232,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (uid) {
             console.log(`🔔 [Auth] ${event}: triggering FCM token sync for new device/session`);
             setTimeout(() => {
-              void triggerAutomaticPushRepair(uid, `auth-${event.toLowerCase()}`);
+              if (scope.current()) void triggerAutomaticPushRepair(uid, `auth-${event.toLowerCase()}`);
             }, 1500); // small delay for Firebase to be ready
           }
         }
@@ -261,9 +288,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
       clearInterval(intervalId);
     };
-  }, [saveSession, saveJWT, refreshSession, clearSessionCompletely]);
+  }, [saveSession, saveJWT, refreshSession, clearSessionCompletely, adoptStartupAccount]);
 
   const signOut = useCallback(async () => {
+    invalidateStartupAccount(); forgetOwnWorker(); resetActiveSnapshot();
+    void queryClient.cancelQueries();
+    clearStartupCache();
     // Silence native reminders before any network cleanup can delay logout.
     try {
       const { StartOtpAlarm, hasStartOtpAlarm } = await import('@/native/startOtpAlarm');

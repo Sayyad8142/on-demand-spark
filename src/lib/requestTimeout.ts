@@ -23,9 +23,22 @@ export function timeoutSignal(parent: AbortSignal | undefined, ms = LIVE_READ_TI
  * so the query layer does not repeat the whole wait: after one limit the worker sees a
  * retry button, and reconnecting or reopening the app retries automatically.
  */
-export const LIVE_READ_RETRY = { retry: 0 } as const;
+// Run the local offline check even when React Query would otherwise pause before queryFn.
+export const LIVE_READ_RETRY = { retry: 0, networkMode: "always" } as const;
 
 /** Known-offline phones skip the wait entirely; the reconnect event retries. */
 export function assertOnline(): void {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+}
+
+/** Also bounds callers/bridges that do not honor AbortSignal; late answers are discarded. */
+export async function boundedRead<T>(start: (signal: AbortSignal) => PromiseLike<T>, parent?: AbortSignal, ms = LIVE_READ_TIMEOUT_MS): Promise<T> {
+  const t = timeoutSignal(parent, ms);
+  let onAbort: () => void;
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(new Error(t.timedOut() ? "Read timed out" : "Read cancelled"));
+    if (t.signal.aborted) onAbort(); else t.signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try { return await Promise.race([Promise.resolve().then(() => start(t.signal)), aborted]); }
+  finally { t.done(); t.signal.removeEventListener("abort", onAbort!); }
 }

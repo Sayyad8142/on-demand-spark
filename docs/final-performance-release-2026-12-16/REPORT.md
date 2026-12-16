@@ -1,5 +1,7 @@
 # Didi Now Partner — final performance verification and release readiness
 
+Historical verification snapshot for `484577d8`. Current candidate behavior, tests and asset hashes are documented in `docs/reliability-hardening-2026-12-16/REPORT.md`; use that report for the hardened release. The results below describe the earlier accepted candidate, not a new verification of current assets.
+
 Date: 16 December 2026. **Release recommendation: NOT READY for Play release.** The accepted Phase 1 and Phase 2 source is preserved. Missing release evidence is listed explicitly; automated tests and source inspection are not proof of physical notification delivery.
 
 ## Release identity and scope

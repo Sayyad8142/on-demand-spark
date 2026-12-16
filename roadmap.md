@@ -1,3 +1,10 @@
+# Final client reliability hardening — 16 Dec 2026
+- [x] Confirm and correct bounded heartbeat/identity/profile recovery and obsolete account responses; no production or selection-policy change.
+- [x] Reproduce newer-future-assigned booking hiding an ongoing job; prepare exact recommendation for separate approval.
+- [x] Final 188 files / 1,788 tests, 62 native checks, type/build/sync/hash checks passed; review finding fixed and limitations recorded.
+- [x] Final hardening report, selection approval question and updated physical-device/signing checklist prepared; no further performance development.
+- [ ] Actual phone/FCM/old-installed-app and signing checks — need dedicated devices, isolated workers/offers, Play maximum and existing upload key.
+
 # Final performance verification and release preparation — 16 Dec 2026
 - [x] Fresh complete regressions: 182 files / 1,765 tests; type check, production build, 62 native rule checks and Android sync/hash verification passed.
 - [x] Read-only production snapshot/policy verification, guarded Mac commands, device checklist, release notes and NOT READY report complete.
