@@ -10270,11 +10270,13 @@ export type Database = {
           _cashfree_historical_payout_disposition: string | null
           _cashfree_unresolved_provider_record: boolean | null
           _payout_is_v2_fresh: boolean | null
+          payout_display_label: string | null
         }
         ComputedFields:
           | "_cashfree_historical_payout_disposition"
           | "_cashfree_unresolved_provider_record"
           | "_payout_is_v2_fresh"
+          | "payout_display_label"
         Insert: {
           admin_notes?: string | null
           approved_at?: string | null
@@ -12606,6 +12608,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_get_payout_operational_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_get_payout_programme: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -14283,6 +14289,16 @@ export type Database = {
       }
       booking_offer_open: { Args: { p_booking_id: string }; Returns: boolean }
       bytea_to_text: { Args: { data: string }; Returns: string }
+      cashfree_auto_retry_candidates: {
+        Args: { _limit?: number }
+        Returns: {
+          payout_id: string
+        }[]
+      }
+      cashfree_partner_recovery_proof: {
+        Args: { _payout_id: string }
+        Returns: Json
+      }
       check_dispatch_stuck_bookings: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -15898,9 +15914,38 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      payout_action_required: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          alert_type: string
+          entity_id: string
+          entity_type: string
+          message: string
+          metadata: Json
+          severity: string
+          title: string
+        }[]
+      }
       payout_bank_execution_allowed: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      payout_claim_status_checks: {
+        Args: { _limit?: number }
+        Returns: {
+          historical_settlement_id: string
+          id: string
+          transfer_id: string
+        }[]
+      }
+      payout_display_label: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["worker_payouts"]["Row"],
+            Database["public"]["Tables"]["worker_payouts"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       payout_missing_records: {
         Args: { _since?: string }
@@ -15908,6 +15953,15 @@ export type Database = {
           booking_id: string
           completed_at: string
           worker_id: string
+        }[]
+      }
+      payout_scheduler_issues: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          job_name: string
+          last_failure_at: string
+          last_success_at: string
+          reason: string
         }[]
       }
       pending_sla_minutes: { Args: Record<PropertyKey, never>; Returns: number }
