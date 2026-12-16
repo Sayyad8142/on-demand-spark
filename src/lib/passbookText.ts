@@ -5,6 +5,8 @@ export interface PassbookFields {
   bankName: string;
   /** Display-only; never sent to bank registration. */
   branch?: string;
+  /** Recognition evidence only; never sent to bank registration. */
+  confidence?: Partial<Record<"holder" | "account" | "ifsc" | "bankName" | "branch", "high" | "review" | "directory">>;
 }
 
 const EMPTY: PassbookFields = { holder: "", account: "", ifsc: "", bankName: "" };
@@ -30,7 +32,7 @@ const BANKS: Array<[RegExp, string]> = ([
 ] as Array<[string, string]>).map(([pattern, name]) => [new RegExp(`\\b${pattern.replace(/ /g, "\\s+")}\\b`, "gi"), name]);
 
 const ACCOUNT_LABEL = /(?:\b(?:savings|sb|current|ca)?\s*(?:account|a\s*\/?\s*c\.?)\s*(?:number|no\.?|num\.?|#)|^ccount\s*(?:number|no\.?)|खाता\s*(?:संख्या|नंबर|सं\.?|क्र\.?)|ఖాతా\s*(?:నంబర్|సంఖ్య))\s*[:：.\-]?\s*/i;
-const HOLDER_LABEL = /^(?:(?:name\s+of\s+(?:the\s+)?)?(?:account|a\s*\/\s*c)\s*holder(?:'?s)?(?:\s*name)?|customer\s*name|name|[‘'’]?ame(?=\s*[:：])|खाता\s*धारक(?:\s*का\s*नाम)?|खाताधारक(?:\s*का\s*नाम)?|ఖాతాదారుని\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
+const HOLDER_LABEL = /^(?:(?:name\s+of\s+(?:the\s+)?)?(?:account|a\s*\/\s*c)\s*holder(?:'?s)?(?:\s*name)?|customer\s*name|name|[‘'’]?[ln]?ame(?=\s*[:：])|खाता\s*धारक(?:\s*का\s*नाम)?|खाताधारक(?:\s*का\s*नाम)?|ఖాతాదారుని\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
 const BANK_LABEL = /^(?:bank\s*name|name\s+of\s+(?:the\s+)?bank|बैंक\s*का\s*नाम|బ్యాంక్\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
 const BRANCH_LABEL = /^(?:branch(?:\s*name)?|name\s+of\s+branch)\s*[:：\-]\s*(.*)$/i;
 const IFSC_LABEL = /\bIFS(?:C)?\b(?:\s*code)?\s*[:：.\-]?\s*/i;
@@ -173,7 +175,7 @@ export function parsePassbookText(text: string): PassbookFields {
  * a tie between different values leaves it blank for manual entry.
  */
 export function mergePassbookReadings(readings: PassbookFields[]): PassbookFields {
-  const pick = (key: keyof PassbookFields) => {
+  const pick = (key: "holder" | "account" | "ifsc" | "bankName" | "branch") => {
     const votes = new Map<string, number>();
     for (const r of readings) if (r[key]) votes.set(r[key], (votes.get(r[key]) || 0) + 1);
     const ranked = Array.from(votes).sort((a, b) => b[1] - a[1]);
@@ -183,10 +185,10 @@ export function mergePassbookReadings(readings: PassbookFields[]): PassbookField
   return { holder: pick("holder"), account: pick("account"), ifsc: pick("ifsc"), bankName: pick("bankName"), ...(branch ? { branch } : {}) };
 }
 
-/** Textual names have no checksum: conflicting spellings must be reviewed, not voted into fact. */
+/** Conflicting document values must be reviewed, never voted into fact. */
 export function mergeDocumentReadings(readings: PassbookFields[]): PassbookFields {
   const result = mergePassbookReadings(readings);
-  for (const key of ["holder", "branch"] as const) {
+  for (const key of ["holder", "branch", "account", "ifsc"] as const) {
     const values = new Set(readings.map(r => r[key]?.trim().toUpperCase()).filter(Boolean));
     if (values.size > 1) result[key] = "";
   }
@@ -203,5 +205,5 @@ export const hasRequiredPassbookFields = (fields: PassbookFields) =>
 
 /** A clearly read account fills both inputs; later manual account edits clear confirmation. */
 export function scanToForm(fields: PassbookFields) {
-  return { ...fields, confirmation: fields.account };
+  return { ...fields, confirmation: fields.confidence?.account === "review" ? "" : fields.account };
 }

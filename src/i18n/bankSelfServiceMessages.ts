@@ -1,6 +1,7 @@
 export const bankSelfServiceMessages = {
   en: { Not_Added: "Not Added", Registering: "Registering", Ready_for_Payouts: "Ready for Payouts", Correction_Required: "Correction Required" } as Record<string, string>,
   hi: {
+    Bank_details_scanned_Please_verify_the_highlighted_fields: "बैंक विवरण स्कैन हो गए। कृपया हाइलाइट किए गए विवरण जाँचें।",
     Scanning_your_bank_document: "आपका बैंक दस्तावेज़ पढ़ा जा रहा है…",
     Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "कुछ बैंक विवरण पढ़े नहीं जा सके। कृपया बाकी विवरण भरें।",
     Unable_to_read_bank_details_Please_retake_the_photo_or_enter_your_details_manually: "बैंक विवरण पढ़े नहीं जा सके। कृपया दोबारा फोटो लें या विवरण खुद भरें।",
@@ -74,6 +75,7 @@ export const bankSelfServiceMessages = {
     Didi_Now_sends_your_payouts_to_this_bank_account: "Didi Now आपका भुगतान इसी बैंक खाते में भेजता है।",
   },
   te: {
+    Bank_details_scanned_Please_verify_the_highlighted_fields: "బ్యాంక్ వివరాలు స్కాన్ అయ్యాయి. దయచేసి హైలైట్ చేసిన వివరాలను తనిఖీ చేయండి.",
     Scanning_your_bank_document: "మీ బ్యాంక్ పత్రాన్ని చదువుతున్నాము…",
     Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "కొన్ని బ్యాంక్ వివరాలు చదవలేకపోయాం. దయచేసి మిగిలిన వివరాలు నింపండి.",
     Unable_to_read_bank_details_Please_retake_the_photo_or_enter_your_details_manually: "బ్యాంక్ వివరాలు చదవలేకపోయాం. మళ్లీ ఫోటో తీయండి లేదా వివరాలు స్వయంగా నమోదు చేయండి.",

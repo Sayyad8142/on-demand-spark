@@ -118,6 +118,7 @@ class PassbookScannerPlugin : Plugin() {
                         bestTurn = turn; bestText = text
                     }
                     if (image !== upright) { image.recycle(); owned.remove(image) }
+                    if (PassbookOcrRules.hasAccountSection(bestText)) break
                 }
                 // Second reading: grey, high-contrast copy that fades blue/green security patterns.
                 val turned = if (bestTurn == 0) upright else transform(upright, bestTurn, 1f).also { owned.add(it) }

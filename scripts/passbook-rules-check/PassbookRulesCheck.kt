@@ -17,6 +17,9 @@ fun main() {
     check("small photo enlarged at most 2x", PassbookOcrRules.targetScale(800, 600) == 2f)
     check("large photo reduced to 2400", PassbookOcrRules.targetScale(4800, 3600) == 0.5f)
     check("medium photo untouched", PassbookOcrRules.targetScale(1600, 1200) == 1f)
+    check("labelled account section permits orientation early exit", PassbookOcrRules.hasAccountSection("Name: ASHA RAO\nAccount No: 00123456789\nIFSC: HDFC0001234"))
+    check("cover text never permits orientation early exit", !PassbookOcrRules.hasAccountSection("Do not share your account number or IFSC"))
+    check("partial labels retain rotation fallback", !PassbookOcrRules.hasAccountSection("Name: ASHA RAO\nIFSC: HDFC0001234"))
     if (failures > 0) { println("$failures failed"); kotlin.system.exitProcess(1) }
     println("all passbook rules passed")
 }

@@ -3,7 +3,9 @@ import { Camera, CheckCircle2, ImagePlus, Loader2, ScanLine } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { hasNativePassbookScanner, scanPassbook, type PassbookSource } from "@/lib/passbookScan";
-import { countPassbookFields, hasRequiredPassbookFields, type PassbookFields } from "@/lib/passbookText";
+import { countPassbookFields, type PassbookFields } from "@/lib/passbookText";
+
+import { fieldsNeedingReview, isCompleteScan } from "@/lib/passbookConfidence";
 
 export function PassbookScanCard({ onDetected, onScanningChange, disabled = false }: {
   onDetected: (fields: PassbookFields) => void;
@@ -41,10 +43,10 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       if (found) setMissing(([
         ["holder", "Account holder name"], ["account", "Bank account number"],
         ["ifsc", "IFSC code"], ["bankName", "Bank name"], ["branch", "Branch name"],
-      ] as const).filter(([key]) => !fields[key]).map(([, label]) => label));
-      setMessage(hasRequiredPassbookFields(fields)
+       ] as const).filter(([key]) => fieldsNeedingReview(fields).includes(key)).map(([, label]) => label));
+      setMessage(isCompleteScan(fields)
         ? { success: true, text: "Bank details detected. Please review and confirm." }
-        : { success: false, text: found ? "Some bank details could not be read. Please complete the missing fields."
+        : { success: false, text: found ? "Bank details scanned. Please verify the highlighted fields."
           : "Unable to read bank details. Please retake the photo or enter your details manually." });
     } catch (error: unknown) {
       const code = error && typeof error === "object" && "message" in error ? String(error.message) : "";

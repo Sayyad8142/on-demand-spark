@@ -1,6 +1,32 @@
 /** In-memory image clean-up for local OCR. Pure pixel maths: nothing is stored or sent anywhere. */
 export interface Gray { data: Uint8ClampedArray; width: number; height: number }
 
+/** A clearly coloured cover above a mostly neutral paper section. No bank-specific layout.
+ * Uniform pages return null and stay whole; full-page OCR remains a fallback.
+ */
+export function documentTextBand(rgba: Uint8ClampedArray, width: number, height: number): { y: number; height: number } | null {
+  const rowStep = 24;
+  const rows: Array<{ y: number; neutral: number }> = [];
+  for (let y = 0; y < height; y += rowStep) {
+    let neutral = 0, count = 0;
+    for (let yy = y; yy < Math.min(height, y + rowStep); yy += 4) for (let x = 0; x < width; x += 4) {
+      const i = (yy * width + x) * 4;
+      const lo = Math.min(rgba[i], rgba[i + 1], rgba[i + 2]), hi = Math.max(rgba[i], rgba[i + 1], rgba[i + 2]);
+      if (lo > 170 && hi - lo < 35) neutral++;
+      count++;
+    }
+    rows.push({ y, neutral: neutral / Math.max(1, count) });
+  }
+  let start = rows.length - 1;
+  while (start >= 0 && rows[start].neutral > 0.65) start--;
+  start++;
+  if (start < 2 || start >= rows.length || rows.length - start < rows.length * 0.3) return null;
+  const above = rows.slice(0, start).reduce((sum, row) => sum + row.neutral, 0) / start;
+  if (above > 0.35) return null;
+  const y = Math.max(0, rows[start].y - rowStep);
+  return { y, height: height - y };
+}
+
 export function toGray(rgba: Uint8ClampedArray, width: number, height: number): Gray {
   const data = new Uint8ClampedArray(width * height);
   for (let i = 0, j = 0; j < data.length; i += 4, j++) {

@@ -25,6 +25,12 @@ object PassbookOcrRules {
     /** Orientation score: readable letters and digits; a sideways photo reads far fewer. */
     fun readableScore(text: String): Int = text.count { it.isLetterOrDigit() }
 
+    /** Labels establish orientation only, never accuracy or permission to submit. */
+    fun hasAccountSection(text: String): Boolean =
+        Regex("(?im)^\\s*(?:name|customer\\s+name|account\\s+holder)\\s*[:：]").containsMatchIn(text) &&
+        Regex("(?i)\\b(?:account|a\\s*/\\s*c)\\s*(?:no\\.?|number)\\s*[:：]").containsMatchIn(text) &&
+        Regex("(?i)\\bIFSC\\s*(?:code)?\\s*[:：]").containsMatchIn(text)
+
     /** Gallery documents can be sideways or upside down in either aspect ratio. */
     fun turnsToTry(width: Int, height: Int): List<Int> = listOf(0, 90, 270, 180)
 

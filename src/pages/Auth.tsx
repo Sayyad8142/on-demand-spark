@@ -176,7 +176,9 @@ export default function Auth() {
 
   const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
   const signupBankError = () => validateOptionalSignupBank(signupBankInput());
+  const [scanReview, setScanReview] = useState<string[]>([]);
   const applySignupScan = (fields: PassbookFields) => {
+    setScanReview(["holder", "account", "ifsc", "bankName", "branch"].filter(key => !fields[key] || fields.confidence?.[key] === "review"));
     const result = scanToForm(fields);
     if (result.holder) setSignUpAccountHolderName(current => current || result.holder);
     if (result.account) {
@@ -559,12 +561,12 @@ export default function Auth() {
                   <div className="space-y-2.5">
                     <div className="space-y-1">
                       <Label htmlFor="signup-acct-name" className="text-sm">{displayText("Account Holder Name")}</Label>
-                      <Input id="signup-acct-name" className="h-11 rounded-lg" value={signUpAccountHolderName} onChange={e => setSignUpAccountHolderName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("holder")} aria-describedby={fieldError("holder") ? "signup-acct-name-error" : undefined} />
+                      <Input data-scan-review={scanReview.includes("holder") || undefined} id="signup-acct-name" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" value={signUpAccountHolderName} onChange={e => setSignUpAccountHolderName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("holder")} aria-describedby={fieldError("holder") ? "signup-acct-name-error" : undefined} />
                       {fieldError("holder") && <p id="signup-acct-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("holder") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-acct-no" className="text-sm">{displayText("Account Number")}</Label>
-                      <Input id="signup-acct-no" className="h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpBankAccountNumber} onChange={e => { setSignUpBankAccountNumber(e.target.value.replace(/\D/g, "")); setSignUpConfirmAccountNumber(""); }} autoComplete="off" aria-invalid={!!fieldError("account")} aria-describedby={fieldError("account") ? "signup-acct-no-error" : undefined} />
+                      <Input data-scan-review={scanReview.includes("account") || undefined} id="signup-acct-no" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={signUpBankAccountNumber} onChange={e => { setSignUpBankAccountNumber(e.target.value.replace(/\D/g, "")); setSignUpConfirmAccountNumber(""); }} autoComplete="off" aria-invalid={!!fieldError("account")} aria-describedby={fieldError("account") ? "signup-acct-no-error" : undefined} />
                       {fieldError("account") && <p id="signup-acct-no-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("account") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
@@ -574,15 +576,15 @@ export default function Auth() {
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-ifsc" className="text-sm">{displayText("IFSC Code")}</Label>
-                      <Input id="signup-ifsc" className="h-11 rounded-lg uppercase" maxLength={11} value={signUpIfscCode} onChange={e => setSignUpIfscCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} autoComplete="off" aria-invalid={!!fieldError("ifsc")} aria-describedby={fieldError("ifsc") ? "signup-ifsc-error" : undefined} />
+                      <Input data-scan-review={scanReview.includes("ifsc") || undefined} id="signup-ifsc" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg uppercase" maxLength={11} value={signUpIfscCode} onChange={e => setSignUpIfscCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} autoComplete="off" aria-invalid={!!fieldError("ifsc")} aria-describedby={fieldError("ifsc") ? "signup-ifsc-error" : undefined} />
                       {fieldError("ifsc") && <p id="signup-ifsc-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("ifsc") ?? "")}</p>}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="signup-bank-name" className="text-sm">{displayText("Bank Name")}</Label>
-                      <Input id="signup-bank-name" className="h-11 rounded-lg" maxLength={80} value={signUpBankName} onChange={e => setSignUpBankName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("bankName")} aria-describedby={fieldError("bankName") ? "signup-bank-name-error" : undefined} />
+                      <Input data-scan-review={scanReview.includes("bankName") || undefined} id="signup-bank-name" className="data-[scan-review=true]:border-warning data-[scan-review=true]:ring-1 data-[scan-review=true]:ring-warning h-11 rounded-lg" maxLength={80} value={signUpBankName} onChange={e => setSignUpBankName(e.target.value)} autoComplete="off" aria-invalid={!!fieldError("bankName")} aria-describedby={fieldError("bankName") ? "signup-bank-name-error" : undefined} />
                       {fieldError("bankName") && <p id="signup-bank-name-error" role="alert" className="text-xs text-destructive">{displayText(fieldError("bankName") ?? "")}</p>}
                     </div>
-                    <div className="space-y-1"><Label htmlFor="signup-bank-branch">{displayText("Branch name")}</Label><Input id="signup-bank-branch" value={signUpBranch} maxLength={100} onChange={e => setSignUpBranch(e.target.value)} autoComplete="off" /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
+                    <div className="space-y-1"><Label htmlFor="signup-bank-branch">{displayText("Branch name")}</Label><Input data-scan-review={scanReview.includes("branch") || undefined} className="data-[scan-review=true]:border-warning" id="signup-bank-branch" value={signUpBranch} maxLength={100} onChange={e => setSignUpBranch(e.target.value)} autoComplete="off" /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
                   </div>
                   </div>}
                   <p className="text-sm text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>

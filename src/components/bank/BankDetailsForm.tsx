@@ -7,6 +7,7 @@ import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { bankErrorField, validateBankInput, type BankField } from "@/lib/bankOnboarding";
 import { submitMyBankDetails, SUBMIT_BANK_ERRORS, type BankDetails } from "@/lib/bankSelfService";
 import { PassbookScanCard } from "./PassbookScanCard";
+import { fieldsNeedingReview, type PassbookKey } from "@/lib/passbookConfidence";
 import { scanToForm, type PassbookFields } from "@/lib/passbookText";
 
 /** Values live only in this component's state; never stored or logged. */
@@ -23,9 +24,11 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [review, setReview] = useState<PassbookKey[]>([]);
 
   const applyScan = (fields: PassbookFields) => {
     const result = scanToForm(fields);
+    setReview(fieldsNeedingReview(fields));
     // Never replace details the worker has already typed while recognition runs.
     if (result.holder && !edited.current.holder) setHolder(result.holder);
     if (result.account) {
@@ -60,7 +63,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   const field = (id: string, label: string, icon: JSX.Element, input: JSX.Element, name: BankField) => {
     const fieldError = bankErrorField(error) === name ? error : null;
     return (
-      <div className="space-y-1">
+      <div className={review.includes(name as PassbookKey) ? "space-y-1 rounded border border-warning p-2" : "space-y-1"}>
         <Label htmlFor={id} className="text-sm font-medium">{displayText(label)}</Label>
         <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{icon}</span>
@@ -80,7 +83,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
       {field("bank-confirm", "Confirm account number", <Hash className="h-4 w-4" />, <Input id="bank-confirm" className={cls} inputMode="numeric" pattern="[0-9]*" value={confirmation} onChange={(e) => { setConfirmation(e.target.value.replace(/\D/g, "")); setError(null); }} maxLength={18} onPaste={(e) => e.preventDefault()} />, "confirmation")}
       {field("bank-ifsc", "IFSC code", <KeyRound className="h-4 w-4" />, <Input id="bank-ifsc" className={`${cls} uppercase`} value={ifsc} onChange={(e) => { setIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); edited.current.ifsc = true; setError(null); }} maxLength={11} placeholder="HDFC0001234" />, "ifsc")}
       {field("bank-name", "Bank name", <Building2 className="h-4 w-4" />, <Input id="bank-name" className={cls} value={bankName} onChange={(e) => { setBankName(e.target.value); edited.current.bankName = true; setError(null); }} maxLength={60} />, "bankName")}
-      <div className="space-y-1"><Label htmlFor="bank-branch">{displayText("Branch name")}</Label><Input id="bank-branch" value={branch} maxLength={100} onChange={e => { setBranch(e.target.value); branchEdited.current = true; }} /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
+      <div className={review.includes("branch") ? "space-y-1 rounded border border-warning p-2" : "space-y-1"}><Label htmlFor="bank-branch">{displayText("Branch name")}</Label><Input id="bank-branch" value={branch} maxLength={100} onChange={e => { setBranch(e.target.value); branchEdited.current = true; }} /><p className="text-xs text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p></div>
       {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
       <Button type="submit" className="w-full h-11 rounded-lg text-base" disabled={saving || scanning} data-testid="bank-submit">
         {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(initialBank ? "Save Changes" : "Submit bank details")}

@@ -1,8 +1,16 @@
+# Hybrid bank scan follow-up — 16 Dec 2026
+- [x] Original SBI now fills exact holder/account/IFSC/bank/branch in registration and shared bank forms; direct OCR 4.3–4.6 s, full form paths 5.3–7.2 s.
+- [x] Conservative field confidence, public-code-only directory lookup and tested OFF/zero-budget server-only AI/Admin preparation completed.
+- [x] Full regressions 170 files / 1,661 tests, 10 compiled native rules, type checks/build, original/synthetic/browser checks, provider/privacy report and one disabled Admin handoff completed.
+- [ ] Full installed Android verification/signing and consistent under-5-second form scans — require SDK/physical phones and release approval.
+- [ ] AI transport and live Admin controls/statistics — require owner activation approval, provider retention/catalog verification and coordinated Admin implementation; OFF/zero budget.
+
 # Bank scan reliability — 16 Dec 2026
 - [x] Reproduced original SBI branch-only extraction and misleading success locally; no document upload or financial action.
 - [x] Correct partial/failure messages, clipped labels, local region recovery and manual-edit preservation.
 - [x] Final sequential regressions 168 files / 1,638 tests, 55 focused tests, production build/typecheck, browser Gallery/Camera/signup/retry checks and report completed.
-- [ ] Original SBI full extraction and installed Android/iOS verification — do not claim resolved until confirmed.
+- [x] Original SBI full web extraction and both forms verified in this follow-up.
+- [ ] Installed Android verification and consistent under-5-second form timing — wait on native SDK/physical phone; no iOS target exists.
 
 # Security completion — 16 Dec 2026 (continuing 611efd00, preserving 48042073)
 - [x] Finished tested User/Admin compatibility and signed-QR handoffs; one prompt per project.
