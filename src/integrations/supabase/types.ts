@@ -15378,6 +15378,10 @@ export type Database = {
         Returns: number
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_step_generated_reach_event: {
+        Args: { p_note: string; p_source: string }
+        Returns: boolean
+      }
       is_worker_available_at_time: {
         Args: { p_timestamp: string; p_worker_id: string }
         Returns: boolean
