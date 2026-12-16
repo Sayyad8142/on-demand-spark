@@ -14278,6 +14278,7 @@ export type Database = {
         Args: { _community: string }
         Returns: string
       }
+      get_academy_lesson_quiz: { Args: { p_lesson_id: string }; Returns: Json }
       get_active_booking_statuses: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -16050,6 +16051,10 @@ export type Database = {
           started_at: string
           streak: number
         }[]
+      }
+      submit_academy_lesson_quiz: {
+        Args: { p_answers: Json; p_lesson_id: string }
+        Returns: Json
       }
       submit_my_bank_details: {
         Args: {

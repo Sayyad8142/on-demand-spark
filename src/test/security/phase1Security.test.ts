@@ -10,6 +10,8 @@ const POLICY = readFileSync(resolve(dir, '001_quiz_events_faq.sql'), 'utf8');
 const ROLLBACK = readFileSync(resolve(dir, '001_quiz_events_faq_ROLLBACK.sql'), 'utf8');
 const QR_POLICY = readFileSync(resolve(dir, '002_worker_upi_qr_private.sql'), 'utf8');
 const QR_ROLLBACK = readFileSync(resolve(dir, '002_worker_upi_qr_private_ROLLBACK.sql'), 'utf8');
+const FAQ_FIX = readFileSync(resolve(dir, '004_faq_policy_scope_fix.sql'), 'utf8');
+const FAQ_FIX_ROLLBACK = readFileSync(resolve(dir, '004_faq_policy_scope_fix_ROLLBACK.sql'), 'utf8');
 
 const ADMIN = '33333333-3333-3333-3333-333333333333';
 const PRIVILEGED_ADMIN = '44444444-4444-4444-4444-444444444444';
@@ -225,6 +227,25 @@ describe('Phase 1 staged protections — isolated synthetic data', () => {
         ]);
       }
       expect(await as(null, 'SELECT question FROM faqs', 'service_role')).toHaveLength(2);
+    });
+
+    it('FAQ correction preserves public reads when anon cannot execute the Admin role check', async () => {
+      await db.exec(`REVOKE EXECUTE ON FUNCTION is_admin() FROM PUBLIC, anon;
+        GRANT EXECUTE ON FUNCTION is_admin() TO authenticated, service_role;`);
+      await expect(as(null, 'SELECT question FROM faqs', 'anon')).rejects.toThrow(/permission denied/);
+
+      await db.exec(FAQ_FIX);
+      expect(await as(null, 'SELECT question FROM faqs', 'anon')).toEqual([{ question: 'Published question' }]);
+      expect(await as(CUSTOMER, 'SELECT question FROM faqs')).toEqual([{ question: 'Published question' }]);
+      for (const uid of [ADMIN, PRIVILEGED_ADMIN]) {
+        expect(await as(uid, 'SELECT question FROM faqs ORDER BY question')).toEqual([
+          { question: 'Draft question' }, { question: 'Published question' },
+        ]);
+      }
+      expect(await as(null, 'SELECT question FROM faqs', 'service_role')).toHaveLength(2);
+
+      await db.exec(FAQ_FIX_ROLLBACK);
+      expect(await as(null, 'SELECT question FROM faqs', 'anon')).toHaveLength(2);
     });
 
     it('QR objects are preserved privately with owner, Admin and service reads only', async () => {

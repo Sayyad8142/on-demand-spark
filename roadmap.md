@@ -2,11 +2,14 @@
 - [x] Run a fresh 51-row scan and preserve the prior read-only verification; no completed OTP, pricing or payout audits repeated.
 - [x] Add verified Admin authorization to admin-token-health and its browser request; seven Deno authorization tests pass.
 - [x] Stage quiz answer-safe delivery/server scoring, Admin-only ingestion metadata, active-only FAQs and private legacy QR policies with rollbacks.
-- [x] Prove the staged policies using synthetic anonymous/customer/worker/Admin/service fixtures; 14 PGlite tests pass.
+- [x] Prove the staged policies using synthetic anonymous/customer/worker/Admin/service fixtures; final focused suite passes 15 PGlite tests, including the FAQ compatibility regression.
 - [x] Investigate the QR dependencies and excluded User App UI test; its nine tests pass after installing the snapshot's locked dependencies.
-- [x] Write the consolidated 51-row report and rerun the fresh scan: identical IDs/counts, no findings dismissed or marked fixed.
-- [x] Full sequential Worker regression passed: 162 files / 1,608 tests; no timeouts, production change, deployment, payment or publication.
-- [ ] Production corrections await separate owner approval; QR storage restriction also waits for coordinated Admin/User signed-image handling.
+- [x] Write the consolidated 51-row report and preserve the original classification; no findings dismissed or marked fixed manually.
+- [x] Full sequential Worker regression passed: 162 files / 1,608 tests; no timeouts.
+- [x] Capture production policies/rollback evidence; verify admin-token-health was already secured before this deployment and leave it unchanged.
+- [x] Deploy and verify quiz answer protection and Admin/service-only ingestion metadata independently; final scan has 49 findings, with those two targets resolved.
+- [x] Roll back the FAQ policy removal immediately after its public-read regression; restore public FAQs and stage a corrected, undeployed 004 policy-scope fix.
+- [ ] Corrected FAQ 004 deployment waits for fresh owner approval; QR storage restriction also waits for coordinated Admin/User signed-image handling and approval.
 
 # Bank document scan fix — 16 Dec 2026
 - [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.
