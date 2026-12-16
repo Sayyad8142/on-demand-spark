@@ -12,6 +12,8 @@ const QR_POLICY = readFileSync(resolve(dir, '002_worker_upi_qr_private.sql'), 'u
 const QR_ROLLBACK = readFileSync(resolve(dir, '002_worker_upi_qr_private_ROLLBACK.sql'), 'utf8');
 const FAQ_FIX = readFileSync(resolve(dir, '004_faq_policy_scope_fix.sql'), 'utf8');
 const FAQ_FIX_ROLLBACK = readFileSync(resolve(dir, '004_faq_policy_scope_fix_ROLLBACK.sql'), 'utf8');
+const TARGET_POLICY = readFileSync(resolve(dir, '005_academy_lesson_targets_private.sql'), 'utf8');
+const TARGET_ROLLBACK = readFileSync(resolve(dir, '005_academy_lesson_targets_private_ROLLBACK.sql'), 'utf8');
 
 const ADMIN = '33333333-3333-3333-3333-333333333333';
 const PRIVILEGED_ADMIN = '44444444-4444-4444-4444-444444444444';
@@ -59,6 +61,9 @@ beforeEach(async () => {
       DECLARE v_worker_id uuid; BEGIN SELECT id INTO v_worker_id FROM public.workers WHERE user_id=auth.uid()::text LIMIT 1;
       RETURN v_worker_id::text; END $$;
     CREATE TABLE academy_lessons(id uuid PRIMARY KEY, status academy_status NOT NULL DEFAULT 'active');
+    CREATE TYPE academy_target_type AS ENUM ('all','service','community','worker','city');
+    CREATE TABLE academy_lesson_targets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lesson_id uuid NOT NULL,
+      target_type academy_target_type NOT NULL, target_value text, created_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE academy_quiz_questions(id uuid PRIMARY KEY, lesson_id uuid NOT NULL REFERENCES academy_lessons ON DELETE CASCADE,
       question_image_url text, question_text text, option_a_image_url text, option_b_image_url text,
       correct_option text NOT NULL DEFAULT 'A' CHECK (correct_option IN ('A','B')), voice_explanation_url text,
@@ -81,6 +86,7 @@ beforeEach(async () => {
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated, service_role;
 
     ALTER TABLE academy_lessons ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE academy_lesson_targets ENABLE ROW LEVEL SECURITY;
     ALTER TABLE academy_quiz_questions ENABLE ROW LEVEL SECURITY;
     ALTER TABLE academy_worker_progress ENABLE ROW LEVEL SECURITY;
     ALTER TABLE events_ingestion ENABLE ROW LEVEL SECURITY;
@@ -88,6 +94,8 @@ beforeEach(async () => {
     ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
     CREATE POLICY "Admins manage lessons" ON academy_lessons FOR ALL TO PUBLIC USING (is_admin()) WITH CHECK (is_admin());
     CREATE POLICY "Workers view active lessons" ON academy_lessons FOR SELECT TO PUBLIC USING (status='active');
+    CREATE POLICY "Admins manage lesson targets" ON academy_lesson_targets FOR ALL TO PUBLIC USING (is_admin()) WITH CHECK (is_admin());
+    CREATE POLICY "Workers view lesson targets" ON academy_lesson_targets FOR SELECT TO PUBLIC USING (true);
     CREATE POLICY "Admins manage quiz" ON academy_quiz_questions FOR ALL TO PUBLIC USING (is_admin()) WITH CHECK (is_admin());
     CREATE POLICY "Workers view quiz questions" ON academy_quiz_questions FOR SELECT TO PUBLIC USING (true);
     CREATE POLICY "Admins manage progress" ON academy_worker_progress FOR ALL TO PUBLIC USING (is_admin()) WITH CHECK (is_admin());
@@ -118,6 +126,8 @@ beforeEach(async () => {
       ('${WORKER_AUTH}','worker'), ('${OTHER_WORKER_AUTH}','worker'), ('${CUSTOMER}','customer');
     INSERT INTO workers(id,user_id) VALUES ('${WORKER}','${WORKER_AUTH}'), ('${OTHER_WORKER}','${OTHER_WORKER_AUTH}');
     INSERT INTO academy_lessons(id,status) VALUES ('${LESSON}','active'), ('${INACTIVE_LESSON}','inactive');
+    INSERT INTO academy_lesson_targets(lesson_id,target_type,target_value) VALUES
+      ('${LESSON}','worker','${WORKER}'), ('${LESSON}','community','synthetic-community');
     INSERT INTO academy_quiz_questions(id,lesson_id,question_text,correct_option,voice_explanation_url,display_order) VALUES
       ('${Q1}','${LESSON}','Choose safe option 1','A','private-explanation-1',1),
       ('${Q2}','${LESSON}','Choose safe option 2','B','private-explanation-2',2);
@@ -246,6 +256,56 @@ describe('Phase 1 staged protections — isolated synthetic data', () => {
 
       await db.exec(FAQ_FIX_ROLLBACK);
       expect(await as(null, 'SELECT question FROM faqs', 'anon')).toHaveLength(2);
+    });
+
+    it('corrected FAQ policies preserve the full Admin publishing lifecycle only', async () => {
+      await db.exec(`REVOKE EXECUTE ON FUNCTION is_admin() FROM PUBLIC, anon;
+        GRANT EXECUTE ON FUNCTION is_admin() TO authenticated, service_role;`);
+      await db.exec(FAQ_FIX);
+
+      const created = await as<{ id: string }>(ADMIN,
+        `INSERT INTO faqs(question,answer,is_active) VALUES ('Admin draft','Synthetic answer',false) RETURNING id`);
+      expect(created).toHaveLength(1);
+      const id = created[0].id;
+      expect(await as(null, `SELECT question FROM faqs WHERE id='${id}'`, 'anon')).toEqual([]);
+
+      expect(await as(PRIVILEGED_ADMIN,
+        `UPDATE faqs SET question='Admin edited',is_active=true WHERE id='${id}' RETURNING id`)).toHaveLength(1);
+      expect(await as(null, `SELECT question FROM faqs WHERE id='${id}'`, 'anon')).toEqual([{ question: 'Admin edited' }]);
+
+      expect(await as(ADMIN, `UPDATE faqs SET is_active=false WHERE id='${id}' RETURNING id`)).toHaveLength(1);
+      for (const [uid, role] of [[null, 'anon'], [CUSTOMER, 'authenticated'], [WORKER_AUTH, 'authenticated']] as const) {
+        expect(await as(uid, `SELECT question FROM faqs WHERE id='${id}'`, role)).toEqual([]);
+      }
+      expect(await as(PRIVILEGED_ADMIN, `SELECT question,is_active FROM faqs WHERE id='${id}'`))
+        .toEqual([{ question: 'Admin edited', is_active: false }]);
+
+      await expect(as(CUSTOMER, `INSERT INTO faqs(question,answer) VALUES ('Unauthorized','No')`))
+        .rejects.toThrow(/row-level security/);
+      expect(await as(WORKER_AUTH, `UPDATE faqs SET is_active=true WHERE id='${id}' RETURNING id`)).toEqual([]);
+    });
+
+    it('staged lesson-target protection hides worker targeting while preserving Admin management', async () => {
+      expect(await as(null, 'SELECT target_value FROM academy_lesson_targets', 'anon')).toHaveLength(2);
+      await db.exec(TARGET_POLICY);
+
+      await expect(as(null, 'SELECT target_value FROM academy_lesson_targets', 'anon')).rejects.toThrow(/permission denied/);
+      expect(await as(CUSTOMER, 'SELECT target_value FROM academy_lesson_targets')).toEqual([]);
+      expect(await as(WORKER_AUTH, 'SELECT target_value FROM academy_lesson_targets')).toEqual([]);
+      for (const uid of [ADMIN, PRIVILEGED_ADMIN]) {
+        expect(await as(uid, 'SELECT target_value FROM academy_lesson_targets')).toHaveLength(2);
+      }
+      expect(await as(null, 'SELECT target_value FROM academy_lesson_targets', 'service_role')).toHaveLength(2);
+
+      const created = await as<{ id: string }>(ADMIN,
+        `INSERT INTO academy_lesson_targets(lesson_id,target_type,target_value)
+         VALUES ('${LESSON}','all',NULL) RETURNING id`);
+      expect(created).toHaveLength(1);
+      expect(await as(WORKER_AUTH,
+        `UPDATE academy_lesson_targets SET target_value='forged' WHERE id='${created[0].id}' RETURNING id`)).toEqual([]);
+
+      await db.exec(TARGET_ROLLBACK);
+      expect(await as(null, 'SELECT target_value FROM academy_lesson_targets', 'anon')).toHaveLength(3);
     });
 
     it('QR objects are preserved privately with owner, Admin and service reads only', async () => {

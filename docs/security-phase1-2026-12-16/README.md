@@ -5,8 +5,9 @@
 - `admin-token-health` already matched the secured handler before the approved deployment began: anonymous `GET limit=0` returned 401 and `POST limit=0` returned 405 with no Worker rows. It was not redeployed. The reviewed source and rollback fingerprints are recorded in `production/preflight.md`.
 - Quiz answer protection and `events_ingestion` restrictions are deployed and verified. The quiz functions were aligned with the reviewed source in this directory, including Administrator authoring permissions and explicit anonymous EXECUTE revocation.
 - The first FAQ policy removal caused public active FAQ reads to fail because the redundant `admin_write_faqs` PUBLIC policy invokes `is_admin()`, which anonymous users cannot execute. That FAQ change was rolled back immediately and public access was restored.
-- `004_faq_policy_scope_fix.sql` is the corrected, isolated FAQ change. It is **staged only** and needs fresh approval before production. It removes both redundant overlapping policies while retaining `faqs_admin_all` for Administrators and `faqs_public_read` for active public FAQs.
-- QR storage remains unchanged. Do not execute `002_worker_upi_qr_private.sql` until the coordinated Admin/User signed-image handoff is complete and separately approved.
+- The corrected `004_faq_policy_scope_fix.sql` is now **deployed and verified**: anonymous active reads return four rows, inactive requests return none, and only `faqs_admin_all` plus active-only `faqs_public_read` remain. The fresh scan has 48 findings.
+- `005_academy_lesson_targets_private.sql` is **staged only**. It removes unnecessary PUBLIC access to raw lesson targeting while preserving Admin/service access; the live table remains unchanged and empty.
+- QR storage remains unchanged. Do not execute `002_worker_upi_qr_private.sql` until the coordinated Admin/User signed-image handoff is complete and separately approved. The follow-up review recommends retention now and private archival only after compatibility and access review.
 
 Do not rerun `001_quiz_events_faq.sql` against production. Its quiz and ingestion changes are already installed, and its original FAQ portion was rolled back. See `production/` for the captured preflight, individual rollbacks and final execution report.
 

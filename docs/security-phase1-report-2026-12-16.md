@@ -1,10 +1,24 @@
 # Phase 1 focused security corrections — 16 December 2026
 
-## Result and safety boundary
+## Current consolidated production tracker
 
-Phase 1 source corrections and isolated testing are complete for the five approved areas. No production migration, Edge deployment, live storage-policy change, payment, payout, finding dismissal, mark-as-fixed action or application publication occurred.
+| Target | Current status | Independent evidence |
+| --- | --- | --- |
+| `admin-token-health` | Secured before the controlled deployment; not redeployed | Anonymous 401, unsupported method 405; seven Deno authorization tests |
+| Quiz answers | Deployed and resolved | Anonymous table/RPC denial; reviewed server-scoring functions and Admin/service grants live |
+| `events_ingestion` | Deployed and resolved | Anonymous denial; Admin-only policy and service access live |
+| FAQs | Corrected fix deployed and resolved | Anonymous active reads 200/four rows; inactive reads zero; only active-public and Admin policies remain |
+| `academy_lesson_targets` | **Unresolved; staged 005 only** | Table empty but unrestricted PUBLIC SELECT remains; anonymous HTTP 200 confirms path; scanner omission is not resolution |
+| `payout_notification_templates` | **Confirmed unnecessary signed-in read; unchanged** | 57 generic templates; no app reader; server-only localization functions do not need client SELECT |
+| Legacy QR storage | **Unresolved and retained** | Public bucket/five objects unchanged; current upload/export and historical public-URL dependencies remain |
 
-The final fresh scan at **11:03 UTC** returned the same **51 active findings: 3 error, 34 warning, 14 info**. Its IDs exactly match the earlier scan: no new finding and no production resolution. This is expected because all corrections remain undeployed. Nine storage rows still consolidate into four bucket-level groups, so 51 rows represent 46 technical groups.
+Latest fresh scan: **48 findings — 2 errors, 33 warnings, 13 info**. No finding was dismissed or manually marked fixed. Full deployment evidence and remaining Admin checks are in `security-phase1-2026-12-16/production/final-report.md` and `follow-up-report.md`.
+
+## Original 51-finding source-phase snapshot
+
+The sections below preserve the original 51-finding investigation and source-package classifications. Where they say “staged”, “awaiting approval” or “not deployed”, the current tracker above supersedes that historical status.
+
+The original fresh scan at **11:03 UTC** returned **51 active findings: 3 error, 34 warning, 14 info**. Nine storage rows consolidate into four bucket-level groups, so those 51 rows represented 46 technical groups. No finding was ignored or dismissed during that source phase.
 
 Source packages: `docs/security-phase1-2026-12-16/`. The earlier verification remains at `docs/security-verification-2026-12-16.md`; completed OTP and production score work was not repeated.
 
