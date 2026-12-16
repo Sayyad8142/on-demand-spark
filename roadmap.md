@@ -1,3 +1,10 @@
+# Focused security verification — 16 Dec 2026
+- [x] Run a fresh scan and assess all 51 active rows; consolidate overlapping storage findings and separately verify academy_lesson_targets.
+- [x] Verify live wallet/mixed-payment grants and pricing trigger, current User App server pricing, safe deployed token rejection, and isolated pricing/wallet tests (193 passed).
+- [x] Verify flats/app_config field requirements, quiz/lesson/training policies, push-repair grants, remaining RLS/storage/auth findings, and cross-app impact.
+- [x] Write one consolidated report: docs/security-verification-2026-12-16.md; no production changes, deployments, finding dismissals, payments, or payout edits.
+- [ ] Targeted production corrections await separate owner approval and coordinated User/Admin changes; deployed cross-user ownership checks await synthetic staging sessions.
+
 # Bank document scan fix — 16 Dec 2026
 - [x] Reproduce labelled-column/spaced-IFSC parsing defects with anonymized fixtures; preserve local OCR and reviewed-only submission.
 - [x] Improve full-page/rotation/faded-text handling and add branch review in both shared bank editing and signup.
