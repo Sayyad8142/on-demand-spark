@@ -10,6 +10,7 @@
  * Also returns the top 1–3 human-readable reasons for the current state.
  */
 
+import { readOwnWorkerStatus, readSavedSlotRows } from "@/lib/ownWorker";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
@@ -133,15 +134,7 @@ export function useWorkerHealth(
     let cancelled = false;
     const load = async () => {
       try {
-        const { data, error } = await supabase
-          .from("workers")
-          .select("notification_health, fcm_token_status, is_available, is_busy, is_blocked, last_heartbeat_at")
-          .eq("id", workerId)
-          .maybeSingle();
-        const slotRes = await supabase
-          .from("worker_availability")
-          .select("day_of_week, slots")
-          .eq("worker_id", workerId);
+        const [{ data, error }, slotRes] = await Promise.all([readOwnWorkerStatus(workerId), readSavedSlotRows(workerId)]);
         if (cancelled) return;
         setWorkerFlags((prev) => ({
           ...prev,

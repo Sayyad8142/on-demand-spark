@@ -100,7 +100,8 @@ describe("shared Home booking cache", () => {
     h.read.mockResolvedValue({ data: booking, error: null });
     const { client, wrapper } = setup();
     const hook = renderHook(() => useActiveJob("u1"), { wrapper });
-    expect(h.read).toHaveBeenCalledTimes(1); // booking read issued in the first render pass
+    // Older server (no combined read): the booking read is still issued straight away from the remembered id.
+    await waitFor(() => expect(h.read).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b1"));
     hook.unmount(); client.clear();
   });

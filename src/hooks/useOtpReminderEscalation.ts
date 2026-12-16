@@ -9,6 +9,7 @@
  * active status. Per-booking state is persisted to localStorage so the cadence
  * survives reloads.
  */
+import { ownWorkerId } from "@/lib/ownWorker";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { completionReminderAllowed, hasPendingStartOtp } from "@/lib/startOtpAlarm";
@@ -87,20 +88,8 @@ export function useOtpReminderEscalation(userId: string | undefined) {
 
     (async () => {
       try {
-        let { data } = await supabase
-          .from("workers")
-          .select("id")
-          .eq("user_id", userId)
-          .maybeSingle();
-        if (!data) {
-          const { data: legacy } = await supabase
-            .from("workers")
-            .select("id")
-            .eq("id", userId)
-            .maybeSingle();
-          data = legacy;
-        }
-        if (!cancelled) workerIdRef.current = data?.id ?? null;
+        const ownId = await ownWorkerId(userId);
+        if (!cancelled) workerIdRef.current = ownId;
       } catch (err) {
         console.warn("[OTP_REMINDER] resolve worker failed", err);
       }

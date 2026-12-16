@@ -1,0 +1,80 @@
+/**
+ * Start-up snapshot: the caller's own worker id and newest active booking in ONE server read
+ * (`get_my_active_booking`, invoker rights, identity from the login only).
+ * Older servers without the function, or any answer that is not exactly the expected shape,
+ * return `null` here and the caller uses its previous two direct reads. Display only.
+ */
+import { supabase } from "@/integrations/supabase/client";
+import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
+import { ACTIVE_WORK_STATUSES } from "@/lib/workSafety";
+import { timeoutSignal } from "@/lib/requestTimeout";
+import { registerOwnWorkerSource } from "@/lib/ownWorker";
+
+export type ActiveSnapshot = { workerId: string | null; booking: Record<string, unknown> | null };
+
+const COLUMNS = WORKER_BOOKING_COLUMNS.split(",");
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Strict parser: anything unexpected means "not usable", never a guessed booking. */
+export function parseActiveSnapshot(value: unknown): ActiveSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (v.v !== 1) return null;
+  if (v.worker_id === null) return v.booking === null ? { workerId: null, booking: null } : null;
+  if (typeof v.worker_id !== "string" || !UUID.test(v.worker_id)) return null;
+  if (v.booking === null || v.booking === undefined) return { workerId: v.worker_id, booking: null };
+  if (typeof v.booking !== "object" || Array.isArray(v.booking)) return null;
+  const b = v.booking as Record<string, unknown>;
+  if (typeof b.id !== "string" || b.worker_id !== v.worker_id) return null;
+  if (!(ACTIVE_WORK_STATUSES as readonly string[]).includes(String(b.status))) return null;
+  // Exactly the columns the app reads directly; never the customer's completion code.
+  const out: Record<string, unknown> = {};
+  for (const c of COLUMNS) { if (!(c in b)) return null; out[c] = b[c]; }
+  return { workerId: v.worker_id, booking: out };
+}
+
+let unsupported = false;
+const running = new Map<string, { at: number; request: Promise<ActiveSnapshot | null> }>();
+
+/** The server does not have the function (older database): stop asking for this session. */
+function functionMissing(error: { code?: string } | null | undefined, status?: number): boolean {
+  return status === 404 || error?.code === "PGRST202" || error?.code === "42883";
+}
+/** Any other answer that came from the server (not the network): use the direct reads for this one call only. */
+function serverAnswered(error: { code?: string } | null | undefined): boolean {
+  return /^(PGRST|[0-9A-Z]{5}$)/.test(error?.code ?? "");
+}
+
+/** One fresh snapshot. `null` = not available on this server (use the direct reads). Throws on network failure/time-out. */
+export async function fetchActiveSnapshot(signal?: AbortSignal): Promise<ActiveSnapshot | null> {
+  if (unsupported) return null;
+  const t = timeoutSignal(signal);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- function is newer than the generated types
+    const builder = (supabase.rpc as any)("get_my_active_booking");
+    const answer: { data: unknown; error: { code?: string; message?: string } | null; status?: number } | undefined =
+      await (typeof builder?.abortSignal === "function" ? builder.abortSignal(t.signal) : builder);
+    if (!answer) { unsupported = true; return null; }
+    if (answer.error) {
+      if (functionMissing(answer.error, answer.status)) { unsupported = true; return null; }
+      // e.g. an expired login: the direct reads report it exactly as before; the next refresh tries this read again.
+      if (serverAnswered(answer.error)) return null;
+      throw answer.error;
+    }
+    const parsed = parseActiveSnapshot(answer.data);
+    if (!parsed) { unsupported = true; return null; }
+    return parsed;
+  } finally { t.done(); }
+}
+
+/** First-load callers that ask at the same moment share one request; later refreshes always ask again. */
+export function sharedActiveSnapshot(userId: string): Promise<ActiveSnapshot | null> {
+  const current = running.get(userId);
+  if (current && Date.now() - current.at < 1_000) return current.request;
+  const entry = { at: Date.now(), request: fetchActiveSnapshot().finally(() => { if (running.get(userId) === entry) running.delete(userId); }) };
+  running.set(userId, entry);
+  registerOwnWorkerSource(userId, entry.request.then((s) => s?.workerId));
+  return entry.request;
+}
+
+export function resetActiveSnapshot(): void { unsupported = false; running.clear(); }

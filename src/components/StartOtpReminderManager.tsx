@@ -1,5 +1,6 @@
 /** Native owns timing/audio; React supplies lifecycle wakeups, never OTP values. */
 import { useEffect } from "react";
+import { ownWorkerId } from "@/lib/ownWorker";
 import { App as CapApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,8 +25,9 @@ export default function StartOtpReminderManager({ userId }: { userId: string | u
       await StartOtpAlarm.configure({ userId: userId ?? "", generation, url: getSupabaseUrl(), key: getSupabaseAnonKey() });
       if (!userId) return;
       await StartOtpAlarm.reconcile();
-      const { data } = await supabase.from("workers").select("id").eq("user_id", userId).maybeSingle();
-      if (cancelled || !data) return;
+      const ownId = await ownWorkerId(userId).catch(() => null);
+      if (cancelled || !ownId) return;
+      const data = { id: ownId };
       channel = supabase.channel(`start-alarm-${data.id}-${generation}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `worker_id=eq.${data.id}` }, payload => {
           const row = payload.new as { id?: string; worker_id?: string; started_at?: string | null; status?: string };

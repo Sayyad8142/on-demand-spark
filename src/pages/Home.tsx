@@ -73,7 +73,8 @@ export default function Home() {
   const priority = useWorkerPriority(isGuestMode || !secondaryReady ? null : realWorker?.id);
   const lateStart = useLateStartPriority(activeJob?.id ?? "", !!activeJob && activeJob.start_otp_required === true && !activeJob.started_at);
 
-  const { bank } = useBankDetails(isGuestMode ? null : user?.id);
+  // Bank status is display-only on Home, so it waits for the booking answer like the other secondary reads.
+  const { bank } = useBankDetails(isGuestMode || !secondaryReady ? null : user?.id);
 
   // Onboarding status: checks service_types, community, availability slots
   const onboarding = useOnboardingStatus(
@@ -266,7 +267,7 @@ export default function Home() {
         <div className="fixed top-0 left-0 right-0 z-20 bg-background border-b border-border" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 24px)' }}>
           <div className="p-2 px-4">
             <AvailabilityToggle
-              workerId={worker?.id || user?.id || 'demo-worker-id'}
+              workerId={worker?.id ?? ""}
               pushHealthy={pushHealth.isHealthy}
               onPushUnhealthy={async () => {
                 if (pushHealth.isChecking) {

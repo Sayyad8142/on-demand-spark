@@ -11,6 +11,16 @@ import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCac
 import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
 import { LIVE_READ_RETRY, assertOnline, timeoutSignal } from "@/lib/requestTimeout";
 import type { QueryClient } from "@tanstack/react-query";
+import { fetchActiveSnapshot, sharedActiveSnapshot, type ActiveSnapshot } from "@/lib/activeSnapshot";
+import { ownWorkerId, primeOwnWorkerId } from "@/lib/ownWorker";
+
+/** Snapshot the identity read already received, handed once to the first booking read (first open: one request, not two). */
+const handoff = new Map<string, { snap: ActiveSnapshot; at: number }>();
+function takeHandoff(userId: string): ActiveSnapshot | undefined {
+  const h = handoff.get(userId);
+  handoff.delete(userId);
+  return h && Date.now() - h.at < 2_000 ? h.snap : undefined;
+}
 
 const WORKER_ID_CACHE = "worker-id";
 const WORKER_ID_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -71,22 +81,32 @@ export function useActiveJob(userId: string | undefined) {
   const client = useQueryClient();
   const worker = useQuery({
     queryKey: ["active-worker-id", userId], enabled: !!userId, staleTime: 60_000, ...LIVE_READ_RETRY,
+    // Every booking refresh re-proves the id through the same server read, so resume does not ask twice.
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
     // The worker's own id never changes, so the last known id lets the booking read start at once.
     // It is still re-read from the server in the background (initialDataUpdatedAt 0 = stale).
     initialData: () => readStartupCache<string>(WORKER_ID_CACHE, userId, WORKER_ID_CACHE_MAX_AGE_MS),
     initialDataUpdatedAt: 0,
     queryFn: async ({ signal }) => {
       assertOnline();
+      // One server read answers identity and booking together; older servers fall back to the direct reads.
+      const snap = await sharedActiveSnapshot(userId ?? "");
+      if (signal.aborted) throw new Error("Cancelled identity refresh");
+      if (snap) {
+        writeStartupCache(WORKER_ID_CACHE, userId, snap.workerId);
+        primeOwnWorkerId(userId, snap.workerId);
+        if (snap.workerId) {
+          const state = client.getQueryState(["active-booking", userId, snap.workerId]);
+          if (!state || (!state.dataUpdatedAt && state.fetchStatus === "idle")) handoff.set(userId ?? "", { snap, at: Date.now() });
+        }
+        return snap.workerId;
+      }
       const t = timeoutSignal(signal);
       try {
-        const result = await supabase.from("workers").select("id").eq("user_id", userId ?? "").abortSignal(t.signal).maybeSingle();
-        if (result.error) throw result.error;
-        let id: string | null = result.data?.id ?? null;
-        if (!id) {
-          const legacy = await supabase.from("workers").select("id").eq("id", userId ?? "").abortSignal(t.signal).maybeSingle();
-          if (legacy.error) throw legacy.error;
-          id = legacy.data?.id ?? null;
-        }
+        const id = await Promise.race([
+          ownWorkerId(userId, { fresh: true }),
+          new Promise<never>((_, reject) => t.signal.addEventListener("abort", () => reject(new Error("Identity read timed out")), { once: true })),
+        ]);
         writeStartupCache(WORKER_ID_CACHE, userId, id);
         return id;
       } finally { t.done(); }
@@ -98,14 +118,24 @@ export function useActiveJob(userId: string | undefined) {
     queryKey: key, enabled: !!userId && !!workerId, staleTime: 0, ...LIVE_READ_RETRY,
     queryFn: async ({ signal }) => {
       assertOnline();
-      const t = timeoutSignal(signal);
-      const result = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
-        .eq("worker_id", workerId ?? "").in("status", [...ACTIVE_WORK_STATUSES])
-        .order("created_at", { ascending: false }).limit(1).abortSignal(t.signal).maybeSingle().then((r) => { t.done(); return r; }, (e) => { t.done(); throw e; });
+      // First load shares the start-up snapshot; every later refresh asks the server again.
+      const initial = !client.getQueryState(key)?.dataUpdatedAt;
+      let snap = initial ? takeHandoff(userId ?? "") : undefined;
+      if (snap === undefined) snap = (initial ? await sharedActiveSnapshot(userId ?? "") : await fetchActiveSnapshot(signal)) ?? undefined;
+      let result: { data: unknown; error: unknown };
+      if (snap && snap.workerId === workerId) result = { data: snap.booking, error: null };
+      else {
+        // The server named a different own worker than the remembered one: re-check identity, read directly meanwhile.
+        if (snap) void client.invalidateQueries({ queryKey: ["active-worker-id", userId] });
+        const t = timeoutSignal(signal);
+        result = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
+          .eq("worker_id", workerId ?? "").in("status", [...ACTIVE_WORK_STATUSES])
+          .order("created_at", { ascending: false }).limit(1).abortSignal(t.signal).maybeSingle().then((r) => { t.done(); return r; }, (e) => { t.done(); throw e; });
+      }
       if (result.error) throw result.error;
       if (signal.aborted) throw new Error("Cancelled booking refresh");
       const previous = client.getQueryData<Booking | null>(key);
-      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, result.data, true));
+      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, result.data as Booking | null, true));
       const data = result.data as Booking | null;
       return data?.status === "assigned" && isBeforeScheduledDispatchWindow(data) ? null : data;
     },

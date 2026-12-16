@@ -17,7 +17,8 @@ export function useWorkerPriority(workerId: string | null | undefined) {
       if (error) throw error;
       return { score: leaderboardScore(data?.priority_score), reason: data?.score_reason ?? null };
     },
-    staleTime: 0, refetchOnMount: "always", refetchInterval: 15_000, refetchIntervalInBackground: false,
+    staleTime: 0, refetchOnMount: "always", // Live changes arrive through the channel, resume and booking events; this is only a safety refresh.
+    refetchInterval: 5 * 60_000, refetchIntervalInBackground: false,
   });
   useEffect(() => {
     if (!workerId) return;

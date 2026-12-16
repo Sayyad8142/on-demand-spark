@@ -1,3 +1,4 @@
+import { readOwnWorkerStatus } from "@/lib/ownWorker";
 import { canTurnOn } from "@/lib/availabilityGate";
 import { ToastAction } from "@/components/ui/toast";
 import { buildAvailabilityRequest } from "@/lib/availabilityRequest";
@@ -62,12 +63,9 @@ export function AvailabilityToggle({
 
   const loadAvailability = useCallback(async (opts: { silent?: boolean } = {}) => {
     try {
-      const { data, error } = await supabase
-        .from("workers")
-        .select("is_available, approval_status, availability_requires_approval")
-        .eq("id", workerId)
-        .single();
-      if (error) throw error;
+      // Shared with the other start-up/resume readers of the same row; the tap-time checks below stay separate.
+      const { data, error } = await readOwnWorkerStatus(workerId);
+      if (error || !data) throw error ?? new Error("Worker status unavailable");
       const nextApproval = approvalState(data);
       setApproval((prev) => {
         if (opts.silent && prev === "pending" && nextApproval === "approved") {

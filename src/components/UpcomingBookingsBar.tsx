@@ -1,5 +1,5 @@
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, IndianRupee } from "lucide-react";
 import { format, parseISO, isToday, isTomorrow } from "date-fns";
@@ -25,24 +25,29 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
   const [bookings, setBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchUpcoming = useCallback(async () => {
-    const { data, error } = await supabase.rpc(
-      "get_worker_upcoming_scheduled_bookings",
-      { p_limit: limit }
-    );
-
-    if (error) {
-      console.error("[UpcomingBookings] fetch_failed", {
-        code: error.code,
-        message: error.message,
-      });
-    } else {
-      const nextBookings = (data ?? []) as UpcomingBooking[];
-      console.log("[UpcomingBookings] fetched", { count: nextBookings.length });
-      setBookings(nextBookings);
+  // Resume fires both "visible" and "focus": the second signal uses the read already running.
+  // A live booking change that arrives during a read is never dropped: it runs one more read afterwards.
+  const busy = useRef(false);
+  const again = useRef(false);
+  const fetchUpcoming = useCallback(async (queueIfBusy = false) => {
+    if (busy.current) { if (queueIfBusy) again.current = true; return; }
+    busy.current = true;
+    try {
+      const { data, error } = await supabase.rpc(
+        "get_worker_upcoming_scheduled_bookings",
+        { p_limit: limit }
+      );
+      if (error) {
+        console.error("[UpcomingBookings] fetch_failed", { code: error.code, message: error.message });
+      } else {
+        setBookings((data ?? []) as UpcomingBooking[]);
+      }
+    } catch { /* keeps the last known list */ }
+    finally {
+      busy.current = false;
+      setLoading(false);
+      if (again.current) { again.current = false; void fetchUpcoming(); }
     }
-
-    setLoading(false);
   }, [limit]);
 
   useEffect(() => {
@@ -70,7 +75,7 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
           table: "bookings",
         },
         () => {
-          void fetchUpcoming();
+          void fetchUpcoming(true);
         }
       )
       .subscribe();

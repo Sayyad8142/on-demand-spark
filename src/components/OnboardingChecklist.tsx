@@ -1,3 +1,4 @@
+import { readSavedSlotRows } from "@/lib/ownWorker";
 import { hasValidSlots } from "@/lib/availabilityGate";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useEffect, useState } from "react";
@@ -35,22 +36,8 @@ export interface OnboardingStatus {
   availabilitySlotsKnown?: boolean;
 }
 
-// Home and the checklist ask for the same saved hours at the same moment: share that one
-// request while it is in the air. Nothing is kept afterwards, so every later check is live.
-type SlotsAnswer = { data: unknown; error: unknown };
-const slotsInFlight = new Map<string, Promise<SlotsAnswer>>();
-function readSavedSlots(workerId: string): Promise<SlotsAnswer> {
-  const pending = slotsInFlight.get(workerId);
-  if (pending) return pending;
-  const request: Promise<SlotsAnswer> = Promise.resolve(
-    supabase.from("worker_availability").select("slots").eq("worker_id", workerId),
-  ).then(
-    (answer) => { slotsInFlight.delete(workerId); return { data: answer.data, error: answer.error }; },
-    (error) => { slotsInFlight.delete(workerId); return { data: null, error }; },
-  );
-  slotsInFlight.set(workerId, request);
-  return request;
-}
+// Home, the checklist and the health badge share one "saved hours" request while it is in the air.
+const readSavedSlots = readSavedSlotRows;
 
 export function useOnboardingStatus(workerId: string | undefined, worker: OnboardingWorker | null, bank?: BankDetails | null): OnboardingStatus {
   const [hasSlots, setHasSlots] = useState(true); // optimistic default

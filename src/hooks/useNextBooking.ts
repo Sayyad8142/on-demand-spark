@@ -1,3 +1,4 @@
+import { ownWorkerId } from "@/lib/ownWorker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { NEXT_BOOKING_LIVE_ENABLED, indiaSlot } from "@/lib/nextBooking";
@@ -83,8 +84,9 @@ export function useNextBooking(account: string | undefined, community: string, s
     window.addEventListener(OFFERS_RESYNC_EVENT, visibility);
     window.addEventListener("bookingAccepted", visibility);
     // Own-worker RLS read only, never broader worker access or schedule loading.
-    void supabase.from("workers").select("id").eq("user_id", account).maybeSingle().then(({ data, error }) => {
-      if (disposed || error || !data?.id) return;
+    void ownWorkerId(account).catch(() => null).then((ownId) => {
+      if (disposed || !ownId) return;
+      const data = { id: ownId };
       const channel = supabase.channel(`next-availability-${Math.random().toString(36).slice(2)}`)
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "workers", filter: `id=eq.${data.id}` }, visibility)
         .on("postgres_changes", { event: "*", schema: "public", table: "worker_availability", filter: `worker_id=eq.${data.id}` }, visibility)

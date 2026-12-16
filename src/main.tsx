@@ -64,8 +64,9 @@ const bootstrap = async () => {
 
   // Warm the community-type registry (apartment vs villa) in the background.
   // Cached in localStorage so booking popups can resolve villas synchronously.
-  import("./lib/communityTypes").then(({ loadCommunityTypes }) => {
-    loadCommunityTypes().catch(() => {});
+  // A saved copy newer than six hours is reused instead of being downloaded at every open.
+  import("./lib/communityTypes").then(({ warmCommunityTypes }) => {
+    warmCommunityTypes().catch(() => {});
   });
 
   const root = document.getElementById("root");

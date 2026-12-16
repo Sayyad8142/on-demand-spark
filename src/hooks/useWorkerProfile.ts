@@ -1,3 +1,4 @@
+import { registerOwnWorkerSource } from "@/lib/ownWorker";
 import { displayText } from "@/i18n/display";
 import { isAccountRecoveryRequired, ACCOUNT_RECOVERY_MESSAGE } from "@/lib/workerLinkage";
 import { buildAvailabilityRequest } from "@/lib/availabilityRequest";
@@ -68,7 +69,12 @@ export function useWorkerProfile(userId: string | undefined) {
 
   const { data: worker = null, isLoading: loading, dataUpdatedAt } = useQuery({
     queryKey: ['worker-profile', userId],
-    queryFn: () => userId ? fetchWorkerData(userId) : Promise.resolve(null),
+    queryFn: () => {
+      if (!userId) return Promise.resolve(null);
+      const request = fetchWorkerData(userId);
+      registerOwnWorkerSource(userId, request.then((w) => w?.id));
+      return request;
+    },
     enabled: !!userId,
     // Last known profile renders Home at once; updatedAt 0 marks it stale so the
     // server copy is fetched immediately. Server rules, not this copy, decide access.

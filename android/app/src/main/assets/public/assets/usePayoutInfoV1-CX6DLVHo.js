@@ -1,1 +1,0 @@
-import{f as r}from"./App-BM80hN86.js";import{e as o,g as s}from"./payoutInfoV1-CBOCMfgX.js";const a=e=>r({queryKey:[o,e??"none"],queryFn:()=>s(),enabled:!!e,staleTime:3e4,refetchOnWindowFocus:!0,retry:1});export{a as u};

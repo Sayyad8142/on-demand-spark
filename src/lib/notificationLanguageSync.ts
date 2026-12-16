@@ -17,6 +17,8 @@ export interface LanguageSyncDeps {
   onLanguageChanged: (cb: (lng: string) => void) => void;
   onSession: (cb: (userId: string | null) => void) => void;
   send: (lang: NotificationLanguage) => Promise<{ error: unknown }>;
+  /** Optional memory of the last server-confirmed `${userId}:${lang}` so an unchanged language is not re-sent on every app open. */
+  remembered?: { read: () => string | null; write: (key: string | null) => void };
 }
 
 export function createNotificationLanguageSync(deps: LanguageSyncDeps) {
@@ -29,10 +31,11 @@ export function createNotificationLanguageSync(deps: LanguageSyncDeps) {
     const lang = toNotificationLanguage(deps.getLanguage());
     const key = `${userId}:${lang}`;
     if (key === lastSent || key === inFlight) return;
+    if (deps.remembered?.read() === key) { lastSent = key; return; }
     inFlight = key;
     try {
       const { error } = await deps.send(lang);
-      if (!error) lastSent = key;
+      if (!error) { lastSent = key; deps.remembered?.write(key); }
     } catch { /* retried on next sign-in or language change */ }
     finally {
       if (inFlight === key) inFlight = null;
@@ -44,13 +47,15 @@ export function createNotificationLanguageSync(deps: LanguageSyncDeps) {
 
   deps.onSession((id) => {
     userId = id;
-    if (!id) lastSent = null;
+    if (!id) { lastSent = null; deps.remembered?.write(null); }
     void sync();
   });
   deps.onLanguageChanged(() => { void sync(); });
   return { sync };
 }
 
+const REMEMBER_KEY = "notification_language_synced_v1";
+const REMEMBER_MS = 24 * 60 * 60 * 1000;
 let started = false;
 export async function startNotificationLanguageSync() {
   if (started) return;
@@ -68,6 +73,18 @@ export async function startNotificationLanguageSync() {
           cb(session?.user?.id ?? null);
         }
       });
+    },
+    // Confirmed language is remembered for a day per account; logout clears it, a language change always sends.
+    remembered: {
+      read: () => {
+        try {
+          const raw = JSON.parse(localStorage.getItem(REMEMBER_KEY) ?? "null") as { key?: string; at?: number } | null;
+          return raw && typeof raw.key === "string" && typeof raw.at === "number" && raw.at <= Date.now() && Date.now() - raw.at < REMEMBER_MS ? raw.key : null;
+        } catch { return null; }
+      },
+      write: (key) => {
+        try { if (key) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ key, at: Date.now() })); else localStorage.removeItem(REMEMBER_KEY); } catch { /* ignore */ }
+      },
     },
     send: async (lang) => {
       const { error } = await (supabase.rpc as any)("set_my_notification_language", { p_lang: lang });

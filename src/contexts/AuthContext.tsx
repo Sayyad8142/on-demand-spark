@@ -302,6 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { await supabase.auth.signOut(); } catch (error) { console.error('❌ Sign out error:', error); }
     await clearSessionCompletely();
     queryClient.clear();
+    try { (await import('@/lib/ownWorker')).forgetOwnWorker(); (await import('@/lib/activeSnapshot')).resetActiveSnapshot(); } catch { /* ignore */ }
     clearAccountBrowserData();
     await Promise.all(ACCOUNT_STORAGE_KEYS.map(key => capacitorStorage.removeItem(key)));
   }, [clearSessionCompletely, session, queryClient]);

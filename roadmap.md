@@ -1,3 +1,9 @@
+# Start-up performance Phase 2 — 16 Dec 2026
+- [x] Combined identity + active booking read audited, applied to production, verified live (signed-out refused, demo login, no input accepted); rollback file ready.
+- [x] Start-up requests 24 → 17 (first open) / 23 → 15 (reopen), return from background 12 → 9; languages on demand; 182 files / 1,764 tests, type check, build, Android sync passed.
+- [ ] Phone checks: low-end cold start, return from background, incoming booking during start-up, two-account switch, real active booking through the new read, one old installed build — need phones, a test worker and an isolated test offer.
+- [ ] Mac build/signing and Play versionCode confirmation — unchanged owner actions; nothing published.
+
 # Final consolidated Worker release readiness — 16 Dec 2026
 - [x] Confirmed approved commit ancestry, unchanged OCR recognition and 10.0.10 / 110 source metadata; latest confirmation correction e592aaf4 included.
 - [x] Checked hosted lifecycle/ownership contracts; new native/network diagnostic batches held OFF pending authenticated ingestion verification.

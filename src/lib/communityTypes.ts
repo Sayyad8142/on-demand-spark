@@ -14,6 +14,9 @@ export type FlatFormat = string;
 
 const STORAGE_KEY = "dn_community_types_v1";
 const FORMAT_STORAGE_KEY = "dn_community_formats_v1";
+const LOADED_AT_KEY = "dn_community_types_at_v1";
+/** The list rarely changes; a copy this recent is not re-downloaded at every app open. */
+export const COMMUNITY_TYPES_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 let cache: Record<string, CommunityType> = {};
 let formatCache: Record<string, FlatFormat> = {};
@@ -55,6 +58,7 @@ export async function loadCommunityTypes(force = false): Promise<void> {
       formatCache = nextFmt;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       localStorage.setItem(FORMAT_STORAGE_KEY, JSON.stringify(nextFmt));
+      localStorage.setItem(LOADED_AT_KEY, String(Date.now()));
     } catch (e) {
       console.warn("[CommunityTypes] load failed", e);
     } finally {
@@ -63,6 +67,14 @@ export async function loadCommunityTypes(force = false): Promise<void> {
   })();
   return loading;
 
+}
+
+/** Start-up warm-up: downloads only when there is no saved copy or it is older than the limit. */
+export function warmCommunityTypes(now = Date.now()): Promise<void> {
+  let at = 0;
+  try { at = Number(localStorage.getItem(LOADED_AT_KEY)) || 0; } catch { at = 0; }
+  const fresh = at > 0 && at <= now && now - at < COMMUNITY_TYPES_MAX_AGE_MS;
+  return fresh ? Promise.resolve() : loadCommunityTypes();
 }
 
 /**

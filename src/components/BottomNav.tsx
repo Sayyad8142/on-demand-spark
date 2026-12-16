@@ -1,49 +1,18 @@
-import { hasValidSlots } from "@/lib/availabilityGate";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Home, Calendar, User, Clock, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 
 export default function BottomNav() {
   useWorkerLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const [hasAvailability, setHasAvailability] = useState(false);
-
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (!user) return;
-
-      try {
-        const { data, error } = await supabase.
-        from("worker_availability").
-        select("slots").
-        eq("worker_id", user.id);
-
-        if (error) throw error;
-
-        // Check if any day has at least one slot selected
-        const hasSlots = hasValidSlots(data as any);
-
-        setHasAvailability(!!hasSlots);
-      } catch (error) {
-        console.error("Error checking availability:", error);
-      }
-    };
-
-    checkAvailability();
-  }, [user]);
-
   const navItems = [
   { path: "/home", icon: Home, label: t('nav.home') },
   { path: "/bookings", icon: Calendar, label: t('nav.bookings') },
   { path: "tel:8008180018", icon: Phone, label: displayText("Call"), isExternal: true },
-  { path: "/availability", icon: Clock, label: t('nav.availability'), showBadge: hasAvailability },
+  { path: "/availability", icon: Clock, label: t('nav.availability') },
   { path: "/profile", icon: User, label: t('nav.profile') }];
 
 

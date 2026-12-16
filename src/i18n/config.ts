@@ -1,8 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
-import hi from './locales/hi.json';
-import te from './locales/te.json';
 import { bankOnboardingMessages } from './bankOnboardingMessages';
 import { bankSelfServiceMessages } from './bankSelfServiceMessages';
 import { serviceTrainingMessages } from './serviceTrainingMessages';
@@ -12,15 +10,29 @@ import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 
 const supported = ['en', 'hi', 'te'];
+type Lazy = 'hi' | 'te';
 const saved = localStorage.getItem('language');
+
+// English ships with the first screen (it is also the fallback for any missing text).
+// Hindi and Telugu are separate files inside the app, read only when that language is selected.
+const fixed: Record<Lazy, Record<string, string>> = {
+  hi: { App_Update_Required: 'ऐप अपडेट ज़रूरी है', Call_Support: 'सहायता के लिए कॉल करें' },
+  te: { App_Update_Required: 'యాప్ అప్‌డేట్ అవసరం', Call_Support: 'సహాయం కోసం కాల్ చేయండి' },
+};
+const files: Record<Lazy, () => Promise<{ default: Record<string, unknown> }>> = {
+  hi: () => import('./locales/hi.json'),
+  te: () => import('./locales/te.json'),
+};
+const extras = (code: 'en' | Lazy) => ({
+  ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
+  ...bankSelfServiceMessages[code], ...payoutV2Messages[code],
+});
 
 i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: { ...en, worker: { ...en.worker, ...serviceTrainingMessages.en, ...servicePricingMessages.en, ...bankOnboardingMessages.en, ...bankSelfServiceMessages.en, ...payoutV2Messages.en, App_Update_Required: 'App Update Required', Call_Support: 'Call Support' } } },
-      hi: { translation: { ...hi, worker: { ...hi.worker, ...serviceTrainingMessages.hi, ...servicePricingMessages.hi, ...bankOnboardingMessages.hi, ...bankSelfServiceMessages.hi, ...payoutV2Messages.hi, App_Update_Required: 'ऐप अपडेट ज़रूरी है', Call_Support: 'सहायता के लिए कॉल करें' } } },
-      te: { translation: { ...te, worker: { ...te.worker, ...serviceTrainingMessages.te, ...servicePricingMessages.te, ...bankOnboardingMessages.te, ...bankSelfServiceMessages.te, ...payoutV2Messages.te, App_Update_Required: 'యాప్ అప్‌డేట్ అవసరం', Call_Support: 'సహాయం కోసం కాల్ చేయండి' } } }
+      en: { translation: { ...en, worker: { ...en.worker, ...extras('en'), App_Update_Required: 'App Update Required', Call_Support: 'Call Support' } } },
     },
     lng: saved && supported.includes(saved) ? saved : 'en',
     supportedLngs: supported,
@@ -31,6 +43,41 @@ i18n
     }
   });
 
+const ready = new Set<string>(['en']);
+const loading = new Map<string, Promise<boolean>>();
+
+/**
+ * Makes a language's texts available (already-loaded languages answer at once and stay in memory).
+ * Returns false when the file could not be read; the app then keeps showing English and retries later.
+ */
+export function ensureWorkerLanguage(code: string | undefined | null): Promise<boolean> {
+  if (!code || ready.has(code) || !(code in files)) return Promise.resolve(true);
+  const running = loading.get(code);
+  if (running) return running;
+  const lang = code as Lazy;
+  const request = files[lang]().then((mod) => {
+    const base = mod.default as { worker?: Record<string, unknown> };
+    // Deep merge without overwriting: texts other modules registered for this language stay in force.
+    i18n.addResourceBundle(lang, 'translation', { ...base, worker: { ...base.worker, ...extras(lang), ...fixed[lang] } }, true, false);
+    ready.add(lang);
+    return true;
+  }, () => false).finally(() => { loading.delete(code); });
+  loading.set(code, request);
+  return request;
+}
+
+/** Test/support helper: every language in memory. */
+export async function loadAllWorkerLanguages(): Promise<void> {
+  await Promise.all(Object.keys(files).map((code) => ensureWorkerLanguage(code)));
+}
+
+// Every existing `i18n.changeLanguage(code)` call first reads that language's file, then switches.
+const switchLanguage = i18n.changeLanguage.bind(i18n);
+i18n.changeLanguage = (async (lng?: string, callback?: Parameters<typeof switchLanguage>[1]) => {
+  await ensureWorkerLanguage(lng);
+  return switchLanguage(lng, callback);
+}) as typeof i18n.changeLanguage;
+
 i18n.on('languageChanged', (language) => {
   const code = supported.includes(language) ? language : 'en';
   localStorage.setItem('language', code);
@@ -39,12 +86,20 @@ i18n.on('languageChanged', (language) => {
 });
 document.documentElement.lang = i18n.language;
 
-/** Restore durable native preference before rendering the first screen. */
+// A language file that could not be read (web preview offline) is retried when the connection returns.
+if (typeof window !== 'undefined') window.addEventListener('online', () => {
+  const current = i18n.language;
+  if (ready.has(current)) return;
+  void ensureWorkerLanguage(current).then((ok) => { if (ok && i18n.language === current) void switchLanguage(current); });
+});
+
+/** Restore the worker's language (and its texts) before rendering the first screen. */
 export async function restoreWorkerLanguage() {
+  await ensureWorkerLanguage(i18n.language);
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { value } = await Preferences.get({ key: 'worker_language' });
-    if (value && supported.includes(value)) await i18n.changeLanguage(value);
+    if (value && supported.includes(value) && value !== i18n.language) await i18n.changeLanguage(value);
   } catch { /* The local preference remains usable when native storage is unavailable. */ }
 }
 

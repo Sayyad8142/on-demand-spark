@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -16,8 +16,12 @@ export function useHomeTrainingVideo(active: boolean) {
     typeof document === "undefined" ? true : document.visibilityState !== "hidden",
   );
 
+  // Resume fires more than one "app is visible" signal: one read answers them all.
+  const busy = useRef(false);
   const load = useCallback(async () => {
     if (!TRAINING_VIDEO_CLIENT_ENABLED) { setConfig(null); return; }
+    if (busy.current) return;
+    busy.current = true;
     try {
       const { data, error } = await (supabase as any)
         .from(TRAINING_VIDEO_TABLE)
@@ -28,7 +32,7 @@ export function useHomeTrainingVideo(active: boolean) {
       setConfig((prev) => (prev?.videoId === next?.videoId && prev?.format === next?.format && !!prev === !!next ? prev : next));
     } catch {
       setConfig(null);
-    }
+    } finally { busy.current = false; }
   }, []);
 
   useEffect(() => {
