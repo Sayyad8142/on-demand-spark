@@ -68,3 +68,12 @@
 - Preserve original observation time/state and numeric dispatch generation through bounded account-scoped ACK/report retries; notification taps never become FCM receipts, and native/network evidence piggybacks on existing authenticated requests. Why: diagnostics cannot authorize responses, invent delivery or add polling; Admin owns final classification/backend corrections.
 
 - Native/network diagnostic batches stay OFF until authenticated hosted ingestion is verified; existing canonical ACKs remain enabled. Why: a source snapshot or successful heartbeat alone cannot prove batch compatibility.
+
+# Start-up loading
+
+- First-screen display cache is only `startupCache.ts` (account-keyed worker id and profile without phone/blocking note, cleared by `clearAccountBrowserData`); booking rows are never stored on the phone and cached values never authorise an action. Why: instant Home must not leak another account's data or stale booking state.
+- Home's live reads (worker id, active booking) use `requestTimeout.ts` (time limit, no query-layer retry, offline fast-fail) and surface `error` with a retry control; a failed read is never rendered as "no booking". Why: endless spinners and silent failures hide real bookings.
+- `useActiveJob` listeners and its realtime channel are reference-counted per account+worker; add new booking events there, not in a second subscription. Why: Home and the app shell both mount the hook.
+- Screens outside Home, sign-in, OTP verify, Start/End OTP, blocked and update load through `lazyPage`; secondary Home data waits on `useAfterFirstLoad`. Why: booking information is the first priority on slow phones.
+- The Home training video mounts its player only after the worker taps Play. Why: opening Home must never download or buffer video.
+

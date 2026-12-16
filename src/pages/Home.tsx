@@ -46,6 +46,7 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/use-toast";
 import { DEMO_WORKER, DEMO_ACTIVE_JOB, DEMO_BOOKINGS } from "@/config/demoData";
 import { HomeTrainingVideoSlot } from "@/components/HomeTrainingVideoSlot";
+import { useAfterFirstLoad } from "@/hooks/useAfterFirstLoad";
 // Movement monitoring is owned by App.tsx — no imports needed here.
 
 // @ts-ignore - Capacitor bridge
@@ -62,12 +63,14 @@ export default function Home() {
   
   // Use demo data in guest mode, real data otherwise
   const { worker: realWorker, loading: workerLoading, updateAvailability, refetch: refetchWorker } = useWorkerProfile(user?.id);
-  const { activeJob: realActiveJob, loading: bookingLoading, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
+  const { activeJob: realActiveJob, loading: bookingLoading, error: bookingError, retrying: bookingRetrying, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
+  // Booking information comes first: ratings, score and the training video wait until it has answered (or 4 s).
+  const secondaryReady = useAfterFirstLoad(!bookingLoading, 4000);
   
   const worker = isGuestMode ? DEMO_WORKER : realWorker;
   const activeJob = isGuestMode ? null : realActiveJob;
-  const { summary: ratingSummary } = useWorkerRatings(isGuestMode ? null : realWorker?.id);
-  const priority = useWorkerPriority(isGuestMode ? null : realWorker?.id);
+  const { summary: ratingSummary } = useWorkerRatings(isGuestMode || !secondaryReady ? null : realWorker?.id);
+  const priority = useWorkerPriority(isGuestMode || !secondaryReady ? null : realWorker?.id);
   const lateStart = useLateStartPriority(activeJob?.id ?? "", !!activeJob && activeJob.start_otp_required === true && !activeJob.started_at);
 
   const { bank } = useBankDetails(isGuestMode ? null : user?.id);
@@ -330,7 +333,7 @@ export default function Home() {
       )}
 
 
-      <HomeTrainingVideoSlot isGuest={isGuestMode} hasActiveJob={!!activeJob} hasWorker={!!worker} />
+      <HomeTrainingVideoSlot isGuest={isGuestMode} hasActiveJob={!!activeJob} hasWorker={!!worker && secondaryReady} />
 
       {!isGuestMode && worker && !activeJob && bank && bankAccountState(bank.setup, bank.payoutEligible) !== "ready" && (
         <AddBankDetailsCard bank={bank} onOpen={() => navigate('/account-details')} />
@@ -392,6 +395,15 @@ export default function Home() {
         </Card>}
 
       {!isGuestMode && bookingLoading && !activeJob && <div role="status" className="mt-6 flex min-h-40 items-center justify-center gap-2 rounded-lg bg-muted text-muted-foreground"><RefreshCw className="h-5 w-5 animate-spin" />{displayText("Loading booking…")}</div>}
+      {!isGuestMode && bookingError && !bookingLoading && !activeJob && (
+        <div role="alert" data-testid="booking-load-error" className="mt-6 flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg bg-muted p-4 text-center text-muted-foreground">
+          <AlertTriangle className="h-6 w-6" />
+          <p>{displayText("Could not connect to Didi Now.")}</p>
+          <Button onClick={() => { void refetchActiveJob(); }} disabled={bookingRetrying} className="min-h-12 min-w-40">
+            <RefreshCw className={`mr-2 h-4 w-4 ${bookingRetrying ? "animate-spin" : ""}`} />{displayText("Try again")}
+          </Button>
+        </div>
+      )}
       {activeJob && <div className="pt-6 sm:pt-8"><ActiveJobCard booking={activeJob} onStatusUpdate={handleStatusUpdate} updating={updating} onRefresh={refetchActiveJob} lateStartPriority={lateStart.isError ? null : lateStart.data} /></div>}
       
       {/* Guest Mode Logout Button - Big Red */}

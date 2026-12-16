@@ -28,6 +28,11 @@ const bootstrap = async () => {
   // Crash capture + real installed version (local only, never blocks start-up).
   import("./lib/bootTelemetry").then(({ startBootTelemetry }) => startBootTelemetry()).catch(() => {});
 
+  // Storage is ready, so the app code can start downloading and parsing now,
+  // in parallel with the language files, instead of waiting for them to finish.
+  const appModule = import("./App.tsx");
+  appModule.catch(() => {}); // the awaited use below reports a failure
+
   // Step 2: Now dynamically import i18n (may depend on storage)
   const { default: i18n, restoreWorkerLanguage } = await import("./i18n/config");
   // Keep backend notification language in step with the app language (fire-and-forget).
@@ -47,14 +52,15 @@ const bootstrap = async () => {
   
   // Step 3: NOW import App (which imports Supabase client)
   // At this point, storage cache has the session loaded
-  const { default: App } = await import("./App.tsx");
+  const { default: App } = await appModule;
   
   console.log('✅ App imported, storage status:', isStorageInitialized());
 
-  // Log resolved URL using the single source of truth
-  const { getSupabaseUrl, debugConnectionCheck } = await import("./config/env");
-  console.log('🔗 RESOLVED_SUPABASE_URL:', getSupabaseUrl());
-  debugConnectionCheck();
+  // Connection details are logged in the background; they never delay the first screen.
+  import("./config/env").then(({ getSupabaseUrl, debugConnectionCheck }) => {
+    console.log('🔗 RESOLVED_SUPABASE_URL:', getSupabaseUrl());
+    debugConnectionCheck();
+  }).catch(() => {});
 
   // Warm the community-type registry (apartment vs villa) in the background.
   // Cached in localStorage so booking popups can resolve villas synchronously.

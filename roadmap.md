@@ -699,3 +699,9 @@
 - [x] Remove sent diagnostic batches only on the receiver's full per-batch count (web + Android), still behind OFF switches; 1,727 tests, build, sync and native rule checks pass.
 - [ ] Switch diagnostic uploads on — waits on a dedicated test worker login and one isolated test offer to prove stored ingestion.
 - [ ] Play versionCode confirmation, Mac compilation/signing and device checklist — owner environment.
+
+## Start-up performance — 16 December 2026
+- [x] Audit start-up requests, code size and booking read path; fix sequential read, add time limit/retry card, lazy screens, tap-to-play video, shared live channel; 1,738 tests pass.
+- [ ] Single server read for "my active booking" (removes first-open double wait) — needs owner approval for a database change.
+- [ ] Merge remaining duplicate start-up reads in availability / OTP-reminder / push-health code — needs separate approval.
+- [ ] Real-phone timing on a low-end Android after the next signed build.

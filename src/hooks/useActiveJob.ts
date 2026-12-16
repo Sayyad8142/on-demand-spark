@@ -8,46 +8,19 @@ import { endedBookingIdFromRefetch, endedBookingIdFromUpdate, releaseNativeBooki
 import { isBeforeScheduledDispatchWindow } from "@/lib/scheduledBookingGuards";
 import { announceConfirmedCancellation, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
 import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCache";
+import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
+import { LIVE_READ_RETRY, assertOnline, timeoutSignal } from "@/lib/requestTimeout";
+import type { QueryClient } from "@tanstack/react-query";
+
+const WORKER_ID_CACHE = "worker-id";
+const WORKER_ID_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 type Booking = Omit<Database["public"]["Tables"]["bookings"]["Row"], "completion_otp">;
-/** Account-keyed memory cache shared by Home and App. Cache is display-only. */
-export function useActiveJob(userId: string | undefined) {
-  const client = useQueryClient();
-  const worker = useQuery({
-    queryKey: ["active-worker-id", userId], enabled: !!userId, staleTime: 60_000,
-    queryFn: async () => {
-      const result = await supabase.from("workers").select("id").eq("user_id", userId ?? "").maybeSingle();
-      if (result.error) throw result.error;
-      if (result.data) return result.data.id;
-      const legacy = await supabase.from("workers").select("id").eq("id", userId ?? "").maybeSingle();
-      if (legacy.error) throw legacy.error;
-      return legacy.data?.id ?? null;
-    },
-  });
-  const workerId = worker.data;
-  const key = ["active-booking", userId, workerId] as const;
-  const job = useQuery({
-    queryKey: key, enabled: !!userId && !!workerId, staleTime: 0,
-    queryFn: async ({ signal }) => {
-      const result = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
-        .eq("worker_id", workerId ?? "").in("status", [...ACTIVE_WORK_STATUSES])
-        .order("created_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
-      if (result.error) throw result.error;
-      if (signal.aborted) throw new Error("Cancelled booking refresh");
-      const previous = client.getQueryData<Booking | null>(key);
-      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, result.data, true));
-      const data = result.data as Booking | null;
-      return data?.status === "assigned" && isBeforeScheduledDispatchWindow(data) ? null : data;
-    },
-  });
-  const refetch = useCallback(async () => {
-    if (!userId || !workerId) return;
-    await client.invalidateQueries({ queryKey: ["active-booking", userId, workerId] });
-  }, [client, userId, workerId]);
+const sharedListeners = new Map<string, { count: number; stop: () => void }>();
 
-  useEffect(() => {
-    if (!userId || !workerId) return;
+function startActiveJobListeners(client: QueryClient, userId: string, workerId: string): () => void {
     const queryKey = ["active-booking", userId, workerId];
+    const refetch = () => client.invalidateQueries({ queryKey });
     const channel = supabase.channel(`active-job:${userId}:${Math.random()}`).on("postgres_changes", {
       event: "*", schema: "public", table: "bookings", filter: `worker_id=eq.${workerId}`,
     }, (payload) => {
@@ -91,7 +64,81 @@ export function useActiveJob(userId: string | undefined) {
       for (const name of ["bookingCompleted", "bookingReassigned", CANCELLATION_CONFIRMED_EVENT]) window.removeEventListener(name, ended);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [client, userId, workerId, refetch]);
+}
+
+/** Account-keyed memory cache shared by Home and App. Cache is display-only. */
+export function useActiveJob(userId: string | undefined) {
+  const client = useQueryClient();
+  const worker = useQuery({
+    queryKey: ["active-worker-id", userId], enabled: !!userId, staleTime: 60_000, ...LIVE_READ_RETRY,
+    // The worker's own id never changes, so the last known id lets the booking read start at once.
+    // It is still re-read from the server in the background (initialDataUpdatedAt 0 = stale).
+    initialData: () => readStartupCache<string>(WORKER_ID_CACHE, userId, WORKER_ID_CACHE_MAX_AGE_MS),
+    initialDataUpdatedAt: 0,
+    queryFn: async ({ signal }) => {
+      assertOnline();
+      const t = timeoutSignal(signal);
+      try {
+        const result = await supabase.from("workers").select("id").eq("user_id", userId ?? "").abortSignal(t.signal).maybeSingle();
+        if (result.error) throw result.error;
+        let id: string | null = result.data?.id ?? null;
+        if (!id) {
+          const legacy = await supabase.from("workers").select("id").eq("id", userId ?? "").abortSignal(t.signal).maybeSingle();
+          if (legacy.error) throw legacy.error;
+          id = legacy.data?.id ?? null;
+        }
+        writeStartupCache(WORKER_ID_CACHE, userId, id);
+        return id;
+      } finally { t.done(); }
+    },
+  });
+  const workerId = worker.data;
+  const key = ["active-booking", userId, workerId] as const;
+  const job = useQuery({
+    queryKey: key, enabled: !!userId && !!workerId, staleTime: 0, ...LIVE_READ_RETRY,
+    queryFn: async ({ signal }) => {
+      assertOnline();
+      const t = timeoutSignal(signal);
+      const result = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
+        .eq("worker_id", workerId ?? "").in("status", [...ACTIVE_WORK_STATUSES])
+        .order("created_at", { ascending: false }).limit(1).abortSignal(t.signal).maybeSingle().then((r) => { t.done(); return r; }, (e) => { t.done(); throw e; });
+      if (result.error) throw result.error;
+      if (signal.aborted) throw new Error("Cancelled booking refresh");
+      const previous = client.getQueryData<Booking | null>(key);
+      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, result.data, true));
+      const data = result.data as Booking | null;
+      return data?.status === "assigned" && isBeforeScheduledDispatchWindow(data) ? null : data;
+    },
+  });
+  const refetch = useCallback(async () => {
+    if (!userId) return;
+    // A failed identity read is retried too, otherwise Retry could never recover.
+    if (!workerId) { await client.invalidateQueries({ queryKey: ["active-worker-id", userId] }); return; }
+    await client.invalidateQueries({ queryKey: ["active-booking", userId, workerId] });
+  }, [client, userId, workerId]);
+
+  // Home and the app shell both use this hook: they share ONE realtime channel and one set of listeners.
+  useEffect(() => {
+    if (!userId || !workerId) return;
+    const id = `${userId}:${workerId}`;
+    let entry = sharedListeners.get(id);
+    if (!entry) { entry = { count: 0, stop: startActiveJobListeners(client, userId, workerId) }; sharedListeners.set(id, entry); }
+    entry.count += 1;
+    const held = entry;
+    return () => {
+      held.count -= 1;
+      if (held.count <= 0) { held.stop(); if (sharedListeners.get(id) === held) sharedListeners.delete(id); }
+    };
+  }, [client, userId, workerId]);
+
+
+  // With no identity yet there are no shared listeners, so recover on reconnect here.
+  useEffect(() => {
+    if (!userId || workerId) return;
+    const retry = () => { void refetch(); };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [userId, workerId, refetch]);
 
   const updateJobStatus = async (bookingId: string, newStatus: string) => {
     const { error } = await supabase.rpc("worker_set_booking_status", { p_booking_id: bookingId, p_new_status: newStatus });
@@ -106,6 +153,9 @@ export function useActiveJob(userId: string | undefined) {
   return {
     activeJob: userId ? job.data ?? null : null,
     loading: !!userId && (worker.isPending || (!!workerId && job.isPending)),
+    // The live read failed and nothing is known: say so instead of looking like "no booking".
+    error: !!userId && !job.data && ((worker.isError && !workerId) || job.isError),
+    retrying: worker.isFetching || job.isFetching,
     checked: !userId || (worker.isSuccess && (!workerId || job.isSuccess)),
     updateJobStatus, refetch,
   };

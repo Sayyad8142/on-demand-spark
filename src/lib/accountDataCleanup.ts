@@ -1,3 +1,5 @@
+import { clearStartupCache } from "./startupCache";
+
 /** Only account-specific state; preserve language and unrelated preferences. */
 export const ACCOUNT_STORAGE_KEYS = [
   "didi-worker-session", "didi_session", "sb-paywwbuqycovjopryele-auth-token",
@@ -9,6 +11,8 @@ export function clearAccountBrowserData(local: Pick<Storage, "removeItem"> = loc
     local.removeItem(key);
     session.removeItem(key);
   }
+  // Cached profile/identity for instant start-up belongs to the account that just left.
+  if (local === localStorage) clearStartupCache();
 }
 
 export function confirmedMissingWorker(first: { data: unknown; error: unknown }, second: { data: unknown; error: unknown }): boolean {

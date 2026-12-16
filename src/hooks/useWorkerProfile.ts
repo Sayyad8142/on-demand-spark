@@ -6,6 +6,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Database } from "@/integrations/supabase/types";
 import { WORKER_PROFILE_COLUMNS, sanitizeWorkerUpdate, type WorkerProfile } from "@/lib/workerProfileColumns";
+import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
+
+const PROFILE_CACHE = "worker-profile";
+const PROFILE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Kept off the phone's display cache: contact number and the private blocking note. */
+function cacheableProfile(profile: WorkerProfile): WorkerProfile {
+  return { ...profile, phone: null as unknown as WorkerProfile["phone"], blocked_reason: null };
+}
 
 type Worker = WorkerProfile;
 type WorkerUpdate = Partial<Database["public"]["Tables"]["workers"]["Update"]>;
@@ -50,6 +58,8 @@ async function fetchWorkerData(userId: string): Promise<Worker | null> {
     console.log('⚠️ No worker found for user:', userId);
   }
 
+  // Display cache for the next app open; a missing profile removes it.
+  writeStartupCache(PROFILE_CACHE, userId, profile ? cacheableProfile(profile) : null);
   return profile;
 }
 
@@ -60,6 +70,10 @@ export function useWorkerProfile(userId: string | undefined) {
     queryKey: ['worker-profile', userId],
     queryFn: () => userId ? fetchWorkerData(userId) : Promise.resolve(null),
     enabled: !!userId,
+    // Last known profile renders Home at once; updatedAt 0 marks it stale so the
+    // server copy is fetched immediately. Server rules, not this copy, decide access.
+    initialData: () => readStartupCache<Worker>(PROFILE_CACHE, userId, PROFILE_CACHE_MAX_AGE_MS),
+    initialDataUpdatedAt: 0,
     staleTime: 2 * 60 * 1000, // Consider fresh for 2 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });

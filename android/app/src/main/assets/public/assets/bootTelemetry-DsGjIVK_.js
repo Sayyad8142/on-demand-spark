@@ -1,1 +1,0 @@
-import{i as o,l as e,a as t,r as s}from"./installedVersion-C1Jwb0o9.js";import"./index-8GiZd3mb.js";async function c(){try{o();const r=await e();t("app_start",r.source);const a=s(window.localStorage,r,Date.now());a.changed&&!a.firstLaunch&&a.previous&&t("first_launch_after_update",`${a.previous.version}→${r.version}`)}catch{}}export{c as startBootTelemetry};

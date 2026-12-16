@@ -1,6 +1,6 @@
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath, takePendingPayoutNavigation } from "@/lib/payoutSuccessNotification";
 import { refreshPayoutReads } from "@/lib/payoutRefresh";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -51,44 +51,48 @@ import { startOtpReminderVoice, stopOtpReminderVoice } from "@/lib/otpReminderVo
 import { useOtpReminderEscalation, logOtpReminderEvent } from "@/hooks/useOtpReminderEscalation";
 import { useDeletedWorkerSession } from "@/hooks/useDeletedWorkerSession";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
+import { lazyPage } from "@/lib/lazyPage";
 import Auth from "./pages/Auth";
-import OtpVerify from "./pages/OtpVerify";
 import Home from "./pages/Home";
-import Bookings from "./pages/Bookings";
-import Leaderboard from "./pages/Leaderboard";
-import TestBooking from "./pages/TestBooking";
-import Profile from "./pages/Profile";
-import ServicePricing from "./pages/ServicePricing";
-import Settings from "./pages/Settings";
-import Troubleshoot from "./pages/Troubleshoot";
-import VerifyPush from "./pages/VerifyPush";
-import DevCacheReset from "./pages/DevCacheReset";
 import NotFound from "./pages/NotFound";
-import Availability from "./pages/Availability";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
-import ContactSupport from "./pages/ContactSupport";
 import ForceUpdateScreen from "./pages/ForceUpdateScreen";
-import CustomerReviews from "./pages/CustomerReviews";
-import AdminUploadQr from "./pages/AdminUploadQr";
-import AdminTokenHealth from "./pages/AdminTokenHealth";
-import AdminPriorityShadow from "./pages/AdminPriorityShadow";
-import AdminDispatchTelemetry from "./pages/AdminDispatchTelemetry";
-import AuthDebug from "./pages/AuthDebug";
-import Earnings from "./pages/Earnings";
+import BatteryOnboarding from "./pages/BatteryOnboarding";
+import OtpVerify from "./pages/OtpVerify";
 import WorkerBlocked from "./pages/WorkerBlocked";
-import DeviceReadiness from "./pages/DeviceReadiness";
-import BookingDiagnostics from "./pages/BookingDiagnostics";
 import CompleteBooking from "./pages/CompleteBooking";
 import StartBooking from "./pages/StartBooking";
-import ReconnectReminder from "./pages/ReconnectReminder";
 import StartOtpReminderManager from "@/components/StartOtpReminderManager";
-import AccountDetails from "./pages/AccountDetails";
-import BatteryOnboarding from "./pages/BatteryOnboarding";
 import BottomNav from "./components/BottomNav";
 import PermissionOnboarding from "./components/PermissionOnboarding";
 import OtpPendingBanner from "./components/OtpPendingBanner";
 import { useActiveJob } from "@/hooks/useActiveJob";
+
+// Screens opened on demand: their code is loaded only when the worker goes there.
+// Home, sign-in, Start/End OTP, blocked and update screens stay in the first load.
+const Bookings = lazyPage(() => import("./pages/Bookings"));
+const Leaderboard = lazyPage(() => import("./pages/Leaderboard"));
+const TestBooking = lazyPage(() => import("./pages/TestBooking"));
+const Profile = lazyPage(() => import("./pages/Profile"));
+const ServicePricing = lazyPage(() => import("./pages/ServicePricing"));
+const Settings = lazyPage(() => import("./pages/Settings"));
+const Troubleshoot = lazyPage(() => import("./pages/Troubleshoot"));
+const VerifyPush = lazyPage(() => import("./pages/VerifyPush"));
+const DevCacheReset = lazyPage(() => import("./pages/DevCacheReset"));
+const Availability = lazyPage(() => import("./pages/Availability"));
+const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazyPage(() => import("./pages/TermsOfService"));
+const ContactSupport = lazyPage(() => import("./pages/ContactSupport"));
+const CustomerReviews = lazyPage(() => import("./pages/CustomerReviews"));
+const AdminUploadQr = lazyPage(() => import("./pages/AdminUploadQr"));
+const AdminTokenHealth = lazyPage(() => import("./pages/AdminTokenHealth"));
+const AdminPriorityShadow = lazyPage(() => import("./pages/AdminPriorityShadow"));
+const AdminDispatchTelemetry = lazyPage(() => import("./pages/AdminDispatchTelemetry"));
+const AuthDebug = lazyPage(() => import("./pages/AuthDebug"));
+const Earnings = lazyPage(() => import("./pages/Earnings"));
+const DeviceReadiness = lazyPage(() => import("./pages/DeviceReadiness"));
+const BookingDiagnostics = lazyPage(() => import("./pages/BookingDiagnostics"));
+const ReconnectReminder = lazyPage(() => import("./pages/ReconnectReminder"));
+const AccountDetails = lazyPage(() => import("./pages/AccountDetails"));
 
 const queryClient = new QueryClient();
 // Native-only payout displays: JS refreshes payout/bank screens without repeating a notification.
@@ -775,6 +779,7 @@ function AppInner() {
         <RoutePathReporter onPath={setCurrentPath} />
         <StartOtpReminderManager userId={session?.user?.id} />
         <OtpPendingBanner bookings={otpPendingBookings} />
+        <Suspense fallback={<StartupSplash />}>
         <Routes>
           <Route path="/auth" element={<PublicAuthRoute><Auth /></PublicAuthRoute>} />
           <Route path="/otp-verify" element={<OtpVerify />} />
@@ -811,6 +816,7 @@ function AppInner() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   );

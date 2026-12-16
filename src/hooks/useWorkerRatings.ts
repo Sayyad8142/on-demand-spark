@@ -12,7 +12,8 @@ export function useWorkerRatings(workerId: string | null | undefined, includeRev
     queryKey: ['worker-rating-summary', workerId],
     queryFn: () => workerId ? fetchRatingSummary(workerId) : Promise.reject(new Error('No worker')),
     enabled: !!workerId, staleTime: 0, refetchOnMount: 'always',
-    refetchInterval: 30_000, refetchIntervalInBackground: false,
+    // The summary also refreshes on app resume and rating events; a 5-minute safety refresh saves data and battery.
+    refetchInterval: 5 * 60_000, refetchIntervalInBackground: false,
   });
   const reviews = useQuery({
     queryKey: ['worker-completed-reviews', workerId],

@@ -1,0 +1,98 @@
+"""Startup measurement with mocked backend. Usage: perf.py <base_url> <latency_ms> <label> [active|none] [fail]"""
+import asyncio, json, sys, time, base64, re
+from collections import Counter
+from playwright.async_api import async_playwright, expect
+
+BASE, LAT, LABEL = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+MODE = sys.argv[4] if len(sys.argv) > 4 else "none"
+CPU = 4
+UID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; WID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+def b64(o): return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+exp = int(time.time()) + 3600
+JWT = f"{b64({'alg':'HS256','typ':'JWT'})}.{b64({'sub':UID,'exp':exp,'role':'authenticated','aud':'authenticated'})}.sig"
+USER = {"id": UID, "aud": "authenticated", "role": "authenticated", "phone": "919000000000", "app_metadata": {}, "user_metadata": {}, "created_at": "2026-01-01T00:00:00Z"}
+SESSION = {"access_token": JWT, "refresh_token": "r", "token_type": "bearer", "expires_in": 3600, "expires_at": exp, "user": USER}
+WORKER = {"id": WID, "user_id": UID, "full_name": "Test Worker", "phone": "919000000000", "photo_url": None, "community": "test", "communities": ["test"],
+  "selected_community_id": None, "service_types": ["maid"], "is_active": True, "is_available": True, "is_busy": False, "is_blocked": False, "blocked_reason": None,
+  "approval_status": "approved", "availability_requires_approval": False, "fcm_token_status": "valid", "payout_ready": False, "rating": 5, "total_ratings": 0,
+  "updated_at": "2026-12-16T00:00:00Z", "deleted_at": None}
+BOOKING = {"id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "worker_id": WID, "status": "assigned", "service_type": "maid", "community": "test", "flat_no": "A-101",
+  "price_inr": 100, "created_at": "2026-12-16T16:00:00Z", "assigned_at": "2026-12-16T16:00:00Z", "booking_type": "instant", "start_otp_required": False}
+calls = []; third = []; state = {"recovered": False}
+async def main():
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(headless=True)
+        ctx = await browser.new_context(viewport={"width": 360, "height": 740})
+        await ctx.add_init_script(f"if (location.origin === '{BASE}') {{ localStorage.setItem('didi-worker-session', JSON.stringify({json.dumps(SESSION)})); }}")
+        page = await ctx.new_page()
+        if "-e" in sys.argv:
+            await ctx.add_init_script("const od=window.dispatchEvent.bind(window); window.dispatchEvent=(e)=>{console.log('EVT '+e.type+' '+Math.round(performance.now())); return od(e)}; document.addEventListener('visibilitychange',()=>console.log('EVT visibilitychange')); window.addEventListener('focus',()=>console.log('EVT focus')); window.addEventListener('online',()=>console.log('EVT online-native'));")
+            page.on("console", lambda m: ("JOBFETCH" in m.text or "EVT" in m.text or "AUTH" in m.text or "ProtectedRoute" in m.text) and print("   ", m.text[:900]))
+        t0 = [0.0]
+        async def handle(route):
+            req = route.request; url = req.url
+            path = re.sub(r"https://[^/]+", "", url).split("?")[0]
+            calls.append((round((time.time() - t0[0]) * 1000), req.method, path, url.split("?")[1] if "?" in url else ""))
+            await asyncio.sleep(LAT / 1000)
+            single = "vnd.pgrst.object" in (req.headers.get("accept") or "")
+            if "/auth/v1/user" in url: body = USER
+            elif "/auth/v1/token" in url: body = SESSION
+            elif "/rest/v1/workers" in url: body = WORKER if single else [WORKER]
+            elif "/rest/v1/worker_availability" in url: body = [{"day_of_week": d, "slots": ["09:00:00", "09:30:00", "10:00:00"]} for d in range(7)]
+            elif "/rest/v1/bookings" in url:
+                mine = "status=in" in url and "order=created_at.desc" in url and "limit=1" in url
+                if MODE == "fail" and mine and not state["recovered"]: return await route.abort("internetdisconnected")
+                if MODE == "hang" and mine and not state["recovered"]:
+                    await asyncio.sleep(60); return await route.abort()
+                body = (BOOKING if single else [BOOKING]) if MODE == "active" and "status=in" in url else (None if single else [])
+            elif "/rest/v1/rpc/" in url: body = None
+            elif "/functions/v1/" in url: body = {"ok": True}
+            else: body = None if single else []
+            if req.method == "HEAD": return await route.fulfill(status=200, headers={"content-range": "0-0/0"})
+            await route.fulfill(status=200, content_type="application/json", body=json.dumps(body), headers={"content-range": "0-0/0", "access-control-allow-origin": "*", "access-control-expose-headers": "content-range"})
+        await page.route(re.compile(r"https://paywwbuqycovjopryele\.supabase\.co/.*"), handle)
+        page.on("request", lambda r: (not r.url.startswith(BASE) and "supabase.co" not in r.url and not r.url.startswith("data:")) and third.append(r.url[:90]))
+        static = []
+        page.on("response", lambda r: r.url.startswith(BASE) and static.append(r.url))
+        page.on("framenavigated", lambda f: "-e" in sys.argv and print("    NAV", f.url, round((time.time()-t0[0])*1000)))
+        await page.add_init_script("const p=history.pushState.bind(history), r=history.replaceState.bind(history); history.pushState=(...a)=>{console.log('EVT push '+a[2]+' '+Math.round(performance.now())); return p(...a)}; history.replaceState=(...a)=>{console.log('EVT replace '+a[2]+' '+Math.round(performance.now())); return r(...a)};") if "-e" in sys.argv else None
+        cdp = await ctx.new_cdp_session(page)
+        await cdp.send("Emulation.setCPUThrottlingRate", {"rate": CPU})
+        async def run(tag):
+            calls.clear(); third.clear(); static.clear()
+            t0[0] = time.time()
+            await page.goto(BASE + "/home", wait_until="commit")
+            try:
+                await expect(page.locator("nav").first).to_be_visible(timeout=30000)
+                t_home = time.time() - t0[0]
+                if MODE == "active": await expect(page.get_by_text("A-101").first).to_be_visible(timeout=30000)
+                if MODE in ("fail", "hang") and "--expect-error" in sys.argv:
+                    await expect(page.get_by_test_id("booking-load-error")).to_be_visible(timeout=40000)
+                    t_err = round(time.time() - t0[0], 2)
+                    await expect(page.get_by_text("Loading booking…")).to_have_count(0)
+                    state["recovered"] = True
+                    await page.get_by_role("button", name="Try again").click()
+                    await expect(page.get_by_test_id("booking-load-error")).to_have_count(0, timeout=15000)
+                    print(f"  error card after {t_err}s; Try again recovered")
+                    state["recovered"] = False
+            except Exception:
+                print("FAILED", tag); print((await page.locator("body").aria_snapshot())[:1500]); raise
+            await page.wait_for_timeout(8000)
+            first = next((c for c in calls if c[2] == "/rest/v1/bookings" and "status=in" in c[3] and "limit=1" in c[3]), None)
+            mem = await cdp.send("Runtime.getHeapUsage")
+            cnt = Counter(f"{m} {p}" for _, m, p, _ in calls)
+            loading = await page.get_by_text("Loading booking…").count()
+            print(json.dumps({"label": LABEL, "run": tag, "latency_ms": LAT, "mode": MODE, "home_visible_s": round(t_home, 2),
+                "booking_request_sent_ms": first[0] if first else None, "booking_answer_ms": (first[0] + LAT) if first else None,
+                "api_requests": len(calls), "distinct": len(cnt), "static_files": len(static), "third_party": len(third),
+                "js_heap_mb": round(mem["usedSize"] / 1048576, 1), "still_loading_after_8s": loading}))
+            if "-b" in sys.argv:
+                print("  booking reads at ms:", [c[0] for c in calls if c[2] == "/rest/v1/bookings" and "status=in" in c[3]])
+                print((await page.locator("main, #root").first.aria_snapshot())[:1200])
+            if "-v" in sys.argv:
+                import urllib.parse
+                for c in calls: print("   ", c[0], c[1], c[2], urllib.parse.unquote(c[3])[:110])
+        await run("cold")
+        await run("reopen")
+        await browser.close()
+asyncio.run(main())

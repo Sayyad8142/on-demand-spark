@@ -35,21 +35,35 @@ export interface OnboardingStatus {
   availabilitySlotsKnown?: boolean;
 }
 
+// Home and the checklist ask for the same saved hours at the same moment: share that one
+// request while it is in the air. Nothing is kept afterwards, so every later check is live.
+type SlotsAnswer = { data: unknown; error: unknown };
+const slotsInFlight = new Map<string, Promise<SlotsAnswer>>();
+function readSavedSlots(workerId: string): Promise<SlotsAnswer> {
+  const pending = slotsInFlight.get(workerId);
+  if (pending) return pending;
+  const request: Promise<SlotsAnswer> = Promise.resolve(
+    supabase.from("worker_availability").select("slots").eq("worker_id", workerId),
+  ).then(
+    (answer) => { slotsInFlight.delete(workerId); return { data: answer.data, error: answer.error }; },
+    (error) => { slotsInFlight.delete(workerId); return { data: null, error }; },
+  );
+  slotsInFlight.set(workerId, request);
+  return request;
+}
+
 export function useOnboardingStatus(workerId: string | undefined, worker: OnboardingWorker | null, bank?: BankDetails | null): OnboardingStatus {
   const [hasSlots, setHasSlots] = useState(true); // optimistic default
   const [slotsKnown, setSlotsKnown] = useState(false);
 
   useEffect(() => {
     if (!workerId) return;
-    supabase
-      .from("worker_availability")
-      .select("slots")
-      .eq("worker_id", workerId)
+    readSavedSlots(workerId)
       .then(({ data, error }) => {
         // On a read failure keep the optimistic default so the worker isn't
         // wrongly blocked from going online.
         if (error) return;
-        setHasSlots(hasValidSlots(data));
+        setHasSlots(hasValidSlots(data as Parameters<typeof hasValidSlots>[0]));
         setSlotsKnown(true);
       });
 
