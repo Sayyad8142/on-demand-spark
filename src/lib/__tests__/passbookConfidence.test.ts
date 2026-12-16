@@ -37,8 +37,10 @@ describe("scan field evidence", () => {
     expect(isCompleteScan(assessScanReadings([{ fields, scores }]))).toBe(true);
     expect(fieldsNeedingReview(assessScanReadings([{ fields, scores: {} }]))).toContain("holder");
   });
-  it("never fills confirmation from an uncertain account", () => {
-    expect(scanToForm({ ...fields, confidence: { account: "review" } }).confirmation).toBe("");
+  it("copies available account digits without promoting review confidence", () => {
+    const result = scanToForm({ ...fields, confidence: { account: "review" } });
+    expect(result.confirmation).toBe(fields.account);
+    expect(result.confidence?.account).toBe("review");
   });
   it("directory fills bank/branch but does not verify a holder or change digits", () => {
     const result = applyIfscDirectory({ ...fields, confidence: { holder: "review", ifsc: "review" } }, { ifsc: fields.ifsc, bank: "Directory Bank", branch: "Directory Branch" });

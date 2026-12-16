@@ -8,8 +8,9 @@ describe("confidence-aware bank confirmation", () => {
   it("copies strong scanned digits including leading zeros into confirmation", () => {
     expect(mergeBankScan(empty, fields, {}).values).toMatchObject({ account: "00123456789", confirmation: "00123456789", holder: fields.holder, ifsc: fields.ifsc, bankName: fields.bankName, branch: fields.branch });
   });
-  it.each([undefined, "review" as const])("requires manual confirmation when evidence is %s", confidence => {
-    expect(scanToForm({ ...fields, confidence: { account: confidence } }).confirmation).toBe("");
+  it.each([undefined, "review" as const])("copies extracted digits while preserving review evidence %s", confidence => {
+    expect(scanToForm({ ...fields, confidence: { account: confidence } }).confirmation).toBe(fields.account);
+    if (confidence === "review") expect(mergeBankScan(empty, { ...fields, confidence: { account: confidence } }, {}).review).toContain("account");
   });
   it("keeps conflicting/absent account evidence out of confirmation", () => {
     expect(mergeBankScan(empty, { ...fields, account: "", confidence: { account: "review" } }, {}).values.confirmation).toBe("");
