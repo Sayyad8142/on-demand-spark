@@ -10398,6 +10398,135 @@ export type Database = {
           },
         ]
       }
+      worker_performance_followups: {
+        Row: {
+          admin_id: string
+          created_at: string
+          id: string
+          note: string
+          previous_status: string | null
+          reasons: string[]
+          request_id: string
+          scheduled_at: string | null
+          status: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          created_at?: string
+          id?: string
+          note?: string
+          previous_status?: string | null
+          reasons?: string[]
+          request_id: string
+          scheduled_at?: string | null
+          status: string
+          worker_id: string
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          id?: string
+          note?: string
+          previous_status?: string | null
+          reasons?: string[]
+          request_id?: string
+          scheduled_at?: string | null
+          status?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_performance_followups_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_performance_followups_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      worker_performance_settings: {
+        Row: {
+          alert_consecutive_no_response: number
+          alert_low_acceptance_pct: number
+          alert_technical_7d: number
+          excellent_min: number
+          exposure_seconds: number
+          good_min: number
+          high_no_response_pct: number
+          high_rejection_pct: number
+          id: boolean
+          improvement_min: number
+          min_valid: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alert_consecutive_no_response?: number
+          alert_low_acceptance_pct?: number
+          alert_technical_7d?: number
+          excellent_min?: number
+          exposure_seconds?: number
+          good_min?: number
+          high_no_response_pct?: number
+          high_rejection_pct?: number
+          id?: boolean
+          improvement_min?: number
+          min_valid?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          alert_consecutive_no_response?: number
+          alert_low_acceptance_pct?: number
+          alert_technical_7d?: number
+          excellent_min?: number
+          exposure_seconds?: number
+          good_min?: number
+          high_no_response_pct?: number
+          high_rejection_pct?: number
+          id?: boolean
+          improvement_min?: number
+          min_valid?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      worker_performance_settings_history: {
+        Row: {
+          admin_id: string
+          changed_at: string
+          id: string
+          next: NonNullable<Json>
+          previous: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          changed_at?: string
+          id?: string
+          next: NonNullable<Json>
+          previous: NonNullable<Json>
+        }
+        Update: {
+          admin_id?: string
+          changed_at?: string
+          id?: string
+          next?: NonNullable<Json>
+          previous?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       worker_presence_logs: {
         Row: {
           community: string | null
@@ -10748,6 +10877,73 @@ export type Database = {
           },
           {
             foreignKeyName: "worker_status_history_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      worker_support_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          alert_type: string
+          created_at: string
+          details: NonNullable<Json>
+          first_detected_at: string
+          id: string
+          last_detected_at: string
+          resolution: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          alert_type: string
+          created_at?: string
+          details?: NonNullable<Json>
+          first_detected_at?: string
+          id?: string
+          last_detected_at?: string
+          resolution?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          worker_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          alert_type?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          first_detected_at?: string
+          id?: string
+          last_detected_at?: string
+          resolution?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_support_alerts_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker_reliability_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_support_alerts_worker_id_fkey"
             columns: ["worker_id"]
             isOneToOne: false
             referencedRelation: "workers"
@@ -12809,6 +13005,10 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: Json
       }
+      admin_refresh_worker_support_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_reject_manual_payout: {
         Args: { _payout_id: string; _reason: string }
         Returns: boolean
@@ -13626,6 +13826,39 @@ export type Database = {
           worker_id: string
         }[]
       }
+      admin_worker_performance: {
+        Args: { _filters?: Json; _limit?: number; _offset?: number }
+        Returns: Json
+      }
+      admin_worker_performance_detail: {
+        Args: {
+          _end: string
+          _limit?: number
+          _offset?: number
+          _start: string
+          _worker: string
+        }
+        Returns: Json
+      }
+      admin_worker_performance_distribution: {
+        Args: { _community?: string; _end: string; _start: string }
+        Returns: Json
+      }
+      admin_worker_performance_followup: {
+        Args: {
+          _note: string
+          _reasons: string[]
+          _request: string
+          _scheduled: string
+          _status: string
+          _worker: string
+        }
+        Returns: Json
+      }
+      admin_worker_performance_settings_update: {
+        Args: { _settings: Json }
+        Returns: Json
+      }
       admin_worker_push_health: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -13768,6 +14001,19 @@ export type Database = {
         }[]
       }
       admin_worker_status_one: { Args: { p_worker_id: string }; Returns: Json }
+      admin_worker_support_alert_action: {
+        Args: { _action: string; _alert: string; _note?: string }
+        Returns: Json
+      }
+      admin_worker_support_alerts: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _status?: string
+          _type?: string
+        }
+        Returns: Json
+      }
       admin_worker_version_fleet: {
         Args: Record<PropertyKey, never>
         Returns: {

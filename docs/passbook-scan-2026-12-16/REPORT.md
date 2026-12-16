@@ -46,11 +46,20 @@ Restore only the files listed above from the pre-request revision, then rebuild/
 
 ## Verification
 - Focused final regression: 5 files / 55 tests passed (parsing, messages, manual corrections, signup, submission boundaries).
-- First full sequential regression: 168 files / 1,638 tests passed; final conservative merge was added afterward, so a final full rerun is required and recorded separately.
+- Final full sequential regression: 168 files / 1,638 tests passed in 281.6 seconds. No application test failures or test timeouts.
 - Latest platform typecheck: build OK. Production `bun run build`: passed (existing large-chunk advisory).
 - All four new messages verified in English, Hindi and Telugu using actual loaded i18next resources.
 - Independent code review: no retained functional findings; it did not establish original-image OCR accuracy.
-- Native rule implementation inspected, not changed. Camera hardware, HEIC, network interruption and low-end Android timing remain unchecked.
+- Native rule implementation inspected, not changed. Camera hardware, successful HEIC decoding and low-end Android timing remain unchecked.
 
 - Browser Camera file-selection path: synthetic document automatically filled all required fields; actual camera hardware was not exercised. Original Gallery form mapping was exercised without submitting.
 - Native pure-rule command could not run because `kotlinc` is absent from this sandbox; this is an environment limitation, not a failing application assertion.
+
+- Browser blocked-model-download check: retry message displayed, account remained empty, Camera/Gallery re-enabled.
+- Unsupported HEIC-content check: format fallback displayed, no false success or bank submission. This does not prove valid HEIC decode support.
+- Six additional synthetic cheque images (same bank matrix) passed full OCR mapping across PNG/JPEG/WEBP; measured 1.0–1.3 seconds.
+
+- Actual signup Gallery flow: synthetic community read stub, authentication requests blocked; local document extraction populated holder, account and IFSC correctly. No registration/OTP was sent.
+
+## Final deployment and manual actions
+Source changes committed in `9c60438e`; verification report finalized separately. No remote push was performed by the agent; the platform saves commits after the turn. No production app/Edge/database deployment occurred. Do not publish or enable a mandatory update from this report. Original-image exact holder/branch extraction and native-device testing remain open. External vision would require approval for the destination/privacy model and any paid cost before use; it has not been enabled.
