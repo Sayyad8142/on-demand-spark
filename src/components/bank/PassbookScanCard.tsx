@@ -3,7 +3,7 @@ import { Camera, CheckCircle2, ImagePlus, Loader2, ScanLine } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { hasNativePassbookScanner, scanPassbook, type PassbookSource } from "@/lib/passbookScan";
-import { countPassbookFields, type PassbookFields } from "@/lib/passbookText";
+import { countPassbookFields, hasRequiredPassbookFields, type PassbookFields } from "@/lib/passbookText";
 
 export function PassbookScanCard({ onDetected, onScanningChange, disabled = false }: {
   onDetected: (fields: PassbookFields) => void;
@@ -26,8 +26,14 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
     const task = new AbortController();
     controller.current = task;
     setScanning(true); onScanningChange(true); setMessage(null); setMissing([]);
+    // Native selection may involve time in the camera/gallery. Web recognition is bounded;
+    // abort terminates the local OCR worker and permits a fresh, explicit image selection.
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const fields = await scanPassbook(source, file, task.signal);
+      const fields = await (hasNativePassbookScanner() ? scanPassbook(source, file, task.signal) : Promise.race([
+        scanPassbook(source, file, task.signal),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new Error("scan_timeout")); task.abort(); }, 90000); }),
+      ]));
       if (task.signal.aborted) return;
       // Every readable field is filled on its own; failure is shown only when nothing was read.
       const found = countPassbookFields(fields) > 0;
@@ -36,19 +42,21 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
         ["holder", "Account holder name"], ["account", "Bank account number"],
         ["ifsc", "IFSC code"], ["bankName", "Bank name"], ["branch", "Branch name"],
       ] as const).filter(([key]) => !fields[key]).map(([, label]) => label));
-      setMessage(found
+      setMessage(hasRequiredPassbookFields(fields)
         ? { success: true, text: "Bank details detected. Please review and confirm." }
-        : { success: false, text: "No bank details could be read. Retake a clear photo or enter the details manually." });
+        : { success: false, text: found ? "Some bank details could not be read. Please complete the missing fields."
+          : "Unable to read bank details. Please retake the photo or enter your details manually." });
     } catch (error: unknown) {
-      if (task.signal.aborted) return;
       const code = error && typeof error === "object" && "message" in error ? String(error.message) : "";
+      if (task.signal.aborted && code !== "scan_timeout") return;
       if (code !== "cancelled") setMessage({ success: false, text: code === "invalid_image"
         ? "Choose a photo smaller than 12 MB, or enter the details manually."
         : code === "unsupported_image" ? "This image format cannot be opened. Choose a JPG or PNG photo."
-        : "Could not scan this photo. Retake it or enter the details manually." });
+        : "Scanning could not finish. Please retry Camera or Gallery, or enter your details manually." });
     } finally {
+      if (timer) clearTimeout(timer);
       busy.current = false;
-      if (!task.signal.aborted) { setScanning(false); onScanningChange(false); }
+      if (controller.current === task) { setScanning(false); onScanningChange(false); }
     }
   };
   const choose = (source: PassbookSource) => {
@@ -79,7 +87,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       </div>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label={displayText("Take Photo")} onChange={(e) => picked(e.currentTarget, "camera")} />
       <input ref={gallery} type="file" accept="image/*" className="hidden" aria-label={displayText("Upload from Gallery")} onChange={(e) => picked(e.currentTarget, "gallery")} />
-      {scanning && <p role="status" className="flex items-center gap-2 text-xs text-primary"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{displayText("Scanning photo...")}</p>}
+      {scanning && <p role="status" className="flex items-center gap-2 text-xs text-primary"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{displayText("Scanning your bank document…")}</p>}
       {message && (
         <p role="status" className={message.success ? "flex items-start gap-1.5 text-xs font-medium text-foreground" : "text-xs text-muted-foreground"}>
           {message.success && <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />}
@@ -87,7 +95,6 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
         </p>
       )}
       {missing.length > 0 && <div className="rounded border border-warning/40 p-2 text-xs" role="status">
-        <p>{displayText("Some details could not be read. Retake a clear photo or enter the missing details manually.")}</p>
         <ul className="list-disc pl-4">{missing.map(label => <li key={label}>{displayText(label)}</li>)}</ul>
       </div>}
     </section>

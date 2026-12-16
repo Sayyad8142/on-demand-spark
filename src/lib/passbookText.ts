@@ -29,8 +29,8 @@ const BANKS: Array<[RegExp, string]> = ([
   ["yes bank", "Yes Bank"], ["uco bank", "UCO Bank"], ["rbl bank", "RBL Bank"], ["dbs bank", "DBS Bank"],
 ] as Array<[string, string]>).map(([pattern, name]) => [new RegExp(`\\b${pattern.replace(/ /g, "\\s+")}\\b`, "gi"), name]);
 
-const ACCOUNT_LABEL = /(?:\b(?:savings|sb|current|ca)?\s*(?:account|a\s*\/?\s*c\.?)\s*(?:number|no\.?|num\.?|#)|खाता\s*(?:संख्या|नंबर|सं\.?|क्र\.?)|ఖాతా\s*(?:నంబర్|సంఖ్య))\s*[:：.\-]?\s*/i;
-const HOLDER_LABEL = /^(?:(?:name\s+of\s+(?:the\s+)?)?(?:account|a\s*\/\s*c)\s*holder(?:'?s)?(?:\s*name)?|customer\s*name|name|खाता\s*धारक(?:\s*का\s*नाम)?|खाताधारक(?:\s*का\s*नाम)?|ఖాతాదారుని\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
+const ACCOUNT_LABEL = /(?:\b(?:savings|sb|current|ca)?\s*(?:account|a\s*\/?\s*c\.?)\s*(?:number|no\.?|num\.?|#)|^ccount\s*(?:number|no\.?)|खाता\s*(?:संख्या|नंबर|सं\.?|क्र\.?)|ఖాతా\s*(?:నంబర్|సంఖ్య))\s*[:：.\-]?\s*/i;
+const HOLDER_LABEL = /^(?:(?:name\s+of\s+(?:the\s+)?)?(?:account|a\s*\/\s*c)\s*holder(?:'?s)?(?:\s*name)?|customer\s*name|name|[‘'’]?ame(?=\s*[:：])|खाता\s*धारक(?:\s*का\s*नाम)?|खाताधारक(?:\s*का\s*नाम)?|ఖాతాదారుని\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
 const BANK_LABEL = /^(?:bank\s*name|name\s+of\s+(?:the\s+)?bank|बैंक\s*का\s*नाम|బ్యాంక్\s*పేరు)\s*[:：\-]?\s*(.*)$/i;
 const BRANCH_LABEL = /^(?:branch(?:\s*name)?|name\s+of\s+branch)\s*[:：\-]\s*(.*)$/i;
 const IFSC_LABEL = /\bIFS(?:C)?\b(?:\s*code)?\s*[:：.\-]?\s*/i;
@@ -150,6 +150,8 @@ function readBank(lines: string[]): string {
     re.lastIndex = 0;
     if (re.test(text)) { found.push(name); re.lastIndex = 0; text = text.replace(re, " "); }
   }
+  // A visible acronym on a passbook heading is bank evidence, not an IFSC inference.
+  if (!found.length && (/\bSBI\b/i.test(lines.slice(0, 5).join(" ")) || /\bbank\.sbi\b/i.test(text)) && /\bpass\s*book\b/i.test(text)) found.push("State Bank of India");
   return unique(found);
 }
 
@@ -181,8 +183,23 @@ export function mergePassbookReadings(readings: PassbookFields[]): PassbookField
   return { holder: pick("holder"), account: pick("account"), ifsc: pick("ifsc"), bankName: pick("bankName"), ...(branch ? { branch } : {}) };
 }
 
+/** Textual names have no checksum: conflicting spellings must be reviewed, not voted into fact. */
+export function mergeDocumentReadings(readings: PassbookFields[]): PassbookFields {
+  const result = mergePassbookReadings(readings);
+  for (const key of ["holder", "branch"] as const) {
+    const values = new Set(readings.map(r => r[key]?.trim().toUpperCase()).filter(Boolean));
+    if (values.size > 1) result[key] = "";
+  }
+  return result;
+}
+
 export const countPassbookFields = (fields: PassbookFields) =>
   (["holder", "account", "ifsc", "bankName", "branch"] as const).filter((key) => fields[key]).length;
+
+/** Branch is optional and must never turn an otherwise empty scan into success. */
+export const hasRequiredPassbookFields = (fields: PassbookFields) =>
+  nameValid(fields.holder || "") && /^\d{9,18}$/.test(fields.account || "")
+  && IFSC.test(fields.ifsc || "") && !!fields.bankName?.trim();
 
 /** A clearly read account fills both inputs; later manual account edits clear confirmation. */
 export function scanToForm(fields: PassbookFields) {

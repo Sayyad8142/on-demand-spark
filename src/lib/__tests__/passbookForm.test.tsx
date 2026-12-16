@@ -84,6 +84,18 @@ describe("scan review and bank submission", () => {
     expect(done).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account);
   });
+  it("preserves an account typed while OCR is running rather than using a stale empty value", async () => {
+    let resolve: (value: typeof fields) => void = () => {};
+    mocks.scan.mockReturnValue(new Promise(r => { resolve = r; }));
+    render(<BankDetailsForm onSubmitted={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
+    fireEvent.change(screen.getByLabelText("Bank account number"), { target: { value: "009876543210" } });
+    resolve(fields);
+    await waitFor(() => expect(screen.getByLabelText("IFSC code")).toHaveValue(fields.ifsc));
+    expect(screen.getByLabelText("Bank account number")).toHaveValue("009876543210");
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
   it("shows the extracted branch without sending it to bank registration", async () => {
     mocks.scan.mockResolvedValue({ ...fields, branch: "TEST ROAD" });
     render(<BankDetailsForm onSubmitted={vi.fn()} />);

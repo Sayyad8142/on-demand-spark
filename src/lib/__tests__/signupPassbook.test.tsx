@@ -64,6 +64,18 @@ describe("new-worker passbook review", () => {
     expect(h.toast).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
   });
+  it("keeps an account manually typed during recognition", async () => {
+    let resolve: (value: typeof fields) => void = () => {};
+    h.scan.mockReturnValue(new Promise(r => { resolve = r; }));
+    const input = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
+    fireEvent.change(input("signup-acct-no"), { target: { value: "009876543210" } });
+    resolve(fields);
+    await waitFor(() => expect(input("signup-ifsc")).toHaveValue(fields.ifsc));
+    expect(input("signup-acct-no")).toHaveValue("009876543210");
+    expect(input("signup-acct-no-confirm")).toHaveValue("");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
   it("lets the worker skip payout setup without presenting any UPI input", async () => {
     await open();
     expect(screen.getByText(/Bank details are optional/)).toBeInTheDocument();

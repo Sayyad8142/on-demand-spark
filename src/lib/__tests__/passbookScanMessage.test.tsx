@@ -12,21 +12,35 @@ describe("partial scan results", () => {
     render(<BankDetailsForm onSubmitted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
   };
-  it("fills the three readable fields and shows the compact review message", async () => {
+  it("fills three readable fields and reports partial extraction", async () => {
     await scanWith({ holder: "", account: "50100123456789", ifsc: "HDFC0001234", bankName: "HDFC Bank" });
-    expect(await screen.findByText("Bank details detected. Please review and confirm.")).toBeInTheDocument();
+    expect(await screen.findByText("Some bank details could not be read. Please complete the missing fields.")).toBeInTheDocument();
     expect(screen.getByLabelText("IFSC code")).toHaveValue("HDFC0001234");
     expect(screen.getByLabelText("Bank account number")).toHaveValue("50100123456789");
     expect(screen.getByLabelText("Confirm account number")).toHaveValue("50100123456789");
   });
   it("fills a single readable field instead of rejecting the scan", async () => {
     await scanWith({ holder: "", account: "", ifsc: "HDFC0001234", bankName: "" });
-    expect(await screen.findByText("Bank details detected. Please review and confirm.")).toBeInTheDocument();
+    expect(await screen.findByText("Some bank details could not be read. Please complete the missing fields.")).toBeInTheDocument();
     expect(screen.getByLabelText("IFSC code")).toHaveValue("HDFC0001234");
+  });
+  it("does not call a branch-only scan complete", async () => {
+    await scanWith({ holder: "", account: "", ifsc: "", bankName: "", branch: "TEST ROAD" });
+    expect(await screen.findByText("Some bank details could not be read. Please complete the missing fields.")).toBeInTheDocument();
+    expect(screen.queryByText("Bank details detected. Please review and confirm.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Bank account number")).toHaveValue("");
+  });
+  it("fills all required fields before reporting complete extraction", async () => {
+    await scanWith({ holder: "ASHA RAO", account: "00123456789", ifsc: "SBIN0004321", bankName: "State Bank of India" });
+    expect(await screen.findByText("Bank details detected. Please review and confirm.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Account holder name")).toHaveValue("ASHA RAO");
+    expect(screen.getByLabelText("Bank name")).toHaveValue("State Bank of India");
+    expect(screen.getByLabelText("Bank account number")).toHaveValue("00123456789");
+    expect(screen.getByLabelText("IFSC code")).toHaveValue("SBIN0004321");
   });
   it("shows a scan failure only when nothing was read", async () => {
     await scanWith({ holder: "", account: "", ifsc: "", bankName: "" });
-    expect(await screen.findByText("No bank details could be read. Retake a clear photo or enter the details manually.")).toBeInTheDocument();
+    expect(await screen.findByText("Unable to read bank details. Please retake the photo or enter your details manually.")).toBeInTheDocument();
   });
 });
 

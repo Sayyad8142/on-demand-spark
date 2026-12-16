@@ -180,9 +180,11 @@ export default function Auth() {
     const result = scanToForm(fields);
     if (result.holder) setSignUpAccountHolderName(current => current || result.holder);
     if (result.account) {
-      const nextAccount = signUpBankAccountNumber || result.account;
-      setSignUpBankAccountNumber(nextAccount);
-      setSignUpConfirmAccountNumber(nextAccount === result.account ? result.confirmation : "");
+      setSignUpBankAccountNumber(current => {
+        const nextAccount = current || result.account;
+        setSignUpConfirmAccountNumber(nextAccount === result.account ? result.confirmation : "");
+        return nextAccount;
+      });
     }
     if (result.ifsc) setSignUpIfscCode(current => current || result.ifsc);
     if (result.bankName) setSignUpBankName(current => current || result.bankName);

@@ -1,3 +1,9 @@
+# Bank scan reliability — 16 Dec 2026
+- [x] Reproduced original SBI branch-only extraction and misleading success locally; no document upload or financial action.
+- [x] Correct partial/failure messages, clipped labels, local region recovery and manual-edit preservation.
+- [ ] Finish regression/build verification and report original-image limitations.
+- [ ] Original SBI full extraction and installed Android/iOS verification — do not claim resolved until confirmed.
+
 # Security completion — 16 Dec 2026 (continuing 611efd00, preserving 48042073)
 - [x] Finished tested User/Admin compatibility and signed-QR handoffs; one prompt per project.
 - [x] Deployed verified own-worker/own-offer diagnostic endpoint and policy 014; tests/rollback/live rejection checks passed.

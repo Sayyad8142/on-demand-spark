@@ -1,6 +1,10 @@
 export const bankSelfServiceMessages = {
   en: { Not_Added: "Not Added", Registering: "Registering", Ready_for_Payouts: "Ready for Payouts", Correction_Required: "Correction Required" } as Record<string, string>,
   hi: {
+    Scanning_your_bank_document: "आपका बैंक दस्तावेज़ पढ़ा जा रहा है…",
+    Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "कुछ बैंक विवरण पढ़े नहीं जा सके। कृपया बाकी विवरण भरें।",
+    Unable_to_read_bank_details_Please_retake_the_photo_or_enter_your_details_manually: "बैंक विवरण पढ़े नहीं जा सके। कृपया दोबारा फोटो लें या विवरण खुद भरें।",
+    Scanning_could_not_finish_Please_retry_Camera_or_Gallery_or_enter_your_details_manually: "स्कैन पूरा नहीं हो सका। कैमरा या गैलरी से फिर कोशिश करें या विवरण खुद भरें।",
     Branch_name: "शाखा का नाम",
     For_your_review_only_not_submitted_to_the_bank: "केवल आपकी जाँच के लिए; बैंक को नहीं भेजा जाता।",
     This_image_format_cannot_be_opened_Choose_a_JPG_or_PNG_photo: "यह फोटो नहीं खुल सकती। JPG या PNG फोटो चुनें।",
@@ -70,6 +74,10 @@ export const bankSelfServiceMessages = {
     Didi_Now_sends_your_payouts_to_this_bank_account: "Didi Now आपका भुगतान इसी बैंक खाते में भेजता है।",
   },
   te: {
+    Scanning_your_bank_document: "మీ బ్యాంక్ పత్రాన్ని చదువుతున్నాము…",
+    Some_bank_details_could_not_be_read_Please_complete_the_missing_fields: "కొన్ని బ్యాంక్ వివరాలు చదవలేకపోయాం. దయచేసి మిగిలిన వివరాలు నింపండి.",
+    Unable_to_read_bank_details_Please_retake_the_photo_or_enter_your_details_manually: "బ్యాంక్ వివరాలు చదవలేకపోయాం. మళ్లీ ఫోటో తీయండి లేదా వివరాలు స్వయంగా నమోదు చేయండి.",
+    Scanning_could_not_finish_Please_retry_Camera_or_Gallery_or_enter_your_details_manually: "స్కాన్ పూర్తి కాలేదు. కెమెరా లేదా గ్యాలరీతో మళ్లీ ప్రయత్నించండి లేదా వివరాలు స్వయంగా నమోదు చేయండి.",
     Branch_name: "శాఖ పేరు",
     For_your_review_only_not_submitted_to_the_bank: "మీ సమీక్ష కోసం మాత్రమే; బ్యాంకుకు పంపబడదు.",
     This_image_format_cannot_be_opened_Choose_a_JPG_or_PNG_photo: "ఈ చిత్రాన్ని తెరవలేము. JPG లేదా PNG ఫోటోను ఎంచుకోండి.",

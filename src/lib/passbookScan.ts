@@ -1,6 +1,6 @@
 import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { countPassbookFields, mergePassbookReadings, parsePassbookText, PASSBOOK_FIELD_COUNT, type PassbookFields } from "./passbookText";
+import { countPassbookFields, hasRequiredPassbookFields, mergeDocumentReadings, parsePassbookText, PASSBOOK_FIELD_COUNT, type PassbookFields } from "./passbookText";
 import { binarize, crop, documentBounds, rotate90, sharpen, splitWideGaps, stretchContrast, toGray, type Gray } from "./passbookImage";
 
 export type PassbookSource = "camera" | "gallery";
@@ -10,10 +10,10 @@ export const hasNativePassbookScanner = () => Capacitor.getPlatform() === "andro
 /** Parses every native reading separately and keeps only values the readings agree on. */
 export function fieldsFromReadings(texts: string[]): PassbookFields {
   const readings = texts.filter((t) => typeof t === "string" && t.trim()).map(parsePassbookText);
-  return mergePassbookReadings(readings);
+  return mergeDocumentReadings(readings);
 }
 
-type TesseractLine = { text: string; bbox: { y0: number; y1: number }; words?: Array<{ text: string; bbox: { x0: number; x1: number } }> };
+type TesseractLine = { text: string; bbox: { x0?: number; x1?: number; y0: number; y1: number }; words?: Array<{ text: string; bbox: { x0: number; x1: number } }> };
 type TesseractData = { text: string; blocks?: Array<{ paragraphs?: Array<{ lines?: TesseractLine[] }> }> | null };
 
 /** Rebuilds Tesseract output line by line, splitting at wide gaps (e.g. pattern noise beside a name). */
@@ -59,7 +59,6 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
   ctx.drawImage(bitmap, 0, 0, source2d.width, source2d.height);
   bitmap.close();
   let gray = toGray(ctx.getImageData(0, 0, source2d.width, source2d.height).data, source2d.width, source2d.height);
-  source2d.width = 0; source2d.height = 0;
   const bounds = documentBounds(gray);
   // Keep the full page first: stamps/shadows can fool automatic page bounds.
   const pageCrop = bounds ? crop(gray, bounds) : null;
@@ -71,12 +70,18 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
   const canvases: HTMLCanvasElement[] = [];
   try {
     worker = await createWorker("eng", 1, { cacheMethod: "none", logger: () => {}, errorHandler: () => {} });
+    if (signal?.aborted) throw new Error("cancelled");
+    // Preserve a colour reading as well: grayscale can erase thin, faded letter strokes.
+    const original = await worker.recognize(source2d, {}, { text: true, blocks: true });
+    const originalReadings = [original.data.text || "", textFromTesseract(original.data as TesseractData)].map(parsePassbookText);
     const read = async (img: Gray) => {
       if (signal?.aborted) throw new Error("cancelled");
       const canvas = toCanvas(img); canvases.push(canvas);
-      const { data } = await worker!.recognize(canvas, {}, { text: true, blocks: true });
-      if (signal?.aborted) throw new Error("cancelled");
-      return { fields: parsePassbookText(textFromTesseract(data as TesseractData)), confidence: Number(data.confidence) || 0 };
+      try {
+        const { data } = await worker!.recognize(canvas, {}, { text: true, blocks: true });
+        if (signal?.aborted) throw new Error("cancelled");
+        return { fields: fieldsFromReadings([textFromTesseract(data as TesseractData), data.text || ""]), confidence: Number(data.confidence) || 0 };
+      } finally { canvas.width = 0; canvas.height = 0; canvases.pop(); }
     };
     // Gallery documents may be sideways or upside down in either aspect ratio.
     const turns = [0, 1, -1, 2];
@@ -90,15 +95,41 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
     }
     const orient = (img: Gray) => rotate(img, best.turn);
     // Up to three clean-ups of the same photo; a field keeps the value most passes agree on.
-    const readings = [best.fields];
-    const merged = () => mergePassbookReadings(readings);
+    const readings = [...originalReadings, best.fields];
+    const merged = () => mergeDocumentReadings(readings);
+    // Colourful covers can dominate whole-page contrast. Enhance each half independently,
+    // keeping the entire page readings too; never change uncertain digits to make a match.
+    const upright = orient(gray);
+    if (!hasRequiredPassbookFields(merged())) {
+      for (const y of [0, Math.floor(upright.height / 2)]) {
+        const region = crop(upright, { x: 0, y, width: upright.width, height: y === 0 ? Math.floor(upright.height / 2) : upright.height - y });
+        readings.push((await read(stretchContrast(region))).fields);
+      }
+    }
     if (pageCrop && countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(pageCrop))).fields);
     if (countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(enhanced))).fields);
     if (countPassbookFields(merged()) < PASSBOOK_FIELD_COUNT) readings.push((await read(orient(binarize(enhanced)))).fields);
-    return merged();
+    // Re-read recognised labelled lines in their original colour and geometry. No
+    // image-specific coordinates; numeric fields still go through conflict-safe voting.
+    const lines = (original.data as TesseractData).blocks?.flatMap(b => b.paragraphs?.flatMap(p => p.lines ?? []) ?? []) ?? [];
+    const refined: PassbookFields[] = [];
+    await worker.setParameters({ tessedit_pageseg_mode: "7" as import("tesseract.js").PSM });
+    for (const line of lines.filter(l => /(?:^|\b)(?:name|[‘'’]?ame|account|ccount|IFSC|branch)\s*(?:no\.?|code|name)?\s*[:：]/i.test(l.text)).slice(0, 8)) {
+      if (signal?.aborted) throw new Error("cancelled");
+      const bb = line.bbox;
+      if (bb.x0 === undefined || bb.x1 === undefined) continue;
+      const left = Math.max(0, bb.x0 - 5), top = Math.max(0, bb.y0 - 5);
+      const { data } = await worker.recognize(source2d, { rectangle: { left, top, width: Math.min(source2d.width, bb.x1 + 5) - left, height: Math.min(source2d.height, bb.y1 + 5) - top } });
+      refined.push(parsePassbookText(data.text || ""));
+    }
+    const refinement = mergeDocumentReadings(refined);
+    readings.push(...refined, refinement);
+    const result = merged();
+    return result;
   } finally {
     signal?.removeEventListener("abort", cancel);
     if (worker) await worker.terminate().catch(() => {});
+    source2d.width = 0; source2d.height = 0;
     for (const canvas of canvases) { canvas.width = 0; canvas.height = 0; }
   }
 }

@@ -29,9 +29,11 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     // Never replace details the worker has already typed while recognition runs.
     if (result.holder && !edited.current.holder) setHolder(result.holder);
     if (result.account) {
-      const nextAccount = account || result.account;
-      setAccount(nextAccount);
-      setConfirmation(nextAccount === result.account ? result.confirmation : "");
+      setAccount(current => {
+        const nextAccount = current || result.account;
+        setConfirmation(nextAccount === result.account ? result.confirmation : "");
+        return nextAccount;
+      });
     }
     if (result.ifsc && !edited.current.ifsc) setIfsc(result.ifsc);
     if (result.bankName && !edited.current.bankName) setBankName(result.bankName);

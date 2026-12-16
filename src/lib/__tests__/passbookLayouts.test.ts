@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parsePassbookText } from '../passbookText';
+import { mergeDocumentReadings, parsePassbookText } from '../passbookText';
 import { textFromTesseract } from '../passbookScan';
 
 describe('multi-section bank documents (invented account fixtures)', () => {
+  it('leaves conflicting name spellings blank even when a damaged reading repeats', () => {
+    const fields = { holder: 'ASHA RAO', account: '00123456789', ifsc: 'SBIN0004321', bankName: 'State Bank of India', branch: 'TEST ROAD' };
+    expect(mergeDocumentReadings([fields, { ...fields, holder: 'ASHA RAD', branch: 'TEST RDAD' }, { ...fields, holder: 'ASHA RAD', branch: 'TEST RDAD' }])).toMatchObject({ holder: '', branch: '', account: fields.account, ifsc: fields.ifsc });
+  });
   it('reads SBI columns without treating CIF, MICR or nominee numbers as accounts', () => {
     expect(parsePassbookText('STATE BANK OF INDIA\nName: ASHA RAO    CIF No: 99887766554\nAccount No: 00123456789    Nominee Registration No: 99887766\nIFSC: SBIN0004321    Branch Name: TEST ROAD\nMICR: 500002011')).toMatchObject({ holder: 'ASHA RAO', account: '00123456789', ifsc: 'SBIN0004321', bankName: 'State Bank of India', branch: 'TEST ROAD' });
   });
@@ -17,6 +21,11 @@ describe('multi-section bank documents (invented account fixtures)', () => {
   });
   it.each(['HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Union Bank of India', 'Canara Bank', 'Bank of Baroda', 'Telangana Grameena Bank'])('recognizes visible %s headings', bank => {
     expect(parsePassbookText(`${bank}\nAccount No: 001234567890`).bankName).toBe(bank);
+  });
+  it('reads edge-clipped labels without selecting unrelated identifiers', () => {
+    expect(parsePassbookText("SBI PASS BOOK\n‘ame: ASHA RAO\nccount No.: 00123456789\nCIF No: 99887766554\nIFSC: SBIN0004321")).toMatchObject({ holder: "ASHA RAO", account: "00123456789", bankName: "State Bank of India", ifsc: "SBIN0004321" });
+    expect(parsePassbookText("Nominee ccount No.: 00123456789").account).toBe("");
+    expect(parsePassbookText("SBI will never ask for your PIN").bankName).toBe("");
   });
   it('leaves identifiers and damaged documents unfilled', () => {
     expect(parsePassbookText('CIF No: 99887766554\nMICR: 500002011\nNominee Registration No: 00123456789\nMobile: 9988776655').account).toBe('');
