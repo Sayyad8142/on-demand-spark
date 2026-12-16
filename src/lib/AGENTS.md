@@ -66,3 +66,5 @@
 
 # Offer observation transport
 - Preserve original observation time/state and numeric dispatch generation through bounded account-scoped ACK/report retries; notification taps never become FCM receipts, and native/network evidence piggybacks on existing authenticated requests. Why: diagnostics cannot authorize responses, invent delivery or add polling; Admin owns final classification/backend corrections.
+
+- Native/network diagnostic batches stay OFF until authenticated hosted ingestion is verified; existing canonical ACKs remain enabled. Why: a source snapshot or successful heartbeat alone cannot prove batch compatibility.

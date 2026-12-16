@@ -73,6 +73,25 @@ object BackendSync {
         return BackgroundAuthRules.classify(code, true)
     }
 
+    /** Upgrade-only check: never infer ownership from local preferences or decoded JWT claims. */
+    fun legacyPendingOwner(ctx: Context, body: JSONObject): BackgroundAuthRules.Outcome {
+        val jwt = freshSessionJwt(ctx) ?: return BackgroundAuthRules.Outcome.WAIT_FOR_LOGIN
+        val original = body.optString("user_id").ifBlank { body.optString("worker_id") }
+        if (original.isBlank()) return BackgroundAuthRules.Outcome.DROP
+        return try {
+            val connection = (URL("$SUPABASE_URL/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"; connectTimeout = 8000; readTimeout = 8000
+                setRequestProperty("apikey", ANON_KEY); setRequestProperty("Authorization", "Bearer $jwt")
+            }
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) return BackgroundAuthRules.classify(code, true)
+                val verified = JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).optString("id")
+                if (BackgroundAuthRules.legacyOwnerMatches(original, verified)) BackgroundAuthRules.Outcome.OK else BackgroundAuthRules.Outcome.DROP
+            } finally { connection.disconnect() }
+        } catch (_: Exception) { BackgroundAuthRules.Outcome.RETRY_LATER }
+    }
+
     /**
      * Notify backend that an FCM booking alert reached the device, the popup
      * was rendered, or that a hard failure occurred.
@@ -392,7 +411,7 @@ object BackendSync {
             put("app_platform", "android")
             put("attempt", attempt)
             put("device_info", JSONObject().apply {
-                put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, offerGeneration))
+                if (ObservationRules.DIAGNOSTIC_BATCH_UPLOAD_ENABLED) put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, offerGeneration))
                 put("oem", "${Build.MANUFACTURER}/${Build.MODEL}")
                 put("android_version", Build.VERSION.RELEASE)
                 put("sdk", Build.VERSION.SDK_INT)
@@ -491,7 +510,7 @@ object BackendSync {
             put("extra", JSONObject(extra?.toString() ?: "{}").apply {
                 if (!has("client_event_at")) put("client_event_at", ObservationRules.iso())
                 put("delivery_verdict", "unverified")
-                put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, optInt("offer_generation", 0).takeIf { it > 0 }))
+                if (ObservationRules.DIAGNOSTIC_BATCH_UPLOAD_ENABLED) put("native_observations", NotificationDiagnostics.batch(ctx, bookingRequestId, optInt("offer_generation", 0).takeIf { it > 0 }))
             })
         }
 
@@ -716,7 +735,7 @@ object BackendSync {
             put("device_manufacturer", Build.MANUFACTURER.lowercase())
             if (!fcmToken.isNullOrBlank()) put("fcm_token", fcmToken)
             put("device_info", JSONObject().apply {
-                put("native_observations", NotificationDiagnostics.batch(ctx, null, null))
+                if (ObservationRules.DIAGNOSTIC_BATCH_UPLOAD_ENABLED) put("native_observations", NotificationDiagnostics.batch(ctx, null, null))
                 put("observed_at", ObservationRules.iso())
                 put("activity_source", appState)
                 put("foreground_open_observed", appState in setOf("open", "login", "foreground") && MainActivity.appStateForDiagnostics() == "foreground")

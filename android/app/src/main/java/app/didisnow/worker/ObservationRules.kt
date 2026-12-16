@@ -6,6 +6,9 @@ object ObservationRules {
     fun iso(at: Long = System.currentTimeMillis()): String = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
         timeZone = java.util.TimeZone.getTimeZone("UTC")
     }.format(java.util.Date(at))
+    // Activate only after authenticated hosted native/network ingestion is verified.
+    // Existing canonical booking ACKs remain active and unchanged.
+    const val DIAGNOSTIC_BATCH_UPLOAD_ENABLED = false
     const val MAX_EVENTS = 50
     const val BATCH_SIZE = 12
     const val MAX_AGE_MS = 24L * 60 * 60 * 1000

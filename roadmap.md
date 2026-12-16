@@ -1,3 +1,9 @@
+# Final consolidated Worker release readiness — 16 Dec 2026
+- [x] Confirmed approved commit ancestry, unchanged OCR recognition and 10.0.10 / 110 source metadata; latest confirmation correction e592aaf4 included.
+- [x] Checked hosted lifecycle/ownership contracts; new native/network diagnostic batches held OFF pending authenticated ingestion verification.
+- [x] Complete regressions: 176 files / 1,722 tests passed; build/typecheck, Android sync/hash verification, native rules/fixture compilation and consolidated Mac/device report complete.
+- [ ] Play maximum code, existing upload-key signing, physical Android and authenticated Admin ingestion — require owner/store/isolated environment access; no iOS target.
+
 # Booking acceptance implementation — 16 Dec 2026
 - [x] Implemented original-time/generation ACKs, native metadata synchronization, account-scoped retries and conservative diagnostics without changing booking authority.
 - [x] Hosted refusal/source contracts checked; 176 files / 1,722 tests passed, native rule/fixture compilation, production build/Android sync/bundle verification and consolidated release/rollback report complete.

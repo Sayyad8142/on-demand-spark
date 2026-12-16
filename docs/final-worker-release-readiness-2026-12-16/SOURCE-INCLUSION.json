@@ -1,0 +1,77 @@
+{
+  "baseline": "e592aaf4116068d1ae566c67d3b432a4afd1c3b7",
+  "candidate": {
+    "version": "10.0.10",
+    "build": 110,
+    "play_maximum_verified": false
+  },
+  "ancestry": {
+    "acceptance": {
+      "commit": "35c50dd8",
+      "included": true
+    },
+    "latest_confirmation": {
+      "commit": "e592aaf4",
+      "included": true
+    },
+    "bank_design": {
+      "commit": "57787935",
+      "included": true
+    },
+    "ocr": {
+      "commit": "42f6a949",
+      "included": true
+    },
+    "step_retirement": {
+      "commit": "eae68867",
+      "included": true
+    },
+    "approved_score_policy": {
+      "commit": "8b227ec9",
+      "included": true
+    },
+    "edge_security": {
+      "commit": "611efd00",
+      "included": true
+    },
+    "diagnostic_ownership": {
+      "commit": "f6abf60f",
+      "included": true
+    },
+    "native_tap_security": {
+      "commit": "2469ce78",
+      "included": true
+    },
+    "closing_otp": {
+      "commit": "322a0705",
+      "included": true
+    }
+  },
+  "unchanged_ocr": {
+    "src/lib/passbookScan.ts": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "fc848ab6c325f45fda2f357a3bf10e2089f9480a48d4aa28a6d8bc5f924944cd"
+    },
+    "src/lib/passbookImage.ts": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "e59c9f43cd157feda235905df29f7ef2ce9ad3c05f66f22543fc5fc0e9a1fb1d"
+    },
+    "src/lib/passbookConfidence.ts": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "d8e98fb93fd1e50dcd645b3ef232323c90b4ab571696d5c2530d82936144e680"
+    },
+    "src/lib/passbookDirectory.ts": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "a6e1be75f6754f9c86021c3cafecc40dfd3302af6b4f59f8342359145d09b522"
+    },
+    "android/app/src/main/java/app/didisnow/worker/PassbookScannerPlugin.kt": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "1f11219cb328103b02be619caf7fa16c62d0b71ceecf700c02039d8507c91347"
+    },
+    "android/app/src/main/java/app/didisnow/worker/PassbookOcrRules.kt": {
+      "unchanged_since_42f6a949": true,
+      "sha256": "1bd0c5452edea421810969c62d004bee3431189a6a815f9f87de871ef37f7dd6"
+    }
+  },
+  "ios_target_present": false
+}

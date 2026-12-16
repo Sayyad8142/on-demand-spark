@@ -1,0 +1,16 @@
+{
+  "byte_equal_to_dist": true,
+  "gated_heartbeat": [
+    {
+      "file": "android/app/src/main/assets/public/assets/App-DPuuD4jB.js",
+      "gate_variable": "l0",
+      "gate_false_literal": true,
+      "builder_excerpt": "...l0?{diagnostic_observations:u0()}:{},observed_at:new Date().toISOString("
+    }
+  ],
+  "source_contract_preserved": {
+    "canonical_client_time_in_bundle": true,
+    "network_batch_gate_false_in_source": true,
+    "native_batch_gate_false": true
+  }
+}

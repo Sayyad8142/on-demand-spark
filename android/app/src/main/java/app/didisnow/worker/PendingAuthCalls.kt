@@ -49,10 +49,25 @@ object PendingAuthCalls {
         for (i in 0 until items.length()) {
             val o = items.optJSONObject(i) ?: continue
             if (accountEpoch != AckQueue.generation(ctx)) return
-            if (o.optLong("account_epoch", -1L) != accountEpoch) continue
+            val storedEpoch = o.optLong("account_epoch", -1L)
+            if (storedEpoch >= 0 && storedEpoch != accountEpoch) continue
             val attempts = o.optInt("attempts", 0)
             if (!BackgroundAuthRules.keepPending(now, o.optLong("created", 0L), attempts)) continue
             val body = o.optJSONObject("body") ?: continue
+            if (storedEpoch < 0) {
+                when (BackendSync.legacyPendingOwner(ctx, body)) {
+                    BackgroundAuthRules.Outcome.OK -> o.put("account_epoch", accountEpoch)
+                    BackgroundAuthRules.Outcome.DROP -> continue
+                    else -> { keep.put(o.put("attempts", attempts + 1)); continue }
+                }
+            }
+            if (accountEpoch != AckQueue.generation(ctx)) return
+            // Old queued bodies can carry a pre-gate batch; strip it without altering the original observation.
+            if (!ObservationRules.DIAGNOSTIC_BATCH_UPLOAD_ENABLED) {
+                body.remove("native_observations"); body.remove("diagnostic_observations")
+                body.optJSONObject("device_info")?.apply { remove("native_observations"); remove("diagnostic_observations") }
+                body.optJSONObject("extra")?.apply { remove("native_observations"); remove("diagnostic_observations") }
+            }
             when (BackendSync.authedPost(ctx, o.optString("endpoint"), body)) {
                 BackgroundAuthRules.Outcome.OK, BackgroundAuthRules.Outcome.DROP -> {}
                 else -> keep.put(o.put("attempts", attempts + 1))

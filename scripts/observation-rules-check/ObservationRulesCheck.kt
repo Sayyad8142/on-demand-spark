@@ -1,6 +1,12 @@
 import app.didisnow.worker.ObservationRules as O
 import app.didisnow.worker.HeartbeatRules as H
+import app.didisnow.worker.BackgroundAuthRules as B
 fun main() {
+    check(B.legacyOwnerMatches("same-account", "same-account"))
+    check(!B.legacyOwnerMatches("previous-account", "current-account"))
+    check(!B.legacyOwnerMatches(null, "current-account"))
+    check(!B.legacyOwnerMatches("same-account", null))
+    check(!O.DIAGNOSTIC_BATCH_UPLOAD_ENABLED)
     check(O.watchdogDeadline(99, null) == 99L)
     check(O.watchdogDeadline(99, 199) == 99L)
     check(O.watchdogDeadline(0, 199) == 199L)
@@ -16,5 +22,5 @@ fun main() {
     check(H.appStateFor("open", false) == "background")
     check(H.appStateFor("foreground", true) == "foreground")
     check(H.appStateFor("fcm_received", true) == "background")
-    println("15 native observation/activity rule checks passed")
+    println("20 native observation/activity rule checks passed")
 }

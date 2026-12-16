@@ -5,18 +5,20 @@ vi.mock('@capacitor/core',()=>({Capacitor:{getPlatform:()=> 'android',isNativePl
 vi.mock('@capacitor/push-notifications',()=>({PushNotifications:{checkPermissions:h.permission}}));
 vi.mock('@/lib/installedVersion',()=>({loadInstalledVersion:h.installed}));
 import {sendWorkerHeartbeat} from '../workerHeartbeat';
-import {clearDiagnostics,recordDiagnostic} from '../diagnosticsSync';
+import {clearDiagnostics,recordDiagnostic,pendingDiagnostics} from '../diagnosticsSync';
 beforeEach(()=>{vi.clearAllMocks();clearDiagnostics();h.session.mockResolvedValue({data:{session:{access_token:'synthetic',user:{id:'own'}}}});h.permission.mockResolvedValue({receive:'denied'});h.installed.mockResolvedValue({version:'10.0.10',build:110,platform:'android',source:'native'});h.invoke.mockResolvedValue({data:{ok:true},error:null});});
 it('denied permission and actual version/build use the hosted top-level contract',async()=>{
  await sendWorkerHeartbeat('own-worker','interval');
  expect(h.invoke.mock.calls[0][1].body).toMatchObject({worker_id:'own-worker',app_version:'10.0.10',build_number:110,notification_permission:'denied',notification_permission_granted:false,heartbeat_reason:'interval',device_info:{foreground_open_observed:false}});
 });
 it('unknown permission does not overwrite a known permission as denied',async()=>{h.permission.mockRejectedValue(Error('unsupported'));await sendWorkerHeartbeat('own-worker','open');expect(h.invoke.mock.calls[0][1].body).not.toHaveProperty('notification_permission_granted');expect(h.invoke.mock.calls[0][1].body.device_info.notification_permission).toBe('unknown');});
-it('last-known availability and network observations use existing heartbeat without extra calls',async()=>{
+it('last-known availability uses heartbeat while unverified network batch uploads stay gated',async()=>{
  recordDiagnostic('network_lost',{},Date.now()-1000);
  await sendWorkerHeartbeat('own-worker','foreground',{is_available:false,is_busy:false,observed_at:'2026-12-16T10:00:00Z',source:'server_profile_cache'});
+ expect(pendingDiagnostics()).toHaveLength(1);
  expect(h.invoke).toHaveBeenCalledTimes(1);
- expect(h.invoke.mock.calls[0][1].body.device_info).toMatchObject({availability_last_known:{is_available:false,observed_at:'2026-12-16T10:00:00Z'},diagnostic_observations:[{kind:'network_lost'}]});
+ expect(h.invoke.mock.calls[0][1].body.device_info).not.toHaveProperty('diagnostic_observations');
+ expect(h.invoke.mock.calls[0][1].body.device_info).toMatchObject({availability_last_known:{is_available:false,observed_at:'2026-12-16T10:00:00Z'}});
 });
 it('expired or absent authentication never sends an anonymous heartbeat',async()=>{h.session.mockResolvedValue({data:{session:null}});await sendWorkerHeartbeat('own-worker','open');expect(h.invoke).not.toHaveBeenCalled();});
 it('unknown native version never overwrites installed version metadata',async()=>{h.installed.mockResolvedValue({version:'Unknown',build:null,platform:'android',source:'unknown'});await sendWorkerHeartbeat('own-worker','interval');expect(h.invoke.mock.calls[0][1].body).not.toHaveProperty('app_version');});

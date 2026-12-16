@@ -1,4 +1,4 @@
-import { diagnosticHeartbeatBatch } from "./diagnosticsSync";
+import { diagnosticHeartbeatBatch, DIAGNOSTICS_SERVER_SYNC_ENABLED } from "./diagnosticsSync";
 /**
  * Worker heartbeat — calls the worker-heartbeat edge function.
  *
@@ -116,7 +116,7 @@ export async function sendWorkerHeartbeat(
           notification_permission: deviceInfo.notification_permission,
           notification_permission_granted: deviceInfo.notification_permission === "granted",
         } : {}),
-        device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), diagnostic_observations: diagnosticHeartbeatBatch(), observed_at: new Date().toISOString(), activity_source: reason,
+        device_info: { ...deviceInfo, ...(availability ? { availability_last_known: availability } : {}), ...(DIAGNOSTICS_SERVER_SYNC_ENABLED ? { diagnostic_observations: diagnosticHeartbeatBatch() } : {}), observed_at: new Date().toISOString(), activity_source: reason,
           foreground_open_observed: ["open", "login", "foreground"].includes(reason) && document.visibilityState === "visible" },
     };
     let { data, error } = await supabase.functions.invoke("worker-heartbeat", { body });

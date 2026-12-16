@@ -1,5 +1,7 @@
 # Worker mobile release candidate 10.0.10 (110)
 
+**Superseded release-readiness status:** use `docs/final-worker-release-readiness-2026-12-16/REPORT.md` and the final readiness commit, which also includes e592aaf4. New native/network batches are held OFF pending authenticated hosted ingestion; existing ACKs remain active. The earlier package is not the latest consolidated release.
+
 Source candidate advanced from 109 with the repository's release planner. **110 is not claimed to exceed the latest Play upload**: the highest code across all tracks and drafts is not available here. Confirm it before signing; use the planner to advance both version files together if required. Mandatory Update policy is unchanged.
 
 ## Android on the Mac

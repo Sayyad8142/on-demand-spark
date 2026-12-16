@@ -14,6 +14,10 @@ object BackgroundAuthRules {
     /** WorkManager retries for keepalive / boot sync before giving up. */
     const val WORKER_MAX_RUNS = 5
 
+    /** Legacy local queue records may migrate only after a server-verified login matches their original owner. */
+    fun legacyOwnerMatches(original: String?, verifiedUid: String?): Boolean =
+        !original.isNullOrBlank() && !verifiedUid.isNullOrBlank() && original == verifiedUid
+
     enum class Outcome { OK, RETRY_LATER, WAIT_FOR_LOGIN, DROP }
 
     /** 401/403 after one forced refresh = wait for the worker to sign in; never loop. */

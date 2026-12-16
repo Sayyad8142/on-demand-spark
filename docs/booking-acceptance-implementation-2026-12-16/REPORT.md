@@ -1,5 +1,7 @@
 # Worker booking acceptance implementation — consolidated report
 
+**Superseded release-readiness status:** use `docs/final-worker-release-readiness-2026-12-16/REPORT.md` and the final readiness commit, which also includes e592aaf4. New native/network batches are held OFF pending authenticated hosted ingestion; existing ACKs remain active. The earlier package is not the latest consolidated release.
+
 Date: 16 December 2026. Approved audit: 48042073. Pre-request source: 57787935 (working OCR 42f6a949 and bank redesign preserved). Candidate: **10.0.10 / 110**. This is implemented Worker source and Android release preparation, not another proposed audit. Mobile publication, Mandatory Update, shared SQL and Edge deployment were not performed.
 
 ## Corrections implemented
