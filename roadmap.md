@@ -4,7 +4,9 @@
 - [x] Stage and install the approved additive own-account backend functions; preserve offline security tests, rollback and production approval evidence.
 - [x] Run final frontend regressions (210 files / 1,957 tests), type/build checks, production build and Android sync; 109 asset hashes match; fresh live/simulated browser evidence and 152/152 native tests passed.
 - [x] Verify live eligible/unregistered/restricted responses, en/hi/te signup handoff, zero refused-account OTP, real SMS send/resend, incorrect-code refusal and masked Auth logs; no duplicate account or worker change.
-- [ ] Release remains blocked on confirmed real-OTP Home login/own-session recheck, physical Android/old-installed-build verification and signing/Play checks.
+- [x] Confirm real OTP authentication and Home navigation, live own-session and legacy verified-phone checks, offline/resend recovery, native app reopen and zero duplicate account mapping.
+- [x] Complete final Android build/sync (108/108 assets), unsigned APK/AAB inspection and 20 suites / 156 native tests; remove full SMS content from native logs/forwarding with parser coverage.
+- [ ] Play release remains blocked on physical SMS-autofill confirmation, isolated real two-account logout/switching, one older installed build, current Play maximum versionCode and existing-upload-key signing.
 
 # Partner app icon replacement — 17 Dec 2026
 - [x] Confirm supplied artwork, existing naming, and native platform targets.

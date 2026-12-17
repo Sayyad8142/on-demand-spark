@@ -75,24 +75,19 @@ public class SmsRetrieverPlugin extends Plugin {
                                 case CommonStatusCodes.SUCCESS:
                                     // Get SMS message contents
                                     String message = (String) extras.get(SmsRetriever.EXTRA_SMS_MESSAGE);
-                                    Log.d(TAG, "📱 SMS received: " + message);
+                                    Log.d(TAG, "📱 SMS received");
                                     
                                     if (message != null) {
-                                        // Extract 6-digit OTP
+                                        // Never log or forward the full SMS: it contains the login secret.
                                         String otp = extractOtp(message);
                                         if (otp != null) {
                                             Log.d(TAG, "✅ OTP extracted (len=" + otp.length() + ")");
-                                            
-                                            // Notify JS layer
                                             JSObject ret = new JSObject();
-                                            ret.put("message", message);
                                             ret.put("otp", otp);
                                             notifyListeners("smsReceived", ret);
                                         } else {
                                             Log.w(TAG, "⚠️ No OTP found in message");
-                                            JSObject ret = new JSObject();
-                                            ret.put("message", message);
-                                            notifyListeners("smsReceived", ret);
+                                            notifyListeners("smsReceived", new JSObject());
                                         }
                                     }
                                     break;
@@ -127,7 +122,7 @@ public class SmsRetrieverPlugin extends Plugin {
         });
     }
     
-    private String extractOtp(String message) {
+    static String extractOtp(String message) {
         // Try to find 6-digit OTP in the message
         Pattern pattern = Pattern.compile("\\b(\\d{6})\\b");
         Matcher matcher = pattern.matcher(message);
