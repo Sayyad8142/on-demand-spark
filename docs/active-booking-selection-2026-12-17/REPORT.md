@@ -24,7 +24,11 @@ Exact priority: started/in_progress; then accepted/on_the_way; then eligible ass
 - Existing regressions include slow/stalled/interrupted-network recovery, account-generation isolation, training, community-list refresh, OTP, update, payment/payout, notification and native-source safety rules.
 - Real running browser with isolated mocked backend: ongoing plus upcoming, old-server fallback after reopening, multiple ongoing warning, foreground recovery, en/hi/te warning, zero page errors. Screenshots saved here. No authenticated hosted worker or physical FCM verification is claimed.
 - Independent read-only review: zero behavioral findings. New-code lint warnings were corrected; inherited Home lint issues remain out of scope, repository-wide lint is not claimed clean.
-- Complete suite / production build / Android asset sync: final results recorded below after execution.
+- Complete final sequential regression: **195 files / 1,854 tests passed**, 299.86 seconds. Earlier parallel run had two unrelated PGlite setup timeouts; sequential rerun passed unchanged test limits and assertions.
+- Final `oj typecheck -b --noEmit`: **passed**. Production build: **passed**, 5.03 seconds; existing >500 kB chunk warning retained, no additional optimization.
+- Capacitor Android synchronization and permission/bundle guard: **passed**. **106 production files** byte-identical to Android copies; SHA-256 manifest in ASSET-CHECKSUMS.json. Environment-specific generated Gradle dependency paths were restored; the signing Mac regenerates them during its own sync.
+- Java/Kotlin native checks and full Gradle/signing: **not run this turn**, tools unavailable here; physical-device results remain pending, not passed.
+- Source correction commit: **9a849673**. Final asset/report commit follows this source without changing application logic.
 
 ## Required production migration
 `001_selection.sql` replaces only `get_my_active_booking()`. Transaction guard checks hosted baseline MD5 `5572a311264d801fdb9bc8f6fe559c6c`. Signature/legacy fields, safe columns, own-worker resolution, RLS/invoker, STABLE, search path and restricted grants retained. BASELINE.sql + ROLLBACK.sql restore the prior reader without modifying booking records. Separate execution approval required. No Edge deployment or Admin Panel code changes required for this selection correction; unexpected jobs require manual Admin investigation, not automatic repair. The earlier OTP Admin handoff remains separate and pending.

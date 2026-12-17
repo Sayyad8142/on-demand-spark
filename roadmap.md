@@ -1,7 +1,7 @@
 # Approved active-booking selection correction — 17 Dec 2026
-- [ ] Implement shared display priority, safe legacy fallback, realtime handoff and anomaly visibility; preserve scheduling/ownership/action rules.
-- [ ] Stage guarded server migration, compatibility audit and rollback; production execution requires separate approval.
-- [ ] Run complete regressions, browser checks, type/build/Android sync; prepare release and physical checklist.
+- [x] Implement shared display priority, safe legacy fallback, realtime handoff and anomaly visibility; preserve scheduling/ownership/action rules.
+- [x] Stage guarded server migration, compatibility audit and rollback; production execution requires separate approval.
+- [x] Complete regressions: 195 files / 1,854 tests; browser en/hi/te, type check, build/Android sync and 106 asset hashes verified; release/physical checklist prepared.
 - [ ] Production execution, physical Android and signing — wait for owner approval, isolated accounts/devices and signing environment.
 
 # Shared Start / End OTP recovery — 17 Dec 2026
