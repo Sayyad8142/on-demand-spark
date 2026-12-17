@@ -1,6 +1,5 @@
 import { displayText } from "@/i18n/display";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { signupMayUpdateExisting, ACCOUNT_RECOVERY_MESSAGE } from "@/lib/workerLinkage";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,8 @@ import { REGISTRATION_ERROR_TEXT, peekSignupBank, registerWorkerV2, takeSignupBa
 import { clearAccountBrowserData } from "@/lib/accountDataCleanup";
 import { errorMessage } from "@/lib/errorMessage";
 import type { PluginListenerHandle } from "@capacitor/core";
+import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
+import { useAuth } from "@/hooks/useAuth";
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 interface SmsReceived { otp?: string; message?: string }
@@ -50,12 +51,32 @@ export default function OtpVerify() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const { clearRejectedLoginSession } = useAuth();
   const { t } = useTranslation();
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [autoDetected, setAutoDetected] = useState(false);
   const [resendTimer, setResendTimer] = useState(30);
   const [canResend, setCanResend] = useState(false);
+  const resendInFlightRef = useRef(false);
+  const resendAttemptRef = useRef(0);
+  const resendAbortRef = useRef<AbortController | null>(null);
+  const otpMountedRef = useRef(true);
+  const cancelPendingResend = useCallback(() => {
+    resendAttemptRef.current += 1;
+    resendAbortRef.current?.abort();
+    resendAbortRef.current = null;
+    resendInFlightRef.current = false;
+    if (otpMountedRef.current) setLoading(false);
+  }, []);
+  useEffect(() => {
+    otpMountedRef.current = true;
+    return () => {
+      otpMountedRef.current = false;
+      resendAttemptRef.current += 1;
+      resendAbortRef.current?.abort();
+    };
+  }, []);
 
   // Get state from navigation, falling back to sessionStorage so a
   // page reload / live-update / app resume keeps the user on this page
@@ -182,6 +203,19 @@ export default function OtpVerify() {
     return cleaned.startsWith('91') ? `+${cleaned}` : `+91${cleaned}`;
   }
 
+  const rejectSignIn = useCallback(async (issue: SignInIssue, phone: string) => {
+    await clearRejectedLoginSession();
+    try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
+    clearAccountBrowserData();
+    saveSignInIssue(issue, phone);
+    toast({
+      title: t(issue === "not_registered" ? "auth.accountNotRegistered" : issue === "unavailable" ? "auth.error" : "auth.accountRestricted"),
+      description: t(issue === "not_registered" ? "auth.signUpFirst" : issue === "unavailable" ? "auth.accountVerificationFailed" : issue === "recovery_required" ? "auth.accountRecoveryRequired" : "auth.accountRestrictedDescription"),
+      variant: "destructive"
+    });
+    navigate("/auth", { replace: true });
+  }, [navigate, t, toast, clearRejectedLoginSession]);
+
   const handleVerifyOtp = useCallback(async () => {
     if (!state?.phone || otp.length !== 6) return;
 
@@ -199,19 +233,17 @@ export default function OtpVerify() {
       if (!data.user) throw new Error("No user returned");
 
       if (state.mode === 'signin') {
-        // Sign In flow: the server alone links this login to a worker record.
-        // Never re-point a worker record from the phone (account takeover risk).
-        // Now that the phone is verified, the server may say whether it is registered.
-        const { data: registered, error: lookupError } = await supabase.rpc('worker_phone_exists', { _phone: phone });
-        if (!lookupError && registered === false) {
-          await supabase.auth.signOut().catch(() => undefined);
-          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
-          clearAccountBrowserData();
-          try {
-            localStorage.setItem("didi-worker-auth-draft-v1", JSON.stringify({ activeTab: "signup", signUpPhone: phone.replace(/^\+91/, "") }));
-          } catch { /* storage unavailable */ }
-          toast({ title: t('auth.accountNotRegistered', 'Account not registered'), description: t('auth.signUpFirst', 'Please sign up first to create your account'), variant: "destructive" });
-          navigate("/auth", { replace: true });
+        // Revalidate after verification. The server derives both login and worker
+        // identity from this verified session; no client-supplied worker id is used.
+        let eligibility;
+        try {
+          eligibility = await revalidateSignInEligibility();
+        } catch {
+          await rejectSignIn("unavailable", state.phone);
+          return;
+        }
+        if (eligibility !== "eligible") {
+          await rejectSignIn(eligibility, state.phone);
           return;
         }
       } else if (state.mode === 'signup' && state.signUpData) {
@@ -285,7 +317,7 @@ export default function OtpVerify() {
     } finally {
       setLoading(false);
     }
-  }, [state, otp, toast, t, navigate]);
+  }, [state, otp, toast, t, navigate, rejectSignIn]);
 
   // Auto-verify only after the current callback and loading state are known.
   useEffect(() => {
@@ -293,12 +325,28 @@ export default function OtpVerify() {
   }, [otp, loading, handleVerifyOtp]);
 
   const handleResendOtp = async () => {
-    if (!state?.phone || !canResend) return;
+    if (!state?.phone || !canResend || resendInFlightRef.current) return;
 
+    resendInFlightRef.current = true;
+    const attempt = ++resendAttemptRef.current;
+    const controller = new AbortController();
+    resendAbortRef.current = controller;
+    const isCurrentAttempt = () => otpMountedRef.current && attempt === resendAttemptRef.current && !controller.signal.aborted;
+    let checkingAccount = state.mode === "signin";
     try {
       setLoading(true);
       const phone = normalizePhone(state.phone);
 
+      if (state.mode === "signin") {
+        const eligibility = await checkSignInEligibility(phone, controller.signal);
+        if (!isCurrentAttempt()) return;
+        if (eligibility !== "eligible") {
+          await rejectSignIn(eligibility, state.phone);
+          return;
+        }
+      }
+      if (!isCurrentAttempt()) return;
+      checkingAccount = false;
       const { error } = await supabase.auth.signInWithOtp({ phone });
       if (error) throw error;
 
@@ -309,13 +357,18 @@ export default function OtpVerify() {
         description: t('auth.checkPhone', 'Check your phone for the verification code')
       });
     } catch (error: unknown) {
+      if (!isCurrentAttempt()) return;
       toast({
         title: t('auth.error', 'Error'),
-        description: errorMessage(error, t('auth.error', 'Error')),
+        description: checkingAccount ? t("auth.accountVerificationFailed") : errorMessage(error, t('auth.error', 'Error')),
         variant: "destructive"
       });
     } finally {
-      setLoading(false);
+      if (attempt === resendAttemptRef.current) {
+        resendAbortRef.current = null;
+        resendInFlightRef.current = false;
+        if (otpMountedRef.current) setLoading(false);
+      }
     }
   };
 
@@ -333,7 +386,7 @@ export default function OtpVerify() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
+          onClick={() => { cancelPendingResend(); try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -424,7 +477,7 @@ export default function OtpVerify() {
             {/* Change Number */}
             <Button
               variant="outline"
-              onClick={() => { try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
+              onClick={() => { cancelPendingResend(); try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ } navigate("/auth"); }}
               disabled={loading}
               className="w-full"
             >

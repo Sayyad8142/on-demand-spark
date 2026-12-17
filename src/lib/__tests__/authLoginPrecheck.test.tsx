@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+const h = vi.hoisted(() => ({ otp: vi.fn(), password: vi.fn(), rpc: vi.fn(), request: vi.fn(), toast: vi.fn(), scan: vi.fn(), lookup: vi.fn(), user: null as null | { id: string } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: h.rpc, auth: { signInWithOtp: h.otp, signInWithPassword: h.password } } }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: h.user, loading: false }) }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: h.toast }) }));
+vi.mock("@/lib/passbookScan", () => ({ hasNativePassbookScanner: () => true, scanPassbook: h.scan }));
+vi.mock("@/lib/passbookDirectory", () => ({ lookupIfsc: h.lookup }));
+vi.mock("@/components/CommunityPicker", () => ({ CommunityPicker: ({ onChange }: { onChange: (value: string) => void }) => <select aria-label="Community" onChange={e => onChange(e.target.value)}><option value="">Choose</option><option value="phf">PHF</option></select> }));
+
+import Auth from "@/pages/Auth";
+
+function view() {
+  return render(<MemoryRouter initialEntries={["/"]}><Routes>
+    <Route path="/" element={<Auth />} />
+    <Route path="/otp-verify" element={<div>OTP verification screen</div>} />
+    <Route path="/home" element={<div>Home screen</div>} />
+  </Routes></MemoryRouter>);
+}
+function phoneInput(container: HTMLElement) {
+  const input = container.querySelector<HTMLInputElement>("#signin-phone");
+  if (!input) throw new Error("sign-in phone missing");
+  return input;
+}
+async function submitPhone(container: HTMLElement, phone = "9876543210") {
+  fireEvent.change(phoneInput(container), { target: { value: phone } });
+  fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  h.user = null;
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  h.rpc.mockImplementation(() => ({ abortSignal: h.request }));
+  h.request.mockResolvedValue({ data: { contract_version: 1, status: "eligible" }, error: null });
+  h.otp.mockResolvedValue({ error: null });
+  h.lookup.mockResolvedValue(null);
+});
+afterEach(cleanup);
+
+describe("sign-in validates account before OTP", () => {
+  it("checks first, then sends once and opens the existing OTP screen", async () => {
+    const page = view();
+    await submitPhone(page.container);
+    await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
+    expect(h.rpc).toHaveBeenCalledWith("check_worker_login_eligibility", { p_phone: "+919876543210" });
+    expect(h.otp).toHaveBeenCalledExactlyOnceWith({ phone: "+919876543210" });
+    expect(h.rpc.mock.invocationCallOrder[0]).toBeLessThan(h.otp.mock.invocationCallOrder[0]);
+  });
+
+  it("shows Checking account and Sending OTP only in their respective stages", async () => {
+    let resolveCheck!: (value: unknown) => void;
+    let resolveOtp!: (value: unknown) => void;
+    h.request.mockReturnValue(new Promise(resolve => { resolveCheck = resolve; }));
+    h.otp.mockReturnValue(new Promise(resolve => { resolveOtp = resolve; }));
+    const page = view();
+    await submitPhone(page.container);
+    expect(await screen.findByRole("button", { name: "Checking account..." })).toBeDisabled();
+    expect(h.otp).not.toHaveBeenCalled();
+    resolveCheck({ data: { contract_version: 1, status: "eligible" }, error: null });
+    expect(await screen.findByRole("button", { name: "Sending OTP..." })).toBeDisabled();
+    resolveOtp({ error: null });
+    await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
+  });
+
+  it("unregistered number gets zero OTP requests and an explicit Sign Up action", async () => {
+    h.request.mockResolvedValue({ data: { contract_version: 1, status: "not_registered" }, error: null });
+    const page = view();
+    await submitPhone(page.container);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Account not registered");
+    expect(alert).toHaveTextContent("Your mobile number is not registered with Didi Now Partner. Please sign up to continue.");
+    expect(h.otp).not.toHaveBeenCalled();
+    expect(screen.queryByText("OTP verification screen")).toBeNull();
+    fireEvent.click(within(alert).getByRole("button", { name: /Create new account/ }));
+    await waitFor(() => expect(page.container.querySelector("#signup-phone")).toHaveValue("9876543210"));
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+
+  it("restricted account gets support and zero OTP requests", async () => {
+    h.request.mockResolvedValue({ data: { contract_version: 1, status: "restricted" }, error: null });
+    const page = view();
+    await submitPhone(page.container);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Account restricted");
+    expect(screen.getByRole("link", { name: "Contact Support" })).toHaveAttribute("href", "tel:8008180018");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+
+  it("invalid number makes neither an eligibility nor an OTP request", async () => {
+    const page = view();
+    await submitPhone(page.container, "12345");
+    await waitFor(() => expect(h.toast).toHaveBeenCalled());
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+
+  it("network failure is not misreported as unregistered and sends zero OTP", async () => {
+    h.request.mockRejectedValue(new Error("offline"));
+    const page = view();
+    await submitPhone(page.container);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Unable to verify your account. Please try again.");
+    expect(alert).not.toHaveTextContent("Account not registered");
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+
+  it("rapid repeated taps cannot duplicate eligibility or OTP requests", async () => {
+    let resolveCheck!: (value: unknown) => void;
+    h.request.mockReturnValue(new Promise(resolve => { resolveCheck = resolve; }));
+    const page = view();
+    fireEvent.change(phoneInput(page.container), { target: { value: "9876543210" } });
+    const button = screen.getByRole("button", { name: "Send OTP" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    resolveCheck({ data: { contract_version: 1, status: "eligible" }, error: null });
+    await waitFor(() => expect(h.otp).toHaveBeenCalledOnce());
+    expect(h.request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
+    expect(h.otp).toHaveBeenCalledOnce();
+  });
+
+  it("signup still requests OTP without the sign-in eligibility check", async () => {
+    const page = view();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Create new account/ }), { button: 0, ctrlKey: false });
+    const input = (id: string) => page.container.querySelector<HTMLInputElement>(`#${id}`)!;
+    await waitFor(() => expect(input("signup-name")).not.toBeNull());
+    fireEvent.change(input("signup-name"), { target: { value: "Asha Rao" } });
+    fireEvent.change(input("signup-phone"), { target: { value: "9876543210" } });
+    fireEvent.change(screen.getByLabelText("Community"), { target: { value: "phf" } });
+    fireEvent.click(screen.getByRole("button", { name: /Maid/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Skip for now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
+    await waitFor(() => expect(h.otp).toHaveBeenCalledOnce());
+    expect(h.request).not.toHaveBeenCalled();
+  });
+
+  it("switching to signup cancels the pending check and a late eligible answer sends no OTP", async () => {
+    let resolveCheck!: (value: unknown) => void;
+    h.request.mockReturnValue(new Promise(resolve => { resolveCheck = resolve; }));
+    const page = view();
+    await submitPhone(page.container);
+    await waitFor(() => expect(h.request).toHaveBeenCalledOnce());
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Create new account/ }), { button: 0, ctrlKey: false });
+    await act(async () => { resolveCheck({ data: { contract_version: 1, status: "eligible" }, error: null }); await Promise.resolve(); });
+    expect(h.otp).not.toHaveBeenCalled();
+    await waitFor(() => expect(page.container.querySelector("#signup-name")).not.toBeNull());
+  });
+
+  it("unmounting cancels the pending check and a late eligible answer sends no OTP", async () => {
+    let resolveCheck!: (value: unknown) => void;
+    h.request.mockReturnValue(new Promise(resolve => { resolveCheck = resolve; }));
+    const page = view();
+    await submitPhone(page.container);
+    await waitFor(() => expect(h.request).toHaveBeenCalledOnce());
+    page.unmount();
+    await act(async () => { resolveCheck({ data: { contract_version: 1, status: "eligible" }, error: null }); await Promise.resolve(); });
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+
+  it("an existing authenticated session still redirects without either request", async () => {
+    h.user = { id: "existing-user" };
+    view();
+    await waitFor(() => expect(screen.getByText("Home screen")).toBeInTheDocument());
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+});

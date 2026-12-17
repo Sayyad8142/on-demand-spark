@@ -26,7 +26,7 @@ import { BankFields, BankSecurityNote, focusBankError } from "@/components/bank/
 import { mergeBankScan, type BankFormKey, type BankManualEdits } from "@/lib/bankFormScan";
 import type { PassbookKey } from "@/lib/passbookConfidence";
 import type { IfscEntry } from "@/lib/passbookDirectory";
-
+import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -52,7 +52,6 @@ const ifscSchema = z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC code
 const accountNumberSchema = z.string().regex(/^\d{9,18}$/, 'Account number must be 9–18 digits');
 const PASSBOOK_ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const PASSBOOK_MAX_SIZE = 8 * 1024 * 1024;
-const AUTH_DRAFT_KEY = "didi-worker-auth-draft-v1";
 export default function Auth() {
   useWorkerLanguage();
   const navigate = useNavigate();
@@ -87,6 +86,28 @@ export default function Auth() {
 
   // Sign In state
   const [signInPhone, setSignInPhone] = useState("");
+  const [signInStage, setSignInStage] = useState<"idle" | "checking" | "sending">("idle");
+  const [signInIssue, setSignInIssue] = useState<SignInIssue | null>(null);
+  const signInInFlightRef = useRef(false);
+  const signInAttemptRef = useRef(0);
+  const signInAbortRef = useRef<AbortController | null>(null);
+  const authMountedRef = useRef(true);
+  const cancelSignInAttempt = useCallback(() => {
+    signInAttemptRef.current += 1;
+    signInAbortRef.current?.abort();
+    signInAbortRef.current = null;
+    signInInFlightRef.current = false;
+    setLoading(false);
+    setSignInStage("idle");
+  }, []);
+  useEffect(() => {
+    authMountedRef.current = true;
+    return () => {
+      authMountedRef.current = false;
+      signInAttemptRef.current += 1;
+      signInAbortRef.current?.abort();
+    };
+  }, []);
 
   // Sign Up state
   const [signUpFullName, setSignUpFullName] = useState("");
@@ -124,6 +145,7 @@ export default function Auth() {
       const draft = JSON.parse(savedDraft);
       if (draft.activeTab === "signin" || draft.activeTab === "signup") setActiveTab(draft.activeTab);
       if (typeof draft.signInPhone === "string") setSignInPhone(draft.signInPhone);
+      if (["not_registered", "restricted", "recovery_required", "unavailable"].includes(draft.signInIssue)) setSignInIssue(draft.signInIssue);
       if (typeof draft.signUpFullName === "string") setSignUpFullName(draft.signUpFullName);
       if (typeof draft.signUpPhone === "string") setSignUpPhone(draft.signUpPhone);
       if (typeof draft.signUpCommunity === "string") setSignUpCommunity(draft.signUpCommunity);
@@ -142,6 +164,7 @@ export default function Auth() {
     localStorage.setItem(AUTH_DRAFT_KEY, JSON.stringify({
       activeTab,
       signInPhone,
+      signInIssue,
       signUpFullName,
       signUpPhone,
       signUpCommunity,
@@ -151,6 +174,7 @@ export default function Auth() {
     activeTab,
     draftRestored,
     signInPhone,
+    signInIssue,
     signUpFullName,
     signUpPhone,
     signUpCommunity,
@@ -230,6 +254,7 @@ export default function Auth() {
   };
 
   const handleSignInSendOtpInternal = async () => {
+    if (signInInFlightRef.current) return;
     if (!signInPhone) {
       toast({
         title: displayText("Please enter your phone number"),
@@ -238,7 +263,10 @@ export default function Auth() {
       return;
     }
 
-    // Demo mode: Auto-login for Play Store reviewers
+    signInInFlightRef.current = true;
+    setSignInIssue(null);
+
+    // Demo mode: Auto-login for Play Store reviewers; it never requests an SMS OTP.
     if (signInPhone === "9999999999") {
       try {
         setLoading(true);
@@ -265,7 +293,6 @@ export default function Auth() {
           }
         }
 
-        // Set demo mode flag
         localStorage.setItem('demo_mode', 'true');
         toast({
           title: displayText("Demo Mode Activated"),
@@ -283,10 +310,11 @@ export default function Auth() {
         return;
       } finally {
         setLoading(false);
+        signInInFlightRef.current = false;
       }
     }
 
-    // SECURITY: Validate phone number format
+    // SECURITY: Validate phone number format before any server or OTP request.
     const validation = phoneSchema.safeParse(signInPhone);
     if (!validation.success) {
       toast({
@@ -294,24 +322,38 @@ export default function Auth() {
         description: validation.error.errors[0].message,
         variant: "destructive"
       });
+      signInInFlightRef.current = false;
       return;
     }
+
+    const attempt = ++signInAttemptRef.current;
+    const controller = new AbortController();
+    signInAbortRef.current = controller;
+    const isCurrentAttempt = () => authMountedRef.current && attempt === signInAttemptRef.current && !controller.signal.aborted;
+    let eligibilityConfirmed = false;
     try {
       setLoading(true);
+      setSignInStage("checking");
       const phone = normalizePhone(signInPhone);
+      const eligibility = await checkSignInEligibility(phone, controller.signal);
+      if (!isCurrentAttempt()) return;
+      if (eligibility !== "eligible") {
+        setSignInIssue(eligibility);
+        toast({
+          title: t(eligibility === "not_registered" ? "auth.accountNotRegistered" : "auth.accountRestricted"),
+          description: t(eligibility === "not_registered" ? "auth.signUpFirst" : "auth.accountRestrictedDescription"),
+          variant: "destructive"
+        });
+        return;
+      }
 
-      // The server answers "is this number registered?" only for the caller's
-      // own VERIFIED phone (contract 2026-11-26), so the check runs after the
-      // code is entered (OtpVerify), never before.
-      const {
-        error
-      } = await supabase.auth.signInWithOtp({
-        phone
-      });
+      if (!isCurrentAttempt()) return;
+      eligibilityConfirmed = true;
+      setSignInStage("sending");
+      const { error } = await supabase.auth.signInWithOtp({ phone });
       if (error) throw error;
       localStorage.removeItem(AUTH_DRAFT_KEY);
 
-      // Navigate to OTP verification page
       navigate("/otp-verify", {
         state: {
           phone: signInPhone,
@@ -323,14 +365,31 @@ export default function Auth() {
         description: displayText("Check your phone for the verification code")
       });
     } catch (caught: unknown) {
+      if (!isCurrentAttempt()) return;
+      if (!eligibilityConfirmed) {
+        setSignInIssue("unavailable");
+        toast({
+          title: t("auth.error"),
+          description: t("auth.accountVerificationFailed"),
+          variant: "destructive"
+        });
+      } else {
         const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
-      toast({
-        title: displayText("Error"),
-        description: displayText(error.message),
-        variant: "destructive"
-      });
+        toast({
+          title: displayText("Error"),
+          description: displayText(error.message),
+          variant: "destructive"
+        });
+      }
     } finally {
-      setLoading(false);
+      if (attempt === signInAttemptRef.current) {
+        signInAbortRef.current = null;
+        signInInFlightRef.current = false;
+        if (authMountedRef.current) {
+          setLoading(false);
+          setSignInStage("idle");
+        }
+      }
     }
   };
   const handleSignUpSendOtpInternal = async () => {
@@ -384,6 +443,7 @@ export default function Auth() {
         {/* Guest Button - Top Right */}
         <div className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "flex justify-end"}>
           <Button variant="ghost" size="icon" onClick={() => {
+          cancelSignInAttempt();
           localStorage.setItem('guest_mode', 'true');
           toast({
             title: displayText("Guest Mode"),
@@ -404,7 +464,7 @@ export default function Auth() {
           
         </CardHeader>
         <CardContent className={activeTab === "signup" && signUpStep === 2 ? "p-0" : undefined}>
-            <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) setActiveTab(value); }} className="w-full">
+            <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) { if (value !== "signin") cancelSignInAttempt(); setActiveTab(value); } }} className="w-full">
             <TabsList className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "grid w-full grid-cols-2"}>
               <TabsTrigger value="signin">{t('auth.signIn')}</TabsTrigger>
               <TabsTrigger value="signup">{t('auth.signUp')}</TabsTrigger>
@@ -414,11 +474,19 @@ export default function Auth() {
             <TabsContent value="signin" className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="signin-phone">{t('auth.phoneLabel')}</Label>
-                <Input id="signin-phone" type="tel" placeholder={t('auth.phonePlaceholder')} value={signInPhone} onChange={e => setSignInPhone(e.target.value)} maxLength={10} disabled={loading} />
+                <Input id="signin-phone" type="tel" placeholder={t('auth.phonePlaceholder')} value={signInPhone} onChange={e => { setSignInPhone(e.target.value); setSignInIssue(null); }} maxLength={10} disabled={loading} />
               </div>
 
+              {signInIssue && <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+                <div className="space-y-1">
+                  <p className="font-semibold text-destructive">{t(signInIssue === "not_registered" ? "auth.accountNotRegistered" : signInIssue === "unavailable" ? "auth.error" : "auth.accountRestricted")}</p>
+                  <p className="text-sm text-muted-foreground">{t(signInIssue === "not_registered" ? "auth.signUpFirst" : signInIssue === "unavailable" ? "auth.accountVerificationFailed" : signInIssue === "recovery_required" ? "auth.accountRecoveryRequired" : "auth.accountRestrictedDescription")}</p>
+                </div>
+                {signInIssue === "not_registered" ? <Button type="button" variant="outline" className="w-full" onClick={() => { setSignUpPhone(signInPhone); setSignUpStep(1); setSignInIssue(null); setActiveTab("signup"); }}>{t("auth.signUp")}</Button> : signInIssue !== "unavailable" ? <Button asChild type="button" variant="outline" className="w-full"><a href="tel:8008180018">{t("auth.contactSupport")}</a></Button> : null}
+              </div>}
+
               <Button onClick={handleSignInSendOtp} disabled={loading || !signInPhone} className="w-full">
-                {loading ? t('auth.sending') : t('auth.sendOtp')}
+                {signInStage === "checking" ? t("auth.checkingAccount") : signInStage === "sending" ? t("auth.sendingOtp") : loading ? t("auth.sending") : t("auth.sendOtp")}
               </Button>
             </TabsContent>
 

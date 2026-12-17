@@ -24,6 +24,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  clearRejectedLoginSession: () => Promise<void>;
   refreshSession: () => Promise<Session | null>;
 }
 
@@ -96,6 +97,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [adoptStartupAccount]);
+
+  // A failed post-OTP eligibility check must not leave this login active or
+  // revoke refresh sessions on the worker's other installed devices.
+  const clearRejectedLoginSession = useCallback(async () => {
+    invalidateStartupAccount();
+    try {
+      const { error } = await boundedRead(() => supabase.auth.signOut({ scope: "local" }));
+      if (error) console.warn("Rejected login local sign-out failed", error.message);
+    } catch {
+      // Local cleanup below is unconditional, including offline/server failure.
+    }
+    try { await boundedRead(() => clearSessionCompletely()); } catch { /* React identity is cleared synchronously first */ }
+    queryClient.clear();
+    clearAccountBrowserData();
+    await Promise.all(ACCOUNT_STORAGE_KEYS.map(async key => {
+      try { await boundedRead(() => capacitorStorage.removeItem(key)); } catch { /* browser cleanup above still applies */ }
+    }));
+  }, [clearSessionCompletely, queryClient]);
 
   const refreshSession = useCallback(async (): Promise<Session | null> => {
     const now = Date.now();
@@ -342,7 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionCompletely, session, queryClient]);
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signOut, refreshSession }}>
+    <AuthContext.Provider value={{ user, session, loading, signOut, clearRejectedLoginSession, refreshSession }}>
       {children}
     </AuthContext.Provider>
   );
