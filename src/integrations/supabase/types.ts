@@ -6788,6 +6788,42 @@ export type Database = {
         }
         Relationships: []
       }
+      reel_watch_history: {
+        Row: {
+          first_viewed_at: string
+          last_viewed_at: string
+          reel_id: string
+          user_id: string
+          visible_duration_ms: number
+          watched_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          first_viewed_at?: string
+          last_viewed_at?: string
+          reel_id: string
+          user_id: string
+          visible_duration_ms?: number
+          watched_at?: string | null
+        }
+        Update: {
+          first_viewed_at?: string
+          last_viewed_at?: string
+          reel_id?: string
+          user_id?: string
+          visible_duration_ms?: number
+          watched_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_watch_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reels_catalog: {
         Row: {
           category: string
@@ -6796,6 +6832,7 @@ export type Database = {
           id: string
           instagram_url: string
           is_enabled: boolean
+          published_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -6805,6 +6842,7 @@ export type Database = {
           id?: string
           instagram_url: string
           is_enabled?: boolean
+          published_at?: string | null
         }
         Update: {
           category?: string
@@ -6813,6 +6851,7 @@ export type Database = {
           id?: string
           instagram_url?: string
           is_enabled?: boolean
+          published_at?: string | null
         }
         Relationships: []
       }
@@ -15780,6 +15819,23 @@ export type Database = {
           wallet_transaction_id: string
         }[]
       }
+      list_reel_watch_history: {
+        Args: { p_user_id: string }
+        Returns: {
+          first_viewed_at: string
+          last_viewed_at: string
+          reel_id: string
+          user_id: string
+          visible_duration_ms: number
+          watched_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "reel_watch_history"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       log_dispatch_reachability: { Args: { p_rows: Json }; Returns: number }
       log_otp_reminder_event: {
         Args: { p_booking_id: string; p_event_type: string; p_metadata?: Json }
@@ -16126,11 +16182,29 @@ export type Database = {
         Args: { p_outcome: string; p_practice_id: string; p_user_id: string }
         Returns: undefined
       }
+      record_reel_watch: {
+        Args: { p_delta_ms: number; p_reel_id: string; p_user_id: string }
+        Returns: {
+          first_viewed_at: string
+          last_viewed_at: string
+          reel_id: string
+          user_id: string
+          visible_duration_ms: number
+          watched_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "reel_watch_history"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_verified_app_open: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       redispatch_booking: { Args: { p_booking_id: string }; Returns: undefined }
+      reels_unread_count: { Args: { p_user_id: string }; Returns: number }
       refresh_community_hourly_availability: {
         Args: Record<PropertyKey, never>
         Returns: undefined
