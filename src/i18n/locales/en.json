@@ -50,8 +50,8 @@
       "bathroom_cleaning": "Bathroom Cleaning"
     },
     "accountNotRegistered": "Account not registered",
-    "signUpFirst": "Your mobile number is not registered with Didi Now Partner. Please sign up to continue.",
-    "accountVerificationFailed": "Unable to verify your account. Please try again.",
+    "signUpFirst": "Please create an account to continue.",
+    "accountVerificationFailed": "Unable to check your account. Please try again.",
     "accountRestricted": "Account restricted",
     "accountRestrictedDescription": "Your account is currently restricted. Please contact Didi Now Partner support.",
     "accountRecoveryRequired": "This phone number is already linked to another Didi Now account. Please contact Didi Now support to recover your account.",

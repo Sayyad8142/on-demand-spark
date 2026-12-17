@@ -765,3 +765,10 @@
 - [ ] Single server read for "my active booking" (removes first-open double wait) — needs owner approval for a database change.
 - [ ] Merge remaining duplicate start-up reads in availability / OTP-reminder / push-health code — needs separate approval.
 - [ ] Real-phone timing on a low-end Android after the next signed build.
+
+## Login eligibility priority correction — 17 December 2026
+- [x] Confirm the connected production project, both missing function signatures, live HTTP 404/PGRST202 and zero OTP; verify 8367561667 is registered, approved, linked and unrestricted without modifying records.
+- [x] Automatically open prefilled signup for unregistered numbers, remove duplicate red errors, add one translated Retry message and preserve post-OTP recovery.
+- [x] Correct the four stale Android alarm tests without changing alarm behavior; complete native JVM suite passes 152/152.
+- [ ] Install only the rehearsed additive login-eligibility SQL — waits for explicit owner production-migration approval.
+- [ ] Authorized real-SMS/provider-log verification and physical Android checklist — waits for installation, test numbers and a device; no publication or Mandatory Update.

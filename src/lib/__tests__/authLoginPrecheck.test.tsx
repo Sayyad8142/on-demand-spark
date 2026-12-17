@@ -66,17 +66,42 @@ describe("sign-in validates account before OTP", () => {
     await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
   });
 
-  it("unregistered number gets zero OTP requests and an explicit Sign Up action", async () => {
+  it("unregistered number gets zero OTP requests and automatic prefilled signup without a red toast", async () => {
     h.request.mockResolvedValue({ data: { contract_version: 1, status: "not_registered" }, error: null });
     const page = view();
     await submitPhone(page.container);
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Account not registered");
-    expect(alert).toHaveTextContent("Your mobile number is not registered with Didi Now Partner. Please sign up to continue.");
+    const notice = await screen.findByRole("status");
+    expect(notice).toHaveTextContent("Account not registered");
+    expect(notice).toHaveTextContent("Please create an account to continue.");
+    expect(page.container.querySelector("#signup-phone")).toHaveValue("9876543210");
+    expect(screen.getByRole("tab", { name: /Create new account/ })).toHaveAttribute("data-state", "active");
     expect(h.otp).not.toHaveBeenCalled();
+    expect(h.toast).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("OTP verification screen")).toBeNull();
-    fireEvent.click(within(alert).getByRole("button", { name: /Create new account/ }));
-    await waitFor(() => expect(page.container.querySelector("#signup-phone")).toHaveValue("9876543210"));
+  });
+
+  it("clears the signup handoff message when the number or tab changes", async () => {
+    h.request.mockResolvedValue({ data: { contract_version: 1, status: "not_registered" }, error: null });
+    const page = view();
+    await submitPhone(page.container);
+    await screen.findByRole("status");
+    fireEvent.change(page.container.querySelector("#signup-phone")!, { target: { value: "9876543211" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Login to your account" }), { button: 0, ctrlKey: false });
+    await submitPhone(page.container, "9876543211");
+    await screen.findByRole("status");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Login to your account" }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("restores a post-OTP unregistered rejection directly into prefilled signup", async () => {
+    localStorage.setItem("didi-worker-auth-draft-v1", JSON.stringify({ activeTab: "signup", signInPhone: "9876543210", signUpPhone: "9876543210", signInIssue: "not_registered" }));
+    const page = view();
+    expect(await screen.findByRole("status")).toHaveTextContent("Please create an account to continue.");
+    expect(page.container.querySelector("#signup-phone")).toHaveValue("9876543210");
+    expect(screen.getByRole("tab", { name: /Create new account/ })).toHaveAttribute("data-state", "active");
+    expect(h.toast).not.toHaveBeenCalled();
     expect(h.otp).not.toHaveBeenCalled();
   });
 
@@ -102,8 +127,10 @@ describe("sign-in validates account before OTP", () => {
     const page = view();
     await submitPhone(page.container);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Unable to verify your account. Please try again.");
+    expect(alert).toHaveTextContent("Unable to check your account. Please try again.");
     expect(alert).not.toHaveTextContent("Account not registered");
+    expect(within(alert).getByRole("button", { name: "Retry" })).toBeEnabled();
+    expect(h.toast).not.toHaveBeenCalled();
     expect(h.otp).not.toHaveBeenCalled();
   });
 
@@ -121,6 +148,25 @@ describe("sign-in validates account before OTP", () => {
     expect(h.request).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
     expect(h.otp).toHaveBeenCalledOnce();
+  });
+
+  it("leaving during a pending OTP send cannot overlap requests or navigate late", async () => {
+    let resolveOtp!: (value: { error: null }) => void;
+    h.otp.mockReturnValueOnce(new Promise(resolve => { resolveOtp = resolve; }));
+    const page = view();
+    await submitPhone(page.container);
+    expect(await screen.findByRole("button", { name: "Sending OTP..." })).toBeDisabled();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Create new account/ }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Login to your account" }), { button: 0, ctrlKey: false });
+    const retry = await screen.findByRole("button", { name: "Send OTP" });
+    fireEvent.click(retry);
+    expect(h.otp).toHaveBeenCalledOnce();
+    await act(async () => { resolveOtp({ error: null }); await Promise.resolve(); });
+    expect(screen.queryByText("OTP verification screen")).toBeNull();
+    expect(h.otp).toHaveBeenCalledOnce();
+    fireEvent.click(await screen.findByRole("button", { name: "Send OTP" }));
+    await waitFor(() => expect(screen.getByText("OTP verification screen")).toBeInTheDocument());
+    expect(h.otp).toHaveBeenCalledTimes(2);
   });
 
   it("signup still requests OTP without the sign-in eligibility check", async () => {

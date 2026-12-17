@@ -89,6 +89,7 @@ export default function Auth() {
   const [signInStage, setSignInStage] = useState<"idle" | "checking" | "sending">("idle");
   const [signInIssue, setSignInIssue] = useState<SignInIssue | null>(null);
   const signInInFlightRef = useRef(false);
+  const otpSendInFlightRef = useRef(false);
   const signInAttemptRef = useRef(0);
   const signInAbortRef = useRef<AbortController | null>(null);
   const authMountedRef = useRef(true);
@@ -254,7 +255,7 @@ export default function Auth() {
   };
 
   const handleSignInSendOtpInternal = async () => {
-    if (signInInFlightRef.current) return;
+    if (signInInFlightRef.current || otpSendInFlightRef.current) return;
     if (!signInPhone) {
       toast({
         title: displayText("Please enter your phone number"),
@@ -314,6 +315,7 @@ export default function Auth() {
       }
     }
 
+    setSignInIssue(null);
     // SECURITY: Validate phone number format before any server or OTP request.
     const validation = phoneSchema.safeParse(signInPhone);
     if (!validation.success) {
@@ -339,18 +341,21 @@ export default function Auth() {
       if (!isCurrentAttempt()) return;
       if (eligibility !== "eligible") {
         setSignInIssue(eligibility);
-        toast({
-          title: t(eligibility === "not_registered" ? "auth.accountNotRegistered" : "auth.accountRestricted"),
-          description: t(eligibility === "not_registered" ? "auth.signUpFirst" : "auth.accountRestrictedDescription"),
-          variant: "destructive"
-        });
+        if (eligibility === "not_registered") {
+          // This is a normal registration journey, not a technical failure.
+          setSignUpPhone(signInPhone);
+          setSignUpStep(1);
+          setActiveTab("signup");
+        }
         return;
       }
 
       if (!isCurrentAttempt()) return;
       eligibilityConfirmed = true;
       setSignInStage("sending");
+      otpSendInFlightRef.current = true;
       const { error } = await supabase.auth.signInWithOtp({ phone });
+      if (!isCurrentAttempt()) return;
       if (error) throw error;
       localStorage.removeItem(AUTH_DRAFT_KEY);
 
@@ -368,11 +373,6 @@ export default function Auth() {
       if (!isCurrentAttempt()) return;
       if (!eligibilityConfirmed) {
         setSignInIssue("unavailable");
-        toast({
-          title: t("auth.error"),
-          description: t("auth.accountVerificationFailed"),
-          variant: "destructive"
-        });
       } else {
         const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
         toast({
@@ -382,6 +382,8 @@ export default function Auth() {
         });
       }
     } finally {
+      // Supabase OTP sending has no abort signal here; keep its separate mutex until it settles.
+      otpSendInFlightRef.current = false;
       if (attempt === signInAttemptRef.current) {
         signInAbortRef.current = null;
         signInInFlightRef.current = false;
@@ -464,7 +466,7 @@ export default function Auth() {
           
         </CardHeader>
         <CardContent className={activeTab === "signup" && signUpStep === 2 ? "p-0" : undefined}>
-            <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) { if (value !== "signin") cancelSignInAttempt(); setActiveTab(value); } }} className="w-full">
+            <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) { setSignInIssue(null); if (value !== "signin") cancelSignInAttempt(); setActiveTab(value); } }} className="w-full">
             <TabsList className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "grid w-full grid-cols-2"}>
               <TabsTrigger value="signin">{t('auth.signIn')}</TabsTrigger>
               <TabsTrigger value="signup">{t('auth.signUp')}</TabsTrigger>
@@ -477,12 +479,16 @@ export default function Auth() {
                 <Input id="signin-phone" type="tel" placeholder={t('auth.phonePlaceholder')} value={signInPhone} onChange={e => { setSignInPhone(e.target.value); setSignInIssue(null); }} maxLength={10} disabled={loading} />
               </div>
 
-              {signInIssue && <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+              {signInIssue === "unavailable" && <div role="alert" className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                <p className="text-sm text-foreground">{t("auth.accountVerificationFailed")}</p>
+                <Button type="button" variant="outline" size="sm" onClick={handleSignInSendOtp} disabled={loading}>{t("retry", "Retry")}</Button>
+              </div>}
+              {(signInIssue === "restricted" || signInIssue === "recovery_required") && <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
                 <div className="space-y-1">
-                  <p className="font-semibold text-destructive">{t(signInIssue === "not_registered" ? "auth.accountNotRegistered" : signInIssue === "unavailable" ? "auth.error" : "auth.accountRestricted")}</p>
-                  <p className="text-sm text-muted-foreground">{t(signInIssue === "not_registered" ? "auth.signUpFirst" : signInIssue === "unavailable" ? "auth.accountVerificationFailed" : signInIssue === "recovery_required" ? "auth.accountRecoveryRequired" : "auth.accountRestrictedDescription")}</p>
+                  <p className="font-semibold text-destructive">{t("auth.accountRestricted")}</p>
+                  <p className="text-sm text-muted-foreground">{t(signInIssue === "recovery_required" ? "auth.accountRecoveryRequired" : "auth.accountRestrictedDescription")}</p>
                 </div>
-                {signInIssue === "not_registered" ? <Button type="button" variant="outline" className="w-full" onClick={() => { setSignUpPhone(signInPhone); setSignUpStep(1); setSignInIssue(null); setActiveTab("signup"); }}>{t("auth.signUp")}</Button> : signInIssue !== "unavailable" ? <Button asChild type="button" variant="outline" className="w-full"><a href="tel:8008180018">{t("auth.contactSupport")}</a></Button> : null}
+                <Button asChild type="button" variant="outline" className="w-full"><a href="tel:8008180018">{t("auth.contactSupport")}</a></Button>
               </div>}
 
               <Button onClick={handleSignInSendOtp} disabled={loading || !signInPhone} className="w-full">
@@ -536,7 +542,11 @@ export default function Auth() {
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-phone" className="text-base">{t('auth.phoneLabel')} *</Label>
-                    <Input id="signup-phone" type="tel" placeholder={t('auth.phonePlaceholder')} value={signUpPhone} onChange={e => setSignUpPhone(e.target.value)} maxLength={10} disabled={loading} className="h-12 rounded-2xl text-base" />
+                    <Input id="signup-phone" type="tel" placeholder={t('auth.phonePlaceholder')} value={signUpPhone} onChange={e => { setSignUpPhone(e.target.value); setSignInIssue(null); }} maxLength={10} disabled={loading} className="h-12 rounded-2xl text-base" />
+                    {signInIssue === "not_registered" && <div role="status" className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                      <p className="text-sm font-semibold text-primary">{t("auth.accountNotRegistered")}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{t("auth.signUpFirst")}</p>
+                    </div>}
                   </div>
 
                   <div className="space-y-3">

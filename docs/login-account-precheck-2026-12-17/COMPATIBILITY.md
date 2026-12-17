@@ -2,7 +2,7 @@
 
 ## Production audit (read-only, 17 December 2026)
 - Authentication is Supabase Auth phone OTP (`signInWithOtp` / `verifyOtp`, type `sms`). Firebase remains push-only.
-- The deployed `worker_phone_exists(text)` requires `verified_worker_phone_matches`; the current app therefore sends and verifies OTP before it can reject an unregistered account.
+- The deployed `worker_phone_exists(text)` requires `verified_worker_phone_matches`; older installed apps therefore send and verify OTP before they can reject an unregistered account. The corrected app uses the staged precheck once installed.
 - Authoritative account rows are `public.workers`; current login ownership is `workers.user_id = auth.uid()::text`, with `deleted_at IS NULL` required.
 - Existing blocking behavior uses `is_blocked`; the approval helper treats `approval_status = 'suspended'` as restricted. Pending/rejected approval restricts work, not the ability to authenticate and see account/support state.
 - Live aggregate: 51 non-deleted worker rows, all canonical `+91` format, no duplicate normalized phone groups. Four rows are blocked; no suspended rows were present. No worker records were read into the app or modified.
@@ -12,7 +12,7 @@
 
 `get_my_login_eligibility()` is authenticated-only, accepts no identifiers and requires the session's verified phone. The live `admin_private.verified_worker_phone_matches(text)` definition was separately re-read: it requires `auth.uid()` to match an `auth.users` row with non-null `phone_confirmed_at` and an exact canonical normalized phone. The staged function calls its existing public wrapper. It first resolves the caller's own non-deleted `workers.user_id` row, never relinks by phone, reports a mismatched/other-login phone as `recovery_required`, and independently applies the same blocked/suspended rule. No OTP, profile, worker ID, customer data or admin information is returned.
 
-Existing `worker_phone_exists`, `ensure_worker_profile`, registration, RLS, auth settings, signup, sessions, approval/dispatch and every booking/payment/payout function remain unchanged. Older installed apps retain their existing post-OTP check. New apps fail closed with “Unable to verify your account” and zero OTP requests until this contract is installed.
+Existing `worker_phone_exists`, `ensure_worker_profile`, registration, RLS, auth settings, signup, sessions, approval/dispatch and every booking/payment/payout function remain unchanged. Older installed apps retain their existing post-OTP check. New apps fail closed with one inline “Unable to check your account” Retry message and zero OTP requests until this contract is installed.
 
 ## Abuse and privacy boundary
 The precheck intentionally reveals only the minimum registration/restriction status needed for the requested experience. It does not expose a profile, reason, account id or table. Phone-number enumeration cannot be eliminated while the product must distinguish unregistered numbers. Supabase's existing OTP provider limits still apply to SMS requests. No custom per-phone/IP request-metadata throttle is included: this backend has no standard rate-limiting primitive, and an ad-hoc store/cleanup policy requires separate owner approval. Do not describe the precheck itself as rate limited.

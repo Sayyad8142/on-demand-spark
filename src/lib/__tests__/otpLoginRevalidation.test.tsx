@@ -73,7 +73,9 @@ describe("OTP sign-in revalidation and resend", () => {
     expect(h.clearRejected).toHaveBeenCalledOnce();
     expect(screen.queryByText("Home screen")).toBeNull();
     const draft = JSON.parse(localStorage.getItem("didi-worker-auth-draft-v1")!);
-    expect(draft).toMatchObject({ activeTab: "signin", signInPhone: "9876543210", signInIssue: status });
+    expect(draft).toMatchObject({ activeTab: status === "not_registered" ? "signup" : "signin", signInPhone: "9876543210", signInIssue: status });
+    if (status === "not_registered") expect(draft.signUpPhone).toBe("9876543210");
+    expect(h.toast).not.toHaveBeenCalled();
   });
 
   it("post-verification server failure fails closed instead of allowing access", async () => {

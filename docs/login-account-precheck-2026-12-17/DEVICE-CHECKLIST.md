@@ -10,14 +10,15 @@ Status: PENDING. Complete only after the owner approves and installs the additiv
 
 ## Initial sign-in and resend
 - [ ] Eligible registered test worker: one server eligibility answer precedes one Supabase OTP request; the real provider log confirms one SMS; verification rechecks eligibility before native token storage and opens Home.
-- [ ] Unregistered authorized test number: no Supabase OTP request and no provider SMS; the Create new account action opens existing signup with the phone prefilled.
+- [ ] Unregistered authorized test number: no Supabase OTP request and no provider SMS; Create new account opens automatically with the same phone prefilled, one informational message and no red toast.
 - [ ] Restricted test worker: no OTP and the support action is shown; existing Admin restrictions remain authoritative.
 - [ ] Invalid phone: no eligibility request and no OTP.
-- [ ] Airplane mode, interrupted connection and server stall: bounded “Unable to verify your account” recovery, never “Account not registered,” and zero OTP.
+- [ ] Airplane mode, interrupted connection and server stall: one bounded “Unable to check your account” inline message with Retry, never “Account not registered,” no duplicate toast and zero OTP.
 - [ ] Rapid Send OTP taps: one eligibility request and at most one OTP.
 - [ ] After the real 30-second resend gate, eligible resend repeats the server check before one OTP; refused/failed resend sends none.
 - [ ] Back, Change Phone Number, app background/foreground and process dismissal during a pending check cannot produce a late OTP.
 - [ ] Restrict the test worker after OTP is sent: post-verification recheck refuses Home, clears only the rejected device's session and preserves other installed sessions.
+- [ ] If the post-verification recheck returns not registered, the rejected session is cleared and Auth restores prefilled Create new account with the same informational message and no duplicate toast.
 - [ ] SMS Retriever autofill and manual six-digit entry both reach the same post-verification check; no OTP value appears in logs.
 
 ## Signup and existing sessions

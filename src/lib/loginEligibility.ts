@@ -46,7 +46,14 @@ async function callLoginRpc(name: string, args?: Record<string, string>, parent?
     const builder = (supabase.rpc as any)(name, args);
     return await (typeof builder?.abortSignal === "function" ? builder.abortSignal(signal) : builder) as RpcAnswer;
   }, parent, LOGIN_ELIGIBILITY_TIMEOUT_MS);
-  if (!answer || answer.error) throw answer?.error ?? new Error("Login eligibility unavailable");
+  if (!answer || answer.error) {
+    const code = answer?.error?.code;
+    if (code === "PGRST202" || code === "PGRST301" || code === "42501") {
+      // Configuration diagnostics contain only the provider code, never a phone or identity.
+      console.error("[LoginEligibility] Backend RPC configuration unavailable", { code });
+    }
+    throw answer?.error ?? new Error("Login eligibility unavailable");
+  }
   return answer.data;
 }
 
@@ -63,10 +70,12 @@ export async function revalidateSignInEligibility(signal?: AbortSignal): Promise
 /** Restore a rejected sign-in on the existing Auth screen without retaining an authenticated session. */
 export function saveSignInIssue(issue: SignInIssue, phone: string): void {
   try {
+    const phone10 = phone.replace(/\D/g, "").slice(-10);
     localStorage.setItem(AUTH_DRAFT_KEY, JSON.stringify({
-      activeTab: "signin",
-      signInPhone: phone.replace(/\D/g, "").slice(-10),
+      activeTab: issue === "not_registered" ? "signup" : "signin",
+      signInPhone: phone10,
+      signUpPhone: issue === "not_registered" ? phone10 : "",
       signInIssue: issue,
     }));
-  } catch { /* storage can be unavailable; the toast still explains the failure */ }
+  } catch { /* storage can be unavailable; the Auth screen still shows the saved issue when possible */ }
 }

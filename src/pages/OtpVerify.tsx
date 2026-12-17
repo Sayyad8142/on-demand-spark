@@ -208,13 +208,8 @@ export default function OtpVerify() {
     try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
     clearAccountBrowserData();
     saveSignInIssue(issue, phone);
-    toast({
-      title: t(issue === "not_registered" ? "auth.accountNotRegistered" : issue === "unavailable" ? "auth.error" : "auth.accountRestricted"),
-      description: t(issue === "not_registered" ? "auth.signUpFirst" : issue === "unavailable" ? "auth.accountVerificationFailed" : issue === "recovery_required" ? "auth.accountRecoveryRequired" : "auth.accountRestrictedDescription"),
-      variant: "destructive"
-    });
     navigate("/auth", { replace: true });
-  }, [navigate, t, toast, clearRejectedLoginSession]);
+  }, [navigate, clearRejectedLoginSession]);
 
   const handleVerifyOtp = useCallback(async () => {
     if (!state?.phone || otp.length !== 6) return;

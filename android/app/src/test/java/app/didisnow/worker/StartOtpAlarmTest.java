@@ -49,7 +49,7 @@ public class StartOtpAlarmTest {
         p.edit().putLong("server",123456).putLong("elapsed",SystemClock.elapsedRealtime()).commit();
         StartOtpAlarmEngine.INSTANCE.boot(c); assertEquals(0,StartOtpAlarmEngine.INSTANCE.serverNow(c));
     }
-    @Test public void missedFiniteClipsAreNotQueued() { assertEquals(1201000,StartOtpAlarmRules.nextAt(1000,1001000)); }
+    @Test public void missedFiniteClipsAreNotQueued() { assertEquals(1001000,StartOtpAlarmRules.nextAt(1000,1001000)); }
     @Test public void offlineSilenceIsFiveMinutesNotAStop() {
         p.edit().putLong("server",1000000).putLong("elapsed",SystemClock.elapsedRealtime()).putString("rows","[{\"id\":\"b\"}]").commit();
         StartOtpAlarmEngine.INSTANCE.silence(c);
@@ -110,15 +110,15 @@ public class StartOtpAlarmTest {
         assertFalse(p.contains("played"));
         assertTrue(StartOtpAlarmEngine.INSTANCE.playbackAllowed(c,"b","b:1000:1"));
     }
-    @Test public void normalCancellationPushRetiresAlarmWithoutWebView() throws Exception {
+    @Test public void normalCancellationPushKeepsAlarmUntilServerConfirmation() throws Exception {
         p.edit().putString("rows","[{\"id\":\"b1\"},{\"id\":\"b2\"}]").commit();
         MyFirebaseService service = org.robolectric.Robolectric.buildService(MyFirebaseService.class).create().get();
-        java.lang.reflect.Method ended = MyFirebaseService.class.getDeclaredMethod("releaseEndedBooking",String.class);
-        ended.setAccessible(true);
-        ended.invoke(service,"b1");
+        com.google.firebase.messaging.RemoteMessage push = new com.google.firebase.messaging.RemoteMessage.Builder("test")
+            .addData("type","BOOKING_CANCELLED").addData("booking_id","b1").build();
+        service.onMessageReceived(push);
+        // A push is only a hint; it must never interrupt reminders for real ongoing work.
         JSONArray remaining = new JSONArray(p.getString("rows","[]"));
-        assertEquals(1,remaining.length());
-        assertEquals("b2",remaining.getJSONObject(0).getString("id"));
-        assertTrue(p.getStringSet("stopped",java.util.Collections.emptySet()).contains("b1"));
+        assertEquals(2,remaining.length());
+        assertFalse(p.getStringSet("stopped",java.util.Collections.emptySet()).contains("b1"));
     }
 }
