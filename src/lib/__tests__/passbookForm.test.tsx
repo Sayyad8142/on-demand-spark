@@ -35,12 +35,12 @@ describe("scan review and bank submission", () => {
     expect(screen.getByLabelText("Bank name")).toHaveValue("Manual Bank");
     expect(screen.getByLabelText("Branch name")).toHaveValue("");
   });
-  it("fills confirmation for review-highlighted scans and clears it after an account edit", async () => {
+  it("requires independent confirmation for review-highlighted scans and clears it after an account edit", async () => {
     mocks.scan.mockResolvedValue({ ...fields, confidence: { account: "review" } });
     render(<BankDetailsForm onSubmitted={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
     await waitFor(() => expect(screen.getByLabelText("Bank account number")).toHaveValue(fields.account));
-    expect(screen.getByLabelText("Confirm account number")).toHaveValue(fields.account);
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
     expect(screen.getByLabelText("Bank account number")).toHaveAttribute("aria-describedby", "bank-account-review");
     fireEvent.change(screen.getByLabelText("Bank account number"), { target: { value: "009876543210" } });
     expect(screen.getByLabelText("Confirm account number")).toHaveValue("");

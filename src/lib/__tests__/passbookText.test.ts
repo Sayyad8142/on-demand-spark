@@ -9,7 +9,7 @@ describe("private passbook extraction rules", () => {
   });
   it("copies only the clearly extracted account number into confirmation", () => {
     expect(scanToForm({ ...parsePassbookText(readable), confidence: { account: "high" } }).confirmation).toBe("123456789012");
-    expect(scanToForm(parsePassbookText(readable)).confirmation).toBe("123456789012");
+    expect(scanToForm(parsePassbookText(readable)).confirmation).toBe("");
     expect(scanToForm(parsePassbookText("IFSC: HDFC0001234")).confirmation).toBe("");
   });
   it("does not guess missing values from IFSC or unrelated transaction numbers", () => {

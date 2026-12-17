@@ -13,7 +13,11 @@ object PassbookOcrRules {
         for (word in words.sortedBy { it.left }) {
             val text = word.text.trim()
             if (text.isEmpty()) continue
-            if (current.isNotEmpty() && word.left - lastRight > gap) { out.add(current.toString()); current.setLength(0) }
+            // A printed label and its value often have a wide blank column between them.
+            // Keep that pair together; still split unrelated pattern noise and later columns.
+            val awaitingValue = Regex("(?i)^(?:name|customer\\s+name|account\\s+holder(?:\\s+name)?|a\\s*/\\s*c|account\\s*(?:no\\.?|number)|ccount\\s*no\\.?|ifsc(?:\\s+code)?|branch(?:\\s+name)?)\\s*[:：]\\s*$")
+                .matches(current.toString().trim())
+            if (current.isNotEmpty() && word.left - lastRight > gap && !awaitingValue) { out.add(current.toString()); current.setLength(0) }
             if (current.isNotEmpty()) current.append(' ')
             current.append(text)
             lastRight = word.right
@@ -23,7 +27,8 @@ object PassbookOcrRules {
     }
 
     /** Orientation score: readable letters and digits; a sideways photo reads far fewer. */
-    fun readableScore(text: String): Int = text.count { it.isLetterOrDigit() }
+    fun readableScore(text: String): Int = text.count { it.isLetterOrDigit() } +
+        Regex("(?im)(?:^|\\n)\\s*(?:name|account\\s*(?:no\\.?|number)|ccount\\s*no\\.?|ifsc|branch)\\s*[:：]").findAll(text).count() * 1000
 
     /** Labels establish orientation only, never accuracy or permission to submit. */
     fun hasAccountSection(text: String): Boolean =

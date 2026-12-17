@@ -2,13 +2,32 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { assessScanReadings, fieldsNeedingReview, isCompleteScan } from "../passbookConfidence";
 import { applyIfscDirectory, lookupIfsc } from "../passbookDirectory";
 import { scanToForm } from "../passbookText";
-import { fieldsFromReadings } from "../passbookScan";
+import { fieldsFromReadings, fieldsFromNativeReadings } from "../passbookScan";
 import { documentTextBand } from "../passbookImage";
 
 const fields = { holder: "ASHA RAO", account: "00123456789", ifsc: "HDFC0001234", bankName: "HDFC Bank", branch: "TEST ROAD" };
 const scores = { holder: 98, account: 98, ifsc: 98, bankName: 98, branch: 98 };
 afterEach(() => vi.unstubAllGlobals());
 describe("scan field evidence", () => {
+  it("uses real native field scores for high-confidence confirmation", () => {
+    const text = "Name: ASHA RAO\nAccount No: 00123456789\nIFSC: HDFC0001234\nBranch: TEST ROAD\nHDFC BANK";
+    const result = fieldsFromNativeReadings([{ text, lines: text.split("\n").map(text => ({ text, confidence: 98 })) }]);
+    expect(result.account).toBe("00123456789");
+    expect(result.confidence?.account).toBe("high");
+    expect(scanToForm(result).confirmation).toBe("00123456789");
+  });
+  it("never promotes weak or unavailable native scores to automatic confirmation", () => {
+    const text = "Account No: 00123456789";
+    for (const confidence of [undefined, 60, NaN, 101]) {
+      const result = fieldsFromNativeReadings([{ text, lines: [{ text, confidence }] }]);
+      expect(result.account).toBe("00123456789");
+      expect(scanToForm(result).confirmation).toBe("");
+    }
+  });
+  it("keeps conflicting native digits blank despite high scores", () => {
+    const readings = ["Account No: 00123456789", "Account No: 00123456788"].map(text => ({ text, lines: [{ text, confidence: 99 }] }));
+    expect(fieldsFromNativeReadings(readings).account).toBe("");
+  });
   it("prioritizes neutral account paper below a colourful cover, but never crops a uniform page", () => {
     const width = 120, height = 240, rgba = new Uint8ClampedArray(width * height * 4).fill(255);
     expect(documentTextBand(rgba, width, height)).toBeNull();
@@ -37,9 +56,9 @@ describe("scan field evidence", () => {
     expect(isCompleteScan(assessScanReadings([{ fields, scores }]))).toBe(true);
     expect(fieldsNeedingReview(assessScanReadings([{ fields, scores: {} }]))).toContain("holder");
   });
-  it("copies available account digits without promoting review confidence", () => {
+  it("does not copy review-confidence digits into confirmation", () => {
     const result = scanToForm({ ...fields, confidence: { account: "review" } });
-    expect(result.confirmation).toBe(fields.account);
+    expect(result.confirmation).toBe("");
     expect(result.confidence?.account).toBe("review");
   });
   it("directory fills bank/branch but does not verify a holder or change digits", () => {

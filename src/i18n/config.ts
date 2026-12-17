@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import { bankOnboardingMessages } from './bankOnboardingMessages';
+import { bankScanMessages } from './bankScanMessages';
 import { bankSelfServiceMessages } from './bankSelfServiceMessages';
 import { serviceTrainingMessages } from './serviceTrainingMessages';
 import { servicePricingMessages } from './servicePricingMessages';
@@ -25,7 +26,7 @@ const files: Record<Lazy, () => Promise<{ default: Record<string, unknown> }>> =
 };
 const extras = (code: 'en' | Lazy) => ({
   ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
-  ...bankSelfServiceMessages[code], ...payoutV2Messages[code],
+  ...bankSelfServiceMessages[code], ...payoutV2Messages[code], ...bankScanMessages[code],
 });
 
 i18n

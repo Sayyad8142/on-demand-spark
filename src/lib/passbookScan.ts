@@ -7,13 +7,32 @@ import { assessScanReadings, type ScanReading, type PassbookKey } from "./passbo
 import { applyIfscDirectory, lookupIfsc } from "./passbookDirectory";
 
 export type PassbookSource = "camera" | "gallery";
-const nativeScanner = registerPlugin<{ scan(options: { source: PassbookSource }): Promise<{ text: string; texts?: string[] }> }>("PassbookScanner");
+type NativeReading = { text: string; lines?: Array<{ text: string; confidence?: number }> };
+const nativeScanner = registerPlugin<{ scan(options: { source: PassbookSource }): Promise<{ text: string; texts?: string[]; readings?: NativeReading[] }> }>("PassbookScanner");
 export const hasNativePassbookScanner = () => Capacitor.getPlatform() === "android";
 
 /** Parses every native reading separately and keeps only values the readings agree on. */
 export function fieldsFromReadings(texts: string[]): PassbookFields {
   const readings = texts.filter((t) => typeof t === "string" && t.trim()).map(parsePassbookText);
   return mergeDocumentReadings(readings);
+}
+
+/** Only actual native word scores qualify; legacy plugins remain review-only. */
+export function fieldsFromNativeReadings(readings: NativeReading[]): PassbookFields {
+  return assessScanReadings(readings.map(observed => {
+    const fields = parsePassbookText(observed.text);
+    const scores: ScanReading["scores"] = {};
+    for (const line of observed.lines || []) {
+      const parsed = parsePassbookText(line.text);
+      for (const key of ["holder", "account", "ifsc", "bankName", "branch"] as const) {
+        if (parsed[key] && parsed[key] === fields[key]) {
+          const score = typeof line.confidence === "number" && Number.isFinite(line.confidence) && line.confidence >= 0 && line.confidence <= 100 ? line.confidence : 0;
+          scores[key] = Math.min(scores[key] ?? 100, score);
+        }
+      }
+    }
+    return { fields, scores };
+  }));
 }
 
 type TesseractLine = { text: string; confidence?: number; bbox: { x0?: number; x1?: number; y0: number; y1: number }; words?: Array<{ text: string; confidence?: number; bbox: { x0: number; x1: number } }> };
@@ -68,9 +87,17 @@ async function scanPassbookInternal(source: PassbookSource, file?: File, signal?
   };
   if (hasNativePassbookScanner()) {
     const result = await nativeScanner.scan({ source });
-    const fields = fieldsFromReadings(Array.isArray(result.texts) && result.texts.length ? result.texts : [result.text]);
+    if (signal?.aborted) throw new Error("cancelled");
+    const scored = Array.isArray(result.readings) && result.readings.length > 0;
+    const fields = scored ? fieldsFromNativeReadings(result.readings!)
+      : { ...fieldsFromReadings(Array.isArray(result.texts) && result.texts.length ? result.texts : [result.text]),
+          confidence: { holder: "review", account: "review", ifsc: "review", bankName: "review", branch: "review" } as const };
+    // Local console only: fixed field-presence flags, no values or native/raw payload.
+    console.debug("[PassbookScan]", { revision: 2, platform: "android", source,
+      extracted: Object.fromEntries((["holder", "account", "ifsc", "bankName", "branch"] as const).map(key => [key, !!fields[key]])),
+      confidence: fields.confidence });
     // Released native plugins have no field confidence. Never invent it from agreement.
-    return finish({ ...fields, confidence: { holder: "review", account: "review", ifsc: "review", bankName: "review", branch: "review" } });
+    return finish(fields);
   }
   if (!file || !file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) throw new Error("invalid_image");
   const { createWorker } = await import("tesseract.js");

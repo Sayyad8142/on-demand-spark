@@ -35,12 +35,12 @@ describe("new-worker passbook review", () => {
     expect(input("signup-bank-branch")).toHaveValue("SECOND ROAD");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("fills review-highlighted account confirmation and clears it after manual changes in registration", async () => {
+  it("requires independent review-highlighted account confirmation and clears it after manual changes in registration", async () => {
     h.scan.mockResolvedValue({ ...fields, confidence: { account: "review" } });
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
     await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
-    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
+    expect(input("signup-acct-no-confirm")).toHaveValue("");
     expect(input("signup-acct-no")).toHaveAttribute("aria-describedby", "signup-acct-no-review");
     fireEvent.change(input("signup-acct-no"), { target: { value: "009876543210" } });
     expect(input("signup-acct-no-confirm")).toHaveValue("");

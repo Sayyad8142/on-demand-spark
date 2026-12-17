@@ -203,7 +203,7 @@ export const hasRequiredPassbookFields = (fields: PassbookFields) =>
   nameValid(fields.holder || "") && /^\d{9,18}$/.test(fields.account || "")
   && IFSC.test(fields.ifsc || "") && !!fields.bankName?.trim();
 
-/** A clearly read account fills both inputs; later manual account edits clear confirmation. */
+/** Only strong account evidence fills confirmation; uncertain digits need independent entry. */
 export function scanToForm(fields: PassbookFields) {
-  return { ...fields, confirmation: /^\d{9,18}$/.test(fields.account) ? fields.account : "" };
+  return { ...fields, confirmation: /^\d{9,18}$/.test(fields.account) && fields.confidence?.account === "high" ? fields.account : "" };
 }

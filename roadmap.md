@@ -1,3 +1,9 @@
+# Android passbook parity — 17 Dec 2026
+- [x] Audit native image/layout/recognition and shared mapping; distinguish confirmed defects from physical-device causes.
+- [x] Correct local native reading, confidence-aware mapping, scan outcomes, translations and local-only diagnostics.
+- [x] Original SBI five fields visible in registration/shared form; synthetic format/rotation/blur/large checks, 1,967 regressions, 160 native tests, build/sync 108 assets and debug test APK. Web offline remains unsupported; physical Android not certified.
+- [ ] Physical Camera/Gallery and WebView/device matrix require authorized phones and runtime evidence.
+
 # Validate worker account before login OTP — 17 Dec 2026
 - [x] Audit production late registration check, account restrictions, phone formats and compatibility constraints.
 - [x] Implement bounded pre-OTP eligibility checks, resend/post-verification revalidation, single-flight controls and en/hi/te messages.

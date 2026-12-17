@@ -34,6 +34,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   const applyScan = (fields: PassbookFields) => {
     const next = mergeBankScan(current.current, fields, edited.current);
     setValues(next.values); setReview(prev => [...new Set([...next.review, ...prev.filter(key => edited.current[key])])]); setError(null);
+    return next.values;
   };
   const submit = async () => {
     if (saving || scanning) return;

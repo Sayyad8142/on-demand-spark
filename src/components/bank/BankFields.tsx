@@ -42,7 +42,7 @@ export function BankFields({ values, onChange, review, error, signup = false, on
       return <div key={key} className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <Label htmlFor={id} className="text-sm font-medium text-foreground">{displayText((signup ? signupLabels : labels)[key])}</Label>
-          {uncertain && <span id={`${id}-review`} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle aria-hidden="true" className="h-3.5 w-3.5 text-warning" />{displayText("Please verify")}</span>}
+          {uncertain && <span id={`${id}-review`} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle aria-hidden="true" className="h-3.5 w-3.5 text-warning" />{displayText(values[key] ? "Please verify" : "Not detected. Please enter manually.")}</span>}
         </div>
         <Input id={id} data-scan-review={uncertain || undefined} className={`h-12 min-w-0 rounded-xl border-border/70 bg-muted/25 px-3.5 text-base shadow-none scroll-mt-24 ${key === "ifsc" ? "uppercase" : ""}`}
           value={values[key]} inputMode={numeric ? "numeric" : "text"} pattern={numeric ? "[0-9]*" : undefined}

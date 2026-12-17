@@ -3,12 +3,13 @@ import { Camera, CheckCircle2, ImagePlus, Loader2, ScanLine } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import { hasNativePassbookScanner, scanPassbook, type PassbookSource } from "@/lib/passbookScan";
-import { countPassbookFields, type PassbookFields } from "@/lib/passbookText";
+import { countPassbookFields, scanToForm, type PassbookFields } from "@/lib/passbookText";
+import type { BankFormValues } from "@/lib/bankFormScan";
 
-import { isCompleteScan } from "@/lib/passbookConfidence";
+import { PASSBOOK_KEYS } from "@/lib/passbookConfidence";
 
 export function PassbookScanCard({ onDetected, onScanningChange, disabled = false }: {
-  onDetected: (fields: PassbookFields) => void;
+  onDetected: (fields: PassbookFields) => BankFormValues | void;
   onScanningChange: (scanning: boolean) => void;
   disabled?: boolean;
 }) {
@@ -17,6 +18,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
   const gallery = useRef<HTMLInputElement>(null);
   const controller = useRef<AbortController | null>(null);
   const busy = useRef(false);
+  const lastSource = useRef<PassbookSource>("gallery");
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -24,6 +26,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
   const scan = async (source: PassbookSource, file?: File) => {
     if (busy.current || disabled) return;
     busy.current = true;
+    lastSource.current = source;
     const task = new AbortController();
     controller.current = task;
     setScanning(true); onScanningChange(true); setMessage(null);
@@ -38,18 +41,30 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       if (task.signal.aborted) return;
       // Every readable field is filled on its own; failure is shown only when nothing was read.
       const found = countPassbookFields(fields) > 0;
-      if (found) onDetected(fields);
-      setMessage(isCompleteScan(fields)
-        ? { success: true, text: "Bank details detected. Please review and confirm." }
-        : { success: false, text: found ? "Bank details scanned. Please verify the highlighted fields."
-          : "Unable to read bank details. Please retake the photo or enter your details manually." });
+      const populated = onDetected(fields) || scanToForm(fields);
+      if (hasNativePassbookScanner()) console.debug("[PassbookScanForm]", { revision: 2, source,
+        populated: Object.fromEntries(PASSBOOK_KEYS.map(key => [key, !!populated[key]])),
+        confirmation: !!populated.confirmation, code: found ? "applied" : "not_detected" });
+      const complete = PASSBOOK_KEYS.every(key => !!fields[key] && !!populated[key]) &&
+        populated.account === populated.confirmation && /^\d{9,18}$/.test(populated.account);
+      setMessage(complete
+        ? { success: true, text: "Bank details scanned successfully. Please review your details." }
+        : { success: false, text: found ? "Some bank details could not be detected. Please complete the highlighted fields."
+          : "Unable to read your passbook. Please try a clearer photo or enter your bank details manually." });
+      // React has committed the parent inputs by the next animation frame.
+      if (found) requestAnimationFrame(() => {
+        if (task.signal.aborted) return;
+        const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[id^="bank-"], input[id^="signup-acct"], input[id^="signup-ifsc"], input[id^="signup-bank"]'));
+        const attention = inputs.find(input => !input.value || input.dataset.scanReview) || inputs[0];
+        attention?.scrollIntoView?.({ block: "center", behavior: "auto" });
+      });
     } catch (error: unknown) {
       const code = error && typeof error === "object" && "message" in error ? String(error.message) : "";
       if (task.signal.aborted && code !== "scan_timeout") return;
       if (code !== "cancelled") setMessage({ success: false, text: code === "invalid_image"
         ? "Choose a photo smaller than 12 MB, or enter the details manually."
         : code === "unsupported_image" ? "This image format cannot be opened. Choose a JPG or PNG photo."
-        : "Scanning could not finish. Please retry Camera or Gallery, or enter your details manually." });
+        : "Something went wrong while scanning. Please try again." });
     } finally {
       if (timer) clearTimeout(timer);
       busy.current = false;
@@ -84,13 +99,14 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       </div>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label={displayText("Take Photo")} onChange={(e) => picked(e.currentTarget, "camera")} />
       <input ref={gallery} type="file" accept="image/*" className="hidden" aria-label={displayText("Upload from Gallery")} onChange={(e) => picked(e.currentTarget, "gallery")} />
-      {scanning && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{displayText("Reading your bank details…")}</p>}
+      {scanning && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{displayText("Scanning your passbook. Please wait…")}</p>}
       {message && (
         <p role="status" className={message.success ? "flex items-start gap-1.5 text-xs font-medium text-foreground" : "text-sm text-muted-foreground"}>
           {message.success && <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />}
           {displayText(message.text)}
         </p>
       )}
+      {message && !message.success && <Button type="button" variant="ghost" disabled={scanning || disabled} onClick={() => choose(lastSource.current)}>{displayText("Retry Scan")}</Button>}
 
     </section>
   );

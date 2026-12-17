@@ -13,6 +13,9 @@ import android.graphics.Paint
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
+import android.os.SystemClock
+import android.util.Log
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.content.FileProvider
 import com.getcapacitor.JSArray
@@ -32,13 +35,15 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** Bundled on-device recognition: no network, uploads, saved bank data or logs. */
+/** Bundled on-device recognition: no network, uploads or saved bank data; metadata-only local logs. */
 @CapacitorPlugin(name = "PassbookScanner")
 class PassbookScannerPlugin : Plugin() {
     private val executor = Executors.newSingleThreadExecutor()
     private var photo: File? = null
     private var photoUri: Uri? = null
     private var busy = false
+    private var scanDeadline = 0L
+    private data class Reading(val text: String, val lines: JSArray)
 
     override fun load() {
         // Remove a cache photo left by process death. Never touch gallery originals.
@@ -85,12 +90,26 @@ class PassbookScannerPlugin : Plugin() {
         executor.execute {
             val owned = ArrayList<Bitmap>()
             var recognizer: TextRecognizer? = null
+            val started = SystemClock.elapsedRealtime()
+            scanDeadline = started + 90000L
+            // Fixed metadata only. Never include URI, filename, text, image or exception messages.
+            val diagnostic = JSObject().apply {
+                put("scanner_revision", 2); put("source", call.getString("source"))
+                put("version", BuildConfig.VERSION_NAME); put("build", BuildConfig.VERSION_CODE)
+                put("platform", "android")
+                put("webview", if (android.os.Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.versionName ?: "unknown" else "unknown")
+                put("conversion", false); put("initialized", false)
+            }
             try {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalArgumentException()
+                diagnostic.put("width", bounds.outWidth); diagnostic.put("height", bounds.outHeight)
+                diagnostic.put("format", bounds.outMimeType?.takeIf { it in listOf("image/jpeg", "image/png", "image/webp", "image/heif", "image/heic") } ?: "other")
+                diagnostic.put("bytes", runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1 }.getOrDefault(-1))
                 var sample = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2400) sample *= 2
+                // Avoid discarding half the pixels of a 2401–3200px gallery photo before resizing.
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
                 val options = BitmapFactory.Options().apply { inSampleSize = sample }
                 val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                     ?: throw IllegalArgumentException()
@@ -105,17 +124,32 @@ class PassbookScannerPlugin : Plugin() {
                     else -> 0
                 }
                 val scale = PassbookOcrRules.targetScale(decoded.width, decoded.height)
-                val upright = transform(decoded, exifTurn, scale)
-                if (upright !== decoded) { owned.add(upright); decoded.recycle() }
+                val mirrored = if (orientation in listOf(ExifInterface.ORIENTATION_FLIP_HORIZONTAL, ExifInterface.ORIENTATION_FLIP_VERTICAL,
+                        ExifInterface.ORIENTATION_TRANSPOSE, ExifInterface.ORIENTATION_TRANSVERSE)) {
+                    val matrix = Matrix().apply { preScale(-1f, 1f) }
+                    Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true).also { owned.add(it) }
+                } else decoded
+                val correctedTurn = when (orientation) {
+                    ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180
+                    ExifInterface.ORIENTATION_TRANSPOSE -> 270
+                    ExifInterface.ORIENTATION_TRANSVERSE -> 90
+                    else -> exifTurn
+                }
+                val upright = transform(mirrored, correctedTurn, scale)
+                diagnostic.put("conversion", true)
+                if (upright !== decoded) { if (!owned.contains(upright)) owned.add(upright); decoded.recycle() }
                 val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { recognizer = it }
+                diagnostic.put("initialized", true)
                 // A portrait photo may be a sideways cheque: keep the orientation that reads best.
                 var bestTurn = 0
                 var bestText = ""
+                var bestReading = Reading("", JSArray())
                 for (turn in PassbookOcrRules.turnsToTry(upright.width, upright.height)) {
                     val image = if (turn == 0) upright else transform(upright, turn, 1f).also { owned.add(it) }
-                    val text = read(reader, image)
+                    val observed = read(reader, image)
+                    val text = observed.text
                     if (bestText.isEmpty() || PassbookOcrRules.readableScore(text) > PassbookOcrRules.readableScore(bestText)) {
-                        bestTurn = turn; bestText = text
+                        bestTurn = turn; bestText = text; bestReading = observed
                     }
                     if (image !== upright) { image.recycle(); owned.remove(image) }
                     if (PassbookOcrRules.hasAccountSection(bestText)) break
@@ -125,34 +159,91 @@ class PassbookScannerPlugin : Plugin() {
                 val enhanced = enhance(turned).also { owned.add(it) }
                 // A gentler contrast pass preserves faded print that the strong pass may clip.
                 val gentle = enhance(turned, 1.2f).also { owned.add(it) }
-                val texts = JSArray().apply { put(bestText); put(read(reader, enhanced)); put(read(reader, gentle)) }
+                val readings = arrayListOf(bestReading, read(reader, enhanced), read(reader, gentle))
+                enhanced.recycle(); owned.remove(enhanced)
+                gentle.recycle(); owned.remove(gentle)
+                // Re-read the neutral account paper without the colourful cover dominating layout.
+                val band = paperBand(turned)
+                if (band != null) {
+                    owned.add(band)
+                    readings.add(read(reader, band))
+                    val cleanBand = enhance(band, 1.2f).also { owned.add(it) }
+                    readings.add(read(reader, cleanBand))
+                }
                 val result = JSObject()
                 result.put("text", bestText)
-                result.put("texts", texts)
+                result.put("texts", JSArray().apply { readings.forEach { put(it.text) } })
+                result.put("readings", JSArray().apply { readings.forEach { put(JSObject().apply { put("text", it.text); put("lines", it.lines) }) } })
+                diagnostic.put("duration_ms", SystemClock.elapsedRealtime() - started)
+                diagnostic.put("code", "ok"); result.put("diagnostic", diagnostic)
+                // Release native busy before resolving, so an immediate explicit retry is safe.
+                cleanup()
+                Log.d("PassbookScan", diagnostic.toString())
                 call.resolve(result)
-            } catch (_: Exception) { call.reject("scan_failed") }
-            catch (_: OutOfMemoryError) { call.reject("scan_failed") }
+            } catch (_: Exception) { diagnostic.put("code", "scan_failed"); cleanup(); call.reject("scan_failed") }
+            catch (_: OutOfMemoryError) { diagnostic.put("code", "image_memory"); cleanup(); call.reject("scan_failed") }
             finally {
+                diagnostic.put("duration_ms", SystemClock.elapsedRealtime() - started)
+                if (diagnostic.getString("code") != "ok") Log.d("PassbookScan", diagnostic.toString())
                 recognizer?.close()
                 owned.forEach { if (!it.isRecycled) it.recycle() }
-                cleanup()
             }
         }
     }
 
-    private fun read(reader: TextRecognizer, bitmap: Bitmap): String =
-        linesOf(Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0)), 30, TimeUnit.SECONDS))
+    private fun read(reader: TextRecognizer, bitmap: Bitmap): Reading {
+        val remaining = scanDeadline - SystemClock.elapsedRealtime()
+        if (remaining <= 0) throw java.util.concurrent.TimeoutException()
+        return linesOf(Tasks.await(reader.process(InputImage.fromBitmap(bitmap, 0)), minOf(30000L, remaining), TimeUnit.MILLISECONDS))
+    }
 
-    private fun linesOf(text: Text): String {
+    private fun linesOf(text: Text): Reading {
         val out = ArrayList<String>()
-        for (block in text.textBlocks) for (line in block.lines) {
-            val words = line.elements.map { element ->
+        val evidence = JSArray()
+        // ML Kit block order is not reading order: values may sit in a separate block.
+        val lines = text.textBlocks.flatMap { it.lines }.sortedWith(compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }))
+        val rows = ArrayList<MutableList<Text.Line>>()
+        for (line in lines) {
+            val box = line.boundingBox
+            val row = rows.lastOrNull()
+            val previous = row?.firstOrNull()?.boundingBox
+            val overlap = if (box != null && previous != null) minOf(box.bottom, previous.bottom) - maxOf(box.top, previous.top) else 0
+            if (box != null && previous != null && overlap >= minOf(box.height(), previous.height()) * .5f) row!!.add(line)
+            else rows.add(mutableListOf(line))
+        }
+        for (row in rows) {
+            val words = row.flatMap { it.elements }.map { element ->
                 val box = element.boundingBox
                 PassbookOcrRules.Word(element.text, box?.left ?: 0, box?.right ?: 0)
             }
-            out.addAll(PassbookOcrRules.splitWideGaps(words, line.boundingBox?.height() ?: 0))
+            val segments = PassbookOcrRules.splitWideGaps(words, row.maxOfOrNull { it.boundingBox?.height() ?: 0 } ?: 0)
+            // Weakest word is conservative; repeated passes never increase confidence.
+            val confidence = row.flatMap { it.elements }.minOfOrNull { it.confidence } ?: 0f
+            out.addAll(segments)
+            segments.forEach { segment -> evidence.put(JSObject().apply {
+                put("text", segment); put("confidence", if (confidence.isFinite() && confidence in 0f..1f) confidence * 100 else 0f)
+            }) }
         }
-        return out.joinToString("\n")
+        return Reading(out.joinToString("\n"), evidence)
+    }
+
+    private fun paperBand(src: Bitmap): Bitmap? {
+        val rows = (0 until src.height step 24).map { y ->
+            var neutral = 0; var count = 0
+            for (yy in y until minOf(y + 24, src.height) step 4) for (x in 0 until src.width step 4) {
+                val pixel = src.getPixel(x, yy)
+                val r = android.graphics.Color.red(pixel); val g = android.graphics.Color.green(pixel); val b = android.graphics.Color.blue(pixel)
+                if (minOf(r, g, b) > 170 && maxOf(r, g, b) - minOf(r, g, b) < 35) neutral++
+                count++
+            }
+            neutral.toFloat() / maxOf(count, 1)
+        }
+        var start = rows.size - 1
+        while (start >= 0 && rows[start] > .65f) start--
+        start++
+        if (start < 2 || start >= rows.size || rows.size - start < rows.size * .3f || rows.take(start).average() > .35) return null
+        val y = maxOf(0, start * 24 - 24)
+        return Bitmap.createBitmap(src, 0, y, src.width, src.height - y)
     }
 
     private fun transform(src: Bitmap, turn: Int, scale: Float): Bitmap {

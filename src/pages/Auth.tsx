@@ -229,6 +229,7 @@ export default function Auth() {
     setSignUpConfirmAccountNumber(next.values.confirmation); setSignUpIfscCode(next.values.ifsc);
     setSignUpBankName(next.values.bankName); setSignUpBranch(next.values.branch);
     setScanReview(prev => [...new Set([...next.review, ...prev.filter(key => signupEdits.current[key])])]); setShowSignupBankErrors(false);
+    return next.values;
   };
   const goToSignupStepThree = () => {
     if (extractingPassbook || loading) return;

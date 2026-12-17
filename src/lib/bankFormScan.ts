@@ -13,7 +13,7 @@ export function mergeBankScan(current: BankFormValues, fields: PassbookFields, e
   const scanned = scanToForm(fields);
   const values = { ...current };
   for (const key of ["holder", "account", "ifsc", "bankName", "branch"] as const) {
-    if (scanned[key] && !edited[key]) values[key] = scanned[key];
+    if (!edited[key]) values[key] = scanned[key] || "";
   }
   if (!edited.account && !edited.confirmation) values.confirmation = scanned.confirmation;
   return { values, review: fieldsNeedingReview(fields).filter(key => !edited[key]) };
