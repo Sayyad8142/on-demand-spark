@@ -15003,6 +15003,10 @@ export type Database = {
       }
       get_my_active_booking: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_bank_details: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_community_earnings_board: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_my_customer_rating_summary: {
         Args: Record<PropertyKey, never>
         Returns: {

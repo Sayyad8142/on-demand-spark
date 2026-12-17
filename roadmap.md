@@ -3,7 +3,9 @@
 - [x] Add translated compact period cards, shared tie ranks, zero-medal safety and account-scoped refresh; browser en/hi/te at 360px passed.
 - [x] Stage additive aggregate RPC and rollback; 34 focused SQL/UI/ranking tests passed; no production execution.
 - [x] Complete 2,001 regressions / 160 native tests, final type/build/Android sync (108 matching assets), debug compilation and en/hi/te browser report.
-- [ ] Production installation and physical Android verification require owner approval/devices.
+- [x] Approved production installation: exact additive query installed; dependency fingerprints unchanged; anonymous/invalid-token rejection and independent live-ledger audit passed.
+- [ ] Exact live RPC-versus-ledger reconciliation and signed-in cards wait on two real authorized worker sessions; supported session tool cannot mint user-managed Supabase tokens.
+- [ ] Real two-worker sign-in and physical Android verification wait on authorized sessions/devices; no publication approved.
 
 # Android passbook parity — 17 Dec 2026
 - [x] Audit native image/layout/recognition and shared mapping; distinguish confirmed defects from physical-device causes.

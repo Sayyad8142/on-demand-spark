@@ -1,5 +1,7 @@
 # Top Earners daily / weekly / monthly enhancement
 
+This is the historical staging report. The approved production installation and current release gates are recorded in [production/INSTALLATION.md](production/INSTALLATION.md).
+
 ## Release status
 Prepared and verified with offline synthetic data. **Not live:** the additive `get_my_community_earnings_board()` read requires owner approval and installation. Until then Top Earners shows an honest unavailable/retry state, not estimated amounts. Do not publish this change before approving and verifying the new read. No production database writes, Edge deployments, payout calls or mandatory-update changes were made.
 
