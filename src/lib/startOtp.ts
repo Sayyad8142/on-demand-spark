@@ -64,7 +64,7 @@ export type StartOtpErrorCode =
 
 export type StartOtpResult =
   | { ok: true; alreadyStarted: boolean }
-  | { ok: false; code: StartOtpErrorCode; attemptsLeft?: number };
+  | { ok: false; code: StartOtpErrorCode; attemptsLeft?: number; policy?: Record<string, unknown> };
 
 const KNOWN = new Set<string>([
   "WRONG_CODE", "LOCKED", "TOO_FAST", "EXPIRED", "NOT_ASSIGNED", "INVALID_STATUS",
@@ -98,7 +98,7 @@ export function startOtpMessage(code: StartOtpErrorCode): string {
   }
 }
 
-async function call(bookingId: string, otp: string): Promise<StartOtpResult> {
+async function call(bookingId: string, otp: string, requestId?: string): Promise<StartOtpResult> {
   if (!bookingId || !new RegExp(`^\\d{${START_OTP_LENGTH}}$`).test(otp)) return { ok: false, code: "INVALID_FORMAT" };
   try {
     const { data: s } = await supabase.auth.getSession();
@@ -112,7 +112,9 @@ async function call(bookingId: string, otp: string): Promise<StartOtpResult> {
   });
   const req = (async (): Promise<StartOtpResult> => {
     try {
-      const res = await supabase.rpc("verify_start_otp", { p_booking_id: bookingId, p_otp: otp });
+      const res = requestId
+        ? await (supabase.rpc as Function)("verify_start_otp_request", { p_booking_id: bookingId, p_otp: otp, p_request_id: requestId })
+        : await supabase.rpc("verify_start_otp", { p_booking_id: bookingId, p_otp: otp });
       if (res.error) {
         const st = (res as { status?: number }).status;
         return { ok: false, code: st === 401 || st === 403 ? "UNAUTHORIZED" : "INTERNAL" };
@@ -121,7 +123,7 @@ async function call(bookingId: string, otp: string): Promise<StartOtpResult> {
       if (body.success === true) return { ok: true, alreadyStarted: body.already_started === true };
       const c = typeof body.code === "string" && KNOWN.has(body.code) ? (body.code as StartOtpErrorCode) : "INTERNAL";
       const left = typeof body.attempts_left === "number" ? body.attempts_left : undefined;
-      return left === undefined ? { ok: false, code: c } : { ok: false, code: c, attemptsLeft: left };
+      return { ok: false, code: c, ...(left === undefined ? {} : { attemptsLeft: left }), ...(body.policy_version === 2 ? { policy: body } : {}) };
     } catch {
       return { ok: false, code: "NETWORK" };
     }
@@ -136,11 +138,12 @@ async function call(bookingId: string, otp: string): Promise<StartOtpResult> {
 const inFlight = new Map<string, Promise<StartOtpResult>>();
 
 /** One in-flight request per booking; a second tap shares the first answer. */
-export function verifyStartOtp(bookingId: string, otp: string): Promise<StartOtpResult> {
-  const existing = inFlight.get(bookingId);
+export function verifyStartOtp(bookingId: string, otp: string, requestId?: string): Promise<StartOtpResult> {
+  const key = requestId ? `${bookingId}:${requestId}` : bookingId;
+  const existing = inFlight.get(key);
   if (existing) return existing;
-  const p = call(bookingId, otp).finally(() => inFlight.delete(bookingId));
-  inFlight.set(bookingId, p);
+  const p = call(bookingId, otp, requestId).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
   return p;
 }
 

@@ -20,6 +20,8 @@ import {
   mustStartFirst,
 } from "@/lib/startOtp";
 import { supabase } from "@/integrations/supabase/client";
+import { useOtpAttemptPolicy } from "@/hooks/useOtpAttemptPolicy";
+import { OtpLockoutNotice } from "@/components/OtpLockoutNotice";
 
 const normalizeOtp = (value: unknown) =>
   String(value ?? "").replace(/\D/g, "").trim().slice(0, V2_OTP_LENGTH);
@@ -47,6 +49,9 @@ export default function StartBooking() {
   useWorkerLanguage();
   const { bookingId = "" } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
+  const attempts = useOtpAttemptPolicy(bookingId, "start");
+  const blockedRef = useRef(attempts.blocked);
+  blockedRef.current = attempts.blocked;
 
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -58,6 +63,12 @@ export default function StartBooking() {
   const otpRef = useRef("");
   const otpContainerRef = useRef<HTMLDivElement | null>(null);
   const autoVerifyTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (attempts.blocked && autoVerifyTimerRef.current) {
+      window.clearTimeout(autoVerifyTimerRef.current);
+      autoVerifyTimerRef.current = null;
+    }
+  }, [attempts.blocked]);
 
   // Route guard: the server flag `start_otp_required` decides the flow.
   // Flagged + startable → stay; flagged + started → End OTP screen;
@@ -115,7 +126,7 @@ export default function StartBooking() {
   };
 
   const handleSubmit = async (submittedOtp?: string) => {
-    if (submitLockRef.current || loading) return;
+    if (submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
     const enteredOtp = normalizeOtp(submittedOtp ?? otpRef.current ?? otp);
 
     if (enteredOtp.length !== V2_OTP_LENGTH) {
@@ -130,7 +141,9 @@ export default function StartBooking() {
 
     try {
       if (startRequired || !isOtpV2ClientEnabled()) {
-        const r = await verifyStartOtpMain(bookingId, enteredOtp);
+        const r = await verifyStartOtpMain(bookingId, enteredOtp, attempts.supported ? attempts.getRequestId() : undefined);
+        if (!attempts.isCurrent()) return;
+        if (r.ok || !["NETWORK", "INTERNAL", "UNAUTHORIZED"].includes((r as { code?: string }).code ?? "")) attempts.settled();
         if (r.ok === true) {
           haptic.success();
           // Never mark started locally: the job card refetches from the server.
@@ -139,12 +152,16 @@ export default function StartBooking() {
           return;
         }
         const failure = r as Extract<typeof r, { ok: false }>;
+        attempts.observe(failure.policy ?? { code: failure.code, attempts_left: failure.attemptsLeft });
         const c = failure.code;
         if (c === "LEGACY_BOOKING") {
           navigate(`/complete-booking/${bookingId}`, { replace: true });
           return;
         }
-        if (c === "WRONG_CODE" || c === "INVALID_FORMAT") fail("wrong_otp", startOtpMessage(c), true);
+        if (c === "WRONG_CODE") fail("wrong_otp", failure.attemptsLeft === undefined ? startOtpMessage(c)
+          : failure.attemptsLeft === 1 ? displayText("Incorrect OTP. 1 attempt remaining.")
+          : displayText("Incorrect OTP. {{count}} attempts remaining.", { count: failure.attemptsLeft }), true);
+        else if (c === "INVALID_FORMAT") fail("validation", startOtpMessage(c));
         else if (c === "LOCKED") fail("locked", startOtpMessage(c));
         else if (c === "NOT_ASSIGNED" || c === "BOOKING_NOT_FOUND" || c === "INVALID_STATUS") {
           fail("terminal", startOtpMessage(c));
@@ -156,6 +173,7 @@ export default function StartBooking() {
       }
 
       const result = await verifyStartOtp(bookingId, enteredOtp);
+      if (!attempts.isCurrent()) return;
 
       if (!isOtpV2Failure(result)) {
         haptic.success();
@@ -240,7 +258,7 @@ export default function StartBooking() {
                 window.clearTimeout(autoVerifyTimerRef.current);
                 autoVerifyTimerRef.current = null;
               }
-              if (cleaned.length === V2_OTP_LENGTH && !loading && !submitLockRef.current) {
+              if (cleaned.length === V2_OTP_LENGTH && !loading && !submitLockRef.current && !attempts.blocked) {
                 autoVerifyTimerRef.current = window.setTimeout(() => {
                   autoVerifyTimerRef.current = null;
                   handleSubmit(cleaned);
@@ -271,7 +289,8 @@ export default function StartBooking() {
           </InputOTP>
         </div>
 
-        {error && (
+        <OtpLockoutNotice state={attempts.state} seconds={attempts.seconds} unavailable={attempts.unavailable} refresh={attempts.refresh} />
+        {error && !attempts.state?.locked && (
           <div className="flex items-center gap-2 text-destructive text-sm mt-6 max-w-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <p className="font-medium">
@@ -293,7 +312,7 @@ export default function StartBooking() {
       <div className="px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] bg-background">
         <Button
           onClick={() => handleSubmit()}
-          disabled={loading || normalizeOtp(otp).length !== V2_OTP_LENGTH}
+          disabled={loading || attempts.blocked || normalizeOtp(otp).length !== V2_OTP_LENGTH}
           className="w-full h-14 text-base font-semibold rounded-2xl bg-green-600 hover:bg-green-700 text-white shadow-sm disabled:opacity-40 disabled:shadow-none"
         >
           {loading ? (

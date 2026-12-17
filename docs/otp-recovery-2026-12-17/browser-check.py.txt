@@ -1,0 +1,68 @@
+import asyncio, json, re, urllib.request, time, base64
+from pathlib import Path
+from playwright.async_api import async_playwright, expect
+OUT=Path('/tmp/browser/otp-recovery/screenshots');OUT.mkdir(parents=True,exist_ok=True)
+BASE='http://localhost:8080'
+def source(p): return urllib.request.urlopen(BASE+p).read().decode()
+start=source('/src/pages/StartBooking.tsx'); app=source('/src/App.tsx'); main=source('/src/main.tsx'); index=source('/')
+def dep(s,needle):return next(x for x in re.findall(r'from "([^"]+)"',s) if needle in x)
+react=dep(start,'react__'); router=dep(start,'react-router-dom'); query=dep(app,'react-query'); dom=dep(main,'react-dom')
+preamble='\n'.join(re.findall(r'<script[^>]*src="/@oj/[^\"]+"[^>]*></script>',index))
+HTML=f'''<!doctype html><html><head>{preamble}<meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module">
+import {{createElement as h}} from '{react}';import {{createRoot}} from '{dom}';
+import {{QueryClient,QueryClientProvider}} from '{query}';import {{MemoryRouter,Routes,Route}} from '{router}';
+import {{AuthProvider}} from '/src/contexts/AuthContext.tsx';import Start from '/src/pages/StartBooking.tsx';import End from '/src/pages/CompleteBooking.tsx';
+import i18n from '/src/i18n/config.ts';import '/src/index.css';
+await i18n.changeLanguage(new URLSearchParams(location.search).get('lang')||'en');
+const stage=new URLSearchParams(location.search).get('stage')||'start';const path='/'+stage+'-booking/aaaaaaaa-0000-0000-0000-000000000001';
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{{client:new QueryClient()}},h(MemoryRouter,{{initialEntries:[path]}},h(AuthProvider,null,h(Routes,null,h(Route,{{path:'/:stage/:bookingId',element:h(stage==='start'?Start:End)}}))))));
+</script></body></html>'''
+async def mainrun():
+ async with async_playwright() as p:
+  browser=await p.chromium.launch(headless=True)
+  for stage in ['start','end']:
+   for lang in ['en','hi','te']:
+    context=await browser.new_context(viewport={'width':1280,'height':1800});page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    state={'permanent':False,'ready':False,'stage':stage};requests=[]
+    async def route(r):
+     u=r.request.url
+     if '/otp-fixture' in u:return await r.fulfill(content_type='text/html',body=HTML)
+     if '/seed' in u:return await r.fulfill(content_type='text/html',body='<html></html>')
+     if '/auth/v1/' in u:return await r.fulfill(content_type='application/json',body=json.dumps({'id':'11111111-1111-1111-1111-111111111111'}))
+     if '/rest/v1/' in u:
+      if '/rpc/get_my_otp_attempt_status' in u:
+       n=int(time.time()*1000);body={'policy_version':2,'server_now':__import__('datetime').datetime.fromtimestamp(n/1000,__import__('datetime').timezone.utc).isoformat(),'locked_until':__import__('datetime').datetime.fromtimestamp((n+300000)/1000,__import__('datetime').timezone.utc).isoformat(),'code':'OTP_LIFETIME_LOCKED' if state['permanent'] else 'READY' if state['ready'] else 'OTP_LOCKED','permanent_locked':state['permanent'],'attempts_remaining':5 if state['ready'] else 0}
+       if state['ready']:body['locked_until']=None
+      elif '/rpc/' in u:requests.append(u);body={}
+      elif '/bookings' in u:body={'status':'assigned' if stage=='start' else 'started','start_otp_required':True}
+      else:body=[]
+      return await r.fulfill(content_type='application/json',body=json.dumps(body))
+     if '/functions/v1/' in u:requests.append(u);return await r.fulfill(content_type='application/json',body='{}')
+     await r.continue_()
+    await page.route('**/*',route)
+    try:
+     await page.goto(BASE+'/seed',wait_until='domcontentloaded')
+     exp=int(time.time())+7200
+     encode=lambda v:base64.urlsafe_b64encode(json.dumps(v).encode()).decode().rstrip('=')
+     token=encode({'alg':'none'})+'.'+encode({'sub':'11111111-1111-1111-1111-111111111111','exp':exp})+'.synthetic'
+     await page.evaluate('(s)=>localStorage.setItem("didi-worker-session",JSON.stringify(s))',{'access_token':token,'refresh_token':'synthetic','token_type':'bearer','expires_at':exp,'expires_in':7200,'user':{'id':'11111111-1111-1111-1111-111111111111'}})
+     await page.goto(BASE+f'/otp-fixture?stage={stage}&lang={lang}',wait_until='domcontentloaded')
+     await expect(page.get_by_test_id('otp-lockout')).to_be_visible();await expect(page.get_by_role('timer')).to_have_text(re.compile(r'^[45]:[0-5][0-9]$'))
+     await page.get_by_role('textbox').fill('1234')
+     buttons=page.get_by_role('button').filter(has_text=re.compile('Verify|Complete Job|सत्यापित|బుకింగ్'))
+     # Footer is the only verification button; copy label from rendered source translation.
+     verify=page.get_by_role('button',name='Complete Job',exact=True) if stage=='end' else page.get_by_role('button',name=json.loads(Path('/dev-server/src/i18n/locales/'+lang+'.json').read_text())['worker']['Verify_Start_Booking'],exact=True)
+     await expect(verify).to_be_disabled();await page.screenshot(path=str(OUT/f'{stage}-{lang}-temporary.png'));print('temporary screen:',stage,lang)
+     if lang=='en':
+      state['permanent']=True;await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+      await expect(page.get_by_role('link',name='Contact & Support',exact=True)).to_have_attribute('href','tel:8008180018');await expect(page.get_by_role('timer')).to_have_count(0)
+      await page.screenshot(path=str(OUT/f'{stage}-en-maximum.png'))
+     state['ready']=True;state['permanent']=False;await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');await expect(verify).to_be_enabled()
+     assert not requests, requests
+     assert not errors, errors
+     print('server recovery, no auto submission, no page errors:',stage,lang)
+    except Exception:
+     print(await page.locator('body').aria_snapshot());await page.screenshot(path=str(OUT/'failure.png'));raise
+    finally:await context.close()
+  await browser.close()
+asyncio.run(mainrun())

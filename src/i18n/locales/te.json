@@ -273,6 +273,13 @@
     "logout": "లాగ్ అవుట్"
   },
   "worker": {
+    "Incorrect_OTP_count_attempts_remaining": "తప్పు OTP. ఇంకా {{count}} ప్రయత్నాలు మిగిలి ఉన్నాయి.",
+    "Incorrect_OTP_1_attempt_remaining": "తప్పు OTP. ఇంకా 1 ప్రయత్నం మిగిలి ఉంది.",
+    "Too_many_incorrect_attempts_Please_confirm_the_correct_OTP_with_the_customer_and_try_again_in_5_minutes": "చాలాసార్లు తప్పు OTP నమోదు చేశారు. కస్టమర్‌తో సరైన OTPని నిర్ధారించుకుని 5 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",
+    "Maximum_OTP_attempts_reached_Please_contact_support_to_unlock_this_booking": "OTP ప్రయత్నాల గరిష్ఠ పరిమితికి చేరుకున్నారు. ఈ బుకింగ్‌ను అన్‌లాక్ చేయడానికి సపోర్ట్‌ను సంప్రదించండి.",
+    "OTP_lockout_countdown": "OTP లాక్ మిగిలిన సమయం",
+    "Checking_OTP_status_Please_reconnect_before_trying_again": "OTP స్థితిని తనిఖీ చేస్తున్నాము. మళ్లీ ప్రయత్నించే ముందు ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి.",
+    "Check_OTP_status": "OTP స్థితిని తనిఖీ చేయండి",
     "Incorrect_OTP_Please_check_with_the_customer_and_try_again": "OTP తప్పుగా ఉంది. దయచేసి కస్టమర్‌తో నిర్ధారించుకుని మళ్లీ ప్రయత్నించండి.",
     "Extra_Dishes": "అదనపు పాత్రలు",
     "Surge_Charge": "అధిక డిమాండ్ ఛార్జీ",

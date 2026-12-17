@@ -16,7 +16,10 @@ export function closingOtpRefusal(payload: Record<string, unknown> | null | unde
       const left = num(payload?.attempts_remaining);
       return {
         kind: "wrong",
-        message: left === null
+        message: payload?.policy_version === 2 && left !== null
+          ? left === 1 ? displayText("Incorrect OTP. 1 attempt remaining.")
+            : displayText("Incorrect OTP. {{count}} attempts remaining.", { count: left })
+          : left === null
           ? displayText("Wrong OTP. Please ask the customer for the correct code.")
           : displayText("Wrong OTP. {{count}} attempts left.", { count: left }),
       };

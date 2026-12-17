@@ -1,3 +1,10 @@
+# Shared Start / End OTP recovery — 17 Dec 2026
+- [ ] Approved deployment, actual Dashboard reset/audit controls, hosted isolated worker and physical Android/signing checks — require owner approval and work in the Admin project/device environment.
+- [x] Prepare production-backed additive ledger, idempotent verifiers, reasoned Admin resets and conservative legacy-lock import; never deploy here.
+- [x] Add server-restored countdown, remaining attempts and support action to both OTP screens in en/hi/te.
+- [x] Run offline server/client regressions, full suite, type/build/sync, browser screenshots and independent review.
+- [x] Record Admin handoff, production approval requirements and physical-device checks.
+
 # Final client reliability hardening — 16 Dec 2026
 - [x] Confirm and correct bounded heartbeat/identity/profile recovery and obsolete account responses; no production or selection-policy change.
 - [x] Reproduce newer-future-assigned booking hiding an ongoing job; prepare exact recommendation for separate approval.

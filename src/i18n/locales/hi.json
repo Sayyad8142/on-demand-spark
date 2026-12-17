@@ -273,6 +273,13 @@
     "logout": "लॉगआउट"
   },
   "worker": {
+    "Incorrect_OTP_count_attempts_remaining": "गलत OTP। {{count}} प्रयास बाकी हैं।",
+    "Incorrect_OTP_1_attempt_remaining": "गलत OTP। 1 प्रयास बाकी है।",
+    "Too_many_incorrect_attempts_Please_confirm_the_correct_OTP_with_the_customer_and_try_again_in_5_minutes": "बहुत बार गलत OTP डाला गया है। ग्राहक से सही OTP की पुष्टि करें और 5 मिनट बाद फिर कोशिश करें।",
+    "Maximum_OTP_attempts_reached_Please_contact_support_to_unlock_this_booking": "OTP के अधिकतम प्रयास पूरे हो गए हैं। इस बुकिंग को अनलॉक कराने के लिए सहायता से संपर्क करें।",
+    "OTP_lockout_countdown": "OTP लॉक का बाकी समय",
+    "Checking_OTP_status_Please_reconnect_before_trying_again": "OTP की स्थिति जाँच रहे हैं। दोबारा कोशिश करने से पहले इंटरनेट से जुड़ें।",
+    "Check_OTP_status": "OTP की स्थिति जाँचें",
     "Incorrect_OTP_Please_check_with_the_customer_and_try_again": "गलत OTP। कृपया ग्राहक से पूछें और फिर से कोशिश करें।",
     "Extra_Dishes": "अतिरिक्त बर्तन",
     "Surge_Charge": "अधिक मांग का शुल्क",

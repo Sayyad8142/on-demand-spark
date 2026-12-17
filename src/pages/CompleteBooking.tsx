@@ -21,6 +21,9 @@ import { otpV2ErrorMessage, isOtpV2ClientEnabled, resolveOtpMode, V2_OTP_LENGTH,
 import { mapPayoutStatus, type PayoutDisplayState } from "@/lib/payoutDisplay";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { decideCompletion, TERMINAL_CODES, RETRYABLE_CODES } from "@/lib/otpCompletionFlow";
+import { useOtpAttemptPolicy } from "@/hooks/useOtpAttemptPolicy";
+import { OtpLockoutNotice } from "@/components/OtpLockoutNotice";
+import { boundedRead } from "@/lib/requestTimeout";
 
 interface PayoutSummary {
   payout_amount: number;
@@ -109,6 +112,9 @@ export default function CompleteBooking() {
   useWorkerLanguage();
   const { bookingId = "" } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
+  const attempts = useOtpAttemptPolicy(bookingId, "end");
+  const blockedRef = useRef(attempts.blocked);
+  blockedRef.current = attempts.blocked;
 
   const [otp, setOtp] = useState("");
   // Code length shown on screen only: four for both V2 and legacy (live gateway contract).
@@ -136,6 +142,12 @@ export default function CompleteBooking() {
   const otpContainerRef = useRef<HTMLDivElement | null>(null);
   const slowTimerRef = useRef<number | null>(null);
   const autoVerifyTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (attempts.blocked && autoVerifyTimerRef.current) {
+      window.clearTimeout(autoVerifyTimerRef.current);
+      autoVerifyTimerRef.current = null;
+    }
+  }, [attempts.blocked]);
   const debugMode = (() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -253,7 +265,7 @@ export default function CompleteBooking() {
   };
 
   const handleSubmit = async (isRetry = false, submittedOtp?: string) => {
-    if (submitLockRef.current || loading) return;
+    if (submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
     const enteredOtp = normalizeOtp(submittedOtp ?? otpRef.current ?? otp);
     // Security: never log OTP values — lengths only.
     logOtpDebug("submit", {
@@ -283,6 +295,7 @@ export default function CompleteBooking() {
       // Legacy completion is allowed only when THIS gateway answer is
       // LEGACY_BOOKING (or when the V2 client is switched off entirely).
       const decision = await decideCompletion(bookingId, enteredOtp);
+      if (!attempts.isCurrent()) return;
       if (decision.path === "v2_completed") {
         haptic.success();
         setSuccess(true);
@@ -322,9 +335,11 @@ export default function CompleteBooking() {
       }
 
       // ── Legacy completion flow (pre-V2 bookings) ──
-      const { data, error: fnError } = await supabase.functions.invoke("complete-booking-with-otp", {
-        body: { booking_id: bookingId, otp: enteredOtp },
-      });
+      const { data, error: fnError } = await boundedRead(signal => supabase.functions.invoke("complete-booking-with-otp", {
+        body: { booking_id: bookingId, otp: enteredOtp, ...(attempts.supported ? { request_id: attempts.getRequestId() } : {}) },
+        signal,
+      }), undefined, 15_000);
+      if (!attempts.isCurrent()) return;
       logOtpDebug("function_response", {
         bookingId,
         cleanedOtpLength: enteredOtp.length,
@@ -360,6 +375,8 @@ export default function CompleteBooking() {
         const errorBody = backendMessage || fnError.message || "Something went wrong";
         const isPaymentRequired = backendPayload?.payment_required === true;
 
+        attempts.observe(backendPayload);
+        if (backendPayload?.code && !["VERIFY_UNAVAILABLE", "UNAUTHORIZED"].includes(String(backendPayload.code))) attempts.settled();
         const refusal = closingOtpRefusal(backendPayload);
         if (refusal?.kind === "wrong") {
           handleWrongOtp(refusal.message, enteredOtp);
@@ -393,6 +410,8 @@ export default function CompleteBooking() {
         return;
       }
 
+      attempts.observe(data);
+      if (data?.success || data?.code) attempts.settled();
       if (data?.error) {
         if (data.already_completed) {
           haptic.success();
@@ -499,7 +518,7 @@ export default function CompleteBooking() {
                     window.clearTimeout(autoVerifyTimerRef.current);
                     autoVerifyTimerRef.current = null;
                   }
-                  if (cleaned.length === otpLength && !loading && !submitLockRef.current) {
+                  if (cleaned.length === otpLength && !loading && !submitLockRef.current && !attempts.blocked) {
                     console.log("[OTP_AUTO_VERIFY]", { length: cleaned.length, source: "auto" });
                     // Small debounce so React state + native IME settle on low-end Android
                     autoVerifyTimerRef.current = window.setTimeout(() => {
@@ -532,7 +551,8 @@ export default function CompleteBooking() {
               </InputOTP>
             </div>
 
-            {error && (
+            <OtpLockoutNotice state={attempts.state} seconds={attempts.seconds} unavailable={attempts.unavailable} refresh={attempts.refresh} />
+            {error && !attempts.state?.locked && (
               <div className="flex items-center gap-2 text-destructive text-sm mt-6 max-w-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <p className="font-medium">{displayText(error)}</p>
@@ -568,7 +588,7 @@ export default function CompleteBooking() {
                 console.log("[OTP_MANUAL_VERIFY]", { length: current.length, source: "manual" });
                 handleSubmit(false, current);
               }}
-              disabled={loading || normalizeOtp(otp).length !== otpLength}
+              disabled={loading || attempts.blocked || normalizeOtp(otp).length !== otpLength}
               className="w-full h-14 text-base font-semibold rounded-2xl bg-pink-600 hover:bg-pink-700 text-white shadow-sm disabled:opacity-40 disabled:shadow-none"
             >
               {loading ? (

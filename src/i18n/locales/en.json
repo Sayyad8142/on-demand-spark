@@ -273,6 +273,13 @@
     "logout": "Logout"
   },
   "worker": {
+    "Incorrect_OTP_count_attempts_remaining": "Incorrect OTP. {{count}} attempts remaining.",
+    "Incorrect_OTP_1_attempt_remaining": "Incorrect OTP. 1 attempt remaining.",
+    "Too_many_incorrect_attempts_Please_confirm_the_correct_OTP_with_the_customer_and_try_again_in_5_minutes": "Too many incorrect attempts. Please confirm the correct OTP with the customer and try again in 5 minutes.",
+    "Maximum_OTP_attempts_reached_Please_contact_support_to_unlock_this_booking": "Maximum OTP attempts reached. Please contact support to unlock this booking.",
+    "OTP_lockout_countdown": "OTP lockout countdown",
+    "Checking_OTP_status_Please_reconnect_before_trying_again": "Checking OTP status. Please reconnect before trying again.",
+    "Check_OTP_status": "Check OTP status",
     "Incorrect_OTP_Please_check_with_the_customer_and_try_again": "Incorrect OTP. Please check with the customer and try again.",
     "Extra_Dishes": "Extra Dishes",
     "Surge_Charge": "Surge Charge",
