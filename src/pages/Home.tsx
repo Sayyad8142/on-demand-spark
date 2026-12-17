@@ -63,7 +63,7 @@ export default function Home() {
   
   // Use demo data in guest mode, real data otherwise
   const { worker: realWorker, loading: workerLoading, updateAvailability, refetch: refetchWorker } = useWorkerProfile(user?.id);
-  const { activeJob: realActiveJob, loading: bookingLoading, error: bookingError, retrying: bookingRetrying, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
+  const { activeJob: realActiveJob, ongoingBookingIds = [], loading: bookingLoading, error: bookingError, retrying: bookingRetrying, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
   // Booking information comes first: ratings, score and the training video wait until it has answered (or 4 s).
   const secondaryReady = useAfterFirstLoad(!bookingLoading, 4000);
   
@@ -405,6 +405,11 @@ export default function Home() {
           </Button>
         </div>
       )}
+      {ongoingBookingIds.length > 1 && <div role="alert" className="rounded-lg border p-3" data-testid="multiple-ongoing-bookings">
+        {t('booking.multipleOngoing', 'More than one ongoing booking was found. Please contact support for Admin investigation.')}
+        <p className="break-all text-xs text-muted-foreground">{ongoingBookingIds.join(', ')}</p>
+        <Button variant="link" onClick={() => navigate('/contact-support')}>{displayText('Contact & Support')}</Button>
+      </div>}
       {activeJob && <div className="pt-6 sm:pt-8"><ActiveJobCard booking={activeJob} onStatusUpdate={handleStatusUpdate} updating={updating} onRefresh={refetchActiveJob} lateStartPriority={lateStart.isError ? null : lateStart.data} /></div>}
       
       {/* Guest Mode Logout Button - Big Red */}
@@ -426,7 +431,7 @@ export default function Home() {
 
 
       {/* Upcoming Bookings Bar */}
-      {!isGuestMode && worker && !activeJob && <UpcomingBookingsBar />}
+      {!isGuestMode && worker && <UpcomingBookingsBar userId={user?.id} excludeBookingId={activeJob?.id} />}
 
       {/* Block bookings if no time slots selected */}
       {!isGuestMode && worker && !activeJob && !onboarding.hasAvailabilitySlots && (

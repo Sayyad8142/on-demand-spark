@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({ read: vi.fn(), update: vi.fn(), listener: null as 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => {
     const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, abortSignal: () => q,
-      maybeSingle: () => table === "workers" ? Promise.resolve({ data: { id: "w1" }, error: null }) : h.read(),
+      maybeSingle: () => Promise.resolve({ data: { id: "w1" }, error: null }),
+      then: (ok: (r: unknown) => unknown, fail: (e: unknown) => unknown) => h.read().then((r: {data: unknown; error: unknown}) => ok({ ...r, data: r.data ? (Array.isArray(r.data) ? r.data : [r.data]) : [] }), fail),
     }; return q;
   },
   rpc: (...args: unknown[]) => h.update(...args),
@@ -41,11 +42,14 @@ describe("shared Home booking cache", () => {
     const { client, wrapper } = setup();
     const hook = renderHook(() => useActiveJob("u1"), { wrapper });
     await waitFor(() => expect(hook.result.current.checked).toBe(true));
+    h.read.mockResolvedValue({data: booking, error: null});
     await act(async () => { h.listener?.({ eventType: "UPDATE", new: { ...booking, completion_otp: "secret" } }); });
     await waitFor(() => expect(hook.result.current.activeJob?.status).toBe("accepted"));
     expect(hook.result.current.activeJob).not.toHaveProperty("completion_otp");
+    h.read.mockResolvedValue({data: {...booking, status: "started"}, error: null});
     await act(async () => { h.listener?.({ eventType: "UPDATE", new: { ...booking, status: "started" } }); });
     await waitFor(() => expect(hook.result.current.activeJob?.status).toBe("started"));
+    h.read.mockResolvedValue({data: null, error: null});
     await act(async () => { window.dispatchEvent(new CustomEvent("bookingCompleted", { detail: { bookingId: "b1" } })); });
     await waitFor(() => expect(hook.result.current.activeJob).toBeNull());
     hook.unmount(); client.clear();

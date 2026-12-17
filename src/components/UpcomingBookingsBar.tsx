@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, IndianRupee } from "lucide-react";
 import { format, parseISO, isToday, isTomorrow } from "date-fns";
+import { boundedRead } from "@/lib/requestTimeout";
+import { captureStartupScope, STARTUP_RECOVERY } from "@/lib/startupSession";
+import { BOOKING_DISPLAY_REFRESH } from "@/lib/activeBookingSelection";
 
 type UpcomingBooking = {
   booking_id: string;
@@ -17,10 +20,12 @@ type UpcomingBooking = {
 
 interface UpcomingBookingsBarProps {
   limit?: number;
+  userId?: string;
+  excludeBookingId?: string;
 }
 
 
-export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
+export function UpcomingBookingsBar({ limit = 10, userId, excludeBookingId }: UpcomingBookingsBarProps) {
   useWorkerLanguage();
   const [bookings, setBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,14 +34,19 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
   // A live booking change that arrives during a read is never dropped: it runs one more read afterwards.
   const busy = useRef(false);
   const again = useRef(false);
+  const lifetime = useRef(0);
   const fetchUpcoming = useCallback(async (queueIfBusy = false) => {
     if (busy.current) { if (queueIfBusy) again.current = true; return; }
+    const held = lifetime.current;
+    const scope = captureStartupScope(userId);
+    const current = () => held === lifetime.current && scope.current();
     busy.current = true;
     try {
-      const { data, error } = await supabase.rpc(
+      const { data, error } = await boundedRead(signal => supabase.rpc(
         "get_worker_upcoming_scheduled_bookings",
         { p_limit: limit }
-      );
+      ).abortSignal(signal));
+      if (!current()) return;
       if (error) {
         console.error("[UpcomingBookings] fetch_failed", { code: error.code, message: error.message });
       } else {
@@ -44,13 +54,17 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
       }
     } catch { /* keeps the last known list */ }
     finally {
-      busy.current = false;
-      setLoading(false);
-      if (again.current) { again.current = false; void fetchUpcoming(); }
+      if (current()) {
+        busy.current = false;
+        setLoading(false);
+        if (again.current) { again.current = false; void fetchUpcoming(); }
+      }
     }
-  }, [limit]);
+  }, [limit, userId]);
 
   useEffect(() => {
+    lifetime.current += 1; busy.current = false; again.current = false;
+    setBookings([]); setLoading(true);
     void fetchUpcoming();
 
     const refreshWhenVisible = () => {
@@ -65,30 +79,25 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
       if (document.visibilityState === "visible") void fetchUpcoming();
     }, 30_000);
 
-    const channel = supabase
-      .channel("upcoming-scheduled-bookings")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "bookings",
-        },
-        () => {
-          void fetchUpcoming(true);
-        }
-      )
-      .subscribe();
+    // Reuse the active-job listener instead of adding a second bookings subscription.
+    const changed = (event: Event) => {
+      if ((event as CustomEvent<{ userId?: string }>).detail?.userId === userId) void fetchUpcoming(true);
+    };
+    window.addEventListener(BOOKING_DISPLAY_REFRESH, changed);
+    window.addEventListener(STARTUP_RECOVERY, changed);
 
     return () => {
+      lifetime.current += 1;
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener("focus", refreshWhenVisible);
       window.clearInterval(refreshInterval);
-      supabase.removeChannel(channel);
+      window.removeEventListener(BOOKING_DISPLAY_REFRESH, changed);
+      window.removeEventListener(STARTUP_RECOVERY, changed);
     };
-  }, [fetchUpcoming]);
+  }, [fetchUpcoming, userId]);
 
-  if (loading || bookings.length === 0) return null;
+  const visibleBookings = bookings.filter(b => b.booking_id !== excludeBookingId && !['completed', 'cancelled'].includes(b.status));
+  if (loading || visibleBookings.length === 0) return null;
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "";
@@ -124,7 +133,7 @@ export function UpcomingBookingsBar({ limit = 10 }: UpcomingBookingsBarProps) {
             WebkitOverflowScrolling: 'touch'
           }}
         >
-          {bookings.map((booking) => {
+          {visibleBookings.map((booking) => {
             const price = booking.price_inr ?? booking.payout_amount;
             const dateStr = formatDate(booking.scheduled_date);
             const isUrgent = dateStr === "Today";

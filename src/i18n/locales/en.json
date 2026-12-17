@@ -1,4 +1,5 @@
 {
+  "booking": { "multipleOngoing": "More than one ongoing booking was found. Please contact support for Admin investigation." },
   "updateScreen": {
     "title": "A Better Didi Now Is Here! ✨",
     "body": "We've made your Worker App faster, smoother, and more reliable. Update now to enjoy a better working experience!",

@@ -6,10 +6,11 @@ import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 
 const W = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const OTHER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const h = vi.hoisted(() => ({ rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null, directError: null as { code: string; message: string } | null }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null, directRows: null as Record<string, unknown>[] | null, directError: null as { code: string; message: string } | null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => {
     const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, abortSignal: () => q,
+      then: (ok: (v: unknown) => unknown) => { h.tables.push(table); return Promise.resolve(ok({data: h.directError ? null : h.directRows ?? (h.booking ? [h.booking] : []), error: h.directError})); },
       maybeSingle: () => { h.tables.push(table); return Promise.resolve({ data: h.directError ? null : table === "workers" ? { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } : h.booking, error: h.directError }); },
     }; return q;
   },
@@ -25,15 +26,36 @@ import { forgetOwnWorker } from "@/lib/ownWorker";
 
 const full = (over: Record<string, unknown>) => ({ ...Object.fromEntries(WORKER_BOOKING_COLUMNS.split(",").map((c) => [c, null])), ...over });
 const booking = full({ id: "b1", worker_id: W, status: "accepted", flat_no: "A-101" });
-const answer = (b: Record<string, unknown> | null, worker: string | null = W) => ({ data: { v: 1, worker_id: worker, booking: b }, error: null, status: 200 });
+const answer = (b: Record<string, unknown> | null, worker: string | null = W) => ({ data: { v: 1, worker_id: worker, booking: b, selection_version: 2, candidates: b ? [b] : [] }, error: null, status: 200 });
 const setup = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, wrapper };
 };
-beforeEach(() => { setStartupAccount(undefined); h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
+beforeEach(() => { setStartupAccount(undefined); h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directRows = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
 
 describe("one start-up read for identity and booking", () => {
+  it("old production selection is not trusted: full fallback finds ongoing work behind a future assignment", async () => {
+    const future = full({id:"future",worker_id:W,status:"assigned",scheduled_date:"2099-01-01",scheduled_time:"12:00:00"});
+    const ongoing = full({id:"ongoing",worker_id:W,status:"started"});
+    h.rpc.mockResolvedValue({data:{v:1,worker_id:W,booking:future},error:null,status:200});
+    h.directRows=[future,ongoing];
+    const {client,wrapper}=setup(); const hook=renderHook(()=>useActiveJob("u1"),{wrapper});
+    await waitFor(()=>expect(hook.result.current.activeJob?.id).toBe("ongoing"));
+    expect(h.tables).toEqual(["bookings"]); expect(hook.result.current.ongoingBookingIds).toEqual(["ongoing"]);
+    hook.unmount();client.clear();
+  });
+  it("versioned server candidates show unexpected multiple ongoing bookings and completion reveals the next", async () => {
+    const first=full({id:"a",worker_id:W,status:"started"});const second=full({id:"b",worker_id:W,status:"in_progress"});
+    h.rpc.mockResolvedValue({data:{v:1,selection_version:2,worker_id:W,booking:first,candidates:[second,first]},error:null});
+    const {client,wrapper}=setup();const hook=renderHook(()=>useActiveJob("u1"),{wrapper});
+    await waitFor(()=>expect(hook.result.current.activeJob?.id).toBe("a"));
+    expect(hook.result.current.ongoingBookingIds).toEqual(["a","b"]);
+    h.rpc.mockResolvedValue({data:{v:1,selection_version:2,worker_id:W,booking:second,candidates:[second]},error:null});
+    await act(async()=>{await hook.result.current.refetch();});
+    await waitFor(()=>expect(hook.result.current.activeJob?.id).toBe("b"));
+    expect(h.tables).toEqual([]);hook.unmount();client.clear();
+  });
   it("a truly offline first open fails visibly instead of pausing indefinitely, then recovers online", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     h.rpc.mockResolvedValue(answer(booking));

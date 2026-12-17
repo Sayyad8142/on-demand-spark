@@ -5,7 +5,7 @@ import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 import type { Database } from "@/integrations/supabase/types";
 import { ACTIVE_WORK_STATUSES, isActiveWorkStatus } from "@/lib/workSafety";
 import { endedBookingIdFromRefetch, endedBookingIdFromUpdate, releaseNativeBookingLock } from "@/lib/bookingEndRelease";
-import { isBeforeScheduledDispatchWindow } from "@/lib/scheduledBookingGuards";
+import { BOOKING_DISPLAY_REFRESH, ongoingBookingIds, selectActiveBooking } from "@/lib/activeBookingSelection";
 import { announceConfirmedCancellation, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
 import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCache";
 import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
@@ -35,7 +35,11 @@ function startActiveJobListeners(client: QueryClient, userId: string, workerId: 
     let stopped = false;
     const current = () => !stopped && scope.current();
     const queryKey = ["active-booking", userId, workerId];
-    const refetch = () => current() ? client.invalidateQueries({ queryKey }) : Promise.resolve();
+    const refetch = () => {
+      if (!current()) return Promise.resolve();
+      window.dispatchEvent(new CustomEvent(BOOKING_DISPLAY_REFRESH, { detail: { userId } }));
+      return client.invalidateQueries({ queryKey });
+    };
     const channel = supabase.channel(`active-job:${userId}:${Math.random()}`).on("postgres_changes", {
       event: "*", schema: "public", table: "bookings", filter: `worker_id=eq.${workerId}`,
     }, (payload) => {
@@ -50,6 +54,8 @@ function startActiveJobListeners(client: QueryClient, userId: string, workerId: 
       void client.cancelQueries({ queryKey }).then(() => {
         if (!current()) return;
         client.setQueryData<Booking | null>(queryKey, (old) => mergeActiveBooking(old ?? null, incoming, workerId) as Booking | null);
+        // A single event cannot reveal the next candidate or the complete anomaly count.
+        void refetch();
       });
     }).subscribe();
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -136,24 +142,35 @@ export function useActiveJob(userId: string | undefined) {
       if (snap === undefined) snap = (initial ? await sharedActiveSnapshot(userId ?? "") : await fetchActiveSnapshot(signal, userId)) ?? undefined;
       assertStartupScope(scope);
       let result: { data: unknown; error: unknown };
-      if (snap && snap.workerId === workerId) result = { data: snap.booking, error: null };
+      let candidates: Booking[];
+      if (snap && snap.workerId === workerId && snap.candidates) {
+        candidates = snap.candidates as unknown as Booking[];
+        result = { data: selectActiveBooking(candidates, workerId), error: null };
+      }
       else {
         // The server named a different own worker than the remembered one: re-check identity, read directly meanwhile.
-        if (snap) void client.invalidateQueries({ queryKey: ["active-worker-id", userId] });
+        if (snap && snap.workerId !== workerId) void client.invalidateQueries({ queryKey: ["active-worker-id", userId] });
         const t = timeoutSignal(signal);
-        result = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
+        const answer = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
           .eq("worker_id", workerId ?? "").in("status", [...ACTIVE_WORK_STATUSES])
-          .order("created_at", { ascending: false }).limit(1).abortSignal(t.signal).maybeSingle().then((r) => { t.done(); return r; }, (e) => { t.done(); throw e; });
+          .order("created_at", { ascending: false }).order("id", { ascending: true }).abortSignal(t.signal)
+          .then((r) => { t.done(); return r; }, (e) => { t.done(); throw e; });
+        candidates = (answer.data ?? []) as Booking[];
+        result = { data: selectActiveBooking(candidates, workerId ?? ""), error: answer.error };
       }
       if (result.error) throw result.error;
       assertStartupScope(scope);
       if (signal.aborted) throw new Error("Cancelled booking refresh");
+      client.setQueryData(["ongoing-booking-ids", userId, workerId], ongoingBookingIds(candidates, workerId ?? ""));
       const previous = client.getQueryData<Booking | null>(key);
-      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, result.data as Booking | null, true));
+      // A display-hidden future assignment is still active server work, not proof of an end.
+      releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, candidates[0] ?? null, true));
       const data = result.data as Booking | null;
-      return data?.status === "assigned" && isBeforeScheduledDispatchWindow(data) ? null : data;
+      return data;
     },
   });
+  const anomalyKey = ["ongoing-booking-ids", userId, workerId];
+  const anomalies = useQuery<string[]>({ queryKey: anomalyKey, queryFn: () => client.getQueryData<string[]>(anomalyKey) ?? [], enabled: false, initialData: [] });
   const refetch = useCallback(async () => {
     if (!userId) return;
     // A failed identity read is retried too, otherwise Retry could never recover.
@@ -190,6 +207,7 @@ export function useActiveJob(userId: string | undefined) {
   };
   return {
     activeJob: userId ? job.data ?? null : null,
+    ongoingBookingIds: userId ? anomalies.data ?? [] : [],
     loading: !!userId && (worker.isPending || (!!workerId && job.isPending)),
     // The live read failed and nothing is known: say so instead of looking like "no booking".
     error: !!userId && !job.data && ((worker.isError && !workerId) || job.isError),

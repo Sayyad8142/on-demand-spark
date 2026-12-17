@@ -1,3 +1,9 @@
+# Approved active-booking selection correction — 17 Dec 2026
+- [ ] Implement shared display priority, safe legacy fallback, realtime handoff and anomaly visibility; preserve scheduling/ownership/action rules.
+- [ ] Stage guarded server migration, compatibility audit and rollback; production execution requires separate approval.
+- [ ] Run complete regressions, browser checks, type/build/Android sync; prepare release and physical checklist.
+- [ ] Production execution, physical Android and signing — wait for owner approval, isolated accounts/devices and signing environment.
+
 # Shared Start / End OTP recovery — 17 Dec 2026
 - [ ] Approved deployment, actual Dashboard reset/audit controls, hosted isolated worker and physical Android/signing checks — require owner approval and work in the Admin project/device environment.
 - [x] Prepare production-backed additive ledger, idempotent verifiers, reasoned Admin resets and conservative legacy-lock import; never deploy here.
