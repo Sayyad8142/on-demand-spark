@@ -1,3 +1,10 @@
+# Performance Score History — 17 Dec 2026
+- [x] Audit live policy, evidence and precision.
+- [x] Prepare atomic own-worker ledger, compatibility guard and rollback; no execution.
+- [x] Add translated recent card and lazy filtered/paginated history.
+- [x] 204 files / 1,911 tests; 28 focused; browser en/hi/te/mobile/stall/live refresh; build/types, Android sync/108 hashes and report.
+- [ ] Production installation and physical Android checks require approval/devices.
+
 # Approved inactivity/connectivity corrections — 17 Dec 2026
 - [x] Correct observed-time activity, finite recovery, token synchronization and consistent logout; cross-device leases remain a coordinated backend gate.
 - [x] Complete native reminder lifecycle, translations, navigation and booking-priority safeguards; physical native behavior remains unverified.

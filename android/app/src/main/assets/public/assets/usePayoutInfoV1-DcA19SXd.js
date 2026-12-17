@@ -1,1 +1,0 @@
-import{f as r}from"./App-DsH8E9AS.js";import{e as o,g as s}from"./payoutInfoV1-CRnU24-0.js";const a=e=>r({queryKey:[o,e??"none"],queryFn:()=>s(),enabled:!!e,staleTime:3e4,refetchOnWindowFocus:!0,retry:1});export{a as u};

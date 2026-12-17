@@ -12,6 +12,7 @@ import "@/i18n/priorityScoreV2Messages";
 import { usePriorityScoreV2 } from "@/hooks/usePriorityScoreV2";
 import { headlineScore } from "@/lib/priorityScoreV2";
 import PriorityScoreV2Breakdown from "./PriorityScoreV2Breakdown";
+import RecentScoreChanges from "./RecentScoreChanges";
 
 interface PriorityScoreCardProps {
   worker: {
@@ -128,7 +129,8 @@ export default function PriorityScoreCard({ worker }: PriorityScoreCardProps) {
         ) : stored !== null ? (
           <p className="text-xs text-muted-foreground">{displayText("Score details are not available right now.")}</p>
         ) : null}
-        <p className="text-[11px] text-muted-foreground">{headline.source === "v2" && v2Data?.weighted_dispatch_active ? displayText("A higher score can bring you booking offers sooner.") : displayText("Your score shows your recent performance. It does not decide the order in which booking offers are sent.")}</p>
+        <RecentScoreChanges key={worker?.id ?? "guest"} workerId={worker?.id} score={score} />
+        <p className="text-[11px] text-muted-foreground">{displayText("Your score shows your recent performance. It does not decide the order in which booking offers are sent.")}</p>
 
       </CardContent>
     </Card>
