@@ -590,16 +590,21 @@ public class MyFirebaseService extends FirebaseMessagingService {
       Log.e(TAG, "❌ Exception persisting FCM token", e);
     }
 
-    // 2. Push directly to backend so a worker who never re-opens the app still
-    //    has a fresh token registered. Runs on a background thread.
-    new Thread(new Runnable() {
-      @Override public void run() {
+    // Pin the rotation callback to the initiating account and Firebase's current token.
+    // The Admin device lease is still required to fence out a different/retired phone.
+    final String initiatingUser = getSharedPreferences("worker_prefs", MODE_PRIVATE).getString("user_id", null);
+    final long initiatingEpoch = NativeAccountLifetime.capture();
+    if (initiatingUser == null) return;
+    com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(current -> {
+      if (!token.equals(current) || !NativeAccountLifetime.current(initiatingEpoch)) return;
+      new Thread(() -> {
+        android.content.SharedPreferences login = getSharedPreferences("worker_prefs", MODE_PRIVATE);
+        if (!NativeAccountLifetime.current(initiatingEpoch) || !initiatingUser.equals(login.getString("user_id", null)) || !login.contains("supabase_jwt")) return;
         BackendSync.INSTANCE.pingBootSync(getApplicationContext(), "manual", token);
-        // Also fire a heartbeat with the fresh token so workers.fcm_token
-        // updates immediately on rotation (P1 — onTokenRefresh path).
+        if (!NativeAccountLifetime.current(initiatingEpoch) || !initiatingUser.equals(login.getString("user_id", null))) return;
         BackendSync.INSTANCE.sendHeartbeat(getApplicationContext(), "token_refresh");
-      }
-    }, "fcm-token-sync").start();
+      }, "fcm-token-sync").start();
+    });
   }
   
   private void createNotificationChannel() {

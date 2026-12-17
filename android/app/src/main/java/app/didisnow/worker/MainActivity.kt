@@ -47,6 +47,7 @@ class MainActivity : BridgeActivity() {
     private val inAppUpdateManager by lazy { InAppUpdateManager(this) }
     private var payoutPageReady = false
     private var pendingPayoutNavigation: Intent? = null
+    private var pendingReconnectNavigation: Intent? = null
 
     private val payoutReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) { refreshPayoutScreens() }
@@ -99,6 +100,9 @@ class MainActivity : BridgeActivity() {
                 val pending = pendingPayoutNavigation
                 pendingPayoutNavigation = null
                 if (pending != null) handleNavigationIntent(pending)
+                val reminder = pendingReconnectNavigation
+                pendingReconnectNavigation = null
+                if (reminder != null) handleNavigationIntent(reminder)
             }
         })
         super.onCreate(savedInstanceState)
@@ -127,6 +131,11 @@ class MainActivity : BridgeActivity() {
         } catch (e: Exception) {
             android.util.Log.w("MainActivity", "Heartbeat schedule failed: ${e.message}")
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && foreground) try { ReconnectReminderNotifier.onForegroundFocus(this) } catch (_: Exception) {}
     }
 
     override fun onResume() {
@@ -182,6 +191,14 @@ class MainActivity : BridgeActivity() {
         
         android.util.Log.d("MainActivity", "🧭 Navigation intent: navigateTo=$navigateTo, bookingId=$bookingId")
         
+        if (intent?.hasExtra("reconnect_reminder_id") == true) {
+            if (!ReconnectReminderNotifier.captureTap(this, intent)) return
+            if (!payoutPageReady) { pendingReconnectNavigation = Intent(intent); return }
+            val owner = intent.getStringExtra("reconnect_owner") ?: return
+            val js = "window.__pendingReconnectNavigation={screen:'home',reconnectOwner:${NativeEventScript.jsonString(owner)}};window.dispatchEvent(new CustomEvent('native:navigate',{detail:window.__pendingReconnectNavigation}));"
+            bridge?.webView?.post { bridge?.webView?.evaluateJavascript(js, null) }
+            return
+        }
         if (navigateTo.isNullOrEmpty()) return
         if (NativeEventScript.safeScreen(navigateTo) == "payouts" && !payoutPageReady) {
             pendingPayoutNavigation = intent

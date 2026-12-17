@@ -86,14 +86,16 @@ export function decideReconnectReminder(i: ReminderInput): ReminderDecision {
   if (i.pausedByWorker || i.pausedByAdmin) return { action: "none", reason: "paused" };
   if (!i.hasSlotsNext7Days) return { action: "none", reason: "not_scheduled" };
 
+  // Confirmed inactivity only. A missing opening is unknown, never an invented old open.
+  const open = ms(i.lastVerifiedOpenAt);
+  if (!Number.isFinite(open)) return { action: "none", reason: "unknown_opening" };
   const nowMs = i.now.getTime();
   const rollout = ms(i.rolloutAt);
   // Baseline: missing opens are never back-filled; the first reminder waits for 72h after rollout
   // plus a 0–2 day cohort delay so all workers are not reminded at once.
   if (!Number.isFinite(rollout) || nowMs - rollout < RECONNECT_INTERVAL_MS + rolloutCohortDay(i.workerId) * DAY_MS) return { action: "none", reason: "rollout_grace" };
 
-  const open = ms(i.lastVerifiedOpenAt);
-  if (Number.isFinite(open) && nowMs - open < RECONNECT_INTERVAL_MS) return { action: "none", reason: "recently_opened" };
+  if (nowMs - open < RECONNECT_INTERVAL_MS) return { action: "none", reason: "recently_opened" };
 
   const last = ms(i.lastReminderAt);
   if (Number.isFinite(last) && nowMs - last < RECONNECT_INTERVAL_MS) return { action: "none", reason: "frequency_cap" };
@@ -115,7 +117,7 @@ export function shouldShowReconnectScreen(input: { enabled: boolean; isGuest: bo
 /** Lifecycle states, in order. Server owns the record; the phone only reports its own steps. */
 export const RECONNECT_LIFECYCLE = [
   "eligible", "attempted", "fcm_accepted", "device_received", "overlay_displayed", "notification_displayed",
-  "button_clicked", "remind_later", "app_reopened", "token_synchronized", "connectivity_verified",
+  "button_clicked", "notification_dismissed", "remind_later", "app_reopened", "token_synchronized", "connectivity_verified",
   "failed", "expired", "admin_followup_required",
 ] as const;
 export type ReconnectLifecycleState = (typeof RECONNECT_LIFECYCLE)[number];

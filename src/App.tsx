@@ -1,3 +1,4 @@
+import { reminderNavigationDecision } from '@/lib/reminderNavigation';
 import { BANK_REGISTERED_EVENT, PAYOUT_SUCCESS_EVENT, payoutTapPath, takePendingPayoutNavigation } from "@/lib/payoutSuccessNotification";
 import { refreshPayoutReads } from "@/lib/payoutRefresh";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -184,12 +185,22 @@ function RoutePathReporter({ onPath }: { onPath: (p: string) => void }) {
 // Component to handle native navigation events (must be inside BrowserRouter)
 function NativeNavigationHandler() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   
   useEffect(() => {
     const handleNativeNavigation = (event: CustomEvent) => {
       console.log("📱 Native navigation event received:", event.detail);
       
-      const { navigateTo, screen, bookingId, payoutId } = event.detail || {};
+      const { navigateTo, screen, bookingId, payoutId, reconnectOwner } = event.detail || {};
+      if (reconnectOwner) {
+        const decision = reminderNavigationDecision(reconnectOwner, user?.id, authLoading, window.location.pathname);
+        if (decision === 'wait') {
+          (window as unknown as { __pendingReconnectNavigation?: unknown }).__pendingReconnectNavigation = event.detail;
+          return;
+        }
+        delete (window as unknown as { __pendingReconnectNavigation?: unknown }).__pendingReconnectNavigation;
+        if (decision === 'ignore') return;
+      }
       const target = navigateTo || screen;
       
       if (target === "home") {
@@ -212,6 +223,8 @@ function NativeNavigationHandler() {
     
     window.addEventListener("nativeNavigation", handleNativeNavigation as EventListener);
     window.addEventListener("native:navigate", handleNativeNavigation as EventListener);
+    const pendingReconnect = (window as unknown as { __pendingReconnectNavigation?: { reconnectOwner?: string } }).__pendingReconnectNavigation;
+    if (pendingReconnect && !authLoading) handleNativeNavigation(new CustomEvent('native:navigate', { detail: pendingReconnect }));
     const pendingPayout = takePendingPayoutNavigation();
     if (pendingPayout) handleNativeNavigation(new CustomEvent("native:navigate", { detail: pendingPayout }));
 
@@ -234,7 +247,7 @@ function NativeNavigationHandler() {
       window.removeEventListener("native:navigate", handleNativeNavigation as EventListener);
       document.removeEventListener("visibilitychange", checkPractice);
     };
-  }, [navigate]);
+  }, [navigate, user?.id, authLoading]);
   
   return null;
 }

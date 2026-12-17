@@ -74,28 +74,35 @@ public class AuthBridge extends Plugin {
 
     @PluginMethod
     public void clearToken(PluginCall call) {
-        boolean success = prefs().edit()
-            .remove("supabase_jwt")
-            .remove("pending_fcm_token")
-            .remove("pending_fcm_token_timestamp")
-            .commit();
-        // Worker-scoped ACK state (incl. signed ack_tokens) must not survive logout/account switch.
-        try { AckQueue.INSTANCE.clear(getContext()); } catch (Exception ignored) {}
-        try { OfferQueue.INSTANCE.clearAll(getContext(), "logout"); } catch (Exception ignored) {}
-        try { androidx.work.WorkManager.getInstance(getContext()).cancelUniqueWork(AckRetryWorker.UNIQUE_NAME); } catch (Exception ignored) {}
-        // Remove only financial notifications on logout; never cancel booking/OTP notifications.
-        try { PayoutSuccessNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
-        try { ReconnectReminderNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
-        if (success) {
-            android.util.Log.d("AuthBridge", "🗑️ Cleared JWT + pending FCM token");
-        } else {
-            android.util.Log.e("AuthBridge", "❌ Failed to clear tokens");
+        synchronized (NativeAccountLifetime.LOCK) {
+            NativeAccountLifetime.invalidate();
+            boolean success = prefs().edit()
+                .remove("supabase_jwt")
+                .remove("user_id")
+                .remove("last_known_fcm_token")
+                .putBoolean("is_logged_in", false)
+                .remove("pending_fcm_token")
+                .remove("pending_fcm_token_timestamp")
+                .commit();
+            getContext().getSharedPreferences("CapacitorStorage", android.content.Context.MODE_PRIVATE).edit()
+                .remove("didi_session").remove("didi-worker-session").commit();
+            // Worker-scoped ACK state (incl. signed ack_tokens) must not survive logout/account switch.
+            try { AckQueue.INSTANCE.clear(getContext()); } catch (Exception ignored) {}
+            try { OfferQueue.INSTANCE.clearAll(getContext(), "logout"); } catch (Exception ignored) {}
+            try { androidx.work.WorkManager.getInstance(getContext()).cancelUniqueWork(AckRetryWorker.UNIQUE_NAME); } catch (Exception ignored) {}
+            // Remove only financial notifications on logout; never cancel booking/OTP notifications.
+            try { PayoutSuccessNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
+            try { ReconnectReminderNotifier.clearVisible(getContext()); } catch (Exception ignored) {}
+            if (success) {
+                android.util.Log.d("AuthBridge", "🗑️ Cleared JWT + pending FCM token");
+            } else {
+                android.util.Log.e("AuthBridge", "❌ Failed to clear tokens");
+            }
+            JSObject ret = new JSObject();
+            ret.put("ok", success);
+            call.resolve(ret);
         }
-        JSObject ret = new JSObject();
-        ret.put("ok", success);
-        call.resolve(ret);
     }
-
     /**
      * Returns the pending FCM token saved natively by MyFirebaseService.onNewToken().
      * JS layer calls this on app start to sync token to backend when session is available.
@@ -140,6 +147,10 @@ public class AuthBridge extends Plugin {
      */
     @PluginMethod
     public void clearPendingFCMToken(PluginCall call) {
+        String expected = call.getString("expectedToken", null);
+        if (expected != null && !expected.equals(prefs().getString("pending_fcm_token", null))) {
+            JSObject ret = new JSObject(); ret.put("ok", true); call.resolve(ret); return;
+        }
         boolean success = prefs().edit()
             .remove("pending_fcm_token")
             .remove("pending_fcm_token_timestamp")
@@ -149,6 +160,24 @@ public class AuthBridge extends Plugin {
         call.resolve(ret);
     }
 
+    @PluginMethod
+    public void getInstallationId(PluginCall call) {
+        JSObject ret = new JSObject(); ret.put("id", ReconnectReminderLifecycle.installationId(getContext())); call.resolve(ret);
+    }
+    @PluginMethod
+    public void confirmForegroundOpen(PluginCall call) {
+        android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getContext().getSystemService(android.content.Context.KEYGUARD_SERVICE);
+        boolean visible = MainActivity.appStateForDiagnostics().equals("foreground") && getActivity() != null
+            && getActivity().hasWindowFocus() && pm.isInteractive() && !km.isKeyguardLocked();
+        if (visible) ReconnectReminderNotifier.confirmWebOpen(getActivity());
+        JSObject ret = new JSObject(); ret.put("foreground", visible); ret.put("observedAt", System.currentTimeMillis()); call.resolve(ret);
+    }
+    @PluginMethod
+    public void recordFcmSynchronized(PluginCall call) {
+        ReconnectReminderNotifier.tokenSynchronized(getContext()); call.resolve();
+    }
+
     /**
      * Persists the worker's user_id (Firebase UID) so background components
      * (BootReceiver, FcmBootSyncWorker, MyFirebaseService) can ping the backend
@@ -156,20 +185,29 @@ public class AuthBridge extends Plugin {
      */
     @PluginMethod
     public void saveUserId(PluginCall call) {
-        String userId = call.getString("userId", null);
-        JSObject ret = new JSObject();
-        if (userId == null || userId.isEmpty()) {
-            prefs().edit().remove("user_id").commit();
-            ret.put("ok", true);
-            ret.put("cleared", true);
+        synchronized (NativeAccountLifetime.LOCK) {
+            String userId = call.getString("userId", null);
+            JSObject ret = new JSObject();
+            if (userId == null || userId.isEmpty()) {
+                NativeAccountLifetime.invalidate();
+                prefs().edit().remove("user_id").commit();
+                ret.put("ok", true);
+                ret.put("cleared", true);
+                call.resolve(ret);
+                return;
+            }
+            try {
+                String raw = getContext().getSharedPreferences("CapacitorStorage", android.content.Context.MODE_PRIVATE).getString("didi-worker-session", null);
+                org.json.JSONObject session = raw == null ? null : new org.json.JSONObject(raw);
+                org.json.JSONObject user = session == null ? null : session.optJSONObject("user");
+                if (user == null || !userId.equals(user.optString("id"))) { call.reject("obsolete_account"); return; }
+            } catch (Exception ignored) { call.reject("obsolete_account"); return; }
+            if (!userId.equals(prefs().getString("user_id", null))) NativeAccountLifetime.invalidate();
+            boolean ok = prefs().edit().putString("user_id", userId).commit();
+            ret.put("ok", ok);
             call.resolve(ret);
-            return;
         }
-        boolean ok = prefs().edit().putString("user_id", userId).commit();
-        ret.put("ok", ok);
-        call.resolve(ret);
     }
-
     @PluginMethod
     public void getUserId(PluginCall call) {
         String userId = prefs().getString("user_id", null);

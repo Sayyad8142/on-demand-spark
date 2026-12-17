@@ -3,6 +3,9 @@ import { getInstalledVersionSync } from "@/lib/installedVersion";
 import { PushNotifications } from '@capacitor/push-notifications';
 import { supabase } from '@/integrations/supabase/client';
 import { evaluatePushHealth } from '@/lib/pushHealth';
+import { captureStartupScope } from '@/lib/startupSession';
+import { boundedRead } from '@/lib/requestTimeout';
+import { DEVICE_REGISTRATION_V2_ENABLED, FCM_TOKEN_SYNCHRONIZED, nativeInstallationId } from '@/lib/connectivityRegistration';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -56,7 +59,7 @@ export async function getPendingNativeFcmToken(): Promise<string | null> {
   if (!Capacitor.isNativePlatform() || !AuthBridge) return null;
 
   try {
-    const result = await AuthBridge.getPendingFCMToken();
+    const result = await boundedRead(() => AuthBridge.getPendingFCMToken()) as { token?: string };
     return result?.token ?? null;
   } catch (error) {
     console.warn('⚠️ [PushToken] Failed to read pending native token:', error);
@@ -64,17 +67,25 @@ export async function getPendingNativeFcmToken(): Promise<string | null> {
   }
 }
 
-export async function clearPendingNativeFcmToken(): Promise<void> {
+export async function clearPendingNativeFcmToken(expectedToken?: string): Promise<void> {
   if (!Capacitor.isNativePlatform() || !AuthBridge) return;
 
   try {
-    await AuthBridge.clearPendingFCMToken();
+    await AuthBridge.clearPendingFCMToken({ expectedToken });
   } catch (error) {
     console.warn('⚠️ [PushToken] Failed to clear pending native token:', error);
   }
 }
 
-export async function waitForNativeFcmToken({
+let registrationFlight: Promise<string | null> | null = null;
+export function waitForNativeFcmToken(options: Parameters<typeof retrieveRegisteredToken>[0]): Promise<string | null> {
+  if (registrationFlight) return registrationFlight;
+  const flight = retrieveRegisteredToken(options).finally(() => { if (registrationFlight === flight) registrationFlight = null; });
+  registrationFlight = flight;
+  return flight;
+}
+
+async function retrieveRegisteredToken({
   reason,
   timeoutMs = 12000,
   pollMs = 500,
@@ -102,13 +113,13 @@ export async function waitForNativeFcmToken({
   });
   const errorHandle = await PushNotifications.addListener('registrationError', (error) => {
     registrationError = error;
-    console.warn(`⚠️ [PushToken] ${reason}: registration error received`, error);
+    console.warn(`⚠️ [PushToken] ${reason}: registration error received`);
   });
 
   try {
     if (registerIfNeeded) {
       console.log(`📲 [PushToken] ${reason}: calling PushNotifications.register()`);
-      await PushNotifications.register();
+      await boundedRead(() => PushNotifications.register(), undefined, timeoutMs);
     }
 
     const deadline = Date.now() + timeoutMs;
@@ -140,54 +151,68 @@ export async function waitForNativeFcmToken({
   }
 }
 
-export async function syncTokenToBackend(token: string, userId: string, reason: string): Promise<boolean> {
-  try {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || user?.id !== userId || !token.trim()) return false;
-    const now = new Date().toISOString();
-
-    const { error: workerError, data: workerData } = await supabase
-      .from('workers')
-      .update({
-        fcm_token: token,
-        fcm_token_status: 'active',
-        fcm_token_updated_at: now,
+// All callers (setup, repair, resume, rotation) share one serialized account writer.
+const tokenFlights = new Map<string, Promise<boolean>>();
+const tokenTails = new Map<string, Promise<unknown>>();
+export function syncTokenToBackend(token: string, userId: string, reason: string): Promise<boolean> {
+  const key = `${userId}|${token}`;
+  const existing = tokenFlights.get(key);
+  if (existing) return existing;
+  // Capture BEFORE waiting behind another token, not after an account has changed.
+  const scope = captureStartupScope(userId);
+  const previous = tokenTails.get(userId) ?? Promise.resolve();
+  const flight = previous.catch(() => {}).then(async () => {
+    try {
+      if (!scope.current() || !token.trim()) return false;
+      const { data: { user }, error } = await boundedRead(() => supabase.auth.getUser(), scope.signal);
+      if (error || user?.id !== userId || !scope.current()) return false;
+      // Reject an old rotation callback after Firebase has already rotated again.
+      const currentToken = await boundedRead(() => getCurrentNativeFcmToken(), scope.signal);
+      if (!scope.current() || (currentToken && currentToken !== token)) return false;
+      if (DEVICE_REGISTRATION_V2_ENABLED) {
+        const installationId = await boundedRead(() => nativeInstallationId(), scope.signal);
+        if (!scope.current() || !installationId) return false;
+        const result = await boundedRead(signal => supabase.rpc('register_my_fcm_device' as never, {
+          _installation_id: installationId, _token: token,
+        } as never).abortSignal(signal), scope.signal);
+        return scope.current() && !result.error && (result.data as { success?: boolean } | null)?.success === true;
+      }
+      // Compatibility path: compare-and-swap avoids overwriting a registration changed
+      // while this request was pending. Cross-device lease fencing requires Admin v2.
+      const read = await boundedRead(signal => supabase.from('workers')
+        .select('id,fcm_token,fcm_token_status,fcm_token_updated_at').eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
+      if (!scope.current() || read.error || !read.data) return false;
+      const baseline = read.data;
+      if (baseline.fcm_token === token && baseline.fcm_token_status === 'active') return true;
+      // getToken can return Firebase's cached, permanently retired token; do not revive it.
+      if (baseline.fcm_token === token && baseline.fcm_token_status === 'invalid') return false;
+      const now = new Date().toISOString();
+      let write = supabase.from('workers').update({
+        fcm_token: token, fcm_token_status: 'active', fcm_token_updated_at: now,
         last_fcm_token_refresh_at: now,
-        fcm_token_platform: Capacitor.isNativePlatform() ? (window.Capacitor?.getPlatform?.() ?? 'android') : 'web',
-        // A token sync does NOT prove delivery: never claim availability_state,
-        // notification_health, no_ack_count or fail history here. Only real
-        // device ACKs / server health checks may change those.
-        ...(getInstalledVersionSync().source !== "unknown" ? { app_version: getInstalledVersionSync().version } : {}),
+        fcm_token_platform: Capacitor.isNativePlatform() ? 'android' : 'web',
+        ...(getInstalledVersionSync().source !== 'unknown' ? { app_version: getInstalledVersionSync().version } : {}),
         updated_at: now,
-      })
-      .eq('user_id', userId)
-      .select('id');
-
-    if (workerError) {
-      console.error(`❌ [PushToken] ${reason}: workers sync failed`, workerError);
-      return false;
-    }
-
-    if (!workerData || workerData.length === 0) {
-      console.warn(`⚠️ [PushToken] ${reason}: no worker row matched user_id=${userId}`);
-      return false;
-    }
-
-    const { error: fallbackError } = await supabase.from('fcm_tokens').upsert(
-      { user_id: userId, token, updated_at: now },
-      { onConflict: 'user_id' }
-    );
-
-    if (fallbackError) {
-      console.warn(`⚠️ [PushToken] ${reason}: fcm_tokens fallback sync failed`, fallbackError);
-    }
-
-    console.log(`✅ [PushToken] ${reason}: backend sync successful`);
-    return true;
-  } catch (error) {
-    console.error(`❌ [PushToken] ${reason}: backend sync exception`, error);
-    return false;
-  }
+      }).eq('user_id', userId);
+      write = baseline.fcm_token === null ? write.is('fcm_token', null) : write.eq('fcm_token', baseline.fcm_token);
+      write = baseline.fcm_token_updated_at === null ? write.is('fcm_token_updated_at', null) : write.eq('fcm_token_updated_at', baseline.fcm_token_updated_at);
+      if (!scope.current()) return false;
+      const saved = await boundedRead(signal => write.select('id').abortSignal(signal), scope.signal);
+      if (!scope.current() || saved.error || saved.data?.length !== 1) return false;
+      // Never repopulate a legacy account mapping after logout / a newer write.
+      const check = await boundedRead(signal => supabase.from('workers').select('fcm_token')
+        .eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
+      if (!scope.current() || check.error || check.data?.fcm_token !== token) return false;
+      await boundedRead(signal => supabase.from('fcm_tokens').upsert({ user_id: userId, token, updated_at: now }, { onConflict: 'user_id' }).abortSignal(signal), scope.signal);
+      if (!scope.current()) return false;
+      // Registration evidence only. Never claim delivery or connectivity restoration.
+      window.dispatchEvent(new CustomEvent(FCM_TOKEN_SYNCHRONIZED, { detail: { userId, observedAt: now } }));
+      if (Capacitor.isNativePlatform()) void AuthBridge?.recordFcmSynchronized?.().catch(() => {});
+      return true;
+    } catch { return false; }
+  }).finally(() => { if (tokenFlights.get(key) === flight) tokenFlights.delete(key); if (tokenTails.get(userId) === flight) tokenTails.delete(userId); });
+  tokenFlights.set(key, flight); tokenTails.set(userId, flight);
+  return flight;
 }
 
 /** The phone's current FCM token from Firebase; falls back to the pending copy. Never logged. */
@@ -195,12 +220,14 @@ export async function getCurrentNativeFcmToken(): Promise<string | null> {
   if (!Capacitor.isNativePlatform() || !AuthBridge) return null;
   try {
     if (typeof AuthBridge.getCurrentFCMToken === 'function') {
-      const result = await AuthBridge.getCurrentFCMToken();
+      const result = await boundedRead(() => AuthBridge.getCurrentFCMToken()) as { token?: string };
       if (result?.token) return result.token;
     }
   } catch {
-    /* older build or Firebase not ready — fall back below */
+    // Firebase unavailable: never represent a cached token as current verification.
+    return null;
   }
+  // Only an older installed bridge lacks the direct Firebase method.
   return getPendingNativeFcmToken();
 }
 
@@ -209,11 +236,9 @@ export async function getPushHealthSnapshot(userId: string, onPermission?: (gran
   onPermission?.(permissionGranted);
   const localToken = await getCurrentNativeFcmToken();
 
-  const { data: worker } = await supabase
-    .from('workers')
-    .select('fcm_token, fcm_token_status')
-    .eq('user_id', userId)
-    .maybeSingle();
+  const { data: worker, error } = await boundedRead(signal => supabase
+    .from('workers').select('fcm_token, fcm_token_status').eq('user_id', userId).abortSignal(signal).maybeSingle());
+  if (error) throw new Error('Notification registration status unavailable');
 
   const backendToken = worker?.fcm_token ?? null;
   const backendStatus = worker?.fcm_token_status ?? null;

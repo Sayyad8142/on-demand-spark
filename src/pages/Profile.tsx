@@ -64,7 +64,7 @@ export default function Profile() {
     toast
   } = useToast();
   const {
-    user
+    user, signOut
   } = useAuth();
   const isGuestMode = localStorage.getItem('guest_mode') === 'true';
   const {
@@ -383,36 +383,13 @@ export default function Profile() {
         return;
       }
 
-      // Handle regular user logout
-      const {
-        error
-      } = await supabase.auth.signOut();
-
-      // Clear local storage regardless of error
-      localStorage.clear();
-      localStorage.setItem('language', i18n.language);
-
-      // Navigate to auth page regardless of error
+      await signOut();
       navigate("/auth");
-
-      // Show appropriate message based on whether logout succeeded
-      if (error) {
-        console.error('Logout error:', error);
-        toast({
-          title: displayText("Session Cleared"),
-          description: displayText("You have been logged out locally")
-        });
-      } else {
-        toast({
-          title: displayText("Logged Out"),
-          description: displayText("You have been successfully logged out")
-        });
-      }
+      toast({ title: displayText("Logged Out"), description: displayText("You have been successfully logged out") });
     } catch (error: unknown) {
       console.error('Logout exception:', error);
       // Clear storage and navigate even on exception
-      localStorage.clear();
-      localStorage.setItem('language', i18n.language);
+
       navigate("/auth");
       toast({
         title: displayText("Session Cleared"),
@@ -434,7 +411,7 @@ export default function Profile() {
       } else if (outcome.kind === "completed") {
         setDeletionStatus("completed");
         toast({ title: displayText("Account Deleted"), description: t("profile.accountDeletedDescription") });
-        await supabase.auth.signOut();
+        await signOut();
         navigate("/auth");
       } else {
         const messageKey = outcome.error === "active_booking"

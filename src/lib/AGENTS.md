@@ -59,7 +59,7 @@
 
 # Inactivity reminder
 
-- Verified opens only via `useVerifiedAppOpen` → `record_verified_app_open`; push contract in `reconnectReminder.ts` + native `ReconnectReminderRules.java` (switch OFF); `ReconnectReminderNotifier` exits before booking routing and yields to offers/OTP; backend staged in `docs/reconnect-reminder-2026-12-08/`. Why: background activity must never count as an open.
+- Verified opens use `useVerifiedAppOpen` → additive original-time `record_verified_app_open_observed`, never receipt-time fallback; connectivity registration is account-scoped/serialized/abortable, with device-lease v2 OFF until coordinated Admin installation. Why: unknown opens and delayed or retired-device requests must not fabricate activity or delivery.
 - Stay Connected display (10.0.08+): native capability ON, but each reminder needs the server verdict from `report_reconnect_reminder_event(device_received)` (`success` true + `suppress` false), is discarded if sent before the last native genuine open (MainActivity resume), and is re-decided on the main thread via `ReconnectReminderRules.decide` / TS `decideReminderDisplay`; only Admin-supported events are sent. Why: the backend switch stays the sole activation authority and late or outdated reminders must never cover bookings or OTP.
 
 - Customer cancellation (wording neutral until Admin confirms `cancel_source` values in `CONFIRMED_CUSTOMER_CANCEL_SOURCES`): push/native/postMessage `bookingCancelledAlert` is only a hint (dismisses the offer); the active booking, Start OTP alarms, busy lock and message change only on `bookingCancellationConfirmed` from `src/lib/customerCancellation.ts` after this worker's own server row reads `cancelled` (once per booking). Why: stale or delayed pushes must never clear real work or completed earnings.
@@ -83,3 +83,5 @@
 - `useStartupRecovery` shares lifecycle listeners per account/query client and permits only a finite retry burst; reminder recovery never changes OTP cadence. Why: recover from stalls without polling or duplicate reads.
 - Heartbeat resolves the own worker independently via bounded shared identity and pins sends to the initiating session. Why: profile loading must not block connectivity or attribute a heartbeat to another worker.
 
+
+- Reminder v2 evidence keeps original observation/event/installation IDs in a bounded account queue, requires a server display verdict and always yields to booking/OTP; Admin installation contract is staged in docs/connectivity-corrections-2026-12-17. Why: Firebase acceptance, tapping and token timestamps cannot prove restored delivery.

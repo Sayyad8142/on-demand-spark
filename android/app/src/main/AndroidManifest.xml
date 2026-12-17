@@ -101,6 +101,8 @@
             android:name=".NotificationReceiver"
             android:exported="false" />
 
+        <receiver android:name=".ReconnectReminderDismissReceiver" android:exported="false" />
+
         <!-- Boot Receiver -->
         <receiver
             android:name=".BootReceiver"

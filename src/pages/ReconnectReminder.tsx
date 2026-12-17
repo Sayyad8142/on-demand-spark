@@ -10,8 +10,8 @@ export default function ReconnectReminder() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-destructive px-6 text-center">
-      <h1 className="text-2xl font-bold text-destructive-foreground">{t("Reconnect_Title")}</h1>
-      <p className="mt-3 text-base text-destructive-foreground">{t("Reconnect_Body")}</p>
+      <h1 className="text-2xl font-bold text-destructive-foreground">{t("worker.Reconnect_Title")}</h1>
+      <p className="mt-3 text-base text-destructive-foreground">{t("worker.Reconnect_Body")}</p>
       <button
         className="mt-8 w-full max-w-sm rounded-xl bg-success py-4 text-lg font-bold text-success-foreground active:scale-[0.98] transition-transform"
         onClick={() => {
@@ -19,7 +19,7 @@ export default function ReconnectReminder() {
           navigate("/home", { replace: true });
         }}
       >
-        {t("Reconnect_OK")}
+        {t("worker.Reconnect_OK")}
       </button>
     </div>
   );

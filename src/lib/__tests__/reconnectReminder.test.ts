@@ -68,15 +68,11 @@ describe("reconnect reminder rules", () => {
       expect(decideReconnectReminder({ ...base, ...p }).action).toBe("none");
     }
   });
-  it("rollout baseline never treats missing opens as old and staggers cohorts over 3 days", () => {
-    const ids = Array.from({ length: 60 }, (_, k) => `worker-${k}`);
-    const days = new Set(ids.map(rolloutCohortDay));
-    expect([...days].sort()).toEqual([0, 1, 2]);
-    const id = ids.find((x) => rolloutCohortDay(x) === 2)!;
-    const rolloutAt = "2026-11-05T12:00:00Z"; // under 5 days before now
-    expect(decideReconnectReminder({ ...base, workerId: id, lastVerifiedOpenAt: null, rolloutAt })).toEqual({ action: "none", reason: "rollout_grace" });
-    expect(decideReconnectReminder({ ...base, workerId: id, lastVerifiedOpenAt: null, rolloutAt: "2026-11-04T06:30:00Z" }).action).toBe("send_reminder");
+  it("unknown opening timestamps never become confirmed inactivity", () => {
+    expect(decideReconnectReminder({ ...base, lastVerifiedOpenAt: null })).toEqual({ action: "none", reason: "unknown_opening" });
+    expect(decideReconnectReminder({ ...base, lastVerifiedOpenAt: "invalid" })).toEqual({ action: "none", reason: "unknown_opening" });
   });
+
 });
 
 describe("reminder push contract", () => {

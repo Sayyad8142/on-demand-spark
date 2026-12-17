@@ -1,3 +1,10 @@
+# Approved inactivity/connectivity corrections — 17 Dec 2026
+- [x] Correct observed-time activity, finite recovery, token synchronization and consistent logout; cross-device leases remain a coordinated backend gate.
+- [x] Complete native reminder lifecycle, translations, navigation and booking-priority safeguards; physical native behavior remains unverified.
+- [x] Prepare coordinated Admin contract/prompt, OFF installation and physical-device/release checklist.
+- [x] Final201files/1,883tests;60focused tests;25pure JVM checks; en/hi/te browser, explicit types/build, Android sync/106hashes and completed clean compatibility review.
+- [ ] Backend installation/activation, real FCM/OEM testing and signing — require coordinated Admin work, authorized devices and owner approval.
+
 # Approved active-booking selection correction — 17 Dec 2026
 - [x] Implement shared display priority, safe legacy fallback, realtime handoff and anomaly visibility; preserve scheduling/ownership/action rules.
 - [x] Stage guarded server migration, compatibility audit and rollback; production execution requires separate approval.

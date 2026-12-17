@@ -11,7 +11,8 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: h.user }, from: h.from } }));
 vi.mock('@/lib/installedVersion', () => ({ getInstalledVersionSync: () => ({ version: 'test' }) }));
 import { ensurePushPermission, syncTokenToBackend, waitForNativeFcmToken } from '../pushToken';
-beforeEach(() => { vi.clearAllMocks(); h.listeners.clear(); h.permission.mockResolvedValue({ receive: 'granted' }); });
+import { setStartupAccount, invalidateStartupAccount } from '../startupSession';
+beforeEach(() => { setStartupAccount('current'); vi.clearAllMocks(); h.listeners.clear(); h.permission.mockResolvedValue({ receive: 'granted' }); });
 describe('Android push registration', () => {
   it('permission-check errors are not reported as denied permission', async () => {
     h.permission.mockRejectedValue(new Error('bridge unavailable'));
@@ -35,15 +36,45 @@ describe('Android push registration', () => {
     expect(await syncTokenToBackend('device-token', 'old-account', 'test')).toBe(false);
     expect(h.from).not.toHaveBeenCalled();
   });
-  it('saves the token only against the logged-in worker and marks it active', async () => {
+  function workerMock(baseline = { id: 'own-worker', fcm_token: 'old', fcm_token_status: 'active', fcm_token_updated_at: null }) {
+    const update = vi.fn(), upsert = vi.fn().mockResolvedValue({ error: null }), eq = vi.fn();
+    let reads = 0;
+    type Saved = { data: { id: string }[]; error: null };
+    interface Chain {
+      eq: (...a: unknown[]) => Chain; is: () => Chain; abortSignal: () => Chain; select: () => Chain;
+      maybeSingle: () => Promise<{ data: typeof baseline | { fcm_token: string }; error: null }>;
+      then: (resolve: (value: Saved) => unknown) => Promise<unknown>;
+    }
+    const chain: Chain = { eq: (...a: unknown[]) => { eq(...a); return chain; }, is: vi.fn(() => chain), abortSignal: () => chain,
+      maybeSingle: () => Promise.resolve({ data: reads++ === 0 ? baseline : { fcm_token: 'device-token' }, error: null }),
+      select: () => chain, then: (resolve: (value: Saved) => unknown) => Promise.resolve({ data: [{ id: 'own-worker' }], error: null }).then(resolve) };
+    h.from.mockImplementation((table) => table === 'workers' ? { select: () => chain, update: (p: unknown) => { update(p); return chain; } } : { upsert: (p: unknown) => { upsert(p); return chain; } });
+    return { update, upsert, eq, chain };
+  }
+  it('saves only the logged-in worker using a compare-and-swap, without claiming delivery', async () => {
     h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null });
-    const select = vi.fn().mockResolvedValue({ data: [{ id: 'own-worker' }], error: null });
-    const eq = vi.fn(() => ({ select }));
-    const update = vi.fn((_payload: Record<string, unknown>) => ({ eq }));
-    h.from.mockImplementation((table) => table === 'workers' ? { update } : { upsert: vi.fn().mockResolvedValue({ error: null }) });
-    expect(await syncTokenToBackend('device-token', 'current', 'test')).toBe(true);
-    expect(eq).toHaveBeenCalledWith('user_id', 'current');
-    expect(update.mock.calls[0][0]).not.toHaveProperty('last_app_opened_at');
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ fcm_token: 'device-token', fcm_token_status: 'active', fcm_token_platform: 'android' }));
+    const m = workerMock(); expect(await syncTokenToBackend('device-token', 'current', 'test')).toBe(true);
+    expect(m.eq).toHaveBeenCalledWith('user_id', 'current'); expect(m.eq).toHaveBeenCalledWith('fcm_token', 'old');
+    expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ fcm_token: 'device-token', fcm_token_status: 'active', fcm_token_platform: 'android' }));
+    for (const field of ['last_app_opened_at', 'last_verified_app_open_at', 'notification_health', 'no_ack_count', 'availability_state', 'is_available']) expect(m.update.mock.calls[0][0]).not.toHaveProperty(field);
+  });
+  it('same token sync requests are single-flight across repair and resume callers', async () => {
+    h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null }); const m = workerMock();
+    const a = syncTokenToBackend('device-token','current','resume'), b = syncTokenToBackend('device-token','current','repair');
+    expect(a).toBe(b); expect(await a).toBe(true); expect(m.update).toHaveBeenCalledOnce();
+  });
+  it('unchanged healthy token does not rewrite timestamps or regenerate registration', async () => {
+    h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null }); const m = workerMock({ id: 'own-worker', fcm_token: 'device-token', fcm_token_status: 'active', fcm_token_updated_at: null });
+    expect(await syncTokenToBackend('device-token','current','open')).toBe(true); expect(m.update).not.toHaveBeenCalled(); expect(h.register).not.toHaveBeenCalled();
+  });
+  it('never reactivates the same invalid token just because Firebase returns a cached copy', async () => {
+    h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null }); const m = workerMock({ id: 'own-worker', fcm_token: 'device-token', fcm_token_status: 'invalid', fcm_token_updated_at: null });
+    expect(await syncTokenToBackend('device-token','current','open')).toBe(false); expect(m.update).not.toHaveBeenCalled();
+  });
+  it('account invalidation during pending authentication prevents all token writes', async () => {
+    let finish!: (v: unknown) => void; h.user.mockImplementation(() => new Promise(r => { finish = r; }));
+    const p = syncTokenToBackend('device-token','current','test'); await vi.waitFor(() => expect(h.user).toHaveBeenCalled());
+    invalidateStartupAccount(); setStartupAccount('next'); finish({ data: { user: { id: 'current' } }, error: null });
+    expect(await p).toBe(false); expect(h.from).not.toHaveBeenCalled();
   });
 });

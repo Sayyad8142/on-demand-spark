@@ -286,6 +286,7 @@ object BackendSync {
     }
 
     private fun refreshStoredSession(ctx: Context): String? {
+        val heldEpoch = NativeAccountLifetime.capture()
         return try {
             val cap = ctx.applicationContext.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE)
             val web = cap.getString("didi-worker-session", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
@@ -330,8 +331,17 @@ object BackendSync {
                 put("accessToken", access); put("refreshToken", newRefresh); put("expiresIn", expiresIn)
                 if (user != null) put("user", user)
             }
-            cap.edit().putString("didi-worker-session", webOut.toString()).putString("didi_session", nativeOut.toString()).commit()
-            ctx.applicationContext.getSharedPreferences("worker_prefs", Context.MODE_PRIVATE).edit().putString("supabase_jwt", access).apply()
+            synchronized(NativeAccountLifetime.LOCK) {
+                if (!NativeAccountLifetime.current(heldEpoch)) return null
+                // A later JS refresh or logout changed storage while this HTTP request ran.
+                val current = cap.getString("didi-worker-session", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+                val currentNative = cap.getString("didi_session", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+                val currentRefresh = current?.optString("refresh_token")?.ifBlank { null }
+                    ?: currentNative?.optString("refreshToken")?.ifBlank { null }
+                if (currentRefresh != refreshToken) return sessionJwt(ctx)
+                cap.edit().putString("didi-worker-session", webOut.toString()).putString("didi_session", nativeOut.toString()).commit()
+                ctx.applicationContext.getSharedPreferences("worker_prefs", Context.MODE_PRIVATE).edit().putString("supabase_jwt", access).apply()
+            }
             WorkerLog.add(ctx, "AUTH", "login refreshed for background call")
             access
         } catch (e: Exception) {

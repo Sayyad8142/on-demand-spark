@@ -1,5 +1,7 @@
 import { getPushHealthSnapshot, performPushRepair } from '@/lib/pushToken';
 import { supabase } from '@/integrations/supabase/client';
+import { captureStartupScope } from '@/lib/startupSession';
+import { boundedRead } from '@/lib/requestTimeout';
 
 async function recordRepairFailure(userId: string) {
   try {
@@ -88,7 +90,8 @@ export async function triggerAutomaticPushRepair(
     accountGeneration += 1; // invalidate delayed work/status from the previous account
   }
   const generation = accountGeneration;
-  const isCurrent = () => activeAccount === userId && accountGeneration === generation;
+  const scope = captureStartupScope(userId);
+  const isCurrent = () => scope.current() && activeAccount === userId && accountGeneration === generation;
   const existing = activeRepairs.get(userId);
   if (existing) {
     console.log(`♻️ [PushRepair] ${source}: repair already in progress for this account`);
@@ -103,7 +106,7 @@ export async function triggerAutomaticPushRepair(
     });
 
     try {
-      const health = await getPushHealthSnapshot(userId);
+      const health = await boundedRead(() => getPushHealthSnapshot(userId), scope.signal);
       if (!isCurrent()) return false;
       console.log(`🩺 [PushRepair] ${source}: health perm=${health.permissionGranted} token=${health.tokenExists} synced=${health.tokenSyncedToBackend} healthy=${health.tokenHealthy}`);
 
@@ -126,9 +129,9 @@ export async function triggerAutomaticPushRepair(
           phase: 'preparing', attempt, maxAttempts: retryDelaysMs.length,
           lastError: null, source, manualRequired: false,
         });
-        const result = await performPushRepair(userId, `${source}-attempt-${attempt}`, {
+        const result = await boundedRead(() => performPushRepair(userId, `${source}-attempt-${attempt}`, {
           requestPermission: options?.requestPermission === true,
-        });
+        }), scope.signal, 18_000);
         if (!isCurrent()) return false;
 
         if (result.success) {

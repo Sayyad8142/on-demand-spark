@@ -10,6 +10,7 @@ import { setStartupAccount, invalidateStartupAccount, captureStartupScope, START
 import { forgetOwnWorker } from '@/lib/ownWorker';
 import { resetActiveSnapshot } from '@/lib/activeSnapshot';
 import { clearStartupCache } from '@/lib/startupCache';
+import { boundedRead } from '@/lib/requestTimeout';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -294,6 +295,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     invalidateStartupAccount(); forgetOwnWorker(); resetActiveSnapshot();
     void queryClient.cancelQueries();
     clearStartupCache();
+    if (Capacitor.isNativePlatform()) {
+      try { await boundedRead(() => AuthBridge?.clearToken?.() ?? Promise.resolve()); } catch { /* local cleanup remains best effort on older builds */ }
+    }
     // Silence native reminders before any network cleanup can delay logout.
     try {
       const { StartOtpAlarm, hasStartOtpAlarm } = await import('@/native/startOtpAlarm');
@@ -304,13 +308,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userId) {
         // Logout cleanup: clear FCM token, mark unavailable so dispatcher
         // immediately stops offering bookings to this device.
-        await supabase.from('workers').update({
+        await boundedRead(signal => supabase.from('workers').update({
           fcm_token: null,
           fcm_token_status: 'missing',
           is_available: false,
           updated_at: new Date().toISOString(),
-        }).eq('user_id', userId);
-        await supabase.from('fcm_tokens').delete().eq('user_id', userId);
+        }).eq('user_id', userId).abortSignal(signal));
+        await boundedRead(signal => supabase.from('fcm_tokens').delete().eq('user_id', userId).abortSignal(signal));
 
         // Unsubscribe native push listeners so a stale token can't be re-saved.
         if (Capacitor.isNativePlatform()) {
@@ -329,7 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { (await import('@/lib/missedBookingDiagnostics')).clearMissedReports(); } catch { /* ignore */ }
     try { (await import('@/lib/diagnosticsSync')).clearDiagnostics(); } catch { /* ignore */ }
     try { await (await import('@/lib/practiceNotification')).clearPracticeSession(); } catch { /* ignore */ }
-    try { await supabase.auth.signOut(); } catch (error) { console.error('❌ Sign out error:', error); }
+    try { await boundedRead(() => supabase.auth.signOut()); } catch (error) { console.error('❌ Sign out error:', error); }
     await clearSessionCompletely();
     queryClient.clear();
     try { (await import('@/lib/ownWorker')).forgetOwnWorker(); (await import('@/lib/activeSnapshot')).resetActiveSnapshot(); } catch { /* ignore */ }

@@ -34,21 +34,60 @@ object ReconnectReminderNotifier {
     private const val MAX_IDS = 200
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var overlay: View? = null
+    private val verifier = java.util.concurrent.ThreadPoolExecutor(1, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.ArrayBlockingQueue<Runnable>(16), java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()).apply { allowCoreThreadTimeOut(true) }
 
     private const val OPEN_PREFS = "reconnect_reminder_open"
     private const val KEY_LAST_OPEN = "last_verified_open_ms"
-    private const val REPORT_URL = "https://paywwbuqycovjopryele.supabase.co/rest/v1/rpc/report_reconnect_reminder_event"
+    private const val REPORT_URL = "https://paywwbuqycovjopryele.supabase.co/rest/v1/rpc/report_reconnect_reminder_event_v2"
     /** Bumped on logout: a verification started before it can never present afterwards. */
     private val accountEpoch = java.util.concurrent.atomic.AtomicLong(0)
     @Volatile private var lastBookingYieldAt = 0L
 
     /** Genuine foreground open (MainActivity resumed on screen). Never called from FCM/heartbeat/token code. */
+    private fun owner(ctx: Context) = ctx.getSharedPreferences("worker_prefs", Context.MODE_PRIVATE).getString("user_id", null)
     @JvmStatic fun recordVerifiedOpen(ctx: Context) {
-        ctx.applicationContext.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_OPEN, System.currentTimeMillis()).apply()
-        main.post { removeOverlay(ctx.applicationContext) }
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!pm.isInteractive || km.isKeyguardLocked || (ctx is android.app.Activity && !ctx.hasWindowFocus())) return
+        val account = owner(ctx) ?: return
+        val app = ctx.applicationContext
+        app.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().putLong("$KEY_LAST_OPEN|$account", System.currentTimeMillis()).apply()
+        main.post { removeOverlay(app); try { NotificationManagerCompat.from(app).cancel(TAG, 1) } catch (_: Exception) {} }
     }
+    private fun lastOpen(ctx: Context) = owner(ctx)?.let { ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).getLong("$KEY_LAST_OPEN|$it", 0L) } ?: 0L
 
-    private fun lastOpen(ctx: Context) = ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_OPEN, 0L)
+    /** Tap is not an opening. Evidence is retained until React is visible and authenticated. */
+    @JvmStatic fun captureTap(ctx: Context, intent: Intent): Boolean {
+        val id = NativeEventScript.safeId(intent.getStringExtra("reconnect_reminder_id"))
+        val account = owner(ctx)
+        if (id.isEmpty() || account == null || intent.getStringExtra("reconnect_owner") != account) return false
+        val p = ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
+        if (p.getString("tapped_id", null) != id) ReconnectReminderLifecycle.enqueue(ctx.applicationContext, id, "button_clicked")
+        p.edit().putString("tapped_id", id).putString("tapped_owner", account).putLong("tapped_at", System.currentTimeMillis()).commit()
+        return true
+    }
+    @JvmStatic fun confirmWebOpen(ctx: Context) {
+        val p = ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
+        p.edit().putString("web_ready_owner", owner(ctx)).commit()
+        recordVerifiedOpen(ctx)
+        val id = p.getString("tapped_id", null) ?: return
+        if (p.getString("tapped_owner", null) != owner(ctx) || System.currentTimeMillis() - p.getLong("tapped_at", 0L) > 7L * 24 * 3600 * 1000) return
+        if (lastOpen(ctx) < p.getLong("tapped_at", Long.MAX_VALUE)) return
+        ReconnectReminderLifecycle.enqueue(ctx.applicationContext, id, "app_reopened", lastOpen(ctx))
+        ReconnectReminderLifecycle.flush(ctx.applicationContext)
+    }
+    @JvmStatic fun onForegroundFocus(ctx: Context) {
+        recordVerifiedOpen(ctx)
+        val p = ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
+        if (p.getString("web_ready_owner", null) == owner(ctx)) confirmWebOpen(ctx)
+    }
+    @JvmStatic fun tokenSynchronized(ctx: Context) {
+        val p = ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
+        val id = p.getString("tapped_id", null) ?: return
+        if (p.getString("tapped_owner", null) == owner(ctx) && System.currentTimeMillis() - p.getLong("tapped_at", 0L) < 7L * 24 * 3600 * 1000)
+            ReconnectReminderLifecycle.enqueue(ctx.applicationContext, id, "token_synchronized")
+    }
 
     /**
      * True when the message is a reminder (handled or safely ignored) — caller must stop routing.
@@ -67,7 +106,7 @@ object ReconnectReminderNotifier {
         val expires = ReconnectReminderRules.expiresAt(data)
         val epoch = accountEpoch.get()
         val copy = HashMap(data)
-        Thread { verifyAndPresent(app, copy, id, sentAt, expires, epoch, startedAt) }.start()
+        verifier.execute { verifyAndPresent(app, copy, id, sentAt, expires, epoch, startedAt) }
         return true
     }
 
@@ -78,7 +117,8 @@ object ReconnectReminderNotifier {
         val key = "$worker|$id"
         synchronized(this) { if (prefs.contains(key)) { WorkerLog.add(app, "RECONNECT", "ignored — duplicate"); return }; prefs.edit().putLong(key, System.currentTimeMillis()).apply(); trim(prefs) }
         // Genuine receipt is recorded even when nothing is shown; the reply is the display verdict.
-        val verdict = postVerdict(app, id)
+        ReconnectReminderLifecycle.enqueue(app, id, "device_received", startedAt)
+        val verdict = postVerdict(app, id, startedAt)
         // Identity re-check right before presenting (logout or account switch during the call).
         val stillSame = accountEpoch.get() == epoch && PayoutNotificationAccount.ownWorker(app)?.equals(worker, ignoreCase = true) == true
         main.post {
@@ -107,19 +147,21 @@ object ReconnectReminderNotifier {
     }
 
     /** device_received with the worker's own login; any failure → UNVERIFIED (reminder suppressed). */
-    private fun postVerdict(ctx: Context, id: String): ReconnectReminderRules.Verdict = try {
-        val body = JSONObject().put("_reminder_id", id).put("_event", "device_received")
+    private fun postVerdict(ctx: Context, id: String, observed: Long): ReconnectReminderRules.Verdict = try {
+        val body = ReconnectReminderLifecycle.body(ctx, id, "device_received", observed)
         var jwt = BackendSync.freshSessionJwt(ctx)
         if (jwt == null) ReconnectReminderRules.Verdict.UNVERIFIED else {
             var r = rpc(jwt, body)
             if (r.first == 401) { jwt = BackendSync.freshSessionJwt(ctx, forceRefresh = true); if (jwt != null) r = rpc(jwt, body) }
-            ReconnectReminderRules.verdict(r.first, r.second)
+            val parsed = try { JSONObject(r.second) } catch (_: Exception) { null }
+            if (parsed?.optString("contract_version") != "worker-connectivity-v2" || parsed?.optString("installation_id") != ReconnectReminderLifecycle.installationId(ctx))
+                ReconnectReminderRules.Verdict.UNVERIFIED else ReconnectReminderRules.verdict(r.first, r.second)
         }
     } catch (_: Exception) { ReconnectReminderRules.Verdict.UNVERIFIED }
 
     private fun rpc(jwt: String, body: JSONObject): Pair<Int, String> {
         val c = (java.net.URL(REPORT_URL).openConnection() as java.net.HttpURLConnection).apply {
-            requestMethod = "POST"; connectTimeout = 8_000; readTimeout = 8_000; doOutput = true
+            requestMethod = "POST"; connectTimeout = 3_000; readTimeout = 3_000; doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BackendSync.ANON_KEY_PUBLIC)
             setRequestProperty("Authorization", "Bearer $jwt")
@@ -134,7 +176,7 @@ object ReconnectReminderNotifier {
     /** Called whenever a booking offer/OTP alert is about to show: reminders yield immediately. */
     @JvmStatic fun yieldToBooking(ctx: Context) {
         lastBookingYieldAt = System.currentTimeMillis()
-        main.post { removeOverlay(ctx.applicationContext) }
+        main.post { removeOverlay(ctx.applicationContext); try { NotificationManagerCompat.from(ctx).cancel(TAG, 1) } catch (_: Exception) {} }
     }
 
     private fun showOverlay(ctx: Context, id: String, t: Array<String>, expires: Long): Boolean = try {
@@ -168,12 +210,14 @@ object ReconnectReminderNotifier {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         putExtra("navigate_to", "home")
         putExtra("reconnect_reminder_id", id)
+        putExtra("reconnect_owner", owner(ctx))
     }
 
     private fun open(ctx: Context, id: String) {
-        report(ctx, id, "button_clicked")
+        val intent = openIntent(ctx, id)
+        captureTap(ctx, intent)
         removeOverlay(ctx)
-        try { ctx.startActivity(openIntent(ctx, id)) } catch (_: Exception) {}
+        try { ctx.startActivity(intent) } catch (_: Exception) {}
     }
 
     private fun showNotification(ctx: Context, id: String, t: Array<String>, expires: Long): Boolean = try {
@@ -188,6 +232,8 @@ object ReconnectReminderNotifier {
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(t[0]).setContentText(t[1])
                 .setStyle(NotificationCompat.BigTextStyle().bigText(t[1]))
+                .setDeleteIntent(PendingIntent.getBroadcast(ctx, id.hashCode(), Intent(ctx, ReconnectReminderDismissReceiver::class.java)
+                    .putExtra("reconnect_reminder_id", id).putExtra("reconnect_owner", owner(ctx)), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 .setContentIntent(pi)
                 .addAction(0, t[2], pi)
                 .setTimeoutAfter((expires - System.currentTimeMillis()).coerceAtLeast(1_000L))
@@ -201,6 +247,8 @@ object ReconnectReminderNotifier {
     /** Logout: remove this account's reminder overlay and card only. */
     @JvmStatic fun clearVisible(ctx: Context) {
         accountEpoch.incrementAndGet()
+        ReconnectReminderLifecycle.clear(ctx)
+        ctx.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
         main.post { removeOverlay(ctx.applicationContext) }
         try { NotificationManagerCompat.from(ctx).cancel(TAG, 1) } catch (_: Exception) {}
     }
@@ -210,11 +258,6 @@ object ReconnectReminderNotifier {
 
     /** Fire-and-forget lifecycle step with the worker's own login; never blocks presentation. */
     private fun report(ctx: Context, id: String, event: String) {
-        Thread {
-            try {
-                BackendSync.authedPost(ctx.applicationContext, "https://paywwbuqycovjopryele.supabase.co/rest/v1/rpc/report_reconnect_reminder_event",
-                    JSONObject().put("_reminder_id", id).put("_event", event))
-            } catch (_: Exception) {}
-        }.start()
+        ReconnectReminderLifecycle.enqueue(ctx.applicationContext, id, event)
     }
 }
