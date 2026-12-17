@@ -2,8 +2,8 @@
 - [x] Audit production late registration check, account restrictions, phone formats and compatibility constraints.
 - [x] Implement bounded pre-OTP eligibility checks, resend/post-verification revalidation, single-flight controls and en/hi/te messages.
 - [x] Stage additive own-account backend functions, offline security tests, rollback and production approval notes; do not execute.
-- [x] Run final frontend regressions (210 files / 1,954 tests), type/build checks, production build and Android sync; 109 asset hashes match; 43 focused + 74 adjacent tests and zero-OTP browser evidence passed.
-- [ ] Release remains blocked on approved SQL installation, real-SMS/physical Android verification, signing/Play checks and four unchanged Start OTP alarm native-test failures (148/152 native tests passed).
+- [x] Run final frontend regressions (210 files / 1,957 tests), type/build checks, production build and Android sync; 109 asset hashes match; fresh live/simulated browser evidence and 152/152 native tests passed.
+- [ ] Release remains blocked on approved SQL installation, real-SMS/provider verification, physical Android and signing/Play checks.
 - [ ] Production migration, real-SMS/provider verification, physical Android and signing require approval, authorized accounts and devices.
 
 # Partner app icon replacement — 17 Dec 2026
