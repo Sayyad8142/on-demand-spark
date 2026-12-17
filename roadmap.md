@@ -1,10 +1,10 @@
 # Validate worker account before login OTP — 17 Dec 2026
 - [x] Audit production late registration check, account restrictions, phone formats and compatibility constraints.
 - [x] Implement bounded pre-OTP eligibility checks, resend/post-verification revalidation, single-flight controls and en/hi/te messages.
-- [x] Stage additive own-account backend functions, offline security tests, rollback and production approval notes; do not execute.
+- [x] Stage and install the approved additive own-account backend functions; preserve offline security tests, rollback and production approval evidence.
 - [x] Run final frontend regressions (210 files / 1,957 tests), type/build checks, production build and Android sync; 109 asset hashes match; fresh live/simulated browser evidence and 152/152 native tests passed.
-- [ ] Release remains blocked on approved SQL installation, real-SMS/provider verification, physical Android and signing/Play checks.
-- [ ] Production migration, real-SMS/provider verification, physical Android and signing require approval, authorized accounts and devices.
+- [x] Verify live eligible/unregistered/restricted responses, en/hi/te signup handoff, zero refused-account OTP, real SMS send/resend, incorrect-code refusal and masked Auth logs; no duplicate account or worker change.
+- [ ] Release remains blocked on confirmed real-OTP Home login/own-session recheck, physical Android/old-installed-build verification and signing/Play checks.
 
 # Partner app icon replacement — 17 Dec 2026
 - [x] Confirm supplied artwork, existing naming, and native platform targets.

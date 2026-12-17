@@ -14352,6 +14352,10 @@ export type Database = {
         Returns: number
       }
       check_payout_eligibility: { Args: { p_payout_id: string }; Returns: Json }
+      check_worker_login_eligibility: {
+        Args: { p_phone: string }
+        Returns: Json
+      }
       claim_cashfree_imps_transfer: {
         Args: {
           _admin_explicit: boolean
@@ -15023,6 +15027,10 @@ export type Database = {
       }
       get_my_late_start_status: {
         Args: { p_before?: number; p_booking_id?: string }
+        Returns: Json
+      }
+      get_my_login_eligibility: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       get_my_payout_breakdown: { Args: { p_booking_id: string }; Returns: Json }
