@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 MASTER="branding/app-icon-master.png"
-BG="#F90272"   # icon background pink (sampled from the master)
+BG="#F2026F"   # pink sampled from the supplied Partner artwork
 [ -f "$MASTER" ] || { echo "Missing $MASTER"; exit 1; }
 
 if command -v magick >/dev/null 2>&1; then IM=(magick)
@@ -17,10 +17,8 @@ else echo "ImageMagick not found - skipping icon generation (committed icons are
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 RES="android/app/src/main/res"
 
-# 1. Full-bleed square (fill the master's white rounded corners with pink).
-"${IM[@]}" "$MASTER" -resize 1024x1024! -fuzz 20% -fill "$BG" \
-  -draw "color 0,0 floodfill" -draw "color 1023,0 floodfill" \
-  -draw "color 0,1023 floodfill" -draw "color 1023,1023 floodfill" "$TMP/full.png"
+# 1. The master is already full-bleed; preserve its original colours and lettering.
+"${IM[@]}" "$MASTER" -resize 1024x1024 -alpha off "$TMP/full.png"
 
 # 2. White text only, on transparency (alpha from brightness).
 "${IM[@]}" "$TMP/full.png" -colorspace gray -level 55%,95% "$TMP/mask.png"
@@ -33,7 +31,7 @@ place_text() {
 }
 
 # 3. Android adaptive foreground: 108dp canvas, text kept inside the 66dp safe circle.
-place_text 1024 54 none "$TMP/fg.png"
+place_text 1024 52 none "$TMP/fg.png"
 # Legacy square icon (rounded corners) and round icon.
 place_text 1024 84 "$BG" "$TMP/square.png"
 "${IM[@]}" "$TMP/square.png" -alpha set \( -size 1024x1024 xc:none -fill white -draw "roundrectangle 0,0 1023,1023 180,180" \) \
@@ -77,7 +75,7 @@ XML
 "${IM[@]}" "$TMP/legacy.png" -resize 512x512 public/icon-512.png
 "${IM[@]}" "$TMP/full.png"   -resize 180x180 public/apple-touch-icon.png
 "${IM[@]}" "$TMP/legacy.png" -resize 64x64   public/favicon.png
-"${IM[@]}" "$TMP/legacy.png" -resize 192x192 src/assets/didi-partner-logo.png
+# Existing in-screen logos are deliberately not regenerated: this change is launcher/icon-only.
 
 # 5. Google Play Console listing icon: 512x512, full square (Play rounds it itself).
 mkdir -p branding/store

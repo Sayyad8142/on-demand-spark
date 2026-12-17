@@ -90,8 +90,8 @@ export async function showStickyNotification(bookingData: { id: string; customer
     const notification = new Notification('New Booking • 30s to respond', {
       body: `${bookingData.customerName} - ${bookingData.service}`,
       requireInteraction: true,
-      icon: '/favicon.ico',
-      badge: '/favicon.ico',
+      icon: '/favicon.png',
+      badge: '/favicon.png',
       tag: `booking-${bookingData.id}`,
     });
     

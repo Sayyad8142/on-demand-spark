@@ -1,3 +1,9 @@
+# Partner app icon replacement — 17 Dec 2026
+- [x] Confirm supplied artwork, existing naming, and native platform targets.
+- [x] Remove black surround and regenerate Android/web/store icons without changing in-screen logos.
+- [x] Verify every Android density/safe-circle mask, browser icons; 204 files / 1,911 regression tests, platform type checks, production build, Android sync and 108 matching assets passed.
+- [ ] Physical Android launcher checks require devices; no native iOS target exists.
+
 # Performance Score History — 17 Dec 2026
 - [x] Audit live policy, evidence and precision.
 - [x] Prepare atomic own-worker ledger, compatibility guard and rollback; no execution.
