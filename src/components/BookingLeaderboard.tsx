@@ -1,4 +1,5 @@
 import "@/i18n/nextBookingMessages";
+import EarningsLeaderboard from "@/components/EarningsLeaderboard";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { rankLeaderboard, parseRankingBoardRatings, parseRankingBoard, boardFromServer, type BoardRow, RANKING_PAGE_TABS, type RankingPageTab, type ReviewStats, type RankedWorker } from "@/lib/leaderboardRanking";
@@ -40,6 +41,7 @@ export default function BookingLeaderboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<RankingPageTab>("top");
+  const activeTab = useRef<RankingPageTab>("top");
   const [slideDir, setSlideDir] = useState<"left" | "right">("left");
   const [reviews, setReviews] = useState<Map<string, ReviewStats>>(new Map());
   const [board, setBoard] = useState<BoardRow[] | null>(null);
@@ -51,7 +53,7 @@ export default function BookingLeaderboard() {
   const mounted = useRef(false);
 
   const fetchLeaderboard = async () => {
-    if (fetchInFlight.current || document.visibilityState === "hidden") return;
+    if (activeTab.current === "earners" || fetchInFlight.current || document.visibilityState === "hidden") return;
     fetchInFlight.current = true;
     try {
       const { data: result, error: invokeError } = await supabase.functions.invoke("get-worker-leaderboard");
@@ -95,6 +97,7 @@ export default function BookingLeaderboard() {
   const switchTab = (next: RankingPageTab) => {
     if (next === tab) return;
     setSlideDir(RANKING_PAGE_TABS.indexOf(next) > RANKING_PAGE_TABS.indexOf(tab) ? "left" : "right");
+    activeTab.current = next;
     setTab(next);
     fetchLeaderboard();
   };
@@ -135,7 +138,7 @@ export default function BookingLeaderboard() {
     <div className="space-y-4">
       <h2 className="text-base font-bold break-words">{displayText(tab === "top" ? "Top Workers — Performance Ranking" : "💰 Top Earners")}</h2>
       {/* Your Rank Card */}
-      {me && (
+      {me && tab === "top" && (
         <Card className="overflow-hidden border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-background shadow-md">
           <div className="p-4">
             <div className="flex items-center justify-between mb-3">
@@ -203,7 +206,7 @@ export default function BookingLeaderboard() {
             </Button>
           ))}
         </div>
-        <div className="flex items-center justify-between px-1">
+        {tab === "top" && <div className="flex items-center justify-between px-1">
           <p className="text-[10px] text-muted-foreground">{tabHelp[tab]}</p>
           <TooltipProvider>
             <Tooltip>
@@ -213,7 +216,7 @@ export default function BookingLeaderboard() {
               <TooltipContent className="text-[10px] max-w-[200px]">{tabHelp[tab]}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-        </div>
+        </div>}
 
         <div
           key={tab}
@@ -222,7 +225,7 @@ export default function BookingLeaderboard() {
           onTouchEnd={(e) => onTouchEnd(e.changedTouches[0].clientX)}
           className={`space-y-2 animate-in fade-in duration-300 motion-reduce:animate-none ${slideDir === "left" ? "slide-in-from-right-8" : "slide-in-from-left-8"}`}
         >
-          {loading ? <LeaderboardSkeleton /> : error || !data ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">{displayText("Unable to Verify")}</p> : <>
+          {tab === "earners" ? <EarningsLeaderboard /> : loading ? <LeaderboardSkeleton /> : error || !data ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">{displayText("Unable to Verify")}</p> : <>
           {top3.map((w, i) => (
             <WorkerRow key={w.id} worker={w} ownScore={ownScore} tab={tab} medal={i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"} />
           ))}

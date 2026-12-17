@@ -1,3 +1,10 @@
+# Top Earners periods — 17 Dec 2026
+- [x] Audit live earnings authority, community ranking contract, ledger constraints/indexes and RLS (SELECT-only).
+- [x] Add translated compact period cards, shared tie ranks, zero-medal safety and account-scoped refresh; browser en/hi/te at 360px passed.
+- [x] Stage additive aggregate RPC and rollback; 34 focused SQL/UI/ranking tests passed; no production execution.
+- [x] Complete 2,001 regressions / 160 native tests, final type/build/Android sync (108 matching assets), debug compilation and en/hi/te browser report.
+- [ ] Production installation and physical Android verification require owner approval/devices.
+
 # Android passbook parity — 17 Dec 2026
 - [x] Audit native image/layout/recognition and shared mapping; distinguish confirmed defects from physical-device causes.
 - [x] Correct local native reading, confidence-aware mapping, scan outcomes, translations and local-only diagnostics.
