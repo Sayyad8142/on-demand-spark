@@ -2,7 +2,7 @@
 - [x] Audit production late registration check, account restrictions, phone formats and compatibility constraints.
 - [x] Implement bounded pre-OTP eligibility checks, resend/post-verification revalidation, single-flight controls and en/hi/te messages.
 - [x] Stage and install the approved additive own-account backend functions; preserve offline security tests, rollback and production approval evidence.
-- [x] Run final frontend regressions (210 files / 1,957 tests), type/build checks, production build and Android sync; 109 asset hashes match; fresh live/simulated browser evidence and 152/152 native tests passed.
+- [x] Final post-install frontend regression completed at 20:41 UTC: 210 files / 1,957 tests passed; type/build checks, production build and final Android sync passed (108/108 asset hashes); 156/156 native tests passed.
 - [x] Verify live eligible/unregistered/restricted responses, en/hi/te signup handoff, zero refused-account OTP, real SMS send/resend, incorrect-code refusal and masked Auth logs; no duplicate account or worker change.
 - [x] Confirm real OTP authentication and Home navigation, live own-session and legacy verified-phone checks, offline/resend recovery, native app reopen and zero duplicate account mapping.
 - [x] Complete final Android build/sync (108/108 assets), unsigned APK/AAB inspection and 20 suites / 156 native tests; remove full SMS content from native logs/forwarding with parser coverage.

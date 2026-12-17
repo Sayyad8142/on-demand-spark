@@ -56,7 +56,9 @@ The additive login functions and unchanged legacy verified-phone response preser
 
 ## Final checks
 
-The complete frontend regression result and final commit are recorded in the accompanying delivery report. The latest automatic platform build entries report `build OK`; there are no preview runtime errors.
+The final complete frontend regression passed: **210 test files / 1,957 tests**, exit code 0, completed at approximately 20:41 UTC. Native checks passed **20 suites / 156 tests**. Type checks, production build and Android synchronization passed. The latest automatic platform build entries report `build OK`; there are no preview runtime errors.
+
+The source, SMS privacy correction and synchronized Android assets are committed at `e2d4742af92a94ed3b13ff6161e615d4e3ca2cad`. This final regression-result update is a documentation-only follow-up; its commit is recorded in the delivered report.
 
 ## Remaining release gates
 
