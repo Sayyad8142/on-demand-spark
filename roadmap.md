@@ -1,3 +1,7 @@
+# Availability speaker removal — 18 Dec 2026
+- [x] Remove Availability speaker buttons and screen playback, including signup welcome; preserve information popup, surge hints, slots and saving.
+- [x] Verify en/hi/te 320px UI and information popup, 45 relevant regression tests (including no audio initialization), TypeScript, production build and Android synchronization (107 matching assets). Nothing published or released.
+
 # Bank scanner placement — 18 Dec 2026
 - [x] Move the existing scanner below the heading and above fields in registration and shared bank setup/edit forms; preserve all scanning, validation and translations.
 - [x] Verify scanner controls, autofill/manual entry (50 focused tests), en/hi/te registration and shared-form mobile placement, full regressions (214 files/2,064 tests), production build and Android sync.

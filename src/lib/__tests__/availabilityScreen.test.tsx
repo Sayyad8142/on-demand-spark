@@ -1,11 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const upserts: unknown[] = [];
-const spoken: string[] = [];
-let finishSpeech: (() => void) | null = null;
-const stopSpy = vi.fn();
+const guideInit = vi.hoisted(() => vi.fn(() => ({ state: "idle", toggle: vi.fn() })));
 
 let multipleCommunities = false;
 let services = ["maid", "bathroom_cleaning"];
@@ -33,31 +31,20 @@ vi.mock("@/integrations/supabase/client", () => {
   };
   return { supabase: { from: chain, rpc: async () => ({ error: null }) } };
 });
-vi.mock("@/lib/availabilityVoice", async (orig) => {
-  const actual: any = await orig();
-  return {
-    ...actual,
-    defaultGuideEngines: () => [{
-      isSupported: async () => true,
-      speak: (text: string) => { spoken.push(text); return new Promise<void>((r) => { finishSpeech = r; }); },
-      stop: () => { stopSpy(); finishSpeech?.(); },
-    }],
-  };
-});
+vi.mock("@/hooks/useAvailabilityGuide", () => ({ useAvailabilityGuide: guideInit }));
 
 import i18n from "@/i18n/config";
 import Availability from "@/pages/Availability";
-import { availabilityGuideTexts } from "@/lib/availabilityVoice";
 
-function renderScreen() {
-  return render(<MemoryRouter initialEntries={["/availability"]}><Availability /></MemoryRouter>);
+function renderScreen(path = "/availability") {
+  return render(<MemoryRouter initialEntries={[path]}><Availability /></MemoryRouter>);
 }
 
-describe("Availability screen: simpler words + voice help", () => {
+describe("Availability screen: working hours and surge information", () => {
   beforeEach(async () => {
     multipleCommunities = false; metadata = true;
     services = ["maid", "bathroom_cleaning"]; savedSlots = ["07:00:00", "07:30:00"];
-    upserts.length = 0; spoken.length = 0; stopSpy.mockClear();
+    upserts.length = 0; guideInit.mockClear();
     await i18n.changeLanguage("en");
   });
 
@@ -158,23 +145,14 @@ describe("Availability screen: simpler words + voice help", () => {
     expect(screen.getByRole("switch", { name: "6:30 PM – 7:00 PM" })).toBeInTheDocument();
   });
 
-  it("never speaks on open; tap speaks in the app language, second tap stops, leaving stops", async () => {
-    await i18n.changeLanguage("te");
-    const view = renderScreen();
-    await screen.findByText("మీరు ఎప్పుడు పని చేయగలరు?");
-    expect(spoken).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "సూచనలు వినండి" }));
-    await waitFor(() => expect(spoken).toEqual([availabilityGuideTexts([
-      { service: "maid", scheduled: true, instant: true },
-      { service: "bathroom_cleaning", scheduled: true, instant: false },
-    ]).te]));
-    const stopBtn = await screen.findByRole("button", { name: "వాయిస్ ఆపండి" });
-    fireEvent.click(stopBtn);
-    expect(stopSpy).toHaveBeenCalledTimes(1);
-    expect(spoken).toHaveLength(1);
-    fireEvent.click(await screen.findByRole("button", { name: "సూచనలు వినండి" }));
-    await waitFor(() => expect(spoken).toHaveLength(2));
-    act(() => view.unmount());
-    expect(stopSpy).toHaveBeenCalledTimes(2);
+  it.each(["en", "hi", "te"])("does not initialize or play audio in %s, including signup setup", async language => {
+    await i18n.changeLanguage(language);
+    for (const path of ["/availability", "/availability?from=signup"]) {
+      const view = renderScreen(path);
+      await screen.findByRole("heading", { name: String(i18n.t("availability.title")) });
+      expect(screen.queryByRole("button", { name: String(i18n.t("availability.voiceListen")) })).not.toBeInTheDocument();
+      expect(guideInit).not.toHaveBeenCalled();
+      view.unmount();
+    }
   });
 });

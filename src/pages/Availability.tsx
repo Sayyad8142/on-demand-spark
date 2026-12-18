@@ -11,9 +11,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "react-i18next";
 import BottomNav from "@/components/BottomNav";
-import GuideSpeakerButton from "@/components/availability/GuideSpeakerButton";
-import { useAvailabilityGuide } from "@/hooks/useAvailabilityGuide";
-import { availabilityGuideTexts } from "@/lib/availabilityVoice";
 import { errorMessage } from "@/lib/errorMessage";
 type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 type Slot = {
@@ -81,16 +78,6 @@ export default function Availability() {
   const surgeServiceList = surgeServices(surgeCommunity).filter(service => qualifiedServices.includes(service));
   const surgeMaps = surgeServiceList.map(service => ({ service, amounts: surgeBySlot(surgeCommunity, service) }));
   const showSurge = !pricing.error && surgeMaps.some(({ amounts }) => amounts.size > 0);
-  const spokenSurgeServices = showSurge ? surgeMaps.filter(({ amounts }) => amounts.size > 0).map(({ service }) => ({
-    service, ...serviceSurgeApplicability(surgeCommunity, service),
-  })) : [];
-  const guide = useAvailabilityGuide({
-    texts: availabilityGuideTexts(spokenSurgeServices),
-    onResult: (r) => {
-      if (r === "unavailable") toastRef.current({ description: t("availability.voiceUnavailable") });
-      else if (r === "fallback_english") toastRef.current({ description: t("availability.voiceEnglishOnly") });
-    },
-  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [weekData, setWeekData] = useState<Record<DayKey, Slot[]>>(generateInitialWeekData());
@@ -394,23 +381,17 @@ export default function Availability() {
     <div className="h-[100dvh] flex flex-col bg-background overflow-hidden">
       <div className="flex-1 overflow-y-auto min-h-0">
         <header className="px-4 pt-5 pb-3" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top, 0px))" }}>
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-tight">
-              {t('availability.title')}
-            </h1>
-            <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
-          </div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-tight">
+            {t('availability.title')}
+          </h1>
         </header>
 
         {fromSignup && (
           <div className="px-5 pb-3">
             <div className="rounded-xl px-3.5 py-2.5 border border-success/30 bg-success/5">
-              <div className="flex items-center gap-3">
-                <p className="flex-1 text-[13px] text-foreground/80 leading-snug">
-                  {displayText("Welcome to Didi Now! Please select your working hours to start receiving bookings.")}
-                </p>
-                <GuideSpeakerButton state={guide.state} onPress={guide.toggle} />
-              </div>
+              <p className="text-[13px] text-foreground/80 leading-snug">
+                {displayText("Welcome to Didi Now! Please select your working hours to start receiving bookings.")}
+              </p>
             </div>
           </div>
         )}
