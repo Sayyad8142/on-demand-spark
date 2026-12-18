@@ -12,6 +12,11 @@ export function surgeApplicability(applyTo: string | null | undefined): { schedu
   return { scheduled: false, instant: false };
 }
 
+// A legacy reply stays scheduled-only; never infer new applicability from service names.
+export function serviceSurgeApplicability(c: PricingCommunity | null, service: SurgeService) {
+  return surgeApplicability(c?.live?.slotsByService ? c.live.slotsByService[service] : c?.live?.slotsApplyTo);
+}
+
 /** Worker share of an adjustment after the community commission (floor on the fee, like the payout core). */
 export function workerSurgeEstimate(adjustment: number, percent: number): number | null {
   if (!Number.isInteger(adjustment) || !Number.isFinite(percent) || percent < 0 || percent > 100) return null;
@@ -22,9 +27,12 @@ export function workerSurgeEstimate(adjustment: number, percent: number): number
 
 /** Services with at least one non-zero 30-minute surge in this community. */
 export function surgeServices(c: PricingCommunity | null): SurgeService[] {
-  if (!c || !surgeApplicability(c.live?.slotsApplyTo).scheduled && !surgeApplicability(c.live?.slotsApplyTo).instant) return [];
+  if (!c) return [];
   const order: SurgeService[] = ['maid', 'bathroom_cleaning'];
-  return order.filter(s => c.slots.some(r => r.service_key === s && isHalfHour(r.slot_time) && r.adjustment_inr !== 0));
+  return order.filter(s => {
+    const a = serviceSurgeApplicability(c, s);
+    return (a.scheduled || a.instant) && c.slots.some(r => r.service_key === s && isHalfHour(r.slot_time) && r.adjustment_inr !== 0);
+  });
 }
 
 function isHalfHour(t: string) { const m = Number(t.slice(3, 5)); return m === 0 || m === 30; }
@@ -33,7 +41,7 @@ function isHalfHour(t: string) { const m = Number(t.slice(3, 5)); return m === 0
 export function surgeBySlot(c: PricingCommunity | null, service: SurgeService | null): Map<string, number> {
   const out = new Map<string, number>();
   if (!c || !service) return out;
-  const a = surgeApplicability(c.live?.slotsApplyTo);
+  const a = serviceSurgeApplicability(c, service);
   if (!a.scheduled && !a.instant) return out;
   for (const r of c.slots) {
     if (r.service_key !== service || !isHalfHour(r.slot_time)) continue;

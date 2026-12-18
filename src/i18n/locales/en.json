@@ -269,6 +269,9 @@
     "surgeScheduled": "Estimates for scheduled bookings, for the services shown below.",
     "surgeInstant": "Applies to instant bookings only, for the services shown below.",
     "surgeBoth": "Applies to scheduled and instant bookings, for the services shown below.",
+    "surgeServiceBoth": "Instant and scheduled bookings.",
+    "surgeServiceScheduled": "Scheduled bookings only.",
+    "surgeServiceInstant": "Instant bookings only.",
     "surgeEstimateNote": "Estimates after community commission. Actual earnings are confirmed per booking.",
     "surgeNote": "Earn extra on selected working time slots."
   },

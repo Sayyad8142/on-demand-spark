@@ -24,6 +24,11 @@ const draft = z.object({
     bathroom: z.object({ unit_price_inr: money.positive(), glass_partition_price_inr: money.nullable(), source: text,
       glass_charged_today_inr: money.optional(), glass_matches: z.boolean().optional() }).nullable(),
     slot_adjustments_apply_to: text.optional(),
+    slot_adjustments_by_service: z.object({
+      schema_version: z.literal('service-slot-applicability-v1'),
+      maid: z.enum(['scheduled','instant','instant_and_scheduled','none']),
+      bathroom_cleaning: z.enum(['scheduled','instant','instant_and_scheduled','none']),
+    }).optional(),
     discrepancies: z.array(z.object({ item: text, issue: text })).max(100).optional(),
     slot_adjustments: z.array(z.object({ service: z.enum(['maid', 'bathroom_cleaning']),
       slot_time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/), adjustment_inr: z.number().finite().int().min(-10_000_000).max(10_000_000) })).max(1000),
@@ -61,7 +66,11 @@ export function parseServicePricingDraft(raw: unknown): PricingCatalogue {
         ...(c.maid.some(r => r.task === 'combined') ? [] : (c.combined ?? []).map(r => ({ flat_size: r.flat_size, task: 'combined' as const, price_inr: r.price_inr, source: 'combined', worker_estimate_inr: r.worker_estimate_inr })))],
       live: { dish: c.dish_extras.map(w => ({ intensity: w.intensity, label: w.label ?? w.intensity, description: w.description ?? '', configured: w.extra_inr, charged: w.charged_today_inr ?? null })),
         glass: c.bathroom ? { configured: c.bathroom.glass_partition_price_inr, charged: c.bathroom.glass_charged_today_inr ?? null } : null,
-        discrepancies: (c.discrepancies ?? []).map(x => ({ item: String(x.item), issue: String(x.issue) })), slotsApplyTo: c.slot_adjustments_apply_to ?? null } };
+        discrepancies: (c.discrepancies ?? []).map(x => ({ item: String(x.item), issue: String(x.issue) })), slotsApplyTo: c.slot_adjustments_apply_to ?? null, slotsByService: c.slot_adjustments_by_service ? {
+          schema_version: 'service-slot-applicability-v1',
+          maid: c.slot_adjustments_by_service.maid ?? 'none',
+          bathroom_cleaning: c.slot_adjustments_by_service.bathroom_cleaning ?? 'none',
+        } : undefined } };
   });
   return { schema_version: 'worker-pricing-catalogue-v1', currency: 'INR', time_zone: 'Asia/Kolkata',
     generated_at: data.generated_at, last_updated_at: data.last_updated_at, config_revision: data.revision,

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useServicePricing } from "@/hooks/useServicePricing";
-import { surgeBySlot, surgeServices, surgeApplicability } from "@/lib/availabilitySurge";
+import { surgeBySlot, surgeServices, serviceSurgeApplicability } from "@/lib/availabilitySurge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,7 +78,6 @@ export default function Availability() {
   const surgeCommunity = surgeCommunities.find(c => c.id === surgeCommunityId) ?? surgeCommunities[0] ?? null;
   const surgeServiceList = surgeServices(surgeCommunity).filter(service => qualifiedServices.includes(service));
   const surgeMaps = surgeServiceList.map(service => ({ service, amounts: surgeBySlot(surgeCommunity, service) }));
-  const surgeApply = surgeApplicability(surgeCommunity?.live?.slotsApplyTo);
   const showSurge = !pricing.error && surgeMaps.some(({ amounts }) => amounts.size > 0);
   const hasNegativeSurge = surgeMaps.some(({ amounts }) => [...amounts.values()].some(amount => amount < 0));
   const guide = useAvailabilityGuide({
@@ -458,7 +457,10 @@ export default function Availability() {
           </div>
           {showSurge && <div className="text-xs text-muted-foreground leading-snug mt-2 space-y-1">
             <p>{t(hasNegativeSurge ? 'availability.surgeMixedNote' : 'availability.surgeNote')}</p>
-            <p>{t(surgeApply.scheduled && surgeApply.instant ? 'availability.surgeBoth' : surgeApply.scheduled ? 'availability.surgeScheduled' : 'availability.surgeInstant')}</p>
+            {surgeMaps.filter(({ amounts }) => amounts.size > 0).map(({ service }) => {
+              const a = serviceSurgeApplicability(surgeCommunity, service);
+              return <p key={service}>{serviceLabel(service)}: {t(a.scheduled && a.instant ? 'availability.surgeServiceBoth' : a.scheduled ? 'availability.surgeServiceScheduled' : 'availability.surgeServiceInstant')}</p>;
+            })}
             <p>{t('availability.surgeEstimateNote')}</p>
           </div>}
 

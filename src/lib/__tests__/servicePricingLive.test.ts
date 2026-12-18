@@ -35,5 +35,20 @@ describe('live service pricing response', () => {
     expect(c.live?.glass?.configured).toBe(19);
   });
   it('passes Admin warnings through', () => expect(c.live?.discrepancies).toHaveLength(1));
+  it('preserves legacy prices and fields when optional service metadata is added', () => {
+    const before = parseServicePricingDraft(live);
+    const raw = structuredClone(live) as any;
+    raw.communities[0].slot_adjustments_by_service = { schema_version: 'service-slot-applicability-v1', maid: 'instant_and_scheduled', bathroom_cleaning: 'scheduled' };
+    const after = parseServicePricingDraft(raw);
+    expect(after.communities[0].live?.slotsByService).toEqual(raw.communities[0].slot_adjustments_by_service);
+    after.communities[0].live!.slotsByService = undefined;
+    expect(after).toEqual(before);
+  });
+  it('rejects invalid, partial or unknown service metadata instead of inventing applicability', () => {
+    for (const metadata of [{schema_version:'v2',maid:'instant_and_scheduled',bathroom_cleaning:'scheduled'}, {schema_version:'service-slot-applicability-v1',maid:'instant_and_scheduled'}, {schema_version:'service-slot-applicability-v1',maid:'unverified',bathroom_cleaning:'scheduled'}]) {
+      const raw = structuredClone(live) as any; raw.communities[0].slot_adjustments_by_service = metadata;
+      expect(() => parseServicePricingDraft(raw)).toThrow();
+    }
+  });
   it('marks slot adjustments as scheduled-only', () => expect(c.live?.slotsApplyTo).toBe('scheduled'));
 });

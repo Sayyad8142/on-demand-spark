@@ -1,3 +1,9 @@
+# Pricing applicability correction — 18 Dec 2026
+- [x] Re-read production pricing trigger, reader, wrapper, payouts and authenticated/community boundaries; capture original definitions and isolated SQL/rollback.
+- [x] Test additive service metadata, guarded rollback, authenticated/community isolation and translated qualified-service notes; exact offline SQL/booking pricing tests passed.
+- [ ] Complete regressions, production build, Android sync/compilation and small-screen screenshots.
+- [ ] Production installation requires separate approval; real-worker/Admin and physical Android checks require authorized sessions/devices.
+
 # Availability simplification — 18 Dec 2026
 - [x] Audit service selector, live shared schedule schema, pricing authority and booking matching.
 - [x] Remove display-only service selection; simultaneous qualified-service hints, translations and voice; recoverable community picker tested.

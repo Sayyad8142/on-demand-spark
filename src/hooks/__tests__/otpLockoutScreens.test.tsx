@@ -16,7 +16,11 @@ import { setStartupAccount } from "@/lib/startupSession";
 import { displayText } from "@/i18n/display";
 import { OTP_TEMPORARY_MESSAGE,OTP_MAXIMUM_MESSAGE } from "@/lib/otpAttemptPolicy";
 beforeEach(()=>{Object.defineProperty(document,"elementFromPoint",{configurable:true,value:()=>null});vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});setStartupAccount(h.uid);h.rpc.mockClear();h.invoke.mockClear();sessionStorage.clear();h.state={policy_version:2,code:"OTP_LOCKED",attempts_remaining:0,server_now:"2026-12-17T00:00:00Z",locked_until:"2026-12-17T00:05:00Z",permanent_locked:false};});
-afterEach(async()=>{cleanup();vi.unstubAllGlobals();await i18n.changeLanguage("en");setStartupAccount(undefined);});
+afterEach(async()=>{cleanup();
+// input-otp schedules selection mirrors at 0/10/50ms without cancelling them on
+// unmount. Drain those real callbacks while jsdom still exists, not after teardown.
+await act(async()=>{await new Promise(resolve=>setTimeout(resolve,60));});
+vi.unstubAllGlobals();await i18n.changeLanguage("en");setStartupAccount(undefined);});
 const mount=(stage:string)=>{h.stage=stage;const c=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={c}><MemoryRouter initialEntries={[`/${stage}-booking/b-test`]}><Routes><Route path="/start-booking/:bookingId" element={<StartBooking/>}/><Route path="/end-booking/:bookingId" element={<CompleteBooking/>}/></Routes></MemoryRouter></QueryClientProvider>);return c;};
 describe.each(["start","end"])("%s screen",stage=>{
  it.each(["en","hi","te"])("restores backend lock and disables clicks/auto submission in %s",async lang=>{

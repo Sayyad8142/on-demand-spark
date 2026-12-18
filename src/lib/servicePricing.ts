@@ -43,6 +43,7 @@ export interface LivePricingExtras {
   dish: Array<{ intensity: string; label: string; description: string; configured: number | null; charged: number | null }>;
   glass: { configured: number | null; charged: number | null } | null;
   discrepancies: Array<{ item: string; issue: string }>; slotsApplyTo: string | null;
+  slotsByService?: { schema_version: 'service-slot-applicability-v1'; maid: string; bathroom_cleaning: string };
 }
 export type PricingCommunity = z.infer<typeof community> & { draft_maid?: DraftMaidRow[]; loyalty_note?: string; earnings_note?: string; live?: LivePricingExtras };
 export type PricingCatalogue = Omit<z.infer<typeof catalogue>, 'communities'> & { communities: PricingCommunity[]; last_updated_at?: string };

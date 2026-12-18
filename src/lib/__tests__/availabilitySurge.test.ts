@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { surgeBySlot, surgeServices, workerSurgeEstimate, surgeApplicability } from '@/lib/availabilitySurge';
+import { surgeBySlot, surgeServices, workerSurgeEstimate, surgeApplicability, serviceSurgeApplicability } from '@/lib/availabilitySurge';
 import type { PricingCommunity } from '@/lib/servicePricing';
 
 const comm = (slots: Array<[string, string, number]>, pct = 0, applyTo: string | null = 'scheduled') => ({
@@ -33,6 +33,16 @@ describe('availability surge', () => {
     expect(workerSurgeEstimate(20, 15)).toBe(17);
     expect(workerSurgeEstimate(-10, 15)).toBe(-9);
     expect(surgeBySlot(comm([['maid','07:00:00',20]], 20), 'maid').get('07:00:00')).toBe(16);
+  });
+  it('new metadata overrides legacy per service, with no cross-service fallback', () => {
+    const c = comm([['maid','07:00:00',10],['bathroom_cleaning','07:00:00',-5]]);
+    c.live!.slotsByService = { schema_version: 'service-slot-applicability-v1', maid: 'instant_and_scheduled', bathroom_cleaning: 'scheduled' };
+    expect(serviceSurgeApplicability(c, 'maid')).toEqual({ instant: true, scheduled: true });
+    expect(serviceSurgeApplicability(c, 'bathroom_cleaning')).toEqual({ instant: false, scheduled: true });
+    c.live!.slotsByService.bathroom_cleaning = 'none';
+    expect(surgeBySlot(c,'bathroom_cleaning').size).toBe(0);
+    expect(surgeServices(c)).toEqual(['maid']);
+    expect(surgeBySlot(c,'maid').get('07:00:00')).toBe(10);
   });
   it('unknown applicability hides everything', () => {
     expect(surgeApplicability('scheduled')).toEqual({ scheduled: true, instant: false });

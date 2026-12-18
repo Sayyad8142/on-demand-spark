@@ -9,13 +9,14 @@ const stopSpy = vi.fn();
 
 let multipleCommunities = false;
 let services = ["maid", "bathroom_cleaning"];
+let metadata = true;
 let savedSlots = ["07:00:00", "07:30:00"];
 vi.mock("@/hooks/useServicePricing", () => ({ useServicePricing: () => ({ error: false, data: { communities: [{
-  id: "test", name: "Test Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled" },
+  id: "test", name: "Test Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled", ...(metadata ? { slotsByService: { schema_version: "service-slot-applicability-v1", maid: "instant_and_scheduled", bathroom_cleaning: "scheduled" } } : {}) },
   slots: multipleCommunities ? [{ service_key: "bathroom_cleaning", slot_time: "07:00:00", adjustment_inr: -5 }] : [{ service_key: "maid", slot_time: "07:00:00", adjustment_inr: 10 },
     { service_key: "bathroom_cleaning", slot_time: "07:00:00", adjustment_inr: -5 },
     { service_key: "maid", slot_time: "07:30:00", adjustment_inr: 1000000 }]
-}, ...(multipleCommunities ? [{ id: "second", name: "Second Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled" }, slots: [{service_key: "maid", slot_time: "07:00:00", adjustment_inr: 20}] }] : [])] } }) }));
+}, ...(multipleCommunities ? [{ id: "second", name: "Second Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled", ...(metadata ? { slotsByService: { schema_version: "service-slot-applicability-v1", maid: "instant_and_scheduled", bathroom_cleaning: "scheduled" } } : {}) }, slots: [{service_key: "maid", slot_time: "07:00:00", adjustment_inr: 20}] }] : [])] } }) }));
 const authValue = { user: { id: "w1" } };
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => authValue }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -54,7 +55,7 @@ function renderScreen() {
 
 describe("Availability screen: simpler words + voice help", () => {
   beforeEach(async () => {
-    multipleCommunities = false;
+    multipleCommunities = false; metadata = true;
     services = ["maid", "bathroom_cleaning"]; savedSlots = ["07:00:00", "07:30:00"];
     upserts.length = 0; spoken.length = 0; stopSpy.mockClear();
     await i18n.changeLanguage("en");
@@ -94,7 +95,8 @@ describe("Availability screen: simpler words + voice help", () => {
     renderScreen();
     await screen.findByText("When Can You Work?");
     expect(screen.queryByText("Select Service")).not.toBeInTheDocument();
-    expect(screen.getByText("Estimates for scheduled bookings, for the services shown below.")).toBeInTheDocument();
+    expect(!!screen.queryByText("Maid Service: Instant and scheduled bookings.")).toBe(eligible.includes("maid"));
+    expect(!!screen.queryByText("Bathroom Cleaning: Scheduled bookings only.")).toBe(eligible.includes("bathroom_cleaning"));
     const first = screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ });
     expect(first.textContent?.includes("+₹10")).toBe(eligible.includes("maid"));
     expect(first.textContent?.includes("−₹5")).toBe(eligible.includes("bathroom_cleaning"));
@@ -103,6 +105,13 @@ describe("Availability screen: simpler words + voice help", () => {
     fireEvent.click(screen.getByText("Save My Working Time"));
     await waitFor(() => expect(upserts).toHaveLength(1));
     expect((upserts[0] as any).rows[0].slots).toEqual(savedSlots);
+  });
+
+  it("keeps old catalogue replies conservatively scheduled-only", async () => {
+    metadata = false;
+    renderScreen(); await screen.findByText("When Can You Work?");
+    expect(screen.getByText("Maid Service: Scheduled bookings only.")).toBeInTheDocument();
+    expect(screen.queryByText(/Instant and scheduled bookings/)).not.toBeInTheDocument();
   });
 
   it("keeps community selection available even when the selected community has no qualified hints", async () => {
