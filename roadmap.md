@@ -2,7 +2,7 @@
 - [x] Re-read production pricing trigger, reader, wrapper, payouts and authenticated/community boundaries; capture original definitions and isolated SQL/rollback.
 - [x] Test additive service metadata, guarded rollback, authenticated/community isolation and translated qualified-service notes; exact offline SQL/booking pricing tests passed.
 - [x] Complete clean regressions (214 files / 2,020 tests), production build, Android sync (109 matching assets) and small-screen en/hi/te screenshots.
-- [ ] Finish isolated native Android compilation; physical Android requires an authorized device.
+- [x] Isolated native Android compilation passed; 21 suites / 160 tests and all 108 packaged APK web files matched.
 - [ ] Production installation requires separate approval; real-worker/Admin and physical Android checks require authorized sessions/devices.
 
 # Availability simplification — 18 Dec 2026
