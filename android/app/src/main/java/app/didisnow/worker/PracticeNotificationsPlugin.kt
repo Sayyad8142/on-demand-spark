@@ -157,12 +157,16 @@ object PracticeSession {
         try { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID) } catch (_: Exception) {}
         try { ctx.sendBroadcast(Intent(PracticeAlertActivity.ACTION_CLOSE).setPackage(ctx.packageName)) } catch (_: Exception) {}
     }
-    /** A real message arrived: practice yields immediately. Never throws into the caller. */
+    /** A real message arrived: every unfinished practice, including an accepted one,
+     * yields immediately and cannot later be restored over real work. */
     @JvmStatic fun preempt(ctx: Context) {
         try {
             val id = id(ctx)
-            if (id.isEmpty() || !prefs(ctx).getString("outcome", "").isNullOrEmpty()) return
-            outcome(ctx, id, "blocked"); stopUi(ctx)
+            if (id.isEmpty()) return
+            val current = prefs(ctx).getString("outcome", "") ?: ""
+            if (current in setOf("rejected", "expired", "blocked", "cancelled", "completed")) return
+            synchronized(lock) { prefs(ctx).edit().putString("outcome", "blocked").commit() }
+            stopUi(ctx)
         } catch (_: Exception) {}
     }
     @JvmStatic fun onTokenChanged(ctx: Context) { try { if (id(ctx).isNotEmpty()) cancel(ctx) } catch (_: Exception) {} }

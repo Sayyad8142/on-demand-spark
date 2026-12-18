@@ -26,12 +26,13 @@ object PracticePushReceiver {
             return
         }
         val sound = Uri.parse("android.resource://${ctx.packageName}/${R.raw.new_loud_ringtone}")
+        val copy = PracticeText.forContext(ctx)
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val tap = PendingIntent.getActivity(ctx, PracticeSession.NOTIFICATION_ID, Intent(ctx, PracticeAlertActivity::class.java).putExtra("practice_id", id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val remaining = (expiresAt - System.currentTimeMillis()).coerceIn(1000L, 60000L)
         manager.notify(PracticeSession.NOTIFICATION_ID, NotificationCompat.Builder(ctx, PracticeSession.CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("TEST BOOKING — Practice Only")
-            .setContentText("₹100 • Dishwashing • Flat 001").setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(copy.title)
+            .setContentText(copy.notification).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSound(sound).setVibrate(longArrayOf(0, 1000, 500)).setContentIntent(tap).setAutoCancel(true).setTimeoutAfter(remaining).build())
         // No full-screen intent or new mandatory permissions. Optional overlay
         // uses the same layout; without overlay permission the worker taps the tray.

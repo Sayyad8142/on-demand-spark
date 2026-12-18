@@ -69,6 +69,14 @@ describe('practice sender live adapters (mocked network; nothing sent)', () => {
       ['record_practice_push_outcome', { p_user_id: USER, p_practice_id: ID, p_outcome: 'provider_accepted' }],
     ]);
   });
+  it('supports general workers without pilot secrets while retaining own-device isolation', async () => {
+    const w = world();
+    const cfg = await config(w, { pilotUserId: undefined, pilotTokenSha256: undefined });
+    const r = await preparePracticeSend(await body(), createLiveAdapters(cfg));
+    expect(r).toEqual({ status: 200, body: { sent: true, practice_id: ID } });
+    const fcm = w.calls.find(c => c.url.startsWith('https://fcm.googleapis.com/'))!;
+    expect(JSON.parse(fcm.body!).message.token).toBe(TOKEN);
+  });
   it('never writes to real booking, worker, availability or payout tables', async () => {
     const w = world();
     await preparePracticeSend(await body(), createLiveAdapters(await config(w)));

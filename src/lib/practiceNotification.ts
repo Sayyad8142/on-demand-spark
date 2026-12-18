@@ -32,12 +32,11 @@ export function practiceFailureFromServer(reason: unknown): PracticePushFailure 
   }
 }
 
-export async function sendPracticePush(input: { id: string; expiresAt: number; userId: string | null | undefined; tokenStatus: string | null; hasToken: boolean }, enabled = PRACTICE_PUSH_ENABLED): Promise<{ sent: true } | { sent: false; reason: PracticePushFailure }> {
+export async function sendPracticePush(input: { id: string; expiresAt: number; userId: string | null | undefined; tokenStatus: string | null }, enabled = PRACTICE_PUSH_ENABLED): Promise<{ sent: true } | { sent: false; reason: PracticePushFailure }> {
   if (!enabled) return { sent: false, reason: 'approval' };
   if (Capacitor.getPlatform() !== 'android') return { sent: false, reason: 'android' };
   if (!input.userId) return { sent: false, reason: 'login_required' };
   if (!navigator.onLine) return { sent: false, reason: 'offline' };
-  if (!input.hasToken) return { sent: false, reason: 'token_missing' };
   if (input.tokenStatus !== 'active') return { sent: false, reason: 'token_invalid' };
   let tokenSha256: string | undefined;
   try {

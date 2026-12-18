@@ -19,11 +19,18 @@ async function setup(pilotUserId?: string, pilotTokenSha256?: string, claim = 'n
   const adapters = createLiveAdapters({ enabled: true, supabaseUrl: 'https://test.invalid', anonKey: 'anon', serviceRoleKey: 'service', jwt: 'login', serviceAccount: null, pilotUserId, pilotTokenSha256, fetch: fetcher as typeof fetch, now: () => now });
   return { adapters, fetcher };
 }
-describe('controlled practice pilot protections', () => {
-  it('empty pilot configuration refuses every authenticated worker', async () => {
+describe('own-worker and optional controlled-pilot protections', () => {
+  it('without pilot settings a verified worker can use only their own current device', async () => {
+    const hash = await sha256Hex(token);
     const { adapters, fetcher } = await setup();
+    expect(await adapters.authenticate()).toEqual({ userId });
+    expect(await adapters.ownDevice(userId)).toMatchObject({ tokenSha256: hash, platform: 'android' });
+    expect(await adapters.ownDevice('other')).toBeNull();
+    expect(fetcher).toHaveBeenCalled();
+  });
+  it('partial pilot configuration fails closed', async () => {
+    const { adapters } = await setup(userId);
     expect(await adapters.authenticate()).toBeNull();
-    expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it('a different authenticated account cannot send to the pilot device', async () => {
     const { adapters } = await setup('another-account', await sha256Hex(token));

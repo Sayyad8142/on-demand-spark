@@ -11,7 +11,7 @@ import { newPractice, practiceTransition } from '../practiceBooking';
 
 const ID = 'practice-12345678-1234-4123-8123-123456789abc';
 const SHA = 'c'.repeat(64);
-const input = { id: ID, expiresAt: Date.now() + 60000, userId: 'user-1', hasToken: true, tokenStatus: 'active' };
+const input = { id: ID, expiresAt: Date.now() + 60000, userId: 'user-1', tokenStatus: 'active' };
 beforeEach(() => { plugin.prepare.mockReset(); plugin.cancel.mockClear(); invoke.mockReset(); });
 
 describe('practice push client (mocked phone and server)', () => {
@@ -91,12 +91,12 @@ describe('restoring a practice accepted on the phone alert', () => {
     expect(shouldRestorePractice(st, null, now)).toBe(false);
   });
   it('continues at Accepted with device evidence; never from a running practice', () => {
-    const s = practiceTransition(newPractice('practice-new', now), { type: 'restore', id: ID, received: true, overlay: false });
+    const s = practiceTransition(newPractice('practice-new', now), { type: 'restore', id: ID, received: true, overlay: false, now });
     expect(s.id).toBe(ID); expect(s.step).toBe('accepted');
     expect(s.checks).toMatchObject({ sent: 'passed', received: 'passed', overlay: 'not_verified', accepted: 'passed', startOtp: 'not_verified' });
     const running = { ...newPractice('practice-x', now), step: 'in_progress' as const };
-    expect(practiceTransition(running, { type: 'restore', id: ID, received: true, overlay: true })).toBe(running);
+    expect(practiceTransition(running, { type: 'restore', id: ID, received: true, overlay: true, now })).toBe(running);
     const blocked = { ...newPractice('practice-x', now), step: 'blocked' as const };
-    expect(practiceTransition(blocked, { type: 'restore', id: ID, received: true, overlay: true })).toBe(blocked);
+    expect(practiceTransition(blocked, { type: 'restore', id: ID, received: true, overlay: true, now })).toBe(blocked);
   });
 });

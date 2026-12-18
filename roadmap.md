@@ -1,3 +1,10 @@
+# Test Booking repair — 18 Dec 2026
+- [x] Audit the existing local practice reducer, authenticated sender, installed server-only journal, FCM payload and isolated Android alert; live OFF refusal and zero attempts confirmed read-only.
+- [x] Simplify the worker screen, use the exact fictional booking details, add repeatable Done/expiry behaviour and localize the native practice alert.
+- [x] Prepare and test optional-pilot/all-worker sender behavior without editing the deployed OFF function or applying SQL; 106 focused tests and en/hi/te browser flows passed.
+- [x] Run focused/full regressions, browser en/hi/te flows, production build, Android sync/native tests and produce a test APK/report.
+- [ ] Real FCM delivery, physical Android states and two-worker isolation require separate deployment/activation approval, authorized worker sessions and a physical phone.
+
 # Availability final UI polish — 18 Dec 2026
 - [x] Replace the lengthy surge explanation with a compact line and translated qualified-service information popup; retain details in voice guidance.
 - [x] Verify subtle surge tags, reduced spacing, English/Hindi/Telugu screenshots and preserved availability controls.

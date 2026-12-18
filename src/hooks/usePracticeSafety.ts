@@ -6,12 +6,13 @@ export function usePracticeSafety(userId: string | undefined, guest: boolean) {
   const localGuest = guest && !userId;
   const [safe, setSafe] = useState(localGuest);
   const [checking, setChecking] = useState(!localGuest);
-  const [worker, setWorker] = useState<{ id: string; fcm_token_status: string | null; fcm_token: string | null } | null>(null);
+  const [worker, setWorker] = useState<{ id: string; fcm_token_status: string | null } | null>(null);
   const refresh = useCallback(async (): Promise<boolean> => {
     if (localGuest) { setSafe(true); setChecking(false); return true; }
     if (!userId) { setSafe(false); setChecking(false); return false; }
     try {
-      const columns = 'id, fcm_token_status, fcm_token';
+      // The native plugin fingerprints the phone's current token; never load that token into the page.
+      const columns = 'id, fcm_token_status';
       const primary = await supabase.from('workers').select(columns).eq('user_id', userId).maybeSingle();
       if (primary.error) throw primary.error;
       const resolved = primary.data ? primary : await supabase.from('workers').select(columns).eq('id', userId).maybeSingle();

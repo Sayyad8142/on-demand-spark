@@ -7,8 +7,9 @@ describe('isolated practice rules', () => {
   const alert = () => practiceTransition(newPractice('practice-1', 0), { type: 'local_alert', now: 0 });
   const accepted = () => practiceTransition(alert(), { type: 'accept', now: 1000 });
   it('uses only the requested practice amount', () => { expect(PRACTICE_BOOKING.amount).toBe(100); });
-  it('uses only flat 001', () => { expect(PRACTICE_BOOKING.flat).toBe('001'); });
-  it('uses Maid and Dishwashing', () => { expect([PRACTICE_BOOKING.service, PRACTICE_BOOKING.work]).toEqual(['maid', 'dish_washing']); });
+  it('uses only the requested fictional booking details', () => {
+    expect(PRACTICE_BOOKING).toMatchObject({ service: 'maid', community: 'Demo Community', tower: 'Tower 5', flat: '1204', propertyType: '2BHK', bookingType: 'instant', customer: 'Demo Customer', startOtp: '1234', completionOtp: '1234' });
+  });
   it('requires 1234 for start and advances to In Progress', () => {
     const otp = practiceTransition(accepted(), { type: 'start_otp' });
     expect(practiceTransition(otp, { type: 'verify', code: '9999' }).step).toBe('start_otp');
@@ -33,6 +34,12 @@ describe('isolated practice rules', () => {
     expect(practiceTransition(alert(), { type: 'accept', now: 60000 }).step).toBe('expired');
   });
   it('reject ends the session', () => { expect(practiceTransition(alert(), { type: 'reject', now: 1000 }).step).toBe('rejected'); });
+  it('automatically expires an abandoned accepted or in-progress session', () => {
+    expect(practiceTransition(accepted(), { type: 'tick', now: accepted().sessionExpiresAt }).step).toBe('expired');
+    let running = practiceTransition(accepted(), { type: 'start_otp' });
+    running = practiceTransition(running, { type: 'verify', code: '1234' });
+    expect(practiceTransition(running, { type: 'tick', now: running.sessionExpiresAt }).step).toBe('expired');
+  });
   it('real work blocks practice OTP and acceptance', () => {
     const blocked = practiceTransition(accepted(), { type: 'blocked' });
     expect(practiceTransition(blocked, { type: 'start_otp' }).step).toBe('blocked');
@@ -68,7 +75,7 @@ describe('isolated practice rules', () => {
   });
   it('no notification service calls while deployment is unapproved', async () => {
     const invoke = vi.spyOn(supabase.functions, 'invoke');
-    expect(await sendPracticePush({ userId: "user-1", id: 'practice-1', expiresAt: 60000, hasToken: true, tokenStatus: 'active' })).toEqual({ sent: false, reason: 'approval' });
+    expect(await sendPracticePush({ userId: "user-1", id: 'practice-1', expiresAt: 60000, tokenStatus: 'active' })).toEqual({ sent: false, reason: 'approval' });
     expect(invoke).not.toHaveBeenCalled(); invoke.mockRestore();
   });
 });

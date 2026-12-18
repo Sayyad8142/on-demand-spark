@@ -31,13 +31,16 @@ class PracticeAlertView(private val ctx: Context, private val id: String, privat
     private var stopped = false
     fun show() {
         if (!PracticeSession.matches(ctx, id) || PracticeSession.realWorkSuspected(ctx)) { PracticeSession.outcome(ctx, id, "blocked"); close(); return }
-        view.findViewById<TextView>(R.id.alertTitle).text = "TEST BOOKING"
-        view.findViewById<TextView>(R.id.alertService).text = "Maid"
-        view.findViewById<TextView>(R.id.alertServiceSubtitle).text = "Dishwashing • Practice Only"
+        val copy = PracticeText.forContext(ctx)
+        view.findViewById<TextView>(R.id.alertTitle).text = copy.shortTitle
+        view.findViewById<TextView>(R.id.alertService).text = copy.service
+        view.findViewById<TextView>(R.id.alertServiceSubtitle).text = "${copy.instant} • 2BHK • ${copy.practiceOnly}"
         view.findViewById<TextView>(R.id.alertPrice).text = "₹100"
-        view.findViewById<TextView>(R.id.alertTowerLabel).text = "Flat"
-        view.findViewById<TextView>(R.id.alertTower).text = "001"
-        view.findViewById<TextView>(R.id.alertCommunity).text = "TEST BOOKING — Practice Only"
+        view.findViewById<TextView>(R.id.alertTowerLabel).text = copy.towerFlat
+        view.findViewById<TextView>(R.id.alertTower).text = "1204"
+        view.findViewById<TextView>(R.id.alertCommunity).text = "Demo Community • ${copy.practiceOnly}"
+        view.findViewById<Button>(R.id.btnAccept).text = copy.accept
+        view.findViewById<Button>(R.id.btnReject).text = copy.reject
         view.findViewById<Button>(R.id.btnAccept).setOnClickListener {
             if (PracticeSession.matches(ctx, id) && !PracticeSession.realWorkSuspected(ctx) && PracticeSession.outcome(ctx, id, "accepted")) {
                 // Opens only the practice screen; never a real booking route or RPC.

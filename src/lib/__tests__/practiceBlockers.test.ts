@@ -75,7 +75,7 @@ describe('transport check mode delivers nothing', () => {
   it('the app treats a validate-only reply as "not available" and clears the phone session', async () => {
     plugin.prepare.mockResolvedValue({ ready: true, tokenSha256: SHA });
     invoke.mockResolvedValue({ data: { sent: false, reason: 'validated_only', practice_id: ID }, error: null });
-    expect(await sendPracticePush({ id: ID, expiresAt: Date.now() + 60000, userId: 'u', hasToken: true, tokenStatus: 'active' }, true)).toEqual({ sent: false, reason: 'approval' });
+    expect(await sendPracticePush({ id: ID, expiresAt: Date.now() + 60000, userId: 'u', tokenStatus: 'active' }, true)).toEqual({ sent: false, reason: 'approval' });
     expect(plugin.cancel).toHaveBeenCalled();
   });
 });
@@ -106,6 +106,11 @@ describe('practice can never reach production booking services', () => {
   });
   it('practice screens never call the backend or real booking actions', () => {
     for (const banned of ['supabase.rpc', 'supabase.from', 'accept_booking', 'reject_booking', 'verify_start_otp', 'complete_booking', 'ack-booking-delivery']) expect(app, banned).not.toContain(banned);
+  });
+  it('does not load the raw phone token into the practice page', () => {
+    const safety = read('src/hooks/usePracticeSafety.ts');
+    expect(safety).toContain("const columns = 'id, fcm_token_status'");
+    expect(safety).not.toContain("fcm_token_status, fcm_token");
   });
   it('practice messages leave the real booking path before anything else runs', () => {
     const fcm = read('android/app/src/main/java/app/didisnow/worker/MyFirebaseService.java');

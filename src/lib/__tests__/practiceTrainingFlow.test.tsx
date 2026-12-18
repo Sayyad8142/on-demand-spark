@@ -20,6 +20,8 @@ describe('practice screen flow', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'accept' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'accept' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'start' })).toBeInTheDocument());
+    expect(screen.getByText('1234').parentElement).toHaveTextContent('startOtpCode');
+    expect(screen.queryByText('checks')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'start' }));
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'otp' })).toBeInTheDocument());
     fireEvent.change(screen.getByRole('textbox', { name: 'otp' }), { target: { value: '9999' } });
@@ -36,7 +38,9 @@ describe('practice screen flow', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'otp' }), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'verify' }));
     await waitFor(() => expect(screen.getByRole('heading', { name: 'success' })).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'done' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'local' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'local' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'accept' })).toBeInTheDocument());
   });
   it('Try Again performs a fresh send and duplicate taps do not send twice', async () => {
@@ -57,6 +61,16 @@ describe('practice screen flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'send' }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'again' })).not.toBeInTheDocument());
+  });
+  it('shows only the fictional booking and never a technical checklist', async () => {
+    render(<MemoryRouter><TestBooking /></MemoryRouter>);
+    expect(screen.queryByText('checks')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'local' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'accept' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'accept' }));
+    await waitFor(() => expect(screen.getByText('Demo Community')).toBeInTheDocument());
+    for (const value of ['Tower 5', '1204', '2BHK', 'Demo Customer', '₹100']) expect(screen.getByText(value)).toBeInTheDocument();
+    expect(screen.queryByText('Dishwashing')).not.toBeInTheDocument();
   });
   it('refuses practice when current work cannot be checked', async () => {
     safety.refresh.mockResolvedValue(false);

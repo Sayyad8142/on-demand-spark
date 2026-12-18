@@ -16,7 +16,8 @@ export interface AdapterConfig {
   anonKey: string;
   serviceRoleKey: string;
   jwt: string | null;
-  // Empty pilot configuration refuses everyone. Both values are server-only.
+  // Optional controlled-pilot restriction; both values are server-only. With neither
+  // configured, every verified worker is limited to their own current device.
   pilotUserId?: string;
   pilotTokenSha256?: string;
   serviceAccount: ServiceAccount | null;
@@ -98,7 +99,8 @@ export function createLiveAdapters(c: AdapterConfig): PracticeSenderAdapters {
       if (!res.ok) return null;
       const user = await res.json().catch(() => null) as { id?: unknown } | null;
       if (!user || typeof user.id !== 'string' || !user.id) return null;
-      if (user.id !== c.pilotUserId || !/^[0-9a-f]{64}$/.test(c.pilotTokenSha256 ?? '')) return null;
+      const pilotConfigured = c.pilotUserId !== undefined || c.pilotTokenSha256 !== undefined;
+      if (pilotConfigured && (user.id !== c.pilotUserId || !/^[0-9a-f]{64}$/.test(c.pilotTokenSha256 ?? ''))) return null;
       verifiedUser = user.id;
       return { userId: user.id };
     },
@@ -106,7 +108,8 @@ export function createLiveAdapters(c: AdapterConfig): PracticeSenderAdapters {
       const w = await worker(userId);
       if (!w?.fcm_token) return null;
       const tokenSha256 = await sha256Hex(w.fcm_token);
-      if (tokenSha256 !== c.pilotTokenSha256) return null;
+      const pilotConfigured = c.pilotUserId !== undefined || c.pilotTokenSha256 !== undefined;
+      if (pilotConfigured && tokenSha256 !== c.pilotTokenSha256) return null;
       return { token: w.fcm_token, tokenSha256, status: w.fcm_token_status, platform: w.fcm_token_platform };
     },
     async idle(userId) {

@@ -55,6 +55,12 @@ public class PracticeSessionSafetyTest {
         assertEquals("accepted", session.state(ctx).optString("outcome"));
         assertFalse(OfferQueue.INSTANCE.isLocallyBusy(ctx));
     }
+    @Test public void realBookingAlsoPreemptsAnAcceptedPractice() {
+        assertTrue(session.outcome(ctx, id, "accepted"));
+        session.preempt(ctx);
+        assertEquals("blocked", session.state(ctx).optString("outcome"));
+        assertFalse(OfferQueue.INSTANCE.isLocallyBusy(ctx));
+    }
 
     @Test public void pushForAnotherDeviceTokenIsBlockedNotShown() {
         assertEquals("wrong_device", session.claimReceipt(ctx, id, expiry, session.sha256("other-phone")));

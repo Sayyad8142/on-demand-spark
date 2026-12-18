@@ -1,6 +1,7 @@
 /** STAGED ONLY — self-contained: copy this whole folder to supabase/functions/send-practice-notification/
  * only after explicit approval. PRACTICE_PUSH_SENDER: unset/anything else = refuse all (503),
- * "validate" = FCM validate_only transport check (delivers nothing), "on" = deliver to the pilot only.
+ * "validate" = FCM validate_only transport check (delivers nothing), "on" = own-device delivery.
+ * Optional pilot login + token fingerprint restrict delivery to one approved worker/device.
  * Identity: every request is verified in code against Supabase Auth (/auth/v1/user); see config.toml.snippet.
  */
 import { createLiveAdapters, type ServiceAccount } from './adapters.ts';
