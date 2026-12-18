@@ -60,16 +60,16 @@ describe("mandatory decision freshness and acceptance safety", () => {
 });
 
 describe("fresh public update checks", () => {
-  it("sends actual installed 10.0.07 and build 107 to Admin without changing RPC arguments", async () => {
-    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(answer({ installed_build: 107, decision: "none" })), { status: 200 }));
+  it("sends actual installed 10.0.11 and build 111 to Admin without changing RPC arguments", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(answer({ installed_build: 111, decision: "none" })), { status: 200 }));
     const checker = createUpdateChecker({
-      installed: async () => ({ version: "10.0.07", build: 107, source: "native", platform: "android" }),
+      installed: async () => ({ version: "10.0.11", build: 111, source: "native", platform: "android" }),
       read: readPublicUpdateDecision, available: async () => true,
     });
     await checker.check();
     expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/rest/v1/rpc/get_app_update_decision", expect.objectContaining({
-      body: JSON.stringify({ _app: "worker", _platform: "android", _build: 107 }),
-      headers: expect.objectContaining({ "x-client-info": "didi-now-worker/10.0.07 (android; build=107)" }),
+      body: JSON.stringify({ _app: "worker", _platform: "android", _build: 111 }),
+      headers: expect.objectContaining({ "x-client-info": "didi-now-worker/10.0.11 (android; build=111)" }),
     }));
   });
   it("uses the existing anonymous RPC, independently of any signed-in session", async () => {

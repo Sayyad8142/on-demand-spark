@@ -1,3 +1,8 @@
+# Android release 10.0.11 (111) — 18 Dec 2026
+- [x] Set Android versionName 10.0.11 and versionCode 111, keeping the app-version fallback aligned.
+- [ ] Verify the installed-version Admin update request, focused/full regressions, native tests, production sync and unsigned release artifacts.
+- [ ] Confirm the highest Google Play upload across every track and draft, then sign with the existing upload key; no publication or mandatory-update activation.
+
 # Test Booking eligibility and general-worker release candidate — 18 Dec 2026
 - [x] Mirror existing approval, legacy exemption, suspension, blocking, active/deleted-account rules in the staged sender; fail closed before claiming and recheck before Firebase.
 - [x] Remove the historical login/build-specific client gate, keep server sending OFF, add translated eligibility errors and preserve three attempts/hour.
