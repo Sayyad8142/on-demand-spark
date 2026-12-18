@@ -1,3 +1,10 @@
+# Availability simplification — 18 Dec 2026
+- [x] Audit service selector, live shared schedule schema, pricing authority and booking matching.
+- [x] Remove display-only service selection; simultaneous qualified-service hints, translations and voice; recoverable community picker tested.
+- [x] Check saved-hour controls, multilingual 320px preview, 2,006 regressions, production build and Android sync; 109 web assets match.
+- [ ] Physical Android and real-worker/Admin smoke tests require authorized sessions/devices; ADB has no connected phone.
+- [ ] Correct outdated per-service booking applicability metadata in the pricing reader only after separate approval.
+
 # Top Earners periods — 17 Dec 2026
 - [x] Audit live earnings authority, community ranking contract, ledger constraints/indexes and RLS (SELECT-only).
 - [x] Add translated compact period cards, shared tie ranks, zero-medal safety and account-scoped refresh; browser en/hi/te at 360px passed.

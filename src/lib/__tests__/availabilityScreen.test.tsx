@@ -7,6 +7,15 @@ const spoken: string[] = [];
 let finishSpeech: (() => void) | null = null;
 const stopSpy = vi.fn();
 
+let multipleCommunities = false;
+let services = ["maid", "bathroom_cleaning"];
+let savedSlots = ["07:00:00", "07:30:00"];
+vi.mock("@/hooks/useServicePricing", () => ({ useServicePricing: () => ({ error: false, data: { communities: [{
+  id: "test", name: "Test Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled" },
+  slots: multipleCommunities ? [{ service_key: "bathroom_cleaning", slot_time: "07:00:00", adjustment_inr: -5 }] : [{ service_key: "maid", slot_time: "07:00:00", adjustment_inr: 10 },
+    { service_key: "bathroom_cleaning", slot_time: "07:00:00", adjustment_inr: -5 },
+    { service_key: "maid", slot_time: "07:30:00", adjustment_inr: 1000000 }]
+}, ...(multipleCommunities ? [{ id: "second", name: "Second Community", commission: { percent: 0 }, live: { slotsApplyTo: "scheduled" }, slots: [{service_key: "maid", slot_time: "07:00:00", adjustment_inr: 20}] }] : [])] } }) }));
 const authValue = { user: { id: "w1" } };
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => authValue }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -15,8 +24,8 @@ vi.mock("@/integrations/supabase/client", () => {
   const chain = (table: string) => {
     const q: any = {
       select: () => q, eq: () => q,
-      maybeSingle: async () => ({ data: { id: "w1", service_types: ["maid"] }, error: null }),
-      order: async () => ({ data: [{ day_of_week: 0, slots: ["07:00:00", "07:30:00"] }], error: null }),
+      maybeSingle: async () => ({ data: { id: "w1", service_types: services }, error: null }),
+      order: async () => ({ data: [{ day_of_week: 0, slots: savedSlots }], error: null }),
       upsert: async (rows: unknown, opts: unknown) => { upserts.push({ table, rows, opts }); return { error: null }; },
     };
     return q;
@@ -45,6 +54,8 @@ function renderScreen() {
 
 describe("Availability screen: simpler words + voice help", () => {
   beforeEach(async () => {
+    multipleCommunities = false;
+    services = ["maid", "bathroom_cleaning"]; savedSlots = ["07:00:00", "07:30:00"];
     upserts.length = 0; spoken.length = 0; stopSpy.mockClear();
     await i18n.changeLanguage("en");
   });
@@ -76,6 +87,45 @@ describe("Availability screen: simpler words + voice help", () => {
     await waitFor(() => expect(upserts).toHaveLength(1));
     const { rows } = upserts[0] as any;
     for (let d = 0; d < 7; d++) expect(rows[d].slots).toEqual(["07:00:00", "07:30:00", "08:00:00"]);
+  });
+
+  it.each([["maid"], ["bathroom_cleaning"], ["maid", "bathroom_cleaning"]])("shows only qualified service hints without changing shared hours: %s", async (...eligible) => {
+    services = eligible;
+    renderScreen();
+    await screen.findByText("When Can You Work?");
+    expect(screen.queryByText("Select Service")).not.toBeInTheDocument();
+    expect(screen.getByText("Estimates for scheduled bookings, for the services shown below.")).toBeInTheDocument();
+    const first = screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ });
+    expect(first.textContent?.includes("+₹10")).toBe(eligible.includes("maid"));
+    expect(first.textContent?.includes("−₹5")).toBe(eligible.includes("bathroom_cleaning"));
+    fireEvent.click(screen.getByText("MON"));
+    expect(first).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByText("Save My Working Time"));
+    await waitFor(() => expect(upserts).toHaveLength(1));
+    expect((upserts[0] as any).rows[0].slots).toEqual(savedSlots);
+  });
+
+  it("keeps community selection available even when the selected community has no qualified hints", async () => {
+    multipleCommunities = true; services = ["maid"];
+    renderScreen(); await screen.findByText("When Can You Work?");
+    expect(screen.queryByText(/estimated extra earnings/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Second Community" }));
+    expect(screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ })).toHaveTextContent("+₹20");
+    fireEvent.click(screen.getByRole("button", { name: "Test Community" }));
+    expect(screen.getByRole("button", { name: "Second Community" })).toBeInTheDocument();
+  });
+
+  it("keeps unsaved day edits and reads starts without seconds; last slot ends at 7 PM", async () => {
+    savedSlots = ["07:00"];
+    renderScreen();
+    await screen.findByText("When Can You Work?");
+    fireEvent.click(screen.getByText("MON"));
+    expect(screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByText("8:00 AM"));
+    fireEvent.click(screen.getByText("TUE"));
+    fireEvent.click(screen.getByText("MON"));
+    expect(screen.getByRole("switch", { name: "8:00 AM – 8:30 AM" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "6:30 PM – 7:00 PM" })).toBeInTheDocument();
   });
 
   it("never speaks on open; tap speaks in the app language, second tap stops, leaving stops", async () => {

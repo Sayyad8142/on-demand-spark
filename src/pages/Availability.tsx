@@ -1,11 +1,10 @@
-import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
+import { displayText, useWorkerLanguage, serviceLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Clock, Check } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useServicePricing } from "@/hooks/useServicePricing";
-import { surgeBySlot, surgeServices, surgeApplicability, type SurgeService } from "@/lib/availabilitySurge";
+import { surgeBySlot, surgeServices, surgeApplicability } from "@/lib/availabilitySurge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,7 +38,7 @@ const generateSlots = (endHour: number = 19): Slot[] => {
       slots.push({
         label,
         start: `${h}:${m}:00`,
-        end: `${h}:${min + 30 < 60 ? (min + 30).toString().padStart(2, "0") : "00"}:00`,
+        end: `${String(hour + (min === 30 ? 1 : 0)).padStart(2, "0")}:${min === 30 ? "00" : "30"}:00`,
         selected: false
       });
     }
@@ -74,14 +73,14 @@ export default function Availability() {
   // Informational only: surge hints never affect selection or saving.
   const pricing = useServicePricing(user?.id, "");
   const [surgeCommunityId, setSurgeCommunityId] = useState("");
-  const [surgeServiceKey, setSurgeServiceKey] = useState<SurgeService | null>(null);
+  const [qualifiedServices, setQualifiedServices] = useState<string[]>([]);
   const surgeCommunities = (pricing.data?.communities ?? []).filter(c => surgeServices(c).length > 0);
   const surgeCommunity = surgeCommunities.find(c => c.id === surgeCommunityId) ?? surgeCommunities[0] ?? null;
-  const surgeServiceList = surgeServices(surgeCommunity);
-  const selectedService: SurgeService = surgeServiceKey ?? surgeServiceList[0] ?? "maid";
-  const surgeMap = surgeServiceList.includes(selectedService) ? surgeBySlot(surgeCommunity, selectedService) : new Map<string, number>();
+  const surgeServiceList = surgeServices(surgeCommunity).filter(service => qualifiedServices.includes(service));
+  const surgeMaps = surgeServiceList.map(service => ({ service, amounts: surgeBySlot(surgeCommunity, service) }));
   const surgeApply = surgeApplicability(surgeCommunity?.live?.slotsApplyTo);
-  const showSurge = !pricing.error && surgeMap.size > 0;
+  const showSurge = !pricing.error && surgeMaps.some(({ amounts }) => amounts.size > 0);
+  const hasNegativeSurge = surgeMaps.some(({ amounts }) => [...amounts.values()].some(amount => amount < 0));
   const guide = useAvailabilityGuide({
     onResult: (r) => {
       if (r === "unavailable") toastRef.current({ description: t("availability.voiceUnavailable") });
@@ -114,7 +113,7 @@ export default function Availability() {
         data.forEach((row: { day_of_week: number; slots: string[] | null }) => {
           const dayKey = row.day_of_week as DayKey;
           if (row.slots && Array.isArray(row.slots)) {
-            const savedSlots = new Set(row.slots.map((s: string) => String(s)));
+            const savedSlots = new Set(row.slots.map((s: string) => String(s).length === 5 ? `${s}:00` : String(s)));
             newWeekData[dayKey] = newWeekData[dayKey].map(slot => ({
               ...slot,
               selected: savedSlots.has(slot.start)
@@ -190,6 +189,7 @@ export default function Availability() {
 
       if (workerData) {
         setWorkerId(workerData.id);
+        setQualifiedServices(workerData.service_types ?? []);
         
         const endHour = 19;
         setWeekData(generateInitialWeekData(endHour));
@@ -387,9 +387,9 @@ export default function Availability() {
   );
 
   return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
+    <div className="h-[100dvh] flex flex-col bg-background overflow-hidden">
       <div className="flex-1 overflow-y-auto min-h-0">
-        <header className="px-5 pt-5 pb-3">
+        <header className="px-4 pt-5 pb-3" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top, 0px))" }}>
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-tight">
               {t('availability.title')}
@@ -412,8 +412,8 @@ export default function Availability() {
         )}
 
         {/* Select Days */}
-        <section className="px-5 pt-2">
-          <div className="flex items-center justify-between gap-3 mb-3">
+        <section className="px-4 pt-2">
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
             <h2 className="text-[15px] font-semibold text-foreground">{t('availability.selectDaysTitle')}</h2>
             <button
               type="button"
@@ -443,44 +443,9 @@ export default function Availability() {
           </div>
         </section>
 
-        {/* Select Service (pricing view) */}
-        <section className="px-5 pt-5">
-          <h2 className="text-[15px] font-semibold text-foreground mb-3">{t('availability.selectService')}</h2>
-          {surgeCommunities.length > 1 && (
-            <div className="flex gap-1.5 overflow-x-auto mb-2">
-              {surgeCommunities.map(c => (
-                <button key={c.id} onClick={() => setSurgeCommunityId(c.id)}
-                  className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border ${c.id === surgeCommunity?.id ? "bg-foreground text-background border-foreground" : "bg-background text-muted-foreground border-border"}`}>
-                  {c.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            {(["maid", "bathroom_cleaning"] as SurgeService[]).map(sv => {
-              const active = selectedService === sv;
-              return (
-                <button
-                  key={sv}
-                  onClick={() => setSurgeServiceKey(sv)}
-                  aria-pressed={active}
-                  className={`h-12 rounded-lg border px-3 flex items-center justify-between gap-2 text-[13px] font-semibold transition-colors ${active ? "border-success bg-success/5 text-foreground" : "border-border bg-background text-muted-foreground"}`}
-                >
-                  <span className="text-left leading-tight">{serviceLabel(sv)}</span>
-                  {active && (
-                    <span className="h-5 w-5 rounded-full bg-success text-success-foreground flex items-center justify-center shrink-0">
-                      <Check className="h-3 w-3" strokeWidth={3} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
         {/* Working time slots */}
-        <section className="px-5 pt-5 pb-4">
-          <div className="flex items-center justify-between gap-2 mb-1">
+        <section className="px-4 pt-4 pb-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
             <h2 className="text-[15px] font-semibold text-foreground">{getDayName(activeDay)}</h2>
             <div className="flex gap-1.5">
               <button onClick={() => selectAllDay(activeDay)} className="h-8 px-3 rounded-md border border-success/40 text-success text-[12px] font-semibold">
@@ -491,8 +456,17 @@ export default function Availability() {
               </button>
             </div>
           </div>
-          {showSurge && <p className="text-[11.5px] text-muted-foreground leading-snug mb-3">{t('availability.surgeNote')}</p>}
+          {showSurge && <div className="text-xs text-muted-foreground leading-snug mt-2 space-y-1">
+            <p>{t(hasNegativeSurge ? 'availability.surgeMixedNote' : 'availability.surgeNote')}</p>
+            <p>{t(surgeApply.scheduled && surgeApply.instant ? 'availability.surgeBoth' : surgeApply.scheduled ? 'availability.surgeScheduled' : 'availability.surgeInstant')}</p>
+            <p>{t('availability.surgeEstimateNote')}</p>
+          </div>}
 
+            {!pricing.error && surgeCommunities.length > 1 && <div className="flex flex-wrap gap-1.5 pt-1">
+              {surgeCommunities.map(c => <button key={c.id} type="button" aria-pressed={c.id === surgeCommunity?.id}
+                onClick={() => setSurgeCommunityId(c.id)}
+                className={`rounded-md border px-2 py-1 text-xs ${c.id === surgeCommunity?.id ? "border-primary text-primary bg-primary/5" : "border-border"}`}>{c.name}</button>)}
+            </div>}
           <div className="space-y-4 mt-3">
             {SECTIONS.map(sec => (
               <div key={sec.key} className="rounded-xl bg-muted/40 p-1.5">
@@ -502,7 +476,10 @@ export default function Availability() {
                 <div className="space-y-1">
                   {slots.map((slot, i) => {
                     if (slotHour(slot) < sec.from || slotHour(slot) >= sec.to) return null;
-                    const amt = showSurge ? surgeMap.get(slot.start) : undefined;
+                    const hints = showSurge ? surgeMaps.flatMap(({ service, amounts }) => {
+                      const amount = amounts.get(slot.start);
+                      return amount ? [{ service, amount }] : [];
+                    }) : [];
                     return (
                       <button
                         key={i}
@@ -510,17 +487,18 @@ export default function Availability() {
                         role="switch"
                         aria-checked={slot.selected}
                         onClick={() => toggleSlot(activeDay, i)}
-                        className="w-full flex items-center gap-2 rounded-lg bg-background px-3 h-12 text-left"
+                        className="w-full flex items-center gap-2 rounded-lg bg-background px-3 py-2 min-h-12 text-left"
                       >
-                        <span className={`flex-1 text-[14px] tabular-nums ${slot.selected ? "text-foreground font-semibold" : "text-muted-foreground font-medium"}`}>
-                          <span>{fmt(slot.label)}</span>
-                          <span> – {fmt(endLabel(i))}</span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] font-semibold tabular-nums text-foreground">
+                            <span>{fmt(slot.label)}</span><span> – {fmt(endLabel(i))}</span>
+                          </span>
+                          {hints.map(({ service, amount }) => <span key={service}
+                            className={`flex items-start gap-1 mt-1 text-[11px] leading-snug ${amount > 0 ? "text-success" : "text-warning/90"}`}>
+                            {amount > 0 ? <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                            <span className="min-w-0 break-words">{serviceLabel(service)}: {t(amount > 0 ? 'availability.surgeExtra' : 'availability.surgeLess', { amount: Math.abs(amount).toLocaleString(displayLocale()) })}</span>
+                          </span>)}
                         </span>
-                        {amt ? (
-                          amt > 0
-                            ? <span className="shrink-0 rounded-full bg-success/10 text-success px-2 py-0.5 text-[11px] font-semibold">{t('availability.surgeExtra', { amount: amt })}</span>
-                            : <span className="shrink-0 rounded-full bg-destructive/10 text-destructive/80 px-2 py-0.5 text-[11px] font-semibold">{t('availability.surgeLess', { amount: Math.abs(amt) })}</span>
-                        ) : null}
                         <Toggle on={slot.selected} />
                       </button>
                     );

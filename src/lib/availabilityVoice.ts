@@ -18,9 +18,9 @@ export type GuideResult = "spoken" | "fallback_english" | "stopped" | "unavailab
 export const GUIDE_LOCALE: Record<GuideLang, string> = { en: "en-IN", hi: "hi-IN", te: "te-IN" };
 
 export const AVAILABILITY_GUIDE: Record<GuideLang, string> = {
-  en: "Select the days and times when you can work. Green means selected. After choosing your times, tap Save My Working Time.",
-  te: "మీరు పని చేయగల రోజులు, సమయాలు ఎంచుకోండి. ఆకుపచ్చ రంగులో ఉన్నవి మీరు ఎంచుకున్న సమయాలు. ఎంచుకున్న తర్వాత సేవ్ బటన్ నొక్కండి.",
-  hi: "आप जिन दिनों और समय पर काम कर सकती हैं, उन्हें चुनें। हरे रंग का मतलब है कि समय चुना गया है। चुनने के बाद सेव बटन दबाएँ।",
+  en: "Select the days and times when you can work. Green means selected. After choosing your times, tap Save My Working Time. Slot earnings may increase or decrease for the services shown. These are estimates after community commission; actual earnings are confirmed per booking.",
+  te: "మీరు పని చేయగల రోజులు, సమయాలు ఎంచుకోండి. ఆకుపచ్చ రంగులో ఉన్నవి మీరు ఎంచుకున్న సమయాలు. ఎంచుకున్న తర్వాత సేవ్ బటన్ నొక్కండి. చూపిన సేవలకు కొన్ని సమయాల్లో ఆదాయం పెరగవచ్చు లేదా తగ్గవచ్చు. ఇవి కమ్యూనిటీ కమీషన్ తర్వాత అంచనాలు; అసలు ఆదాయం ప్రతి బుకింగ్‌లో నిర్ధారించబడుతుంది.",
+  hi: "आप जिन दिनों और समय पर काम कर सकती हैं, उन्हें चुनें। हरे रंग का मतलब है कि समय चुना गया है। चुनने के बाद सेव बटन दबाएँ। दिखाई गई सेवाओं में कुछ समय पर कमाई बढ़ या घट सकती है। ये सोसाइटी कमीशन के बाद के अनुमान हैं; वास्तविक कमाई हर बुकिंग में तय होती है।",
 };
 
 /** Slow, clear speech for everyday listeners. */
