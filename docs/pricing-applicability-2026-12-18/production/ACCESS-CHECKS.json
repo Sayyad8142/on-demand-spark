@@ -1,0 +1,20 @@
+[
+  {
+    "case": "anonymous",
+    "http_status": 401,
+    "error_code": "42501",
+    "worker_data_returned": false
+  },
+  {
+    "case": "anon_bearer",
+    "http_status": 401,
+    "error_code": "42501",
+    "worker_data_returned": false
+  },
+  {
+    "case": "invalid_token",
+    "http_status": 401,
+    "error_code": "PGRST301",
+    "worker_data_returned": false
+  }
+]

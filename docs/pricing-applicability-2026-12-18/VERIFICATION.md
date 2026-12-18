@@ -2,9 +2,9 @@
 
 ## Decision and production status
 
-**Preparation complete. GO to request approval for controlled installation of this read-only metadata correction; NO-GO for release until live authorized-session and physical-device checks are completed. Production installation still requires explicit approval of the exact SQL.** No production functions, pricing rows, working hours, worker qualifications, charges, earnings, payments or payouts were changed. No publication or mandatory update was activated.
+**The owner-approved exact SQL was installed successfully on 18 December 2026. GO for the controlled metadata installation; NO-GO for release until live authorized-session and physical-device checks are completed.** Only the private read-only pricing reader changed. No pricing rows, working hours, worker qualifications, charges, earnings, payments or payouts were changed. No publication or mandatory update was activated. See `production/INSTALLATION.md` for post-installation evidence; the sections below retain preparation methodology.
 
-The proposed production script is `001_metadata.sql`; the isolated rollback is `ROLLBACK.sql`; `PRODUCTION-VERIFY.sql` provides SELECT-only post-installation checks. Original definitions are captured in `BEFORE-reader.sql`, `BEFORE-wrapper.sql`, `BEFORE-booking-trigger.sql`, and `BEFORE-payout-core.sql`. The script modifies **only** `worker_pricing_private.my_pricing_v1()` and retains the public parameterless `get_my_service_pricing()` wrapper, existing SECURITY DEFINER boundary, STABLE volatility, fixed `pg_catalog, public` search path, function ownership and grants. No table, policy, trigger, price calculation or grant is modified.
+The installed production script is `001_metadata.sql`; the isolated rollback is `ROLLBACK.sql`; `PRODUCTION-VERIFY.sql` provides SELECT-only post-installation checks. Original definitions are captured in `BEFORE-reader.sql`, `BEFORE-wrapper.sql`, `BEFORE-booking-trigger.sql`, and `BEFORE-payout-core.sql`. The script modifies **only** `worker_pricing_private.my_pricing_v1()` and retains the public parameterless `get_my_service_pricing()` wrapper, existing SECURITY DEFINER boundary, STABLE volatility, fixed `pg_catalog, public` search path, function ownership and grants. No table, policy, trigger, price calculation or grant is modified.
 
 ## Production audit and root cause
 
@@ -69,17 +69,17 @@ The production script guards the exact captured fingerprints of the reader, wrap
 - Native Java 21 / Android SDK 36 compilation passed: `testDebugUnitTest assembleDebug`, 21 suites / 160 tests, zero failures/errors/skips. The first isolated attempt omitted the required verification script; the retry included it and dist, passed the gate, and compiled without bypassing any check. Physical Android remains untested.
 - Network-failure/reconnect UI check passed: stale hints disappear on the failed pricing refresh and reappear after online recovery. Full regressions and native compilation are now clean.
 
-## Remaining release gates and installation procedure
+## Completed installation and remaining release gates
 
-1. Owner approves this exact `001_metadata.sql` after reviewing the results; no authorization is inferred from preparation approval.
-2. Immediately re-read current production fingerprints, ACL/search paths and community-boundary definitions. Stop on drift, security or compatibility issues.
-3. Apply only the approved transaction; compare live new/legacy fields and unchanged pricing trigger/payout fingerprints. No fake production bookings, financial records or beneficiaries.
+1. Completed: owner explicitly approved the exact `001_metadata.sql`.
+2. Completed: production fingerprints, ACL/search paths and community-boundary definitions matched the captured state.
+3. Completed: exact transaction installed and tested reader fingerprint matched. Public wrapper, booking-pricing and payout fingerprints are unchanged. Authenticated live new/legacy reply comparison remains pending; no fake production records were created.
 4. Use authorized real Worker sessions for Maid-only, Bathroom-only and both; verify community switches, slots, background/resume, recovery and languages. Check Admin pricing/availability in its authorized app. Test physical Android using a compiled test APK.
 5. If installed reader verification fails, restore only this reader using guarded rollback. Publishing and updates need separate approval.
 
 ## Modified authored files
 
-`src/lib/servicePricing.ts`, `src/lib/servicePricingDraft.ts`, `src/lib/availabilitySurge.ts`, `src/pages/Availability.tsx`, `src/i18n/locales/en.json`, `hi.json`, `te.json`, `src/lib/__tests__/availabilityScreen.test.tsx`, `availabilitySurge.test.ts`, `servicePricingLive.test.ts`, `src/test/security/pricingApplicability.test.ts`, `roadmap.md`, and this staged audit/SQL package. `src/hooks/__tests__/otpLockoutScreens.test.tsx` has test-only delayed-callback cleanup; generated Android public assets were synchronized. No production database function was modified.
+`src/lib/servicePricing.ts`, `src/lib/servicePricingDraft.ts`, `src/lib/availabilitySurge.ts`, `src/pages/Availability.tsx`, `src/i18n/locales/en.json`, `hi.json`, `te.json`, `src/lib/__tests__/availabilityScreen.test.tsx`, `availabilitySurge.test.ts`, `servicePricingLive.test.ts`, `src/test/security/pricingApplicability.test.ts`, `roadmap.md`, and this staged audit/SQL package. `src/hooks/__tests__/otpLockoutScreens.test.tsx` has test-only delayed-callback cleanup; generated Android public assets were synchronized. Only the approved private pricing reader was modified in production; the public wrapper, booking pricing and payout functions remain unchanged.
 
 ## Android test build and final recommendation
 
@@ -87,4 +87,4 @@ The debug-signed test APK is 10.0.10 / build 110 (existing metadata unchanged), 
 
 Source implementation commit: `e6a92ad8d2bd1438e6be181d1dc99ca7b2d2c6fd`. Final verification revision is supplied with the exported report. GitHub pull request creation was unavailable because no GitHub API connection was accessible; no merge, publication or update activation occurred.
 
-**GO:** preparation, offline compatibility/privacy testing, regression verification and Android compilation. **Pending explicit approval:** installation of only `001_metadata.sql`. **NO-GO for release:** live Worker/Admin smoke tests, real earnings-display comparison and physical Android/WebView/language/resume checks are still required. The production reader is confirmed unchanged and contains no new metadata yet.
+**GO:** controlled owner-approved installation, offline compatibility/privacy testing, regression verification and Android compilation. **Installed:** only `001_metadata.sql`; post-install reader MD5 `8fd571895f069997c30482a904525eb5` matches the tested SQL. **NO-GO for release:** authenticated Worker/Admin comparisons and physical Android/WebView/language/resume checks remain outstanding. No new security findings were introduced; 190 pre-existing advisor findings remain outside this approved scope.

@@ -3,7 +3,8 @@
 - [x] Test additive service metadata, guarded rollback, authenticated/community isolation and translated qualified-service notes; exact offline SQL/booking pricing tests passed.
 - [x] Complete clean regressions (214 files / 2,020 tests), production build, Android sync (109 matching assets) and small-screen en/hi/te screenshots.
 - [x] Isolated native Android compilation passed; 21 suites / 160 tests and all 108 packaged APK web files matched.
-- [ ] Production installation requires separate approval; real-worker/Admin and physical Android checks require authorized sessions/devices.
+- [x] Install the exact owner-approved SQL; verify reader fingerprint, preserved public wrapper/booking pricing/payout core, anonymous rejection and 34 focused regressions.
+- [ ] Real-worker/Admin and physical Android checks require authorized sessions/devices; release/publication remains unapproved.
 
 # Availability simplification — 18 Dec 2026
 - [x] Audit service selector, live shared schedule schema, pricing authority and booking matching.
