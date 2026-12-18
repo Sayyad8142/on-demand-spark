@@ -18,10 +18,56 @@ export type GuideResult = "spoken" | "fallback_english" | "stopped" | "unavailab
 export const GUIDE_LOCALE: Record<GuideLang, string> = { en: "en-IN", hi: "hi-IN", te: "te-IN" };
 
 export const AVAILABILITY_GUIDE: Record<GuideLang, string> = {
-  en: "Select the days and times when you can work. Green means selected. After choosing your times, tap Save My Working Time. Slot earnings may increase or decrease for the services shown. These are estimates after community commission; actual earnings are confirmed per booking.",
-  te: "మీరు పని చేయగల రోజులు, సమయాలు ఎంచుకోండి. ఆకుపచ్చ రంగులో ఉన్నవి మీరు ఎంచుకున్న సమయాలు. ఎంచుకున్న తర్వాత సేవ్ బటన్ నొక్కండి. చూపిన సేవలకు కొన్ని సమయాల్లో ఆదాయం పెరగవచ్చు లేదా తగ్గవచ్చు. ఇవి కమ్యూనిటీ కమీషన్ తర్వాత అంచనాలు; అసలు ఆదాయం ప్రతి బుకింగ్‌లో నిర్ధారించబడుతుంది.",
-  hi: "आप जिन दिनों और समय पर काम कर सकती हैं, उन्हें चुनें। हरे रंग का मतलब है कि समय चुना गया है। चुनने के बाद सेव बटन दबाएँ। दिखाई गई सेवाओं में कुछ समय पर कमाई बढ़ या घट सकती है। ये सोसाइटी कमीशन के बाद के अनुमान हैं; वास्तविक कमाई हर बुकिंग में तय होती है।",
+  en: "Select the days and times when you can work. Green means selected. After choosing your times, tap Save My Working Time.",
+  te: "మీరు పని చేయగల రోజులు, సమయాలు ఎంచుకోండి. ఆకుపచ్చ రంగులో ఉన్నవి మీరు ఎంచుకున్న సమయాలు. ఎంచుకున్న తర్వాత సేవ్ బటన్ నొక్కండి.",
+  hi: "आप जिन दिनों और समय पर काम कर सकती हैं, उन्हें चुनें। हरे रंग का मतलब है कि समय चुना गया है। चुनने के बाद सेव बटन दबाएँ।",
 };
+
+export interface AvailabilityGuideService {
+  service: "maid" | "bathroom_cleaning";
+  scheduled: boolean;
+  instant: boolean;
+}
+
+const GUIDE_SERVICE_NAME: Record<GuideLang, Record<AvailabilityGuideService["service"], string>> = {
+  en: { maid: "Maid Service", bathroom_cleaning: "Bathroom Cleaning" },
+  hi: { maid: "मेड सेवा", bathroom_cleaning: "बाथरूम सफाई" },
+  te: { maid: "మేడ్ సర్వీస్", bathroom_cleaning: "బాత్రూమ్ క్లీనింగ్" },
+};
+const GUIDE_APPLICABILITY = {
+  en: {
+    both: (service: string) => `${service} estimates apply to instant and scheduled bookings.`,
+    scheduled: (service: string) => `${service} estimates apply to scheduled bookings only.`,
+    instant: (service: string) => `${service} estimates apply to instant bookings only.`,
+  },
+  hi: {
+    both: (service: string) => `${service} के अनुमान तुरंत और तय समय वाली बुकिंग पर लागू होते हैं।`,
+    scheduled: (service: string) => `${service} के अनुमान केवल तय समय वाली बुकिंग पर लागू होते हैं।`,
+    instant: (service: string) => `${service} के अनुमान केवल तुरंत वाली बुकिंग पर लागू होते हैं।`,
+  },
+  te: {
+    both: (service: string) => `${service} అంచనాలు తక్షణ మరియు ముందుగా నిర్ణయించిన బుకింగ్‌లకు వర్తిస్తాయి.`,
+    scheduled: (service: string) => `${service} అంచనాలు ముందుగా నిర్ణయించిన బుకింగ్‌లకు మాత్రమే వర్తిస్తాయి.`,
+    instant: (service: string) => `${service} అంచనాలు తక్షణ బుకింగ్‌లకు మాత్రమే వర్తిస్తాయి.`,
+  },
+};
+const GUIDE_SURGE_DETAILS: Record<GuideLang, string> = {
+  en: "Green amounts indicate extra earnings, and orange amounts indicate reduced earnings. Amounts are estimates after applicable commission; actual earnings are confirmed per booking.",
+  hi: "हरे रंग की रकम ज़्यादा कमाई और नारंगी रंग की रकम कम कमाई दिखाती है। रकम लागू कमीशन के बाद के अनुमान हैं; वास्तविक कमाई हर बुकिंग में तय होती है।",
+  te: "ఆకుపచ్చ మొత్తాలు అదనపు ఆదాయాన్ని, నారింజ మొత్తాలు తగ్గిన ఆదాయాన్ని చూపిస్తాయి. ఇవి వర్తించే కమీషన్ తర్వాత అంచనాలు; అసలు ఆదాయం ప్రతి బుకింగ్‌లో నిర్ధారించబడుతుంది.",
+};
+
+/** Spoken details follow the same qualified, active services and applicability as the visible popup. */
+export function availabilityGuideTexts(services: AvailabilityGuideService[]): Record<GuideLang, string> {
+  const build = (lang: GuideLang) => {
+    const details = services.flatMap(({ service, scheduled, instant }) => {
+      const kind = scheduled && instant ? "both" : scheduled ? "scheduled" : instant ? "instant" : null;
+      return kind ? [GUIDE_APPLICABILITY[lang][kind](GUIDE_SERVICE_NAME[lang][service])] : [];
+    });
+    return [AVAILABILITY_GUIDE[lang], ...details, details.length ? GUIDE_SURGE_DETAILS[lang] : ""].filter(Boolean).join(" ");
+  };
+  return { en: build("en"), hi: build("hi"), te: build("te") };
+}
 
 /** Slow, clear speech for everyday listeners. */
 export const GUIDE_RATE = 0.85;
@@ -56,7 +102,7 @@ export interface SpeechEngine {
   stop(): void | Promise<void>;
 }
 
-export function createGuidePlayer(engines: SpeechEngine[], onState: (s: GuideState) => void, texts: Record<GuideLang, string> = AVAILABILITY_GUIDE) {
+export function createGuidePlayer(engines: SpeechEngine[], onState: (s: GuideState) => void, texts: Record<GuideLang, string> | (() => Record<GuideLang, string>) = AVAILABILITY_GUIDE) {
   let session = 0;
   let state: GuideState = "idle";
   let active: SpeechEngine | null = null;
@@ -95,12 +141,13 @@ export function createGuidePlayer(engines: SpeechEngine[], onState: (s: GuideSta
     const id = ++session;
     set("loading");
     const lang = guideLanguage(langInput);
-    const first = await attempt(id, texts[lang], GUIDE_LOCALE[lang]);
+    const currentTexts = typeof texts === "function" ? texts() : texts;
+    const first = await attempt(id, currentTexts[lang], GUIDE_LOCALE[lang]);
     let result: GuideResult;
     if (first === "stopped") return "stopped";
     if (first) result = "spoken";
     else if (lang !== "en") {
-      const en = await attempt(id, texts.en, GUIDE_LOCALE.en);
+      const en = await attempt(id, currentTexts.en, GUIDE_LOCALE.en);
       if (en === "stopped") return "stopped";
       result = en ? "fallback_english" : "unavailable";
     } else result = "unavailable";

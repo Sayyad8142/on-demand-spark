@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const upserts: unknown[] = [];
@@ -47,7 +47,7 @@ vi.mock("@/lib/availabilityVoice", async (orig) => {
 
 import i18n from "@/i18n/config";
 import Availability from "@/pages/Availability";
-import { AVAILABILITY_GUIDE } from "@/lib/availabilityVoice";
+import { availabilityGuideTexts } from "@/lib/availabilityVoice";
 
 function renderScreen() {
   return render(<MemoryRouter initialEntries={["/availability"]}><Availability /></MemoryRouter>);
@@ -95,8 +95,20 @@ describe("Availability screen: simpler words + voice help", () => {
     renderScreen();
     await screen.findByText("When Can You Work?");
     expect(screen.queryByText("Select Service")).not.toBeInTheDocument();
-    expect(!!screen.queryByText("Maid Service: Instant and scheduled bookings.")).toBe(eligible.includes("maid"));
-    expect(!!screen.queryByText("Bathroom Cleaning: Scheduled bookings only.")).toBe(eligible.includes("bathroom_cleaning"));
+    expect(screen.queryByText("Maid Service: Instant and scheduled bookings.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About estimated earnings" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toBeVisible();
+    const maidApplicability = within(dialog).queryByText("Maid Service:");
+    const bathroomApplicability = within(dialog).queryByText("Bathroom Cleaning:");
+    expect(!!maidApplicability).toBe(eligible.includes("maid"));
+    expect(!!bathroomApplicability).toBe(eligible.includes("bathroom_cleaning"));
+    if (maidApplicability) expect(maidApplicability.parentElement).toHaveTextContent("Maid Service: Instant and scheduled bookings.");
+    if (bathroomApplicability) expect(bathroomApplicability.parentElement).toHaveTextContent("Bathroom Cleaning: Scheduled bookings only.");
+    expect(screen.getByText("Green amounts indicate extra earnings.")).toBeVisible();
+    expect(screen.getByText("Orange amounts indicate reduced earnings.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const first = screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ });
     expect(first.textContent?.includes("Maid +₹10")).toBe(eligible.includes("maid"));
     expect(first.textContent?.includes("Bathroom −₹5")).toBe(eligible.includes("bathroom_cleaning"));
@@ -118,7 +130,8 @@ describe("Availability screen: simpler words + voice help", () => {
   it("keeps old catalogue replies conservatively scheduled-only", async () => {
     metadata = false;
     renderScreen(); await screen.findByText("When Can You Work?");
-    expect(screen.getByText("Maid Service: Scheduled bookings only.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About estimated earnings" }));
+    expect(screen.getByText("Maid Service:").parentElement).toHaveTextContent("Maid Service: Scheduled bookings only.");
     expect(screen.queryByText(/Instant and scheduled bookings/)).not.toBeInTheDocument();
   });
 
@@ -151,7 +164,10 @@ describe("Availability screen: simpler words + voice help", () => {
     await screen.findByText("మీరు ఎప్పుడు పని చేయగలరు?");
     expect(spoken).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "సూచనలు వినండి" }));
-    await waitFor(() => expect(spoken).toEqual([AVAILABILITY_GUIDE.te]));
+    await waitFor(() => expect(spoken).toEqual([availabilityGuideTexts([
+      { service: "maid", scheduled: true, instant: true },
+      { service: "bathroom_cleaning", scheduled: true, instant: false },
+    ]).te]));
     const stopBtn = await screen.findByRole("button", { name: "వాయిస్ ఆపండి" });
     fireEvent.click(stopBtn);
     expect(stopSpy).toHaveBeenCalledTimes(1);

@@ -269,15 +269,15 @@
       "maid": "Maid",
       "bathroom_cleaning": "Bathroom"
     },
-    "surgeMixedNote": "Selected slots may increase or reduce earnings.",
-    "surgeScheduled": "Estimates for scheduled bookings, for the services shown below.",
-    "surgeInstant": "Applies to instant bookings only, for the services shown below.",
-    "surgeBoth": "Applies to scheduled and instant bookings, for the services shown below.",
+    "surgeCompactNote": "Estimated earnings: + Extra · − Less",
+    "surgeInfoOpen": "About estimated earnings",
+    "surgeInfoTitle": "Estimated earnings",
+    "surgeGreenNote": "Green amounts indicate extra earnings.",
+    "surgeOrangeNote": "Orange amounts indicate reduced earnings.",
     "surgeServiceBoth": "Instant and scheduled bookings.",
     "surgeServiceScheduled": "Scheduled bookings only.",
     "surgeServiceInstant": "Instant bookings only.",
-    "surgeEstimateNote": "Estimates after community commission. Actual earnings are confirmed per booking.",
-    "surgeNote": "Earn extra on selected working time slots."
+    "surgeEstimateNote": "Amounts are estimates after applicable commission. Actual earnings are confirmed per booking."
   },
   "common": {
     "loading": "Loading...",

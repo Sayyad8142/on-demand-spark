@@ -1,7 +1,8 @@
 import { displayText, useWorkerLanguage, serviceLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useServicePricing } from "@/hooks/useServicePricing";
 import { surgeBySlot, surgeServices, serviceSurgeApplicability } from "@/lib/availabilitySurge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import BottomNav from "@/components/BottomNav";
 import GuideSpeakerButton from "@/components/availability/GuideSpeakerButton";
 import { useAvailabilityGuide } from "@/hooks/useAvailabilityGuide";
+import { availabilityGuideTexts } from "@/lib/availabilityVoice";
 import { errorMessage } from "@/lib/errorMessage";
 type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 type Slot = {
@@ -79,8 +81,11 @@ export default function Availability() {
   const surgeServiceList = surgeServices(surgeCommunity).filter(service => qualifiedServices.includes(service));
   const surgeMaps = surgeServiceList.map(service => ({ service, amounts: surgeBySlot(surgeCommunity, service) }));
   const showSurge = !pricing.error && surgeMaps.some(({ amounts }) => amounts.size > 0);
-  const hasNegativeSurge = surgeMaps.some(({ amounts }) => [...amounts.values()].some(amount => amount < 0));
+  const spokenSurgeServices = showSurge ? surgeMaps.filter(({ amounts }) => amounts.size > 0).map(({ service }) => ({
+    service, ...serviceSurgeApplicability(surgeCommunity, service),
+  })) : [];
   const guide = useAvailabilityGuide({
+    texts: availabilityGuideTexts(spokenSurgeServices),
     onResult: (r) => {
       if (r === "unavailable") toastRef.current({ description: t("availability.voiceUnavailable") });
       else if (r === "fallback_english") toastRef.current({ description: t("availability.voiceEnglishOnly") });
@@ -443,7 +448,7 @@ export default function Availability() {
         </section>
 
         {/* Working time slots */}
-        <section className="px-4 pt-4 pb-4">
+        <section className="px-4 pt-3 pb-3">
           <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
             <h2 className="text-[15px] font-semibold text-foreground">{getDayName(activeDay)}</h2>
             <div className="flex gap-1.5">
@@ -455,13 +460,30 @@ export default function Availability() {
               </button>
             </div>
           </div>
-          {showSurge && <div className="text-xs text-muted-foreground leading-snug mt-2 space-y-1">
-            <p>{t(hasNegativeSurge ? 'availability.surgeMixedNote' : 'availability.surgeNote')}</p>
-            {surgeMaps.filter(({ amounts }) => amounts.size > 0).map(({ service }) => {
-              const a = serviceSurgeApplicability(surgeCommunity, service);
-              return <p key={service}>{serviceLabel(service)}: {t(a.scheduled && a.instant ? 'availability.surgeServiceBoth' : a.scheduled ? 'availability.surgeServiceScheduled' : 'availability.surgeServiceInstant')}</p>;
-            })}
-            <p>{t('availability.surgeEstimateNote')}</p>
+          {showSurge && <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="min-w-0 flex-1 leading-snug">{t('availability.surgeCompactNote')}</p>
+            <Dialog>
+              <DialogTrigger asChild>
+                <button type="button" aria-label={t('availability.surgeInfoOpen')} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                  <Info aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-5">
+                <DialogHeader className="pr-6 text-left">
+                  <DialogTitle>{t('availability.surgeInfoTitle')}</DialogTitle>
+                  <DialogDescription className="sr-only">{t('availability.surgeCompactNote')}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3 text-[13px] leading-relaxed text-foreground">
+                  {surgeMaps.filter(({ amounts }) => amounts.size > 0).map(({ service }) => {
+                    const a = serviceSurgeApplicability(surgeCommunity, service);
+                    return <p key={service}><span className="font-semibold">{serviceLabel(service)}:</span> {t(a.scheduled && a.instant ? 'availability.surgeServiceBoth' : a.scheduled ? 'availability.surgeServiceScheduled' : 'availability.surgeServiceInstant')}</p>;
+                  })}
+                  <p className="font-medium text-success">{t('availability.surgeGreenNote')}</p>
+                  <p className="font-medium text-warning">{t('availability.surgeOrangeNote')}</p>
+                  <p className="text-muted-foreground">{t('availability.surgeEstimateNote')}</p>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>}
 
             {!pricing.error && surgeCommunities.length > 1 && <div className="flex flex-wrap gap-1.5 pt-1">
@@ -469,10 +491,10 @@ export default function Availability() {
                 onClick={() => setSurgeCommunityId(c.id)}
                 className={`rounded-md border px-2 py-1 text-xs ${c.id === surgeCommunity?.id ? "border-primary text-primary bg-primary/5" : "border-border"}`}>{c.name}</button>)}
             </div>}
-          <div className="space-y-4 mt-3">
+          <div className="space-y-3 mt-2">
             {SECTIONS.map(sec => (
-              <div key={sec.key} className="rounded-xl bg-muted/40 p-1.5">
-                <h3 className="px-2.5 pt-1.5 pb-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <div key={sec.key} className="rounded-xl bg-muted/40 p-1">
+                <h3 className="px-2 pt-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {t(`availability.${sec.key}`)}
                 </h3>
                 <div className="space-y-1">
@@ -489,7 +511,7 @@ export default function Availability() {
                         role="switch"
                         aria-checked={slot.selected}
                         onClick={() => toggleSlot(activeDay, i)}
-                        className="w-full flex items-center gap-2 rounded-lg bg-background px-3 py-2 min-h-12 text-left"
+                        className="w-full flex items-center gap-2 rounded-lg bg-background px-2.5 py-1.5 min-h-11 text-left"
                       >
                         <span className="flex-1 min-w-0">
                           <span className="block text-[13px] font-semibold tabular-nums text-foreground">
@@ -497,8 +519,8 @@ export default function Availability() {
                           </span>
                           {hints.length > 0 && <span className="mt-1 flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1">
                             {hints.map(({ service, amount }) => <span key={service}
-                              className={`inline-flex max-w-full items-center gap-0.5 whitespace-nowrap text-[11px] font-medium leading-none ${amount > 0 ? "text-success" : "text-warning/90"}`}>
-                              {amount > 0 ? <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                              className={`inline-flex max-w-full items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-semibold leading-none ${amount > 0 ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+                              {amount > 0 ? <ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0" /> : <ArrowDownRight aria-hidden="true" className="h-3 w-3 shrink-0" />}
                               <span>{t(`availability.surgeServiceShort.${service}`)} {t(amount > 0 ? 'availability.surgeExtra' : 'availability.surgeLess', { amount: Math.abs(amount).toLocaleString(displayLocale()) })}</span>
                             </span>)}
                           </span>}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { AVAILABILITY_GUIDE, createGuidePlayer, guideLanguage, pickVoiceIndex, type SpeechEngine } from "@/lib/availabilityVoice";
+import { AVAILABILITY_GUIDE, availabilityGuideTexts, createGuidePlayer, guideLanguage, pickVoiceIndex, type SpeechEngine } from "@/lib/availabilityVoice";
 import en from "@/i18n/locales/en.json";
 import hi from "@/i18n/locales/hi.json";
 import te from "@/i18n/locales/te.json";
@@ -24,6 +24,20 @@ function fakeEngine(supported: string[], opts: { fail?: boolean } = {}) {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe("availability voice help", () => {
+  it("speaks only qualified services with their current booking applicability", () => {
+    const both = availabilityGuideTexts([
+      { service: "maid", scheduled: true, instant: true },
+      { service: "bathroom_cleaning", scheduled: true, instant: false },
+    ]);
+    expect(both.en).toContain("Maid Service estimates apply to instant and scheduled bookings.");
+    expect(both.en).toContain("Bathroom Cleaning estimates apply to scheduled bookings only.");
+    const legacyMaidOnly = availabilityGuideTexts([{ service: "maid", scheduled: true, instant: false }]).en;
+    expect(legacyMaidOnly).toContain("Maid Service estimates apply to scheduled bookings only.");
+    expect(legacyMaidOnly).not.toContain("instant and scheduled");
+    expect(legacyMaidOnly).not.toContain("Bathroom Cleaning");
+    expect(availabilityGuideTexts([]).en).toBe(AVAILABILITY_GUIDE.en);
+  });
+
   it("uses the worker's app language, English otherwise", () => {
     expect(guideLanguage("te")).toBe("te");
     expect(guideLanguage("hi-IN")).toBe("hi");
