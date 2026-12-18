@@ -12636,6 +12636,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_get_historical_rejection_evidence: {
+        Args: { _booking_id?: string; _worker_id?: string }
+        Returns: Json
+      }
       admin_get_legal_pdfs: {
         Args: Record<PropertyKey, never>
         Returns: {
