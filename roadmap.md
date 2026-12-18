@@ -1,6 +1,6 @@
 # Android release 10.0.11 (111) — 18 Dec 2026
 - [x] Set Android versionName 10.0.11 and versionCode 111, keeping the app-version fallback aligned.
-- [ ] Verify the installed-version Admin update request, focused/full regressions, native tests, production sync and unsigned release artifacts.
+- [x] Verify installed-version Admin request (105 focused tests), full regressions (214 files/2,064 tests), TypeScript, production sync, 163 native tests, unsigned APK/AAB metadata and 109 packaged web assets in each archive.
 - [ ] Confirm the highest Google Play upload across every track and draft, then sign with the existing upload key; no publication or mandatory-update activation.
 
 # Test Booking eligibility and general-worker release candidate — 18 Dec 2026
