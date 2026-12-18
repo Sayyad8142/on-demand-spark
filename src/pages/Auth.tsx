@@ -640,8 +640,8 @@ export default function Auth() {
                     <h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2>
                     <p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>
                   </div>
-                  <BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} />
                   <PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />
+                  <BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} />
                   <BankSecurityNote />
                   <div className="space-y-2 pb-[env(safe-area-inset-bottom)] text-center">
                     <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">

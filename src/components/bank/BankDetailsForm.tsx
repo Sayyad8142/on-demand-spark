@@ -53,8 +53,8 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   };
   return <form className="min-w-0 space-y-5" onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
     <div className="space-y-2"><h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2><p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p></div>
-    <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} />
     <PassbookScanCard onDetected={applyScan} onScanningChange={setScanning} disabled={saving} />
+    <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} />
     <BankSecurityNote />
     {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
     <Button type="submit" className="h-12 w-full rounded-xl text-base font-semibold" disabled={saving || scanning} data-testid="bank-submit">

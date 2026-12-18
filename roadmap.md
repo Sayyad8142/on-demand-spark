@@ -1,3 +1,8 @@
+# Bank scanner placement — 18 Dec 2026
+- [x] Move the existing scanner below the heading and above fields in registration and shared bank setup/edit forms; preserve all scanning, validation and translations.
+- [x] Verify scanner controls, autofill/manual entry (50 focused tests), en/hi/te registration and shared-form mobile placement, full regressions (214 files/2,064 tests), production build and Android sync.
+- [ ] Physical Android Camera/Gallery verification requires an authorized phone; no publication or release.
+
 # Android release 10.0.11 (111) — 18 Dec 2026
 - [x] Set Android versionName 10.0.11 and versionCode 111, keeping the app-version fallback aligned.
 - [x] Verify installed-version Admin request (105 focused tests), full regressions (214 files/2,064 tests), TypeScript, production sync, 163 native tests, unsigned APK/AAB metadata and 109 packaged web assets in each archive.

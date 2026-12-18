@@ -17,7 +17,7 @@ function open(path = "/account-details") {
 }
 describe("existing-worker minimal bank setup", () => {
   const bank = { status: "pending", setup: "registered", canEdit: true, accountHolderName: "ASHA RAO", accountNumberMasked: "XXXX6789", ifsc: "HDFC0001234", bankName: "HDFC Bank", payoutEligible: false };
-  it("shows fields before scanning and keeps existing skip setup navigation", () => {
+  it("shows the bank setup form and keeps existing skip setup navigation", () => {
     h.bank = { ...bank, status: "none", setup: "none" };
     open("/account-details?setup=required");
     expect(screen.getByRole("heading", { name: "Receive your earnings" })).toBeInTheDocument();
