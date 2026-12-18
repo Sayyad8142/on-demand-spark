@@ -263,8 +263,12 @@
     "morning": "Morning",
     "afternoon": "Afternoon",
     "evening": "Evening",
-    "surgeExtra": "+₹{{amount}} estimated extra earnings",
-    "surgeLess": "−₹{{amount}} estimated reduced earnings",
+    "surgeExtra": "+₹{{amount}}",
+    "surgeLess": "−₹{{amount}}",
+    "surgeServiceShort": {
+      "maid": "Maid",
+      "bathroom_cleaning": "Bathroom"
+    },
     "surgeMixedNote": "Selected slots may increase or reduce earnings.",
     "surgeScheduled": "Estimates for scheduled bookings, for the services shown below.",
     "surgeInstant": "Applies to instant bookings only, for the services shown below.",

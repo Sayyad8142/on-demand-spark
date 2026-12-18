@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { useTranslation } from "react-i18next";
+import { createElement } from "react";
 
 describe("languages load on demand", () => {
   it("English is ready at once; Hindi and Telugu texts arrive when selected and stay loaded", async () => {
@@ -31,6 +34,21 @@ describe("languages load on demand", () => {
     await restoreWorkerLanguage();
     expect(i18n.t("nav.home")).toBe("होम");
     expect(i18n.hasResourceBundle("te", "translation")).toBe(false);
+  });
+
+  it("rerenders subscribed screens after restoring a saved lazy language", async () => {
+    vi.resetModules();
+    localStorage.setItem("language", "hi");
+    const { default: i18n, restoreWorkerLanguage } = await import("@/i18n/config");
+    function Probe() {
+      const { t } = useTranslation();
+      return createElement("span", null, t("nav.home"));
+    }
+    render(createElement(Probe));
+    expect(screen.getByText("Home")).toBeInTheDocument();
+    await act(() => restoreWorkerLanguage());
+    expect(await screen.findByText("होम")).toBeInTheDocument();
+    expect(i18n.language).toBe("hi");
   });
 
   it("texts registered by other modules for a language survive its later loading", async () => {

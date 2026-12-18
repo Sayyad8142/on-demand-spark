@@ -1,3 +1,10 @@
+# Final Availability verification and read-only security audit — 18 Dec 2026
+- [x] Recheck the installed production metadata and final UI; replace lengthy per-slot estimate wording with compact translated tags only.
+- [x] Capture production-build English/Hindi/Telugu screenshots and verify qualifications, zero/inactive hiding, community selection, shared-hour controls, offline/resume and compatibility fixtures.
+- [x] Finish native tests (21 suites/160 tests), the test APK (108/108 real packaged assets) and consolidated GO/NO-GO report; full regressions (214 files/2,021 tests), production build, sync and 109-asset source verification passed.
+- [x] Categorize the fresh 190 database advisories and 22 scanner findings by severity, evidence-based exploitability, affected functionality and remediation; make no security fixes.
+- [ ] Real Worker/Admin sessions and physical Android checks remain external release gates; no authorized session or device is available here.
+
 # Pricing applicability correction — 18 Dec 2026
 - [x] Re-read production pricing trigger, reader, wrapper, payouts and authenticated/community boundaries; capture original definitions and isolated SQL/rollback.
 - [x] Test additive service metadata, guarded rollback, authenticated/community isolation and translated qualified-service notes; exact offline SQL/booking pricing tests passed.

@@ -495,11 +495,13 @@ export default function Availability() {
                           <span className="block text-[13px] font-semibold tabular-nums text-foreground">
                             <span>{fmt(slot.label)}</span><span> – {fmt(endLabel(i))}</span>
                           </span>
-                          {hints.map(({ service, amount }) => <span key={service}
-                            className={`flex items-start gap-1 mt-1 text-[11px] leading-snug ${amount > 0 ? "text-success" : "text-warning/90"}`}>
-                            {amount > 0 ? <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
-                            <span className="min-w-0 break-words">{serviceLabel(service)}: {t(amount > 0 ? 'availability.surgeExtra' : 'availability.surgeLess', { amount: Math.abs(amount).toLocaleString(displayLocale()) })}</span>
-                          </span>)}
+                          {hints.length > 0 && <span className="mt-1 flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1">
+                            {hints.map(({ service, amount }) => <span key={service}
+                              className={`inline-flex max-w-full items-center gap-0.5 whitespace-nowrap text-[11px] font-medium leading-none ${amount > 0 ? "text-success" : "text-warning/90"}`}>
+                              {amount > 0 ? <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                              <span>{t(`availability.surgeServiceShort.${service}`)} {t(amount > 0 ? 'availability.surgeExtra' : 'availability.surgeLess', { amount: Math.abs(amount).toLocaleString(displayLocale()) })}</span>
+                            </span>)}
+                          </span>}
                         </span>
                         <Toggle on={slot.selected} />
                       </button>

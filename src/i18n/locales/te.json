@@ -263,8 +263,12 @@
     "morning": "ఉదయం",
     "afternoon": "మధ్యాహ్నం",
     "evening": "సాయంత్రం",
-    "surgeExtra": "+₹{{amount}} అంచనా అదనపు ఆదాయం",
-    "surgeLess": "−₹{{amount}} అంచనా తగ్గిన ఆదాయం",
+    "surgeExtra": "+₹{{amount}}",
+    "surgeLess": "−₹{{amount}}",
+    "surgeServiceShort": {
+      "maid": "మేడ్",
+      "bathroom_cleaning": "బాత్రూమ్"
+    },
     "surgeMixedNote": "కొన్ని సమయాల్లో ఆదాయం పెరగవచ్చు లేదా తగ్గవచ్చు.",
     "surgeScheduled": "కింద చూపిన సేవల ముందుగా నిర్ణయించిన బుకింగ్‌ల అంచనాలు.",
     "surgeInstant": "కింద చూపిన సేవల తక్షణ బుకింగ్‌లకు మాత్రమే వర్తిస్తుంది.",

@@ -96,12 +96,18 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => {
 
 /** Restore the worker's language (and its texts) before rendering the first screen. */
 export async function restoreWorkerLanguage() {
-  await ensureWorkerLanguage(i18n.language);
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    const { value } = await Preferences.get({ key: 'worker_language' });
-    if (value && supported.includes(value) && value !== i18n.language) await i18n.changeLanguage(value);
-  } catch { /* The local preference remains usable when native storage is unavailable. */ }
+  let selected = i18n.language;
+  await ensureWorkerLanguage(selected);
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const { value } = await Preferences.get({ key: 'worker_language' });
+      if (value && supported.includes(value)) selected = value;
+    } catch { /* The local preference remains usable when native storage is unavailable. */ }
+  }
+  await ensureWorkerLanguage(selected);
+  // A saved lazy language is already i18next's initial language. Re-apply it after
+  // loading so subscribed screens render its texts instead of keeping fallback English.
+  await switchLanguage(selected);
 }
 
 export default i18n;

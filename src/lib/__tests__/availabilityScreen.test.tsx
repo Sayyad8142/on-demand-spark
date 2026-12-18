@@ -98,8 +98,16 @@ describe("Availability screen: simpler words + voice help", () => {
     expect(!!screen.queryByText("Maid Service: Instant and scheduled bookings.")).toBe(eligible.includes("maid"));
     expect(!!screen.queryByText("Bathroom Cleaning: Scheduled bookings only.")).toBe(eligible.includes("bathroom_cleaning"));
     const first = screen.getByRole("switch", { name: /7:00 AM – 7:30 AM/ });
-    expect(first.textContent?.includes("+₹10")).toBe(eligible.includes("maid"));
-    expect(first.textContent?.includes("−₹5")).toBe(eligible.includes("bathroom_cleaning"));
+    expect(first.textContent?.includes("Maid +₹10")).toBe(eligible.includes("maid"));
+    expect(first.textContent?.includes("Bathroom −₹5")).toBe(eligible.includes("bathroom_cleaning"));
+    expect(first).not.toHaveTextContent("estimated extra earnings");
+    expect(first).not.toHaveTextContent("estimated reduced earnings");
+    if (eligible.length === 2) {
+      const maidTag = screen.getByText("Maid +₹10");
+      const bathroomTag = screen.getByText("Bathroom −₹5");
+      expect(maidTag.parentElement?.parentElement).toBe(bathroomTag.parentElement?.parentElement);
+      expect(maidTag.parentElement?.parentElement).toHaveClass("flex", "flex-wrap");
+    }
     fireEvent.click(screen.getByText("MON"));
     expect(first).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByText("Save My Working Time"));
