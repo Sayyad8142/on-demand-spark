@@ -9,8 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
 import { usePracticeSafety } from '@/hooks/usePracticeSafety';
 import { newPractice, PRACTICE_BOOKING, practiceSeconds, practiceTransition } from '@/lib/practiceBooking';
-import { PRACTICE_PUSH_ENABLED, PracticeNotifications, sendPracticePush, shouldClearRestoredSession, shouldRestorePractice } from '@/lib/practiceNotification';
-import { practiceSendAllowed } from '@/lib/practiceTestBuild';
+import { PracticeNotifications, sendPracticePush, shouldClearRestoredSession, shouldRestorePractice } from '@/lib/practiceNotification';
 import { practiceText } from '@/i18n/practice';
 
 export default function TestBooking() {
@@ -99,7 +98,7 @@ export default function TestBooking() {
       }
       if (!push) { dispatch({ type: 'local_alert', now: Date.now() }); return; }
       dispatch({ type: 'sending', now: Date.now() });
-      const result = await sendPracticePush({ id: attemptId, expiresAt: Date.now() + 60000, userId: user?.id, tokenStatus: safety.worker?.fcm_token_status ?? null }, practiceSendAllowed(user?.id, PRACTICE_PUSH_ENABLED));
+      const result = await sendPracticePush({ id: attemptId, expiresAt: Date.now() + 60000, userId: user?.id, tokenStatus: safety.worker?.fcm_token_status ?? null });
       if (!mounted.current) return;
       if ('reason' in result) { dispatch({ type: result.reason === 'delivery_unknown' ? 'unknown_send' : 'failed_send', id: attemptId }); setNotice(text(result.reason)); }
       else dispatch({ type: 'sent', id: attemptId });

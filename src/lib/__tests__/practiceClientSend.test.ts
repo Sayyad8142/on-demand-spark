@@ -15,10 +15,12 @@ const input = { id: ID, expiresAt: Date.now() + 60000, userId: 'user-1', tokenSt
 beforeEach(() => { plugin.prepare.mockReset(); plugin.cancel.mockClear(); invoke.mockReset(); });
 
 describe('practice push client (mocked phone and server)', () => {
-  it('real sending stays switched off', async () => {
-    expect(PRACTICE_PUSH_ENABLED).toBe(false);
-    expect(await sendPracticePush(input)).toEqual({ sent: false, reason: 'approval' });
-    expect(plugin.prepare).not.toHaveBeenCalled(); expect(invoke).not.toHaveBeenCalled();
+  it('the release candidate uses the authenticated own-device path without a login/build key', async () => {
+    expect(PRACTICE_PUSH_ENABLED).toBe(true);
+    plugin.prepare.mockResolvedValue({ ready: true, tokenSha256: SHA });
+    invoke.mockResolvedValue({ data: { sent: true, practice_id: ID }, error: null });
+    expect(await sendPracticePush(input)).toEqual({ sent: true });
+    expect(plugin.prepare).toHaveBeenCalledOnce(); expect(invoke).toHaveBeenCalledOnce();
   });
   it('sends only id, expiry and this phone\'s fingerprint — no worker id or token', async () => {
     plugin.prepare.mockResolvedValue({ ready: true, tokenSha256: SHA });
@@ -75,6 +77,9 @@ describe('practice push client (mocked phone and server)', () => {
     expect(practiceFailureFromServer('already_attempted')).toBe('attempt_in_progress');
     expect(practiceFailureFromServer('device_changed')).toBe('device_mismatch');
     expect(practiceFailureFromServer('approval_required')).toBe('approval');
+    for (const reason of ['approval_pending', 'approval_rejected', 'account_suspended', 'account_blocked', 'account_inactive', 'account_unavailable', 'eligibility_unavailable'] as const) {
+      expect(practiceFailureFromServer(reason)).toBe(reason);
+    }
     expect(practiceFailureFromServer('something new')).toBe('sendError');
   });
 });

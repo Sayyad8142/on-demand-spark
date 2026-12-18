@@ -73,9 +73,9 @@ describe('isolated practice rules', () => {
     const s = practiceTransition(accepted(), { type: 'reset', id: 'practice-2', now: 10000 });
     expect(s.id).toBe('practice-2'); expect(s.step).toBe('intro'); expect(s.checks.accepted).toBe('not_verified');
   });
-  it('no notification service calls while deployment is unapproved', async () => {
+  it('an explicitly disabled client makes no notification service calls', async () => {
     const invoke = vi.spyOn(supabase.functions, 'invoke');
-    expect(await sendPracticePush({ userId: "user-1", id: 'practice-1', expiresAt: 60000, tokenStatus: 'active' })).toEqual({ sent: false, reason: 'approval' });
+    expect(await sendPracticePush({ userId: "user-1", id: 'practice-1', expiresAt: 60000, tokenStatus: 'active' }, false)).toEqual({ sent: false, reason: 'approval' });
     expect(invoke).not.toHaveBeenCalled(); invoke.mockRestore();
   });
 });

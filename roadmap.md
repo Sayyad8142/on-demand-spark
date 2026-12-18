@@ -1,3 +1,9 @@
+# Test Booking eligibility and general-worker release candidate — 18 Dec 2026
+- [x] Mirror existing approval, legacy exemption, suspension, blocking, active/deleted-account rules in the staged sender; fail closed before claiming and recheck before Firebase.
+- [x] Remove the historical login/build-specific client gate, keep server sending OFF, add translated eligibility errors and preserve three attempts/hour.
+- [x] Run focused checks (144), full regressions (214 files/2,064 tests), Deno/platform/production builds, en/hi/te browser checks (all seven messages at 360/320px), Android sync (109 assets), native compilation (22 suites/163 tests) and verify the controlled-test APK (108 packaged payload matches).
+- [ ] Deployment, Firebase validation, real sending and physical Android receipt remain gated on a fresh hosted backup, secure configuration controls, an authorized worker and a phone; no SQL/publication/mandatory update.
+
 # Test Booking repair — 18 Dec 2026
 - [x] Audit the existing local practice reducer, authenticated sender, installed server-only journal, FCM payload and isolated Android alert; live OFF refusal and zero attempts confirmed read-only.
 - [x] Simplify the worker screen, use the exact fictional booking details, add repeatable Done/expiry behaviour and localize the native practice alert.

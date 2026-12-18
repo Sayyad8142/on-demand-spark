@@ -11,7 +11,7 @@ async function setup(pilotUserId?: string, pilotTokenSha256?: string, claim = 'n
   const fetcher = vi.fn(async (url: RequestInfo | URL) => {
     const path = String(url);
     if (path.endsWith('/auth/v1/user')) return Response.json({ id: userId });
-    if (path.includes('workers?')) return Response.json([{ id: 'worker-own', fcm_token: token, fcm_token_status: 'active', fcm_token_platform: 'android' }]);
+    if (path.includes('workers?')) return Response.json([{ id: 'worker-own', fcm_token: token, fcm_token_status: 'active', fcm_token_platform: 'android', approval_status: 'approved', availability_requires_approval: true, is_active: true, is_blocked: false, blocked_until: null, deleted_at: null }]);
     if (path.includes('/rpc/claim_')) return Response.json(claim);
     if (path.includes('/rpc/record_')) return Response.json(null);
     return Response.json([]);

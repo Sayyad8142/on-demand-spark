@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { plugin, invoke } = vi.hoisted(() => ({ plugin: { prepare: vi.fn(), getState: vi.fn(), cancel: vi.fn(async () => undefined) }, invoke: vi.fn() }));
@@ -21,6 +21,7 @@ function adapters(over: Partial<PracticeSenderAdapters> = {}): PracticeSenderAda
   return {
     enabled: true, now: () => NOW,
     authenticate: vi.fn(async () => ({ userId: 'own-user' })),
+    eligibility: vi.fn(async () => ({ approvalStatus: 'approved', requiresApproval: true, isActive: true, isBlocked: false, blockedUntil: null, deletedAt: null })),
     ownDevice: vi.fn(async () => ({ token: 'fake-device-token', tokenSha256: SHA, status: 'active', platform: 'android' })),
     idle: vi.fn(async () => true), claim: vi.fn(async () => 'new' as const), record: vi.fn(async () => undefined),
     send: vi.fn(async () => ({ ok: true, status: 200, body: '', messageId: 'projects/x/messages/1' })), ...over,
@@ -36,11 +37,18 @@ describe('sender packaging and switches', () => {
       expect(imports.every(i => i.startsWith('./')), f).toBe(true);
     }
   });
-  it('both sending switches stay OFF; the server accepts only the exact words "on" or "validate"', () => {
-    expect(PRACTICE_PUSH_ENABLED).toBe(false);
+  it('the client release candidate is ready, but the server accepts only exact "on" or "validate"', () => {
+    expect(PRACTICE_PUSH_ENABLED).toBe(true);
     const index = read(`${FN}/index.ts`);
     expect(index).toContain("enabled: ['on', 'validate'].includes(Deno.env.get('PRACTICE_PUSH_SENDER') ?? '')");
     expect(index).toContain("validateOnly: Deno.env.get('PRACTICE_PUSH_SENDER') === 'validate'");
+  });
+  it('has no historical account-specific build gate', () => {
+    expect(existsSync('src/lib/practiceTestBuild.ts')).toBe(false);
+    const page = read('src/pages/TestBooking.tsx');
+    expect(page).not.toContain('practiceTestBuild');
+    expect(page).not.toContain('practiceSendAllowed');
+    expect(page).not.toContain('VITE_PRACTICE_TEST_BUILD');
   });
   it('switched off refuses before reading the login', async () => {
     const a = adapters({ enabled: false });

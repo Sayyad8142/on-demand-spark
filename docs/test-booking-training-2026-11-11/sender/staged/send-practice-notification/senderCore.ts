@@ -8,6 +8,36 @@ export interface OwnDevice {
   status: string | null;
   platform: string | null;
 }
+export interface PracticeEligibility {
+  approvalStatus?: string | null;
+  requiresApproval?: boolean | null;
+  isActive?: boolean | null;
+  isBlocked?: boolean | null;
+  blockedUntil?: string | null;
+  deletedAt?: string | null;
+}
+export type PracticeEligibilityReason = 'approval_pending' | 'approval_rejected' | 'account_suspended' | 'account_blocked' | 'account_inactive' | 'account_unavailable';
+
+/** Existing work-eligibility policy, with every unknown safety field refused. */
+export function practiceEligibilityReason(worker: PracticeEligibility | null, now: number): PracticeEligibilityReason | null {
+  if (!worker || worker.deletedAt !== null) return 'account_unavailable';
+  if (worker.isBlocked === true) return 'account_blocked';
+  if (worker.isBlocked !== false) return 'account_unavailable';
+  if (worker.blockedUntil !== null) {
+    if (typeof worker.blockedUntil !== 'string') return 'account_unavailable';
+    const until = Date.parse(worker.blockedUntil);
+    if (!Number.isFinite(until)) return 'account_unavailable';
+    if (until > now) return 'account_blocked';
+  }
+  if (worker.isActive === false) return 'account_inactive';
+  if (worker.isActive !== true) return 'account_unavailable';
+  const status = worker.approvalStatus ?? 'pending_approval';
+  if (status === 'rejected') return 'approval_rejected';
+  if (status === 'suspended') return 'account_suspended';
+  if (status === 'approved' || worker.requiresApproval === false) return null;
+  return 'approval_pending';
+}
+
 export interface PracticeSenderAdapters {
   enabled: boolean;
   // Transport check: FCM validates auth + message but delivers nothing (validate_only).
@@ -15,6 +45,8 @@ export interface PracticeSenderAdapters {
   now(): number;
   // Must call Supabase Auth getUser(jwt), not decode a JWT or trust an anon key.
   authenticate(): Promise<{ userId: string } | null>;
+  // Fresh own-row approval/blocking state; null or a read failure refuses safely.
+  eligibility(userId: string): Promise<PracticeEligibility | null>;
   // Resolve by verified user_id only; refuse missing/ambiguous links. No phone fallback.
   ownDevice(userId: string): Promise<OwnDevice | null>;
   // Read all active work statuses and unexpired pending offers; unknown => refuse.
@@ -54,8 +86,14 @@ export async function preparePracticeSend(value: unknown, a: PracticeSenderAdapt
   try {
     const session = await a.authenticate();
     if (!session?.userId) return refuse(401, 'login_required');
-    const request = parsePracticeRequest(value, a.now());
+    const receivedAt = a.now();
+    const request = parsePracticeRequest(value, receivedAt);
     if (!request) return refuse(400, 'invalid_request');
+    let eligibility: PracticeEligibility | null;
+    try { eligibility = await a.eligibility(session.userId); } catch { return refuse(503, 'eligibility_unavailable'); }
+    if (!eligibility) return refuse(503, 'eligibility_unavailable');
+    const eligibilityReason = practiceEligibilityReason(eligibility, receivedAt);
+    if (eligibilityReason) return refuse(403, eligibilityReason);
     const device = await a.ownDevice(session.userId);
     if (!device?.token) return refuse(409, 'token_missing');
     if (device.status !== 'active') return refuse(409, 'token_invalid');
@@ -72,6 +110,20 @@ export async function preparePracticeSend(value: unknown, a: PracticeSenderAdapt
       if (!(await a.idle(session.userId))) {
         await a.record(session.userId, request.practice_id, 'failed');
         return refuse(409, 'real_work_active');
+      }
+      let currentEligibility: PracticeEligibility | null;
+      try { currentEligibility = await a.eligibility(session.userId); } catch {
+        await a.record(session.userId, request.practice_id, 'failed');
+        return refuse(503, 'eligibility_unavailable');
+      }
+      if (!currentEligibility) {
+        await a.record(session.userId, request.practice_id, 'failed');
+        return refuse(503, 'eligibility_unavailable');
+      }
+      const currentEligibilityReason = practiceEligibilityReason(currentEligibility, a.now());
+      if (currentEligibilityReason) {
+        await a.record(session.userId, request.practice_id, 'failed');
+        return refuse(403, currentEligibilityReason);
       }
       const currentDevice = await a.ownDevice(session.userId);
       if (!currentDevice || currentDevice.token !== device.token || currentDevice.status !== 'active' || currentDevice.platform !== 'android') {

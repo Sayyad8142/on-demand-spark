@@ -1,5 +1,7 @@
 # Physical Android verification checklist
 
+Controlled package: `Didi-Now-Partner-Test-Booking-Eligibility-Test-10.0.10-110.apk` (56,659,689 bytes; SHA-256 `1a8c64af7cec0e5b2df8777ae414f917d528a2428b0ab40674b4837c89f7303b`). It is debug-signed for controlled testing, not a Play release. Install it as an update over the existing app without uninstalling. The hosted sender is currently OFF, so a real notification requires the owner-controlled activation sequence in `ELIGIBILITY-ACTIVATION.md`; an OFF refusal is not a phone-delivery failure.
+
 These checks require the approved deployed sender, an authorized worker login and a physical phone. None is marked passed from source review, browser practice, native unit tests or APK compilation.
 
 Record each stage separately: server provider acceptance, native FCM receipt, visible alert, audible ringtone, vibration, countdown, action and app navigation. Firebase acceptance alone is not delivery evidence.
@@ -7,7 +9,7 @@ Record each stage separately: server provider acceptance, native FCM receipt, vi
 ## Complete journey
 
 1. Install the approved test APK as an update over the existing app; do not uninstall or force-stop first.
-2. Log in as the authorized worker, allow notifications and confirm the app has ordinary notification registration.
+2. Log in as the authorized approved or eligible legacy worker, allow notifications and confirm the app has ordinary notification registration. Separately verify pending, rejected, suspended, blocked, inactive and unreadable accounts are refused without a push; do not create or alter real accounts merely for this checklist.
 3. Open Test Booking → Send Test Notification. Confirm only this worker's phone receives the data-only practice push.
 4. Confirm the clearly labelled practice alert, ₹100, Maid Service, Demo Community, Tower 5, Flat 1204, Instant, countdown, ringtone and vibration.
 5. Accept: sound/vibration stop, alert closes and practice details open. Confirm 2BHK and Demo Customer; Start OTP 1234 is visible.

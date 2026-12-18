@@ -2,7 +2,7 @@
  * All I/O goes through an injected fetch so every path is testable offline.
  * Never logs or returns raw FCM tokens, JWTs or service-account material.
  */
-import type { OwnDevice, PracticeMessage, PracticeRequest, PracticeSenderAdapters } from './senderCore.ts';
+import type { OwnDevice, PracticeEligibility, PracticeMessage, PracticeRequest, PracticeSenderAdapters } from './senderCore.ts';
 
 // Must equal src/lib/workSafety.ts ACTIVE_WORK_STATUSES (a test enforces this).
 export const PRACTICE_ACTIVE_WORK_STATUSES = ['assigned', 'accepted', 'on_the_way', 'started', 'in_progress'] as const;
@@ -61,7 +61,20 @@ export async function googleAccessToken(sa: ServiceAccount, f: typeof fetch, now
   return body.access_token;
 }
 
-interface WorkerRow { id: string; fcm_token: string | null; fcm_token_status: string | null; fcm_token_platform: string | null }
+interface WorkerRow {
+  id: string;
+  fcm_token: string | null;
+  fcm_token_status: string | null;
+  fcm_token_platform: string | null;
+  approval_status: string | null;
+  availability_requires_approval: boolean | null;
+  is_active: boolean | null;
+  is_blocked: boolean | null;
+  blocked_until: string | null;
+  deleted_at: string | null;
+}
+
+export const PRACTICE_WORKER_COLUMNS = 'id,fcm_token,fcm_token_status,fcm_token_platform,approval_status,availability_requires_approval,is_active,is_blocked,blocked_until,deleted_at';
 
 export function createLiveAdapters(c: AdapterConfig): PracticeSenderAdapters {
   const now = c.now ?? (() => Date.now());
@@ -85,7 +98,7 @@ export function createLiveAdapters(c: AdapterConfig): PracticeSenderAdapters {
   // practice delivery must never reach a worker the login is not linked to.
   const worker = async (userId: string): Promise<WorkerRow | null> => {
     if (userId !== verifiedUser) return null;
-    const rows = await rest(`workers?user_id=eq.${encodeURIComponent(userId)}&select=id,fcm_token,fcm_token_status,fcm_token_platform&limit=2`) as WorkerRow[];
+    const rows = await rest(`workers?user_id=eq.${encodeURIComponent(userId)}&select=${PRACTICE_WORKER_COLUMNS}&limit=2`) as WorkerRow[];
     return rows.length === 1 ? rows[0] : null;
   };
 
@@ -103,6 +116,18 @@ export function createLiveAdapters(c: AdapterConfig): PracticeSenderAdapters {
       if (pilotConfigured && (user.id !== c.pilotUserId || !/^[0-9a-f]{64}$/.test(c.pilotTokenSha256 ?? ''))) return null;
       verifiedUser = user.id;
       return { userId: user.id };
+    },
+    async eligibility(userId): Promise<PracticeEligibility | null> {
+      const w = await worker(userId);
+      if (!w) return null;
+      return {
+        approvalStatus: w.approval_status,
+        requiresApproval: w.availability_requires_approval,
+        isActive: w.is_active,
+        isBlocked: w.is_blocked,
+        blockedUntil: w.blocked_until,
+        deletedAt: w.deleted_at,
+      };
     },
     async ownDevice(userId): Promise<OwnDevice | null> {
       const w = await worker(userId);

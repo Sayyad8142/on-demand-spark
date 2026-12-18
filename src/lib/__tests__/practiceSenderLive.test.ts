@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createLiveAdapters, googleAccessToken, PRACTICE_ACTIVE_WORK_STATUSES, redact, sha256Hex, type AdapterConfig } from '../../../docs/test-booking-training-2026-11-11/sender/staged/send-practice-notification/adapters';
+import { createLiveAdapters, googleAccessToken, PRACTICE_ACTIVE_WORK_STATUSES, PRACTICE_WORKER_COLUMNS, redact, sha256Hex, type AdapterConfig } from '../../../docs/test-booking-training-2026-11-11/sender/staged/send-practice-notification/adapters';
 import { handlePracticeRequest } from '../../../docs/test-booking-training-2026-11-11/sender/staged/send-practice-notification/handler';
 import { preparePracticeSend } from '../../../docs/test-booking-training-2026-11-11/sender/staged/send-practice-notification/senderCore';
 import { ACTIVE_WORK_STATUSES } from '../workSafety';
@@ -27,7 +27,10 @@ function world(opts: { workers?: unknown[]; jobs?: unknown[]; offers?: unknown[]
     const call = { url, method, body, headers }; calls.push(call);
     const ok = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
     if (url.endsWith('/auth/v1/user')) return opts.userStatus && opts.userStatus !== 200 ? new Response('{}', { status: opts.userStatus }) : ok({ id: USER });
-    if (url.includes('/rest/v1/workers?')) return ok(opts.workers ?? [{ id: 'w1', fcm_token: TOKEN, fcm_token_status: 'active', fcm_token_platform: 'android' }]);
+    if (url.includes('/rest/v1/workers?')) {
+      const rows = opts.workers ?? [{ id: 'w1', fcm_token: TOKEN, fcm_token_status: 'active', fcm_token_platform: 'android' }];
+      return ok(rows.map(row => ({ approval_status: 'approved', availability_requires_approval: true, is_active: true, is_blocked: false, blocked_until: null, deleted_at: null, ...row as object })));
+    }
     if (url.includes('/rest/v1/bookings?')) return ok(opts.jobs ?? []);
     if (url.includes('/rest/v1/booking_requests?')) return ok(opts.offers ?? []);
     if (url.endsWith('/rpc/claim_practice_push_attempt')) return ok(opts.claim ?? 'new');
@@ -63,6 +66,8 @@ describe('practice sender live adapters (mocked network; nothing sent)', () => {
     // Worker lookup is by verified login only — never by id= or phone.
     const lookups = w.calls.filter(c => c.url.includes('/rest/v1/workers?'));
     expect(lookups.every(c => c.url.includes(`user_id=eq.${USER}`) && !/phone|[?&]id=eq/.test(c.url))).toBe(true);
+    expect(lookups.length).toBeGreaterThanOrEqual(2);
+    expect(lookups.every(c => c.url.includes(`select=${PRACTICE_WORKER_COLUMNS}`))).toBe(true);
     const rpc = w.calls.filter(c => c.url.includes('/rpc/')).map(c => [c.url.split('/rpc/')[1], JSON.parse(c.body!)]);
     expect(rpc).toEqual([
       ['claim_practice_push_attempt', { p_user_id: USER, p_practice_id: ID, p_expires_at: new Date(NOW + 60000).toISOString(), p_token_sha256: await sha256Hex(TOKEN) }],
@@ -77,12 +82,37 @@ describe('practice sender live adapters (mocked network; nothing sent)', () => {
     const fcm = w.calls.find(c => c.url.startsWith('https://fcm.googleapis.com/'))!;
     expect(JSON.parse(fcm.body!).message.token).toBe(TOKEN);
   });
+  it.each([
+    [{ approval_status: 'pending_approval', availability_requires_approval: true }, 'approval_pending'],
+    [{ approval_status: 'pending_approval', availability_requires_approval: false }, null],
+    [{ approval_status: 'rejected', availability_requires_approval: false }, 'approval_rejected'],
+    [{ approval_status: 'suspended', availability_requires_approval: false }, 'account_suspended'],
+    [{ is_blocked: true }, 'account_blocked'],
+    [{ is_active: false }, 'account_inactive'],
+    [{ deleted_at: '2026-12-18T00:00:00.000Z' }, 'account_unavailable'],
+  ] as const)('live adapter enforces account eligibility before a journal claim %#', async (over, expected) => {
+    const w = world({ workers: [{ id: 'w1', fcm_token: TOKEN, fcm_token_status: 'active', fcm_token_platform: 'android', ...over }] });
+    const result = await preparePracticeSend(await body(), createLiveAdapters(await config(w)));
+    if (expected === null) expect(result.body.sent).toBe(true);
+    else {
+      expect(result.body.reason).toBe(expected);
+      expect(w.calls.some(c => c.url.includes('/rpc/') || c.url.startsWith('https://fcm') || c.url.includes('oauth2'))).toBe(false);
+    }
+  });
+  it('live adapter refuses unreadable eligibility without claiming or contacting Firebase', async () => {
+    const w = world();
+    const original = w.fetch;
+    const failing = (async (u: RequestInfo | URL, i?: RequestInit) => String(u).includes('/rest/v1/workers?') ? new Response('x', { status: 500 }) : original(u, i)) as typeof fetch;
+    const result = await preparePracticeSend(await body(), createLiveAdapters(await config(w, { fetch: failing })));
+    expect(result.body.reason).toBe('eligibility_unavailable');
+    expect(w.calls.some(c => c.url.includes('/rpc/') || c.url.startsWith('https://fcm') || c.url.includes('oauth2'))).toBe(false);
+  });
   it('never writes to real booking, worker, availability or payout tables', async () => {
     const w = world();
     await preparePracticeSend(await body(), createLiveAdapters(await config(w)));
     const supabaseWrites = w.calls.filter(c => c.url.startsWith(URL0) && c.method !== 'GET');
     expect(supabaseWrites.map(c => c.url.replace(URL0, ''))).toEqual(['/rest/v1/rpc/claim_practice_push_attempt', '/rest/v1/rpc/record_practice_push_outcome']);
-    expect(w.calls.some(c => /dispatch|availability|payout|earning|booking_offer_events|send-fcm/.test(c.url))).toBe(false);
+    expect(supabaseWrites.some(c => /dispatch|worker_availability|payout|earning|booking_offer_events|send-fcm/.test(c.url))).toBe(false);
   });
   it('refuses missing, anonymous and rejected logins before any lookup', async () => {
     for (const over of [{ jwt: null }, { jwt: 'anon-key' }]) {
@@ -101,7 +131,7 @@ describe('practice sender live adapters (mocked network; nothing sent)', () => {
     for (const workers of [[], [{ id: 'a', fcm_token: TOKEN, fcm_token_status: 'active', fcm_token_platform: 'android' }, { id: 'b', fcm_token: TOKEN, fcm_token_status: 'active', fcm_token_platform: 'android' }]]) {
       const w = world({ workers });
       const r = await preparePracticeSend(await body(), createLiveAdapters(await config(w)));
-      expect(r.body.reason).toBe('token_missing');
+      expect(r.body.reason).toBe('eligibility_unavailable');
       expect(w.calls.some(c => c.url.startsWith('https://fcm'))).toBe(false);
     }
   });

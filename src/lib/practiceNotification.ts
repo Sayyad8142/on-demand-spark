@@ -2,8 +2,9 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
-// Keep OFF until the isolated sender has been approved, deployed and device-tested.
-export const PRACTICE_PUSH_ENABLED = false;
+// Release-candidate client path: the authenticated server OFF switch remains authoritative.
+// A successful provider reply is still not presented as phone receipt or overlay evidence.
+export const PRACTICE_PUSH_ENABLED = true;
 export interface PracticeDeviceState { id: string; received: boolean; overlay: boolean; outcome?: string; reason?: string; userId?: string; acceptedAt?: number; }
 interface PracticePlugin {
   prepare(options: { id: string; expiresAt: number; userId: string }): Promise<{ ready: boolean; reason?: string; tokenSha256?: string }>;
@@ -12,7 +13,8 @@ interface PracticePlugin {
 }
 export const PracticeNotifications = registerPlugin<PracticePlugin>('PracticeNotifications');
 export type PracticePushFailure = 'approval' | 'android' | 'token_missing' | 'token_invalid' | 'offline' | 'permission' | 'busy' | 'native_missing'
-  | 'rate_limited' | 'login_required' | 'account_mismatch' | 'device_mismatch' | 'attempt_in_progress' | 'delivery_unknown' | 'sendError';
+  | 'rate_limited' | 'login_required' | 'account_mismatch' | 'device_mismatch' | 'attempt_in_progress' | 'delivery_unknown' | 'sendError'
+  | 'approval_pending' | 'approval_rejected' | 'account_suspended' | 'account_blocked' | 'account_inactive' | 'account_unavailable' | 'eligibility_unavailable';
 
 /** Server refusal reasons (staged sender contract) → display keys. Unknown → generic. */
 export function practiceFailureFromServer(reason: unknown): PracticePushFailure {
@@ -25,6 +27,8 @@ export function practiceFailureFromServer(reason: unknown): PracticePushFailure 
     case 'android_required': return 'android';
     case 'device_mismatch': case 'device_changed': return 'device_mismatch';
     case 'real_work_active': case 'safety_check_unavailable': return 'busy';
+    case 'approval_pending': case 'approval_rejected': case 'account_suspended': case 'account_blocked':
+    case 'account_inactive': case 'account_unavailable': case 'eligibility_unavailable': return reason;
     case 'already_attempted': case 'attempt_in_progress': return 'attempt_in_progress';
     case 'delivery_unknown': case 'provider_unconfirmed': return 'delivery_unknown';
     case 'validated_only': return 'approval';

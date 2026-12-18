@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePracticeRequest, preparePracticeSend, type PracticeSenderAdapters } from '../../../docs/test-booking-training-2026-11-11/sender/staged/send-practice-notification/senderCore';
-import { sendPracticePush } from '../practiceNotification';
 
 const now = 1794391800000;
 const id = 'practice-12345678-1234-4123-8123-123456789abc';
@@ -10,6 +9,7 @@ function adapters(): PracticeSenderAdapters {
   return {
     enabled: true, now: () => now,
     authenticate: vi.fn(async () => ({ userId: 'own-user' })),
+    eligibility: vi.fn(async () => ({ approvalStatus: 'approved', requiresApproval: true, isActive: true, isBlocked: false, blockedUntil: null, deletedAt: null })),
     ownDevice: vi.fn(async () => ({ token: 'fake-device-token', tokenSha256: fingerprint, status: 'active', platform: 'android' })),
     idle: vi.fn(async () => true), claim: vi.fn(async () => 'new' as const),
     record: vi.fn(async () => undefined),
@@ -17,9 +17,6 @@ function adapters(): PracticeSenderAdapters {
   };
 }
 describe('practice sender preparation (mocked; no live delivery)', () => {
-  it('keeps the existing app sending switch off', async () => {
-    expect(await sendPracticePush({ userId: 'own-user', id, expiresAt: now + 60000, tokenStatus: 'active' })).toEqual({ sent: false, reason: 'approval' });
-  });
   it('disabled server plan performs no authentication or send', async () => {
     const a = adapters(); a.enabled = false;
     expect((await preparePracticeSend(request, a)).status).toBe(503);
@@ -69,7 +66,7 @@ describe('practice sender preparation (mocked; no live delivery)', () => {
     expect((await preparePracticeSend(request, a)).body.sent).toBe(false); expect(a.send).not.toHaveBeenCalled();
   });
   it('expired after checking never reaches FCM', async () => {
-    const a = adapters(); a.now = vi.fn().mockReturnValueOnce(now).mockReturnValueOnce(now + 60000);
+    const a = adapters(); a.now = vi.fn().mockReturnValueOnce(now).mockReturnValue(now + 60000);
     expect((await preparePracticeSend(request, a)).status).toBe(410); expect(a.send).not.toHaveBeenCalled();
   });
   it('sends exactly one data-only message to the authenticated registered device', async () => {
