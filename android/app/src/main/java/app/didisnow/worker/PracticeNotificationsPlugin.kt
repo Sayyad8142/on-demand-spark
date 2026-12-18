@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -20,29 +21,40 @@ import java.security.MessageDigest
 
 @CapacitorPlugin(name = "PracticeNotifications")
 class PracticeNotificationsPlugin : Plugin() {
+    @PluginMethod fun checkNotificationState(call: PluginCall) {
+        try { call.resolve(PracticeSession.notificationState(context)) }
+        catch (_: Exception) { call.resolve(JSObject().put("enabled", false).put("reason", "setup")) }
+    }
+    @PluginMethod fun openNotificationSettings(call: PluginCall) {
+        val intent = PracticeSession.notificationSettingsIntent(context)
+        try { activity.startActivity(intent); call.resolve(JSObject().put("opened", true)) }
+        catch (_: Exception) {
+            try { activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))); call.resolve(JSObject().put("opened", true)) }
+            catch (_: Exception) { call.resolve(JSObject().put("opened", false)) }
+        }
+    }
+    private fun readinessReason(id: String, userId: String, expiry: Long): String? {
+        val now = System.currentTimeMillis()
+        return when {
+            !id.startsWith("practice-") || expiry <= now || expiry > now + 65000 || userId.isEmpty() -> "invalid_session"
+            PracticeSession.nativeUser(context) != userId -> "account_mismatch"
+            PracticeSession.realWorkSuspected(context) -> "busy"
+            else -> try { PracticeSession.notificationState(context).optString("reason").ifEmpty { null } } catch (_: Exception) { "setup" }
+        }
+    }
     @PluginMethod fun prepare(call: PluginCall) {
         val id = call.getString("id") ?: ""
         val userId = call.getString("userId") ?: ""
         val expiry = call.getDouble("expiresAt")?.toLong() ?: 0L
-        val now = System.currentTimeMillis()
         val reply = JSObject().put("ready", false)
-        val valid = id.startsWith("practice-") && expiry > now && expiry <= now + 65000 && userId.isNotEmpty()
-        when {
-            !valid -> { call.resolve(reply.put("reason", "invalid_session")); return }
-            // Native login must be the same account the web layer is testing.
-            PracticeSession.nativeUser(context) != userId -> { call.resolve(reply.put("reason", "account_mismatch")); return }
-            PracticeSession.realWorkSuspected(context) -> { call.resolve(reply.put("reason", "busy")); return }
-            !PracticeSession.canNotify(context) -> { call.resolve(reply.put("reason", "permission")); return }
-        }
+        readinessReason(id, userId, expiry)?.let { call.resolve(reply.put("reason", it)); return }
         // Fingerprint of THIS phone's current FCM token. It lets the server confirm the
         // stored token is this device; it never authorizes identity by itself.
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             val token = if (task.isSuccessful) task.result else null
             if (token.isNullOrEmpty()) { call.resolve(reply.put("reason", "token_missing")); return@addOnCompleteListener }
             // Token retrieval is asynchronous: recheck login, expiry, work and permission.
-            if (PracticeSession.nativeUser(context) != userId || expiry <= System.currentTimeMillis() || PracticeSession.realWorkSuspected(context) || !PracticeSession.canNotify(context)) {
-                call.resolve(reply.put("reason", "busy")); return@addOnCompleteListener
-            }
+            readinessReason(id, userId, expiry)?.let { call.resolve(reply.put("reason", it)); return@addOnCompleteListener }
             val sha = PracticeSession.sha256(token)
             PracticeSession.prepare(context, id, expiry, userId, sha)
             call.resolve(JSObject().put("ready", true).put("tokenSha256", sha))
@@ -79,18 +91,32 @@ object PracticeSession {
         channel.vibrationPattern = longArrayOf(0, 1000, 500)
         manager.createNotificationChannel(channel)
     }
-    /** App notifications on, POST_NOTIFICATIONS granted, practice channel not blocked. */
-    fun canNotify(ctx: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+    /** Fresh OS state, never Capacitor's runtime-permission cache. Channel denial is distinct from app denial. */
+    fun notificationState(ctx: Context): JSObject {
+        val post = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (!manager.areNotificationsEnabled()) return false
+        val app = manager.areNotificationsEnabled()
         ensureChannel(ctx)
-        if (Build.VERSION.SDK_INT >= 26) {
-            val ch = manager.getNotificationChannel(CHANNEL_ID) ?: return false
-            if (ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+        val channel = if (Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel(CHANNEL_ID) else null
+        val exists = Build.VERSION.SDK_INT < 26 || channel != null
+        val enabled = Build.VERSION.SDK_INT < 26 || (channel != null && channel.importance != NotificationManager.IMPORTANCE_NONE)
+        val reason = when {
+            !post -> "post_notifications_denied"
+            !app -> "app_notifications_disabled"
+            !exists -> "channel_missing"
+            !enabled -> "channel_blocked"
+            else -> ""
         }
-        return true
+        return JSObject().put("enabled", reason.isEmpty()).put("reason", reason)
+            .put("postNotificationsGranted", post).put("appEnabled", app).put("channelExists", exists)
+            .put("channelEnabled", enabled).put("channelImportance", channel?.importance ?: -1)
     }
+    fun notificationSettingsIntent(ctx: Context): Intent =
+        if (notificationState(ctx).optString("reason") == "channel_blocked")
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+        else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+
+    fun canNotify(ctx: Context): Boolean = try { notificationState(ctx).optBoolean("enabled", false) } catch (_: Exception) { false }
 
     /** A practice push must arrive within this window after the phone prepared it (phone clock only,
      * so server/phone clock skew cannot widen it). Bounds the gap after the server's last real-work check. */

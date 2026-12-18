@@ -3,6 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const safety = vi.hoisted(() => ({ safe: true, checking: false, worker: null, refresh: vi.fn(async () => true) }));
 const send = vi.hoisted(() => vi.fn());
+const native = vi.hoisted(() => ({ platform: 'web', checkNotificationState: vi.fn(), openNotificationSettings: vi.fn(), cancel: vi.fn(async () => undefined), getState: vi.fn(), resume: null as null | ((event: { isActive: boolean }) => void), remove: vi.fn() }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => native.platform, isNativePlatform: () => native.platform === 'android' }, registerPlugin: () => native }));
+vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn(async (_event, callback) => { native.resume = callback; return { remove: native.remove }; }) } }));
+
 vi.mock('@/lib/practiceNotification', async (original) => ({ ...await original<typeof import('@/lib/practiceNotification')>(), sendPracticePush: send }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'worker-test' } }) }));
 vi.mock('@/hooks/usePracticeSafety', () => ({ usePracticeSafety: () => safety }));
@@ -12,7 +16,7 @@ describe('practice screen flow', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     safety.safe = true; safety.checking = false; safety.refresh.mockResolvedValue(true);
-    send.mockReset();
+    send.mockReset(); native.platform = 'web'; native.resume = null; native.checkNotificationState.mockReset(); native.openNotificationSettings.mockReset();
   });
   it('accept, wrong/correct start OTP, wrong/correct completion OTP, repeat', async () => {
     render(<MemoryRouter><TestBooking /></MemoryRouter>);
@@ -61,6 +65,35 @@ describe('practice screen flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'send' }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'again' })).not.toBeInTheDocument());
+  });
+  it('opens notification settings for explicit denial and clears it on resume without resending', async () => {
+    native.platform = 'android'; send.mockResolvedValue({ sent: false, reason: 'permission' });
+    native.openNotificationSettings.mockResolvedValue({ opened: true });
+    native.checkNotificationState.mockResolvedValue({ enabled: true });
+    render(<MemoryRouter><TestBooking /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'openSettings' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'openSettings' }));
+    await waitFor(() => expect(native.openNotificationSettings).toHaveBeenCalledOnce());
+    await waitFor(() => expect(native.resume).not.toBeNull());
+    native.resume!({ isActive: true });
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'openSettings' })).not.toBeInTheDocument();
+  });
+  it.each(['setup', 'service_unavailable', 'token_missing', 'offline'])('shows %s without sending the worker to permission settings', async reason => {
+    send.mockResolvedValue({ sent: false, reason });
+    render(<MemoryRouter><TestBooking /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(reason));
+    expect(screen.queryByRole('button', { name: 'openSettings' })).not.toBeInTheDocument();
+  });
+  it('accepted request is not confirmed device receipt', async () => {
+    send.mockResolvedValue({ sent: true });
+    render(<MemoryRouter><TestBooking /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'requested' })).toBeInTheDocument());
+    expect(screen.queryByRole('heading', { name: 'received' })).not.toBeInTheDocument();
   });
   it('shows only the fictional booking and never a technical checklist', async () => {
     render(<MemoryRouter><TestBooking /></MemoryRouter>);

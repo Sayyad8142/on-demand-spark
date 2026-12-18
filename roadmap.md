@@ -1,3 +1,9 @@
+# Test Booking permission and delivery audit — 18 Dec 2026
+- [x] Trace uncached OS/channel checks, misleading native-failure mapping and hosted OFF refusal; preserve production isolation.
+- [x] Correct native reasons/settings-return recovery and en/hi/te request/receipt messages; 155 focused tests, multilingual browser fixtures and 167 native tests pass.
+- [x] Final 2,105 frontend regressions, types/lint/production build, clean Android sync, 167 native tests and 109 packaged assets/signature pass; report, labelled screenshots and debug test APK prepared.
+- [ ] Genuine FCM delivery/physical states require owner-approved replacement of the older pilot-only sender with the staged eligibility-aware version, activation, an authorized worker and phone.
+
 # Score History redesign — 18 Dec 2026
 - [x] Audit native dropdown path and confirm hosted history table/reader absent; no production writes or migration activation.
 - [x] Replace history dialog with translated month/day screen, accurate complete totals, profile/history retry and Android back navigation; 49 focused tests and multilingual mobile browser checks pass.

@@ -6,7 +6,10 @@ import { supabase } from '@/integrations/supabase/client';
 // A successful provider reply is still not presented as phone receipt or overlay evidence.
 export const PRACTICE_PUSH_ENABLED = true;
 export interface PracticeDeviceState { id: string; received: boolean; overlay: boolean; outcome?: string; reason?: string; userId?: string; acceptedAt?: number; }
+export interface PracticePermissionState { enabled: boolean; reason?: string; postNotificationsGranted?: boolean; appEnabled?: boolean; channelExists?: boolean; channelEnabled?: boolean; channelImportance?: number; }
 interface PracticePlugin {
+  checkNotificationState(): Promise<PracticePermissionState>;
+  openNotificationSettings(): Promise<{ opened: boolean }>;
   prepare(options: { id: string; expiresAt: number; userId: string }): Promise<{ ready: boolean; reason?: string; tokenSha256?: string }>;
   getState(): Promise<PracticeDeviceState>;
   cancel(): Promise<void>;
@@ -14,11 +17,13 @@ interface PracticePlugin {
 export const PracticeNotifications = registerPlugin<PracticePlugin>('PracticeNotifications');
 export type PracticePushFailure = 'approval' | 'android' | 'token_missing' | 'token_invalid' | 'offline' | 'permission' | 'busy' | 'native_missing'
   | 'rate_limited' | 'login_required' | 'account_mismatch' | 'device_mismatch' | 'attempt_in_progress' | 'delivery_unknown' | 'sendError'
-  | 'approval_pending' | 'approval_rejected' | 'account_suspended' | 'account_blocked' | 'account_inactive' | 'account_unavailable' | 'eligibility_unavailable';
+  | 'approval_pending' | 'approval_rejected' | 'account_suspended' | 'account_blocked' | 'account_inactive' | 'account_unavailable' | 'eligibility_unavailable' | 'setup' | 'service_unavailable';
 
 /** Server refusal reasons (staged sender contract) → display keys. Unknown → generic. */
 export function practiceFailureFromServer(reason: unknown): PracticePushFailure {
   switch (reason) {
+    case 'provider_failed': case 'sender_not_configured': return 'service_unavailable';
+    case 'invalid_request': case 'expired': return 'setup';
     case 'rate_limited': return 'rate_limited';
     case 'approval_required': return 'approval';
     case 'login_required': return 'login_required';
@@ -36,24 +41,32 @@ export function practiceFailureFromServer(reason: unknown): PracticePushFailure 
   }
 }
 
+/** Only explicit OS denial is permission failure. Unknown native responses never imply denial. */
+export function practiceFailureFromNative(reason: unknown): PracticePushFailure {
+  switch (reason) {
+    case 'permission': case 'post_notifications_denied': case 'app_notifications_disabled': case 'channel_blocked': return 'permission';
+    case 'busy': case 'account_mismatch': case 'token_missing': case 'token_invalid': return reason;
+    default: return 'setup';
+  }
+}
+
 export async function sendPracticePush(input: { id: string; expiresAt: number; userId: string | null | undefined; tokenStatus: string | null }, enabled = PRACTICE_PUSH_ENABLED): Promise<{ sent: true } | { sent: false; reason: PracticePushFailure }> {
   if (!enabled) return { sent: false, reason: 'approval' };
   if (Capacitor.getPlatform() !== 'android') return { sent: false, reason: 'android' };
   if (!input.userId) return { sent: false, reason: 'login_required' };
   if (!navigator.onLine) return { sent: false, reason: 'offline' };
-  if (input.tokenStatus !== 'active') return { sent: false, reason: 'token_invalid' };
   let tokenSha256: string | undefined;
   try {
     const ready = await PracticeNotifications.prepare({ id: input.id, expiresAt: input.expiresAt, userId: input.userId });
     if (!ready.ready) {
       const r = ready.reason;
-      return { sent: false, reason: r === 'busy' ? 'busy' : r === 'account_mismatch' ? 'account_mismatch' : r === 'token_missing' ? 'token_missing' : 'permission' };
+      return { sent: false, reason: practiceFailureFromNative(r) };
     }
     tokenSha256 = ready.tokenSha256;
-  } catch { return { sent: false, reason: 'native_missing' }; }
+  } catch { return { sent: false, reason: 'setup' }; }
   if (!tokenSha256 || !/^[0-9a-f]{64}$/.test(tokenSha256)) {
     await PracticeNotifications.cancel().catch(() => undefined);
-    return { sent: false, reason: 'native_missing' };
+    return { sent: false, reason: 'setup' };
   }
   // Only these three fields: the server derives worker and device from the login.
   let reply;

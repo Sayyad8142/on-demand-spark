@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { ArrowLeft, Bell, CheckCircle2, FlaskConical, Loader2, RotateCcw, CircleHelp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
 import { usePracticeSafety } from '@/hooks/usePracticeSafety';
 import { newPractice, PRACTICE_BOOKING, practiceSeconds, practiceTransition } from '@/lib/practiceBooking';
-import { PracticeNotifications, sendPracticePush, shouldClearRestoredSession, shouldRestorePractice } from '@/lib/practiceNotification';
+import { PracticeNotifications, sendPracticePush, shouldClearRestoredSession, shouldRestorePractice, practiceFailureFromNative, type PracticePushFailure } from '@/lib/practiceNotification';
 import { practiceText } from '@/i18n/practice';
 
 export default function TestBooking() {
@@ -22,6 +23,7 @@ export default function TestBooking() {
   const [now, setNow] = useState(Date.now());
   const [otp, setOtp] = useState('');
   const [notice, setNotice] = useState('');
+  const [failure, setFailure] = useState<PracticePushFailure | null>(null);
   const [starting, setStarting] = useState(false);
   const actionLock = useRef(false);
   const lastMode = useRef<'push' | 'local'>('push');
@@ -77,18 +79,42 @@ export default function TestBooking() {
       dispatch(action); setOtp('');
     } finally { actionLock.current = false; }
   };
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android' || failure !== 'permission') return;
+    let alive = true;
+    const recheck = async () => {
+      try {
+        const current = await PracticeNotifications.checkNotificationState();
+        if (!alive) return;
+        if (current.enabled) { setFailure(null); setNotice(''); }
+        else { const reason = practiceFailureFromNative(current.reason); setFailure(reason); setNotice(text(reason)); }
+      } catch { if (alive) { setFailure('setup'); setNotice(text('setup')); } }
+    };
+    const visible = () => { if (document.visibilityState === 'visible') void recheck(); };
+    document.addEventListener('visibilitychange', visible);
+    const listener = App.addListener('appStateChange', ({ isActive }) => { if (isActive) void recheck(); });
+    return () => { alive = false; document.removeEventListener('visibilitychange', visible); void listener.then(handle => handle.remove()); };
+  }, [failure, text]);
+  const openSettings = async () => {
+    try { if ((await PracticeNotifications.openNotificationSettings()).opened) return; } catch { /* Older native version cannot open practice settings. */ }
+    setFailure('setup'); setNotice(text('setup'));
+  };
   const reset = async () => {
     if (Capacitor.getPlatform() === 'android') await PracticeNotifications.cancel().catch(() => undefined);
     dispatch({ type: 'reset', id: `practice-${crypto.randomUUID()}`, now: Date.now() });
-    setOtp(''); setNotice('');
+    setOtp(''); setNotice(''); setFailure(null);
   };
   const begin = async (push: boolean, retry = false) => {
     if (actionLock.current) return;
     actionLock.current = true;
-    setStarting(true); setNotice('');
+    setStarting(true); setNotice(''); setFailure(null);
     let attemptId = state.id;
     try {
-      if (!(await safety.refresh())) { dispatch({ type: 'blocked' }); return; }
+      if (push && !navigator.onLine) { setFailure('offline'); setNotice(text('offline')); return; }
+      if (!(await safety.refresh())) {
+        if (push && !navigator.onLine) { setFailure('offline'); setNotice(text('offline')); return; }
+        dispatch({ type: 'blocked' }); return;
+      }
       lastMode.current = push ? 'push' : 'local';
       attemptId = retry ? `practice-${crypto.randomUUID()}` : state.id;
       if (retry) {
@@ -100,10 +126,10 @@ export default function TestBooking() {
       dispatch({ type: 'sending', now: Date.now() });
       const result = await sendPracticePush({ id: attemptId, expiresAt: Date.now() + 60000, userId: user?.id, tokenStatus: safety.worker?.fcm_token_status ?? null });
       if (!mounted.current) return;
-      if ('reason' in result) { dispatch({ type: result.reason === 'delivery_unknown' ? 'unknown_send' : 'failed_send', id: attemptId }); setNotice(text(result.reason)); }
+      if ('reason' in result) { dispatch({ type: result.reason === 'delivery_unknown' ? 'unknown_send' : 'failed_send', id: attemptId }); setFailure(result.reason); setNotice(text(result.reason)); }
       else dispatch({ type: 'sent', id: attemptId });
     } catch {
-      if (mounted.current) { dispatch({ type: 'unknown_send', id: attemptId }); setNotice(text('delivery_unknown')); }
+      if (mounted.current) { dispatch({ type: 'unknown_send', id: attemptId }); setFailure('delivery_unknown'); setNotice(text('delivery_unknown')); }
     } finally { setStarting(false); actionLock.current = false; }
   };
   const again = () => { void begin(lastMode.current === 'push', true); };
@@ -122,14 +148,14 @@ export default function TestBooking() {
         <Button className="w-full min-h-12" disabled={starting || safety.checking || !safety.safe} onClick={() => void begin(true)}>
           {starting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Bell className="h-4 w-4 mr-2" />}{text(starting ? 'sending' : 'send')}
         </Button>
-        {notice && <><p role="alert" className="text-sm text-destructive break-words">{notice}</p><Button variant="outline" disabled={starting || safety.checking || !safety.safe} onClick={again}><RotateCcw className="h-4 w-4 mr-2" />{text('again')}</Button></>}
-        {(!safety.safe || safety.checking) && <p className="text-sm text-muted-foreground">{text(safety.checking ? 'checking' : 'busy')}</p>}
+        {notice && <><p role="alert" className="text-sm text-destructive break-words">{notice}</p>{failure === 'permission' && <Button variant="outline" onClick={() => void openSettings()}>{text('openSettings')}</Button>}<Button variant="outline" disabled={starting || safety.checking || !safety.safe} onClick={again}><RotateCcw className="h-4 w-4 mr-2" />{text('again')}</Button></>}
+        {(!safety.safe || safety.checking) && <p className="text-sm text-muted-foreground">{text(safety.checking ? 'checking' : !navigator.onLine ? 'offline' : 'busy')}</p>}
         <Button variant="outline" className="w-full min-h-12" disabled={starting || safety.checking || !safety.safe} onClick={() => void begin(false)}>{text('local')}</Button>
         <p className="text-xs text-muted-foreground">{text('localNote')}</p>
       </section>}
       {['sending', 'waiting'].includes(state.step) && <section className="space-y-4" aria-live="polite">
         {state.step === 'sending' && <Loader2 className="h-7 w-7 animate-spin text-primary" />}
-        <h2 className="text-xl font-semibold">{text(state.step === 'sending' ? 'sending' : 'waiting')}</h2>
+        <h2 className="text-xl font-semibold">{text(state.step === 'sending' ? 'sending' : state.checks.received === 'passed' ? 'received' : state.checks.sent === 'passed' ? 'requested' : 'waiting')}</h2>
         <p className="text-sm text-muted-foreground">{text('receiptWait')}</p><p className="text-2xl font-semibold">{seconds}s</p>
         {notice && <p role="alert" className="text-sm text-destructive">{notice}</p>}
       </section>}

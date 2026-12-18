@@ -6,7 +6,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invo
 vi.mock('@supabase/supabase-js', () => ({ FunctionsHttpError: class FunctionsHttpError extends Error { context: { text: () => Promise<string> }; constructor(body: string) { super('x'); this.context = { text: async () => body }; } } }));
 
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { PRACTICE_PUSH_ENABLED, practiceFailureFromServer, sendPracticePush, shouldRestorePractice } from '../practiceNotification';
+import { PRACTICE_PUSH_ENABLED, practiceFailureFromServer, practiceFailureFromNative, sendPracticePush, shouldRestorePractice } from '../practiceNotification';
 import { newPractice, practiceTransition } from '../practiceBooking';
 
 const ID = 'practice-12345678-1234-4123-8123-123456789abc';
@@ -36,7 +36,7 @@ describe('practice push client (mocked phone and server)', () => {
     plugin.prepare.mockResolvedValue({ ready: false, reason: 'busy' });
     expect(await sendPracticePush(input, true)).toEqual({ sent: false, reason: 'busy' });
     plugin.prepare.mockResolvedValue({ ready: true, tokenSha256: 'not-a-hash' });
-    expect(await sendPracticePush(input, true)).toEqual({ sent: false, reason: 'native_missing' });
+    expect(await sendPracticePush(input, true)).toEqual({ sent: false, reason: 'setup' });
     expect(invoke).not.toHaveBeenCalled();
   });
   it('shows the server reason; an uncertain send keeps the phone ready to match receipt', async () => {
@@ -71,6 +71,34 @@ describe('practice push client (mocked phone and server)', () => {
     plugin.prepare.mockResolvedValue({ ready: false, reason: 'permission' });
     expect(await sendPracticePush(input, true)).toEqual({ sent: false, reason: 'permission' });
     expect(invoke).not.toHaveBeenCalled();
+  });
+  it.each(['invalid_session', 'channel_missing', 'setup', 'unknown', undefined])('never labels native %s as permission denial', async reason => {
+    plugin.prepare.mockResolvedValue({ ready: false, reason });
+    expect(await sendPracticePush(input)).toEqual({ sent: false, reason: 'setup' });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it.each(['post_notifications_denied', 'app_notifications_disabled', 'channel_blocked'])('only explicit OS denial %s offers permission recovery', reason => {
+    expect(practiceFailureFromNative(reason)).toBe('permission');
+  });
+  it('does not reject a fresh phone token because the previous React status is stale', async () => {
+    plugin.prepare.mockResolvedValue({ ready: true, tokenSha256: SHA });
+    invoke.mockResolvedValue({ data: { sent: true, practice_id: ID }, error: null });
+    expect(await sendPracticePush({ ...input, tokenStatus: null })).toEqual({ sent: true });
+    expect(invoke).toHaveBeenCalledOnce();
+  });
+  it('native Firebase or bridge exceptions report incomplete setup, not denied permission', async () => {
+    plugin.prepare.mockRejectedValue(new Error('native service unavailable'));
+    expect(await sendPracticePush(input)).toEqual({ sent: false, reason: 'setup' });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it('provider failure is service unavailability, not permission denial', () => {
+    expect(practiceFailureFromServer('provider_failed')).toBe('service_unavailable');
+    expect(practiceFailureFromServer('validated_only')).toBe('approval');
+  });
+  it('offline never calls native preparation or the sender', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
+    expect(await sendPracticePush(input)).toEqual({ sent: false, reason: 'offline' });
+    expect(plugin.prepare).not.toHaveBeenCalled(); expect(invoke).not.toHaveBeenCalled();
   });
   it('maps every server refusal to a worker message', () => {
     expect(practiceFailureFromServer('real_work_active')).toBe('busy');
