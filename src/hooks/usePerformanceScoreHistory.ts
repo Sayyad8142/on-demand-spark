@@ -20,7 +20,10 @@ export function usePerformanceScoreHistory(workerId:string|null|undefined,limit=
     assertStartupScope(scope);
     if(controller.signal.aborted) throw new Error('Score history timed out');
     if(error){if(['PGRST202','42883'].includes(error.code??''))return parseScoreHistory({contract_version:1,available:false});throw new Error('Could not load score history');}
-    return parseScoreHistory(data);
+    const page = parseScoreHistory(data);
+    if (page.next_cursor && (!page.items.length || BigInt(page.next_cursor) >= BigInt(page.items[page.items.length-1].sequence) + 1n || pageParam && BigInt(page.next_cursor) >= BigInt(pageParam))) throw new Error('Invalid history cursor');
+    if (pageParam && page.items.some(item => BigInt(item.sequence) >= BigInt(pageParam))) throw new Error('Invalid history page');
+    return page;
    }finally{clearTimeout(timer);signal.removeEventListener('abort',abort);scope.signal.removeEventListener('abort',abort);}
   },getNextPageParam:page=>page.next_cursor??undefined,staleTime:30_000,retry:false,refetchInterval:false,refetchOnWindowFocus:false,
  });

@@ -74,6 +74,7 @@ const Bookings = lazyPage(() => import("./pages/Bookings"));
 const Leaderboard = lazyPage(() => import("./pages/Leaderboard"));
 const TestBooking = lazyPage(() => import("./pages/TestBooking"));
 const Profile = lazyPage(() => import("./pages/Profile"));
+const ScoreHistory = lazyPage(() => import("./pages/ScoreHistory"));
 const ServicePricing = lazyPage(() => import("./pages/ServicePricing"));
 const Settings = lazyPage(() => import("./pages/Settings"));
 const Troubleshoot = lazyPage(() => import("./pages/Troubleshoot"));
@@ -801,6 +802,7 @@ function AppInner() {
           <Route path="/bookings" element={<ProtectedRoute showNav={true}><Bookings /></ProtectedRoute>} />
           <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute showNav={true}><Profile /></ProtectedRoute>} />
+          <Route path="/score-history" element={<ProtectedRoute><ScoreHistory /></ProtectedRoute>} />
           <Route path="/service-pricing" element={<ProtectedRoute><ServicePricing /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
           <Route path="/troubleshoot" element={<ProtectedRoute><Troubleshoot /></ProtectedRoute>} />

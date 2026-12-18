@@ -1,3 +1,9 @@
+# Score History redesign — 18 Dec 2026
+- [x] Audit native dropdown path and confirm hosted history table/reader absent; no production writes or migration activation.
+- [x] Replace history dialog with translated month/day screen, accurate complete totals, profile/history retry and Android back navigation; 49 focused tests and multilingual mobile browser checks pass.
+- [x] Verify 49 focused tests, 216 files/2,087 full regressions, clean targeted lint, TypeScript/production build, multilingual 320/360/1280px navigation/scroll/retry, 108 synced files, 163 native tests and debug APK integrity/signature (109 packaged public files).
+- [ ] Physical Android and live own-worker history verification require an authorized device/session and separately approved backend installation.
+
 # Availability speaker removal — 18 Dec 2026
 - [x] Remove Availability speaker buttons and screen playback, including signup welcome; preserve information popup, surge hints, slots and saving.
 - [x] Verify en/hi/te 320px UI and information popup, 45 relevant regression tests (including no audio initialization), TypeScript, production build and Android synchronization (107 matching assets). Nothing published or released.
