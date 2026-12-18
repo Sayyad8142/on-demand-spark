@@ -1,7 +1,9 @@
 # Availability final UI polish — 18 Dec 2026
 - [x] Replace the lengthy surge explanation with a compact line and translated qualified-service information popup; retain details in voice guidance.
 - [x] Verify subtle surge tags, reduced spacing, English/Hindi/Telugu screenshots and preserved availability controls.
-- [ ] Run focused/full regressions, production build, Android sync/native tests and prepare the final test APK.
+- [x] Run focused/full regressions (25 focused; 214 files/2,022 full), production build, typecheck and Android sync (109 matching files); verify production UI at small and desktop widths.
+- [x] Complete native tests (21 suites/160 tests), final debug APK, signature and 108 packaged web-file checks; deliver report and updated screenshots.
+- [ ] Physical Android voice/install/save and real Worker/Admin checks require authorized test devices/accounts; no publication or mandatory update approved.
 
 # Final Availability verification and read-only security audit — 18 Dec 2026
 - [x] Recheck the installed production metadata and final UI; replace lengthy per-slot estimate wording with compact translated tags only.
