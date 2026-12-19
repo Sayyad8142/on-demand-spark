@@ -7,7 +7,7 @@ import ScoreHistory from '@/pages/ScoreHistory';
 import RecentScoreChanges from '@/components/profile/RecentScoreChanges';
 import type { ScoreChange } from '@/lib/performanceScoreHistory';
 type HistoryQueryFixture = {
-  data?: { pages: { available: boolean; items: ScoreChange[]; current_score: string; reconciled: boolean }[] };
+  data?: { pages: { available: boolean; items: ScoreChange[]; current_score: string; reconciled: boolean; tracking_start?: string; history_complete?: boolean; history_revision?: string }[] };
   hasNextPage: boolean; isFetching: boolean; isError: boolean; isLoading: boolean;
   fetchStatus?: 'idle' | 'paused'; refetch: () => void;
 };
@@ -29,7 +29,7 @@ function mount(start = '/score-history') {
 }
 beforeEach(async () => {
   await i18n.changeLanguage('en'); state.worker = { id: 'worker-a' }; state.profileRefetch.mockReset(); state.native = false; state.callback = null; state.remove.mockReset(); state.refetch.mockReset();
-  state.query = { data: { pages: [{ available: true, items, current_score: '72', reconciled: true }] }, hasNextPage: false, isFetching: false, isError: false, isLoading: false, refetch: state.refetch };
+  state.query = { data: { pages: [{ available: true, items, current_score: '72', reconciled: true, tracking_start: '2020-01-01T00:00:00Z', history_complete: true, history_revision: '3' }] }, hasNextPage: false, isFetching: false, isError: false, isLoading: false, refetch: state.refetch };
 });
 describe('dedicated score history screen', () => {
   it.each(['en', 'hi', 'te'])('navigates from Profile and back without dialogs or native selects in %s', async lang => {
@@ -56,6 +56,21 @@ describe('dedicated score history screen', () => {
   it('does not display incomplete sums as monthly totals', () => {
     state.query.hasNextPage = true; state.query.isFetching = true; mount();
     expect(screen.getByRole('status')).toBeInTheDocument(); expect(screen.queryByText('−15')).not.toBeInTheDocument();
+  });
+  it('labels mid-month recorded sums as partial and never reports unrecorded last month as zero', () => {
+    state.query.data.pages[0].tracking_start = `${prefix}-18T00:00:00Z`; mount();
+    expect(screen.getByText(i18n.t('scoreHistory.partial'))).toBeInTheDocument();
+    expect(screen.getByText('+5', { selector: 'dd' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Last Month' }));
+    expect(screen.getByText(i18n.t('scoreHistory.missingPeriod'))).toBeInTheDocument();
+    expect(screen.queryByText('+0', { selector: 'dd' })).not.toBeInTheDocument();
+    expect(screen.queryByText(i18n.t('scoreHistory.empty'))).not.toBeInTheDocument();
+  });
+  it('rejects inconsistent page revisions and retries the backend', () => {
+    state.query.data.pages.push({ ...state.query.data.pages[0], items: [], history_revision: '4' }); mount();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('+5', { selector: 'dd' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' })); expect(state.refetch).toHaveBeenCalledOnce();
   });
   it('missing ledger shows accurate unavailable state and retry, not an update promise', () => {
     state.query.data.pages[0].available = false; state.query.data.pages[0].items = []; mount();

@@ -1,0 +1,15 @@
+{
+  "apk_size": 56659198,
+  "apk_sha256": "802a2f57a2e3009603896a8149074657da9851009cd4a144dade97b4dbd14991",
+  "native_suites": 23,
+  "native_tests": {
+    "tests": 167,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "packaged_public_files": 109,
+  "omitted_nonruntime_dist_file": [
+    "sounds/.gitkeep"
+  ]
+}

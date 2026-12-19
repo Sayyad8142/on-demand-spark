@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { istDay, scoreMonth, monthScoreChanges, isNaturalScoreExpiry } from '../scoreHistoryMonth';
+import { hasCompleteScoreMonth, istDay, scoreMonth, monthScoreChanges, isNaturalScoreExpiry } from '../scoreHistoryMonth';
 import type { ScoreChange } from '../performanceScoreHistory';
 const entry = (sequence: string, server_at: string, difference = '5.00', reason_code = 'booking_completed'): ScoreChange => ({ event_id: sequence, sequence, server_at, difference, reason_code, reason_codes: [reason_code], previous_score: '50', updated_score: '55', component_changes: {}, booking_id: null, policy_version: 'current' });
 describe('read-only IST monthly score display', () => {
+  it('certifies zero only with whole-month server coverage, not a mid-month opening or legacy response', () => {
+    const history = { available: true, items: [], next_cursor: null, opening_score: '39', current_score: '39', total_difference: '0', reconciled: true, tracking_start: '2026-11-30T18:30:00Z', history_complete: true };
+    expect(hasCompleteScoreMonth(history, '2026-12-01')).toBe(true);
+    expect(hasCompleteScoreMonth({ ...history, tracking_start: '2026-11-30T18:30:00.001Z' }, '2026-12-01')).toBe(false);
+    expect(hasCompleteScoreMonth({ ...history, history_complete: false }, '2026-12-01')).toBe(false);
+    expect(hasCompleteScoreMonth({ ...history, tracking_start: null }, '2026-12-01')).toBe(false);
+    expect(hasCompleteScoreMonth({ ...history, reconciled: false }, '2026-12-01')).toBe(false);
+  });
   it('defaults to the IST month, not device/UTC day, and handles January rollover', () => {
     expect(scoreMonth(new Date('2026-12-31T18:30:00Z'))).toEqual({ start: '2027-01-01', end: '2027-02-01' });
     expect(scoreMonth(new Date('2026-12-31T18:30:00Z'), true)).toEqual({ start: '2026-12-01', end: '2027-01-01' });

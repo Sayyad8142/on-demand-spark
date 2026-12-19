@@ -30,5 +30,9 @@ describe('profile score history request safety',()=>{
   const row={event_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sequence:'2',reason_code:'booking_completed',reason_codes:['booking_completed'],previous_score:'0',updated_score:'5',difference:'5',component_changes:{},booking_id:null,policy_version:'current-v1',server_at:'2026-12-18T08:00Z'};
   state.rpc.mockReturnValueOnce({abortSignal:()=>Promise.resolve({data:{...answer,items:[row],next_cursor:'2'},error:null})}).mockReturnValue({abortSignal:()=>Promise.resolve({data:null,error:{code:'offline'}})});
   const q=renderHook(()=>useScoreHistoryScreen('worker-a'),{wrapper});await waitFor(()=>expect(q.result.current.isFetchNextPageError).toBe(true));expect(q.result.current.data?.pages[0].items).toEqual([row]);expect(state.rpc).toHaveBeenCalledTimes(2);
+  state.rpc.mockImplementation((_name,args)=>({abortSignal:()=>Promise.resolve({data:args.p_before ? {...answer,items:[{...row,event_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',sequence:'1'}]} : {...answer,items:[row],next_cursor:'2'},error:null})}));
+  await act(async()=>{await q.result.current.refetch();});
+  await waitFor(()=>expect(q.result.current.data?.pages).toHaveLength(2));
+  expect(state.rpc).toHaveBeenCalledTimes(4);expect(q.result.current.isError).toBe(false);
  });
 });

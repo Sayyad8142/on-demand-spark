@@ -12,7 +12,7 @@ import { usePriorityScoreV2 } from '@/hooks/usePriorityScoreV2';
 import { headlineScore } from '@/lib/priorityScoreV2';
 import { useScoreHistoryScreen } from '@/hooks/useScoreHistoryScreen';
 import { displayLocale } from '@/i18n/display';
-import { monthScoreChanges, scoreMonth } from '@/lib/scoreHistoryMonth';
+import { hasCompleteScoreMonth, monthScoreChanges, scoreMonth } from '@/lib/scoreHistoryMonth';
 import ScoreHistoryEntry from '@/components/profile/ScoreHistoryEntry';
 
 export default function ScoreHistory() {
@@ -34,8 +34,10 @@ export default function ScoreHistory() {
   }, [query.data, month.start, month.end]);
   const offline = query.fetchStatus === 'paused';
   const profileUnavailable = !workerLoading && !worker?.id;
-  const error = profileUnavailable || offline || query.isError || !result || query.data?.pages.some(p => !p.available) && summary?.available;
+  const changedDuringRead = query.data?.pages.some(p => p.history_revision !== summary?.history_revision || p.history_complete !== summary?.history_complete || p.reconciled !== summary?.reconciled || p.current_score !== summary?.current_score);
+  const error = profileUnavailable || offline || query.isError || !result || changedDuringRead || query.data?.pages.some(p => !p.available) && summary?.available;
   const complete = summary?.available && !query.hasNextPage && !query.isFetching && !error;
+  const monthComplete = complete && hasCompleteScoreMonth(summary, month.start);
   const navigate = useNavigate();
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
@@ -73,14 +75,15 @@ export default function ScoreHistory() {
       <section role="tabpanel" id="score-history-month" aria-labelledby={`score-month-${lastMonth ? 'last' : 'this'}`}>
         <h2 className="text-sm font-medium text-muted-foreground mb-4">{dateLabel(month.start, true)}</h2>
         <dl className="grid grid-cols-2 gap-4 border-b border-border pb-5">
-          <div><dt className="text-xs text-muted-foreground">{text('gained')}</dt><dd className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{complete ? `+${result.gained}` : '—'}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">{text('lost')}</dt><dd className="text-2xl font-semibold text-destructive mt-1 tabular-nums">{complete ? `−${result.lost}` : '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{text('gained')}</dt><dd className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{complete && (monthComplete || result.gained !== '0') ? `+${result.gained}` : '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{text('lost')}</dt><dd className="text-2xl font-semibold text-destructive mt-1 tabular-nums">{complete && (monthComplete || result.lost !== '0') ? `−${result.lost}` : '—'}</dd></div>
         </dl>
         <p className="text-xs leading-relaxed text-muted-foreground py-4">{text('automatic')}</p>
         {!error && (workerLoading || query.isLoading || query.isFetching) && <p role="status" className="py-4 text-sm text-muted-foreground">{text('loading')}</p>}
         {error && <div role="alert" className="py-4 text-sm"><p>{text(offline || navigator.onLine === false ? 'offline' : 'error')}</p><button type="button" className="min-h-11 text-primary font-semibold" onClick={retry}>{text('retry')}</button></div>}
         {!error && summary?.available === false && <div className="py-6 text-sm text-muted-foreground"><History className="h-7 w-7 mb-3" aria-hidden="true" /><p>{text('unavailable')}</p><button type="button" className="min-h-11 text-primary font-semibold" onClick={retry}>{text('retry')}</button></div>}
-        {complete && !result.count && <p className="py-8 text-sm text-muted-foreground">{text('empty')}</p>}
+        {complete && !monthComplete && <p role="status" className="py-4 text-sm text-muted-foreground">{text(result.count ? 'partial' : 'missingPeriod')}</p>}
+        {monthComplete && !result.count && <p className="py-8 text-sm text-muted-foreground">{text('empty')}</p>}
         {summary?.available && result && result.groups.map(([day, entries]) => <section key={day} aria-label={dateLabel(day)} className="mt-3">
           <h3 className="py-3 text-sm font-semibold border-b border-border">{dateLabel(day)}</h3>
           <ul>{entries.map(entry => <ScoreHistoryEntry key={entry.event_id} entry={entry} transaction />)}</ul>

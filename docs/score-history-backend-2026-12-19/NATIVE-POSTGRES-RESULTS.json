@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "checks": [
+    "opening balances are not manufactured point changes",
+    "eight separate concurrent sessions preserve all eight changes",
+    "no duplicate event sequences and actual score 47",
+    "authenticated own-worker RLS hides another worker",
+    "booking completion survives history insertion exception",
+    "official calculator still updates score despite history failure",
+    "gap remains visible and is not reconstructed as a later event",
+    "own-reader cannot certify failed history",
+    "rollback retains evidence and restores original scorer"
+  ],
+  "sessions": 8,
+  "scope": "isolated selected schema, not full restored production"
+}

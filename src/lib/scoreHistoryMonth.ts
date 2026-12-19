@@ -1,4 +1,9 @@
-import type { ScoreChange } from './performanceScoreHistory';
+import type { ScoreChange, ScoreHistory } from './performanceScoreHistory';
+
+/** An opening balance in mid-month is not proof that earlier changes were zero. */
+export function hasCompleteScoreMonth(history: ScoreHistory | undefined, start: string) {
+  return !!history?.available && history.reconciled && history.history_complete === true && !!history.tracking_start && Date.parse(history.tracking_start) <= Date.parse(`${start}T00:00:00+05:30`);
+}
 
 /** Calendar months and grouping are display-only; never reconstruct a score. */
 export function istDay(at: string | Date) {

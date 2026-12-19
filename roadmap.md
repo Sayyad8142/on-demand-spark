@@ -1,3 +1,9 @@
+# Score History backend completion — 19 Dec 2026
+- [x] Confirm production history schema/reader absent, unchanged scorer, historical evidence limits and Admin source.
+- [x] Prepare cadence-preserving fail-open recorder candidate, honest coverage, rollback and Admin handoff; 77 focused tests and 9 native PostgreSQL assertions (8 concurrent sessions) pass.
+- [x] Verify en/hi/te coverage/retry/months at 320/360/1280px, production build, synchronized Android payload, 167 native tests and signed debug APK; final full regression passes 217 files/2,133 tests.
+- [ ] Production installation and real worker/physical monthly evidence require separate owner approval and authorized sessions/devices; do not claim fixed.
+
 # Test Booking permission and delivery audit — 18 Dec 2026
 - [x] Trace uncached OS/channel checks, misleading native-failure mapping and hosted OFF refusal; preserve production isolation.
 - [x] Correct native reasons/settings-return recovery and en/hi/te request/receipt messages; 155 focused tests, multilingual browser fixtures and 167 native tests pass.

@@ -9,5 +9,10 @@ const screenMessages = {
  hi: { back: 'प्रोफ़ाइल पर वापस जाएँ', months: 'इतिहास का महीना', thisMonth: 'इस महीने', lastMonth: 'पिछले महीने', current: 'मौजूदा प्राथमिकता स्कोर', gained: 'मिले अंक', lost: 'घटे अंक', offline: 'आप ऑफ़लाइन हैं। इंटरनेट से जुड़कर फिर कोशिश करें।', unavailable: 'स्कोर का इतिहास अभी उपलब्ध नहीं है। इतिहास दर्ज होना शुरू होने पर बदलाव यहाँ दिखेंगे।', empty: 'इस महीने स्कोर में कोई बदलाव दर्ज नहीं हुआ।', automatic: 'कुछ अंक समय के साथ अपने आप खत्म हो जाते हैं। यह जुर्माना नहीं है।' },
  te: { back: 'ప్రొఫైల్‌కు తిరిగి వెళ్లండి', months: 'చరిత్ర నెల', thisMonth: 'ఈ నెల', lastMonth: 'గత నెల', current: 'ప్రస్తుత ప్రాధాన్యత స్కోరు', gained: 'వచ్చిన పాయింట్లు', lost: 'తగ్గిన పాయింట్లు', offline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ఇంటర్నెట్‌కు కనెక్ట్ అయి మళ్లీ ప్రయత్నించండి.', unavailable: 'స్కోరు చరిత్ర ఇంకా అందుబాటులో లేదు. చరిత్ర నమోదు ప్రారంభమైనప్పుడు మార్పులు ఇక్కడ కనిపిస్తాయి.', empty: 'ఈ నెలలో స్కోరు మార్పులు నమోదు కాలేదు.', automatic: 'కొన్ని పాయింట్లు కాలంతో స్వయంగా ముగుస్తాయి. ఇది జరిమానా కాదు.' },
 };
-for (const lang of ['en', 'hi', 'te'] as const) Object.assign(scoreHistoryMessages[lang], screenMessages[lang]);
+const coverageMessages = {
+ en: { partial: 'Recorded points only. Some changes in this month were not recorded, so these are not full monthly totals.', missingPeriod: 'Complete history is not available for this month. Missing records do not mean your score stayed the same.' },
+ hi: { partial: 'केवल दर्ज अंक दिख रहे हैं। इस महीने के कुछ बदलाव दर्ज नहीं हुए, इसलिए यह पूरे महीने का कुल नहीं है।', missingPeriod: 'इस महीने का पूरा इतिहास उपलब्ध नहीं है। रिकॉर्ड न होने का मतलब यह नहीं कि आपका स्कोर नहीं बदला।' },
+ te: { partial: 'నమోదైన పాయింట్లు మాత్రమే. ఈ నెలలో కొన్ని మార్పులు నమోదు కాలేదు, కాబట్టి ఇవి పూర్తి నెల మొత్తాలు కావు.', missingPeriod: 'ఈ నెల పూర్తి చరిత్ర అందుబాటులో లేదు. రికార్డులు లేకపోవడం అంటే మీ స్కోరు మారలేదని కాదు.' },
+};
+for (const lang of ['en', 'hi', 'te'] as const) Object.assign(scoreHistoryMessages[lang], screenMessages[lang], coverageMessages[lang]);
 for (const [lang, scoreHistory] of Object.entries(scoreHistoryMessages)) i18n.addResourceBundle(lang,'translation',{scoreHistory},true,true);
