@@ -1,0 +1,13 @@
+{
+  "owner_identified_commit": "70d1e5f4",
+  "archive_sha256": "737bb3d362c63ebd655871db8cd27b02105fe145165004cd6617d676be322ab6",
+  "manifest_files_verified": 193,
+  "originals_unchanged": true,
+  "contract": "smart-payout-worker-v2",
+  "policy": "smart_booking_v2",
+  "rpc": "get_my_smart_payout_contract",
+  "worker_baseline": "8ab8d340",
+  "original_fixture_count": 37,
+  "additional_synthetic_fixture_count": 19,
+  "production_execution_authorized": false
+}

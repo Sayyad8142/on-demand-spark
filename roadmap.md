@@ -1,3 +1,10 @@
+# Smart Payout 2.0 — Phase 4
+- [x] Inspect latest Admin manifest and unchanged 37 original fixtures.
+- [x] Adopt 19 labelled active fixtures and exact adapter; all 56 exact schemas/semantics verified; document only genuine gaps.
+- [x] Preserve presentation; sidecar previews, independent OFF configurations and staging-only native audio harness prepared; 142 browser checks plus expiry/form/normal-app checks pass.
+- [x] Run 262 focused, 2,395 full regressions, 167 native tests, both builds, 142 browser checks, APK signature/payload; final compatibility, screenshots and owner checklist complete.
+- [ ] Physical acceptance and either release require separate owner approval and authorized device/staging evidence.
+
 # Smart Payout 2.0 — Phase 3
 - [x] Inspect latest Admin handoff, schema, SQL and all 37 fixtures; previous blockers resolved.
 - [x] Adopt exact shared validator and all 37 Admin fixtures; retire competing Worker response schema in isolated preview.

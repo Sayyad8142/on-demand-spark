@@ -1,0 +1,177 @@
+{
+  "synthetic_only": true,
+  "hosted_activation": false,
+  "source": "Admin Phase 3 synthetic UI fixtures, not account evidence",
+  "expired_response": {
+    "elapsed_ms": 120000
+  },
+  "account_switched": {
+    "established_account_key": "synthetic_session_bound_key_00000000"
+  },
+  "grace_approved_preview": {
+    "proposed_grace": {
+      "approved_in_synthetic_preview_only": true,
+      "days": 30,
+      "reminder_days": [
+        15,
+        7,
+        3,
+        1
+      ],
+      "deadline": "2027-01-19T08:00:00Z"
+    },
+    "server_bank_eligibility_unchanged": true
+  },
+  "grace_unapproved_preview": {
+    "proposed_grace": {
+      "approved": false,
+      "deadline": null
+    },
+    "server_bank_eligibility_unchanged": true
+  },
+  "combined_saturday": {
+    "consolidation_permission": "synthetic approval only; production unapproved"
+  },
+  "notification_events": [
+    {
+      "id": "synthetic-notice-0",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "advance",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 0,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-1",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "first",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 1,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-2",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "last",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 2,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-3",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "daily_entered",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 3,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-4",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "approaching_weekly",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 4,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-5",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "weekly_entered",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 5,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-6",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "soon",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 6,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-7",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "bank_activated",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 7,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-8",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "grace_reminder",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 8,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-9",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "approval_pending",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 9,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-10",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "processing",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 10,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-11",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "paid",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 11,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-12",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "failed",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 12,
+      "remaining": null,
+      "delivery_authorized": false
+    },
+    {
+      "id": "synthetic-notice-13",
+      "account_key": "synthetic_session_bound_key_00000000",
+      "key": "returned",
+      "at": "2026-12-20T08:00:00Z",
+      "expires_at": "2026-12-20T08:02:00Z",
+      "sequence": 13,
+      "remaining": null,
+      "delivery_authorized": false
+    }
+  ]
+}

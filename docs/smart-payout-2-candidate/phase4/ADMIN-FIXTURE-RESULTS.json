@@ -1,0 +1,517 @@
+{
+  "contract": "smart-payout-worker-v2",
+  "policy": "smart_booking_v2",
+  "count": 56,
+  "checks": [
+    {
+      "name": "completed-0",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-1",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-2",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-3",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-4",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-9",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-10",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-11",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "completed-100",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "bank-first-booking",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "pending",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "processing",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "paid",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "held",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "returned",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "manually_settled",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "reconciliation_pending",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-prepared",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-pending_approval",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-processing",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-unknown",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-paid",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-failed",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-returned",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "payment-manually_settled",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "uncertified-history",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "no-method",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "bank-review-upi-preserved",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "owner-protected-911",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "historical-unresolved-7681",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "bank-upgrade-original-classification",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "paginated-membership-off-booking-page",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "cancelled-unsent-original",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "collection-authorized-execution-off",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": false,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "future-approved-scheduled-spec-only",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "distinct-approved-retry-spec-only",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "bank-correction-upi-preserved",
+      "shared_validation": "passed",
+      "feature_authorized": false,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "fallback",
+      "fallback": "inactive"
+    },
+    {
+      "name": "active:instant",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:daily",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:weekly",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:cashfree_daily",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": false,
+      "upi_execution_authorized": false,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:bank_upgrade",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:pending_approval",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:unknown",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:returned",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:owner_settled",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:historical_unresolved",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:mixed_daily_weekly",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:combined_saturday",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:grace_approved_preview",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:grace_unapproved_preview",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:expired_response",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "fallback",
+      "fallback": "expired"
+    },
+    {
+      "name": "active:page_one",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:page_same_revision",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:page_changed_revision",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "ready",
+      "fallback": null
+    },
+    {
+      "name": "active:account_switched",
+      "shared_validation": "passed",
+      "feature_authorized": true,
+      "upi_collection_authorized": true,
+      "upi_execution_authorized": true,
+      "adoption": "fallback",
+      "fallback": "account_mismatch"
+    }
+  ],
+  "passed": true,
+  "expected_context_results": {
+    "active:expired_response": "expired fallback at supplied 120000 ms",
+    "active:account_switched": "account_mismatch against supplied established key",
+    "original_feature_off": "inactive fallback; flags unchanged"
+  }
+}

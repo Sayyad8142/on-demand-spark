@@ -1,0 +1,165 @@
+{
+  "count": 40,
+  "screenshots": [
+    {
+      "name": "1280-en-completed-3-earnings.png",
+      "sha256": "5e69dd6feccb6cd009b269906e6cabd318d22b05f94d90dffbb8cbe411cde183"
+    },
+    {
+      "name": "1280-en-completed-10-earnings.png",
+      "sha256": "d70cf7a00845e21275c4c98c97e45e98698d530cf564bb3b90e196eb622e429b"
+    },
+    {
+      "name": "1280-en-active-cashfree_daily-earnings.png",
+      "sha256": "9d53ef89efb0066d86d194c472d6b70428237e25f2991086a1614994b795c70c"
+    },
+    {
+      "name": "1280-en-active-combined_saturday-history.png",
+      "sha256": "4d554089756d108a7c3eecd76946e780d8051e87e0c11f702b3c4e3a0469fbb5"
+    },
+    {
+      "name": "1280-en-active-bank_upgrade-bookings.png",
+      "sha256": "8d8c857008e37e7e52810454313aef20af7d0b37f438f56fd7f1d771eca1c8f7"
+    },
+    {
+      "name": "1280-en-active-grace_approved_preview-earnings.png",
+      "sha256": "e1e280d4fe6469004788fadc6686b93dbf434732fef626807ce017a260a3304f"
+    },
+    {
+      "name": "1280-en-active-grace_unapproved_preview-earnings.png",
+      "sha256": "fb7f4c4637005a4cf426b4827ede884b3d8794aa42a7a7b246713cf75d131452"
+    },
+    {
+      "name": "1280-en-active-daily-notifications.png",
+      "sha256": "07aa95a0570eb75910009c7e956b6111c1b5eb6d379bec4b8cdbc553390cdac9"
+    },
+    {
+      "name": "1280-en-active-cashfree_daily-signup.png",
+      "sha256": "5b01b6a46f8b8605033f525eb57a5f60ba5ba2c9b4d0b028ab6237937adbd22b"
+    },
+    {
+      "name": "320-en-completed-3-earnings.png",
+      "sha256": "16e8ac7f46461a51e6cec8705873443bfe046728118fab4995c6d5b7d68d4e69"
+    },
+    {
+      "name": "320-en-completed-10-earnings.png",
+      "sha256": "3eade5121c5564bbcf4e77ebc86d74c9934f3376df1ab329b6bd1df1fdac815e"
+    },
+    {
+      "name": "320-en-active-cashfree_daily-earnings.png",
+      "sha256": "a8cf1674a75bd2f3996a16c5ad0df3e0960848de865f4cfdc3b31ecc5789f644"
+    },
+    {
+      "name": "320-en-active-combined_saturday-history.png",
+      "sha256": "e5cb8fc768c80acb58cddc2fe7a764ba99092631abadddf4368acbe020f42826"
+    },
+    {
+      "name": "320-en-active-bank_upgrade-bookings.png",
+      "sha256": "9367e847157e69893a1cf5af8ea1d3a835f76d09e26c48c2b3f863f139ab2996"
+    },
+    {
+      "name": "320-en-active-grace_approved_preview-earnings.png",
+      "sha256": "64e181f92a028701bf8a62afd63d99a0815eea6977bfef4de095764685405754"
+    },
+    {
+      "name": "320-en-active-grace_unapproved_preview-earnings.png",
+      "sha256": "000c6f6ae34043e8bbfa245225a4b542166bbd6d7f1c20e3b2c5504951160947"
+    },
+    {
+      "name": "320-en-active-daily-notifications.png",
+      "sha256": "688aea50538c9dd885af71d543ea9c5c83d7e130674569fb847ff424e03a2d38"
+    },
+    {
+      "name": "320-en-active-cashfree_daily-signup.png",
+      "sha256": "bcb9214195a9fd9dc9da8ed253aed563c2f72f77506a6a3bd3e05093ee7534c1"
+    },
+    {
+      "name": "320-hi-completed-3-earnings.png",
+      "sha256": "cfee51c14d6a26b1fe4cab5a16ae1c2ee93602e5c551e1a5cf5d671c090a6d51"
+    },
+    {
+      "name": "320-hi-completed-10-earnings.png",
+      "sha256": "b1e210c5d35dfa1137d6da233c6394be1657fe5aafaef2a53ccfd7bba38aa968"
+    },
+    {
+      "name": "320-hi-active-cashfree_daily-earnings.png",
+      "sha256": "08c4b9fe3b04136777e681581751a53ae78690fe82b4eca61913fee41b3f7eee"
+    },
+    {
+      "name": "320-hi-active-combined_saturday-history.png",
+      "sha256": "37953ad6e9ce2009d7c788887fe7c37a80f08713cb7fd25f8d85babe931a47d4"
+    },
+    {
+      "name": "320-hi-active-bank_upgrade-bookings.png",
+      "sha256": "d6fa2401a4560576241cde16150b0fcf01b7c1089f0468bd140dd21604b96595"
+    },
+    {
+      "name": "320-hi-active-grace_approved_preview-earnings.png",
+      "sha256": "2660c5ac282cf70c25f296fac17b3fac0a999fe945980d38d5982676b69d8e6c"
+    },
+    {
+      "name": "320-hi-active-grace_unapproved_preview-earnings.png",
+      "sha256": "6e6b472f0e95be984ccc021ba279bd7cacc2387cc18250c34bd93e07c91af106"
+    },
+    {
+      "name": "320-hi-active-daily-notifications.png",
+      "sha256": "27060dc3c01e23e1ba5b23fff820c56f087f7d3b214a4b0f2dcc03fd7fbeb16f"
+    },
+    {
+      "name": "320-hi-active-cashfree_daily-signup.png",
+      "sha256": "ec83315f9c90b959747e4d9b583626b7307ff96a8585c81a99a8b47859a79ecb"
+    },
+    {
+      "name": "320-te-completed-3-earnings.png",
+      "sha256": "dd2ca5047e8b90dcf77af10604fc116e0e2a153553a12c3bb60b28e75459e680"
+    },
+    {
+      "name": "320-te-completed-10-earnings.png",
+      "sha256": "6b827cb2a32decb26375d85698e4daa94b5525a703578418c5824e2b47fabf3a"
+    },
+    {
+      "name": "320-te-active-cashfree_daily-earnings.png",
+      "sha256": "2971534d5825844b8b047973a76f1f851390d700c2fe4e9512878b0d877f955a"
+    },
+    {
+      "name": "320-te-active-combined_saturday-history.png",
+      "sha256": "e4bcd3cb81a5b7e50a25fbddfc105d8317c5b544a3f86aae947608105c0b4939"
+    },
+    {
+      "name": "320-te-active-bank_upgrade-bookings.png",
+      "sha256": "27ede4fc861c91bf74991c403b904910926efd968356eea5bfc4191414348d5c"
+    },
+    {
+      "name": "320-te-active-grace_approved_preview-earnings.png",
+      "sha256": "12820a673c858310a6ab8f18e4e60496fa61386720a0745b7cfb0fe5113372b3"
+    },
+    {
+      "name": "320-te-active-grace_unapproved_preview-earnings.png",
+      "sha256": "68b900fbde3c5c649a1d1aa3c2ff43d837681fd39daf20c5be9f7ced8e2b792c"
+    },
+    {
+      "name": "320-te-active-daily-notifications.png",
+      "sha256": "4a871356734a6ff5c21651ea7f03d800cabc3fc8a2ecf5b7a0a7ee5c2ea97f84"
+    },
+    {
+      "name": "320-te-active-cashfree_daily-signup.png",
+      "sha256": "6adf24121579c4fb2e84357bfa0b3d684841685cdc21c1fb5cd5f1a21bf13ef0"
+    },
+    {
+      "name": "cashfree-only-signup.png",
+      "sha256": "bafecf6c3c091d5db540b070d7d24d641e13b429d021713af36d857e03597dbb"
+    },
+    {
+      "name": "local-form-cleared.png",
+      "sha256": "6645a7310a1d4feafab0b258b99ed12568498ca6be389413ce5bcaf4380dea5a"
+    },
+    {
+      "name": "expired-no-reset.png",
+      "sha256": "3ed43fa6274a6a44c6aa0aa3ba3bf553f3e869eb182268bacc572fd1755a0b49"
+    },
+    {
+      "name": "normal-worker-signin.png",
+      "sha256": "0dc4f7f08a531b08510cb99993630211550dc3edab90bcad4292f5041dfa32e0"
+    }
+  ]
+}

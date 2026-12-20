@@ -1,6 +1,17 @@
 import i18n from './config';
 export type SmartLanguage = 'en' | 'hi' | 'te';
 const rows = {
+ releaseUnavailable: ['This sample is outside the bank-only configuration. Choose the Cashfree bank sample; no UPI approval is required.', 'यह नमूना बैंक-केवल विकल्प में नहीं है। Cashfree बैंक नमूना चुनें; UPI की मंज़ूरी ज़रूरी नहीं है।', 'ఈ నమూనా బ్యాంకు-మాత్రమే ఎంపికలో లేదు. Cashfree బ్యాంకు నమూనాను ఎంచుకోండి; UPI ఆమోదం అవసరం లేదు.'],
+ unavailableValue: ['Unavailable', 'उपलब्ध नहीं', 'అందుబాటులో లేదు'],
+ referenceUnavailable: ['Verified payment reference unavailable.', 'सत्यापित भुगतान संदर्भ उपलब्ध नहीं है।', 'ధృవీకరించిన చెల్లింపు సూచన అందుబాటులో లేదు.'],
+ graceUnavailable: ['No approved passbook deadline or grace status is available.', 'स्वीकृत पासबुक समय-सीमा या अतिरिक्त समय की स्थिति उपलब्ध नहीं है।', 'ఆమోదించిన పాస్‌బుక్ గడువు లేదా అదనపు సమయ స్థితి అందుబాటులో లేదు.'],
+ syntheticGrace: ['Synthetic grace preview only · Bank eligibility unchanged', 'केवल नमूना अतिरिक्त समय · बैंक की पात्रता अपरिवर्तित', 'నమూనా అదనపు సమయం మాత్రమే · బ్యాంకు అర్హత మారలేదు'],
+ noticesUnavailable: ['No unexpired messages for this sample account.', 'इस नमूना खाते के लिए कोई चालू संदेश नहीं है।', 'ఈ నమూనా ఖాతాకు గడువు ముగియని సందేశాలు లేవు.'],
+ emptyContinuation: ['Admin supplied an empty booking continuation. No booking records are invented.', 'Admin ने खाली अगला बुकिंग पेज दिया है। बुकिंग रिकॉर्ड नहीं बनाए गए।', 'Admin ఖాళీ తదుపరి బుకింగ్ పేజీ ఇచ్చారు. బుకింగ్ రికార్డులు కల్పించబడలేదు.'],
+ syntheticAlert: ['Test native alert · No booking or notification', 'नेटिव अलर्ट परीक्षण · बुकिंग या सूचना नहीं', 'నేటివ్ అలర్ట్ పరీక్ష · బుకింగ్ లేదా నోటిఫికేషన్ లేదు'],
+ nativeOnly: ['Install the separate Android preview to test native audio focus.', 'नेटिव ऑडियो जाँचने के लिए अलग Android प्रीव्यू इंस्टॉल करें।', 'నేటివ్ ఆడియో పరీక్షించడానికి ప్రత్యేక Android ప్రివ్యూ ఇన్‌స్టాల్ చేయండి.'],
+ alertResult: ['Synthetic alert requested. Confirm sound and focus on the phone; this is not a passed device test.', 'नमूना अलर्ट का अनुरोध किया गया। फोन पर आवाज़ जाँचें; यह सफल डिवाइस परीक्षण नहीं है।', 'నమూనా అలర్ట్ అభ్యర్థించబడింది. ఫోన్‌లో శబ్దం తనిఖీ చేయండి; ఇది విజయవంతమైన పరికర పరీక్ష కాదు.'],
+
  not_enrolled: ['This payout programme is not enabled for this account.', 'इस खाते के लिए यह भुगतान कार्यक्रम चालू नहीं है।', 'ఈ ఖాతాకు ఈ చెల్లింపు కార్యక్రమం ప్రారంభించబడలేదు.'],
  history_reconciliation: ['Historical earnings and booking progress need reconciliation.', 'पुरानी कमाई और बुकिंग की प्रगति का मिलान ज़रूरी है।', 'పాత ఆదాయం మరియు బుకింగ్ పురోగతి సమన్వయం అవసరం.'],
  payment_details_required: ['Add an eligible payment method. Your earnings remain recorded.', 'पात्र भुगतान तरीका जोड़ें। आपकी कमाई दर्ज रहती है।', 'అర్హమైన చెల్లింపు పద్ధతిని జోడించండి. మీ ఆదాయం నమోదు చేయబడి ఉంటుంది.'],

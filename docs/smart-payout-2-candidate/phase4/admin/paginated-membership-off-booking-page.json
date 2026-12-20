@@ -1,0 +1,71 @@
+{
+  "contract": "smart-payout-worker-v2",
+  "policy_version": "smart_booking_v2",
+  "account_key": "synthetic_session_bound_key_00000000",
+  "revision": "fixture-1",
+  "server_now": "2026-12-20T08:00:00Z",
+  "valid_until": "2026-12-20T08:02:00Z",
+  "feature_authorized": false,
+  "upi_collection_authorized": false,
+  "upi_execution_authorized": false,
+  "methods": [
+    {
+      "method": "upi",
+      "status": "accepted",
+      "masked_details": "w***@bank"
+    }
+  ],
+  "method": "upi",
+  "plan": "upi_daily",
+  "history_certified": true,
+  "eligible_completed_bookings": 3,
+  "instant_opportunities_remaining": 0,
+  "bookings_before_weekly": 7,
+  "actual_successful_payout_count": 1,
+  "bank_status": "not_added",
+  "passbook_status": "missing",
+  "bank_daily_eligible": false,
+  "payment_status": "paid",
+  "summary": {
+    "pending_paise": 0,
+    "processing_paise": 0,
+    "paid_paise": 17900,
+    "held_paise": 0,
+    "returned_paise": 0,
+    "manually_settled_paise": 0,
+    "reconciliation_pending_paise": 0,
+    "recorded_total_paise": 17900
+  },
+  "next_processing_at": null,
+  "approved_retry_at": null,
+  "action_code": "none",
+  "reason_code": "execution_not_authorized",
+  "bookings": [],
+  "payments": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "amount_paise": 17900,
+      "at": "2026-12-19T10:00:00Z",
+      "method": "upi",
+      "status": "paid",
+      "membership": [
+        {
+          "booking_id": "00000000-0000-4000-8000-000000000001",
+          "obligation_id": "00000000-0000-4000-8000-000000000002",
+          "amount_paise": 17900,
+          "active": true
+        }
+      ],
+      "next_processing_at": null,
+      "approved_retry_at": null
+    }
+  ],
+  "booking_page": {
+    "next_cursor": "10",
+    "total_records": 100
+  },
+  "payment_page": {
+    "next_cursor": "00000000-0000-4000-8000-000000000003",
+    "total_records": 20
+  }
+}

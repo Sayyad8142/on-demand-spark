@@ -1,0 +1,85 @@
+{
+  "synthetic_only": true,
+  "hosted_activation": false,
+  "fixtures": [
+    {
+      "file": "instant.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "daily.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "weekly.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "cashfree_daily.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "bank_upgrade.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "pending_approval.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "unknown.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "returned.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "owner_settled.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "historical_unresolved.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "mixed_daily_weekly.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "combined_saturday.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "grace_approved_preview.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "grace_unapproved_preview.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "expired_response.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "page_one.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "page_same_revision.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "page_changed_revision.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    },
+    {
+      "file": "account_switched.json",
+      "purpose": "fictional Worker UI test state; not production authority"
+    }
+  ],
+  "sidecars": [
+    "preview-context.json"
+  ]
+}

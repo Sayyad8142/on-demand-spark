@@ -1,9 +1,10 @@
+import { adaptWorkerV2 } from './smartPayoutContract/adapter';
 import { sharedFinancialSchema, validateFinancialContract, type SharedFinancialContract } from './smartPayoutPhase2';
 import type { SmartPayout, SmartStatus } from './smartPayout';
 /** Exact Admin-authored response definition; there is no Worker proposal schema. */
 export const adminSmartContractSchema=sharedFinancialSchema;
 export type AdminSmartContract=SharedFinancialContract;
-export type ContractResult={kind:'ready';data:SmartPayout;raw:AdminSmartContract}|{kind:'fallback';reason:'missing'|'inactive'|'incompatible'|'expired'|'account_mismatch'};
+export type ContractResult={kind:'ready';data:SmartPayout;raw:AdminSmartContract}|{kind:'fallback';reason:'missing'|'inactive'|'incompatible'|'expired'|'account_mismatch'|'uncertified'};
 const statusMap:Record<string,SmartStatus>={pending:'scheduled',prepared:'scheduled',pending_approval:'approval_pending',processing:'processing',paid:'paid',held:'held',returned:'returned',manually_settled:'manually_settled',reconciliation_pending:'reconciliation_pending',unknown:'unknown',failed:'failed',cancelled_unsent:'cancelled_unsent'};
 /** Projection only, after shared validation. Preserves original plans and distinct actual routes. */
 export function smartPayoutDisplay(a:AdminSmartContract):SmartPayout {
@@ -28,17 +29,15 @@ export function validateAdminSnapshot(raw:unknown,accountKey:string,elapsedMs=0)
 }
 export function adaptAdminSmartContract(raw:unknown,accountKey:string,elapsedMs=0):ContractResult {
  if(!raw) return {kind:'fallback',reason:'missing'};
- try {const a=validateAdminSnapshot(raw,accountKey,elapsedMs);
-  if(!a.feature_authorized) return {kind:'fallback',reason:'inactive'};
-  return {kind:'ready',data:smartPayoutDisplay(a),raw:a};
- }catch(e){const reason=e instanceof Error?e.message:'';return {kind:'fallback',reason:reason==='expired'?'expired':reason==='account_mismatch'?'account_mismatch':'incompatible'};}
+ const result=adaptWorkerV2(raw,accountKey,elapsedMs);
+ return result.kind==='ready'?{kind:'ready',data:smartPayoutDisplay(result.data),raw:result.data}:result;
 }
 /** Independent keyset pages; changing revision or session discards the entire snapshot. */
 export function mergeAdminSmartPages(first:AdminSmartContract,next:AdminSmartContract,accountKey:string,elapsedMs=0):AdminSmartContract {
  validateAdminSnapshot(first,accountKey,elapsedMs);validateAdminSnapshot(next,accountKey,elapsedMs);
  const global=(c:AdminSmartContract)=>JSON.stringify({...c,bookings:[],payments:[],booking_page:{...c.booking_page,next_cursor:null},payment_page:{...c.payment_page,next_cursor:null},server_now:null,valid_until:null});
- if(first.revision!==next.revision||global(first)!==global(next)) throw new Error('snapshot_changed');
- const merged={...next,bookings:[...first.bookings,...next.bookings],payments:[...first.payments,...next.payments]};
+ if(first.revision!==next.revision||global(first)!==global(next)||Date.parse(next.server_now)<Date.parse(first.server_now)) throw new Error('snapshot_changed');
+ const merged={...first,booking_page:next.booking_page,payment_page:next.payment_page,bookings:[...first.bookings,...next.bookings],payments:[...first.payments,...next.payments]};
  if(merged.bookings.length>merged.booking_page.total_records||merged.payments.length>merged.payment_page.total_records) throw new Error('page_overflow');
  return validateAdminSnapshot(merged,accountKey,elapsedMs);
 }

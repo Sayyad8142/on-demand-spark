@@ -1,0 +1,230 @@
+{
+  "count": 56,
+  "draft": "2020-12",
+  "checks": [
+    {
+      "name": "completed-0",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-1",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-2",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-3",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-4",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-9",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-10",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-11",
+      "schema": "passed"
+    },
+    {
+      "name": "completed-100",
+      "schema": "passed"
+    },
+    {
+      "name": "bank-first-booking",
+      "schema": "passed"
+    },
+    {
+      "name": "pending",
+      "schema": "passed"
+    },
+    {
+      "name": "processing",
+      "schema": "passed"
+    },
+    {
+      "name": "paid",
+      "schema": "passed"
+    },
+    {
+      "name": "held",
+      "schema": "passed"
+    },
+    {
+      "name": "returned",
+      "schema": "passed"
+    },
+    {
+      "name": "manually_settled",
+      "schema": "passed"
+    },
+    {
+      "name": "reconciliation_pending",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-prepared",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-pending_approval",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-processing",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-unknown",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-paid",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-failed",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-returned",
+      "schema": "passed"
+    },
+    {
+      "name": "payment-manually_settled",
+      "schema": "passed"
+    },
+    {
+      "name": "uncertified-history",
+      "schema": "passed"
+    },
+    {
+      "name": "no-method",
+      "schema": "passed"
+    },
+    {
+      "name": "bank-review-upi-preserved",
+      "schema": "passed"
+    },
+    {
+      "name": "owner-protected-911",
+      "schema": "passed"
+    },
+    {
+      "name": "historical-unresolved-7681",
+      "schema": "passed"
+    },
+    {
+      "name": "bank-upgrade-original-classification",
+      "schema": "passed"
+    },
+    {
+      "name": "paginated-membership-off-booking-page",
+      "schema": "passed"
+    },
+    {
+      "name": "cancelled-unsent-original",
+      "schema": "passed"
+    },
+    {
+      "name": "collection-authorized-execution-off",
+      "schema": "passed"
+    },
+    {
+      "name": "future-approved-scheduled-spec-only",
+      "schema": "passed"
+    },
+    {
+      "name": "distinct-approved-retry-spec-only",
+      "schema": "passed"
+    },
+    {
+      "name": "bank-correction-upi-preserved",
+      "schema": "passed"
+    },
+    {
+      "name": "instant",
+      "schema": "passed"
+    },
+    {
+      "name": "daily",
+      "schema": "passed"
+    },
+    {
+      "name": "weekly",
+      "schema": "passed"
+    },
+    {
+      "name": "cashfree_daily",
+      "schema": "passed"
+    },
+    {
+      "name": "bank_upgrade",
+      "schema": "passed"
+    },
+    {
+      "name": "pending_approval",
+      "schema": "passed"
+    },
+    {
+      "name": "unknown",
+      "schema": "passed"
+    },
+    {
+      "name": "returned",
+      "schema": "passed"
+    },
+    {
+      "name": "owner_settled",
+      "schema": "passed"
+    },
+    {
+      "name": "historical_unresolved",
+      "schema": "passed"
+    },
+    {
+      "name": "mixed_daily_weekly",
+      "schema": "passed"
+    },
+    {
+      "name": "combined_saturday",
+      "schema": "passed"
+    },
+    {
+      "name": "grace_approved_preview",
+      "schema": "passed"
+    },
+    {
+      "name": "grace_unapproved_preview",
+      "schema": "passed"
+    },
+    {
+      "name": "expired_response",
+      "schema": "passed"
+    },
+    {
+      "name": "page_one",
+      "schema": "passed"
+    },
+    {
+      "name": "page_same_revision",
+      "schema": "passed"
+    },
+    {
+      "name": "page_changed_revision",
+      "schema": "passed"
+    },
+    {
+      "name": "account_switched",
+      "schema": "passed"
+    }
+  ]
+}

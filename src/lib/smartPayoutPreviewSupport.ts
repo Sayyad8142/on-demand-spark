@@ -1,0 +1,25 @@
+import { adminPreviewContext } from './smartPayoutFixtures';
+import type { SmartPayout } from './smartPayout';
+/** Independent release intent, never backend authorization or a financial schema. */
+export const smartReleaseConfigurations = {
+ cashfree: { productionEnabled: false, upiRequired: false, bankRegistration: true, label: 'Plan A · Cashfree bank only' },
+ upi: { productionEnabled: false, upiRequired: true, bankRegistration: true, label: 'Plan B · UPI stages + bank upgrade' },
+} as const;
+export type SmartRelease = keyof typeof smartReleaseConfigurations;
+export function releaseSupports(s: SmartPayout, release: SmartRelease) {
+ return release !== 'cashfree' || s.method === 'none' || s.method === 'bank' && s.plan === 'bank_daily' && s.bank_daily_eligible && s.feature_authorized;
+}
+/** Sidecar display only: no grace affects eligibility, money, or work. */
+export function previewGrace(scenario: string, serverNow: string, elapsedMs: number) {
+ if (scenario !== 'active:grace_approved_preview') return { kind: 'unavailable' as const };
+ const g=adminPreviewContext.grace_approved_preview.proposed_grace;
+ const remaining=Date.parse(g.deadline)-Date.parse(serverNow)-elapsedMs;
+ return { kind: remaining > 0 ? 'remaining' as const : 'due' as const, deadline:g.deadline, days:Math.max(0,Math.ceil(remaining/86400000)) };
+}
+export function previewNotices(accountKey: string, serverNow: string, elapsedMs: number) {
+ const seen=new Set<string>(); const now=Date.parse(serverNow)+elapsedMs;
+ return [...adminPreviewContext.notification_events].sort((a,b)=>a.sequence-b.sequence).filter(n=>{
+  if(n.account_key!==accountKey || Date.parse(n.at)>now || Date.parse(n.expires_at)<=now || seen.has(n.id))return false;
+  seen.add(n.id);return true;
+ });
+}

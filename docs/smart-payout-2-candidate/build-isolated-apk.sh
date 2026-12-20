@@ -48,6 +48,10 @@ s=s.replace('BackendSync.sendHeartbeatAsync(this, "open")','if (BuildConfig.APPL
 s=s.replace('BackendSync.sendHeartbeatAsync(this, "foreground")','if (BuildConfig.APPLICATION_ID == "app.didisnow.worker") BackendSync.sendHeartbeatAsync(this, "foreground")')
 s=s.replace('AckRetryWorker.flushOpportunistic(this, "open")','if (BuildConfig.APPLICATION_ID == "app.didisnow.worker") AckRetryWorker.flushOpportunistic(this, "open")')
 s=s.replace('AckRetryWorker.flushOpportunistic(this, "resume")','if (BuildConfig.APPLICATION_ID == "app.didisnow.worker") AckRetryWorker.flushOpportunistic(this, "resume")')
+# Install only the explicitly local synthetic focus harness in this staging copy.
+s=s.replace('registerPlugin(PassbookScannerPlugin::class.java)', 'registerPlugin(PassbookScannerPlugin::class.java)\n        registerPlugin(SmartPayoutSyntheticAlertPlugin::class.java)')
+from shutil import copy2
+copy2(p/'docs/smart-payout-2-candidate/phase4/native/SmartPayoutSyntheticAlertPlugin.java', m.parent/'SmartPayoutSyntheticAlertPlugin.java')
 m.write_text(s)
 PY
 cd "$STAGE"
