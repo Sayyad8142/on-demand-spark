@@ -13475,6 +13475,21 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_upi_hold_capacity: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_upi_hold_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_paise: number
+          booking_id: string
+          completed_at: string
+          earning_id: string
+          worker_id: string
+          worker_name: string
+        }[]
+      }
       admin_upi_payout_settings: {
         Args: Record<PropertyKey, never>
         Returns: Json
