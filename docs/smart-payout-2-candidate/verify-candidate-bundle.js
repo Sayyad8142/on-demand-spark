@@ -16,7 +16,7 @@ const entryText=readFileSync(join(dist,entry),'utf8');
 if(!entryText.includes('SmartPayoutCandidate') || entryText.includes('Bootstrap starting')) fail('Entry is not isolated from production bootstrap.');
 function files(p){return readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(p,e.name)):[join(p,e.name)]);}
 const all=files(dist).filter(f=>f.endsWith('.js')).map(f=>readFileSync(f,'utf8')).join('\n');
-for(const marker of ['smart-payout-proposal-v1','No real payments','Sample data','booking-segments','upi_collection_authorized','simulated_network_failure']) if(!all.includes(marker)) fail(`Missing candidate marker: ${marker}`);
+for(const marker of ['smart-payout-worker-v2','No real payments','Sample data','booking-segments','upi_collection_authorized','simulated_network_failure']) if(!all.includes(marker)) fail(`Missing candidate marker: ${marker}`);
 for(const f of files(dist)){const dest=join(native,relative(dist,f));if(!existsSync(dest)||!readFileSync(f).equals(readFileSync(dest))) fail(`Unsynced file: ${relative(dist,f)}`);}
 for(const f of files(native)){const r=relative(native,f);if(!['cordova.js','cordova_plugins.js'].includes(r)&&!existsSync(join(dist,r))) fail(`Stale native asset: ${r}`);}
 console.log('[candidate safety] Separate package, isolated bootstrap/Firebase/deep links, required mock controls and byte-identical Android assets verified.');

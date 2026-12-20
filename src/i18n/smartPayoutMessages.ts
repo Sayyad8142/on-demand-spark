@@ -1,6 +1,29 @@
 import i18n from './config';
 export type SmartLanguage = 'en' | 'hi' | 'te';
 const rows = {
+ not_enrolled: ['This payout programme is not enabled for this account.', 'इस खाते के लिए यह भुगतान कार्यक्रम चालू नहीं है।', 'ఈ ఖాతాకు ఈ చెల్లింపు కార్యక్రమం ప్రారంభించబడలేదు.'],
+ history_reconciliation: ['Historical earnings and booking progress need reconciliation.', 'पुरानी कमाई और बुकिंग की प्रगति का मिलान ज़रूरी है।', 'పాత ఆదాయం మరియు బుకింగ్ పురోగతి సమన్వయం అవసరం.'],
+ payment_details_required: ['Add an eligible payment method. Your earnings remain recorded.', 'पात्र भुगतान तरीका जोड़ें। आपकी कमाई दर्ज रहती है।', 'అర్హమైన చెల్లింపు పద్ధతిని జోడించండి. మీ ఆదాయం నమోదు చేయబడి ఉంటుంది.'],
+ bank_review: ['Bank and passbook verification is pending. Your existing plan is unchanged.', 'बैंक और पासबुक का सत्यापन बाकी है। आपकी मौजूदा योजना नहीं बदली है।', 'బ్యాంకు మరియు పాస్‌బుక్ ధృవీకరణ పెండింగ్‌లో ఉంది. మీ ప్రస్తుత ప్రణాళిక మారలేదు.'],
+ execution_not_authorized: ['Payment execution is not authorized in this Admin fixture.', 'इस Admin नमूने में भुगतान भेजने की अनुमति नहीं है।', 'ఈ Admin నమూనాలో చెల్లింపు అమలుకు అనుమతి లేదు.'],
+ original_outcome_unknown: ['The earlier payment outcome is being confirmed. No new payment is inferred.', 'पहले के भुगतान परिणाम की पुष्टि हो रही है। नया भुगतान नहीं माना गया।', 'మునుపటి చెల్లింపు ఫలితం నిర్ధారించబడుతోంది. కొత్త చెల్లింపును ఊహించలేదు.'],
+ limit_review: ['Payment awaits an approved limit review.', 'भुगतान स्वीकृत सीमा समीक्षा का इंतज़ार कर रहा है।', 'చెల్లింపు ఆమోదించిన పరిమితి సమీక్ష కోసం వేచి ఉంది.'],
+ owner_settled: ['These earnings were manually settled. They are not awaiting another bank transfer.', 'यह कमाई मैन्युअली निपटाई गई है। इसके लिए दूसरा बैंक भुगतान बाकी नहीं है।', 'ఈ ఆదాయం మాన్యువల్‌గా పరిష్కరించబడింది. మరో బ్యాంకు బదిలీ కోసం వేచి లేదు.'],
+ provider_approval_pending: ['Payment is awaiting provider approval.', 'भुगतान प्रदाता की मंज़ूरी का इंतज़ार कर रहा है।', 'చెల్లింపు ప్రొవైడర్ ఆమోదం కోసం వేచి ఉంది.'],
+
+ activeAllocation: ['Current allocation', 'वर्तमान आवंटन', 'ప్రస్తుత కేటాయింపు'],
+ priorAllocation: ['Prior allocation · inactive', 'पहले का आवंटन · निष्क्रिय', 'మునుపటి కేటాయింపు · నిష్క్రియ'],
+ originalPlan: ['Original plan', 'मूल योजना', 'అసలు ప్రణాళిక'],
+ updatedRoute: ['Updated payout method', 'अपडेट किया गया भुगतान तरीका', 'నవీకరించిన చెల్లింపు పద్ధతి'],
+ classificationOffPage: ['Original classification is on another booking page.', 'मूल वर्गीकरण दूसरे बुकिंग पेज पर है।', 'అసలు వర్గీకరణ మరొక బుకింగ్ పేజీలో ఉంది.'],
+ reconciliation_pending: ['Earnings awaiting reconciliation', 'कमाई का मिलान बाकी है', 'ఆదాయం సమన్వయం కోసం వేచి ఉంది'],
+ cancelled_unsent: ['Cancelled before submission', 'भेजने से पहले रद्द', 'సమర్పణకు ముందు రద్దు'],
+ approvedRetry: ['Separately approved retry processing time', 'अलग से स्वीकृत पुनः प्रयास का समय', 'విడిగా ఆమోదించిన మళ్లీ ప్రయత్న ప్రాసెసింగ్ సమయం'],
+ uncertified: ['Historical booking progress is awaiting verification.', 'पुरानी बुकिंग की प्रगति का सत्यापन बाकी है।', 'పాత బుకింగ్ పురోగతి ధృవీకరణ కోసం వేచి ఉంది.'],
+ authorizations: ['Admin fixture flags · Feature: {f} · UPI collection: {c} · UPI execution: {e}', 'Admin नमूना स्वीकृति · सुविधा: {f} · UPI पंजीकरण: {c} · UPI भुगतान: {e}', 'Admin నమూనా అనుమతులు · ఫీచర్: {f} · UPI నమోదు: {c} · UPI చెల్లింపు: {e}'],
+ fixturePageOnly: ['This fixture contains one page only. Further pages require Admin fixtures; no live request is made.', 'इस नमूने में एक ही पेज है। आगे के पेज के लिए Admin नमूने चाहिए; कोई असली अनुरोध नहीं होता।', 'ఈ నమూనాలో ఒక పేజీ మాత్రమే ఉంది. తదుపరి పేజీలకు Admin నమూనాలు అవసరం; నిజమైన అభ్యర్థన చేయబడదు.'],
+ notificationsMissing: ['Live messages stay disabled. Notification events are not included in this Admin contract.', 'असली संदेश बंद हैं। इस Admin कॉन्ट्रैक्ट में सूचना इवेंट शामिल नहीं हैं।', 'నిజమైన సందేశాలు నిలిపివేయబడ్డాయి. ఈ Admin ఒప్పందంలో నోటిఫికేషన్ ఈవెంట్‌లు లేవు.'],
+
  reviewHold: ['Earnings remain recorded while payment is under review.', 'भुगतान की समीक्षा के दौरान कमाई दर्ज रहती है।', 'చెల్లింపు సమీక్షలో ఉన్నప్పుడు ఆదాయం నమోదు చేయబడి ఉంటుంది.'],
  support: ['Contact support to resolve your payment review.', 'भुगतान की समीक्षा हल करने के लिए सहायता से संपर्क करें।', 'మీ చెల్లింపు సమీక్షను పరిష్కరించడానికి సహాయాన్ని సంప్రదించండి.'],
 

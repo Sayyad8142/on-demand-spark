@@ -1,3 +1,9 @@
+# Smart Payout 2.0 — Phase 3
+- [x] Inspect latest Admin handoff, schema, SQL and all 37 fixtures; previous blockers resolved.
+- [x] Adopt exact shared validator and all 37 Admin fixtures; retire competing Worker response schema in isolated preview.
+- [x] Verify 200 focused tests, 222 files/2,333 full regressions, 167 native tests, exact schema/fixture parity, multilingual UI/isolation and separate signed debug APK; deliver compatibility and physical checklist.
+- [ ] Production adoption waits on separate owner approval and authorized staging/device verification.
+
 # Smart Payout 2.0 — Phase 2
 - [x] Align typed adapter with attached Admin contract; document additive gaps and inactive fallback.
 - [x] Correct next-booking thresholds, obligations, combined history, grace and translated voice/notification previews.

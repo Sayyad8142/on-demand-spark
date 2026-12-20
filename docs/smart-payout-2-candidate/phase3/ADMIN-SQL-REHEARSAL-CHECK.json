@@ -1,0 +1,8 @@
+{
+  "shared_semantics": "passed",
+  "bookings": 31,
+  "payments": 5,
+  "original_weekly_bank_route": "verified in supplied synthetic SQL response",
+  "no_processing_time": true,
+  "production_data": false
+}

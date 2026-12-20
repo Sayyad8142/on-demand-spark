@@ -16,7 +16,8 @@ export function payoutGuidance(s: SmartPayout, lang: SmartLanguage) {
     : s.plan === 'bank_daily' ? `${t('bank_daily')}. ${t('bankHelp')}` : t('missing');
   const schedule = next ? `${t('next')}: ${smartDate(next, lang)}. ${t('credit')}` : s.payment_status === 'scheduled' ? (s.plan === 'upi_instant' ? '' : t('noTime')) : t(s.payment_status);
   const review = s.bank_status === 'checking' ? t('checking') : '';
-  return `${plan} ${schedule} ${review} ${s.plan === 'upi_daily' ? t('upgradeHelp') : ''}`.trim();
+  const attempts = [...new Set(s.payments.filter(p => ['approval_pending','unknown','failed','returned'].includes(p.status)).map(p => p.status))].map(status => t(status)).join(' ');
+  return `${plan} ${schedule} ${review} ${attempts} ${s.reason_code === 'none' ? '' : t(s.reason_code)} ${s.plan === 'upi_daily' ? t('upgradeHelp') : ''}`.trim();
 }
 /** Tap-only; no generated audio, channel edits, notifications or recording. */
 export function useSmartPayoutVoice(s: SmartPayout | undefined, lang: SmartLanguage, account: string, engines?: SpeechEngine[]) {

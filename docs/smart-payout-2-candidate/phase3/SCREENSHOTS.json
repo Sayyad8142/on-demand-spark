@@ -1,0 +1,224 @@
+{
+  "screenshots": [
+    {
+      "file": "1280-en-bank-first-booking-earnings.png",
+      "sha256": "24b3988b901a4c0273040bd6e16d83ea7d18494647c9f6fab16b56525e696eaf",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-bank-review-upi-preserved-earnings.png",
+      "sha256": "7fbd0e718811ab56ba9fc61501f06a3457f463d0bda6b5c38ac532c5d68f944c",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-bank-upgrade-original-classification-bookings.png",
+      "sha256": "074cfa00fe895fd7e7a972c1a7ecd19aa544286e93f461566db49b19d21fa5bf",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-completed-0-earnings.png",
+      "sha256": "237a36a3db9de9789f233518510a9a1add0db1abf2cc5e5e53c6cfb6dfb8f3e7",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-completed-1-signup.png",
+      "sha256": "61290c6e855ec05c5b6afbd42e9a63262b829b7f7f1be345e6f8ba3423f62cf4",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-completed-10-earnings.png",
+      "sha256": "3f1e9bc4e75f2b07f509c8de9b56937bbcfe9714f9023d057519270a5a6a0e38",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-completed-3-earnings.png",
+      "sha256": "cb09e5327a417e1f04f5ad31efcd0c8f9d931e53103a2e334993bc74d6a15b09",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-future-approved-scheduled-spec-only-earnings.png",
+      "sha256": "4bf054fe46dcdab9446c3fc9e5e82f9f1b4893a462f197b4c73bb2af0b84f36f",
+      "synthetic": true
+    },
+    {
+      "file": "1280-en-paginated-membership-off-booking-page-history.png",
+      "sha256": "d7487507425fe66341b46b8e0789d51bbcc893d01b9626468fdde8fe69738ddd",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-bank-first-booking-earnings.png",
+      "sha256": "dd934586d9569a233218f1b3f20bed9dab4ee9aa6f723133bfc919a4f67d90e6",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-bank-review-upi-preserved-earnings.png",
+      "sha256": "c75a21cc5c12f326fae7db0826943a272662c925484eb550e89d53f040ef4aba",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-bank-upgrade-original-classification-bookings.png",
+      "sha256": "c456d281b3f05e999fc4bd64471f3e62d487dbabf03f692cec86b467f203bcdd",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-completed-0-earnings.png",
+      "sha256": "ac81e7d83e40d5e2b9d8db97ecff786eb4000714fb81cb8e43370747f39c686d",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-completed-1-signup.png",
+      "sha256": "ae795232d7f604e558de66f7c9d45a2adf7aeedad45962fbe2c195597a9ac20b",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-completed-10-earnings.png",
+      "sha256": "7fd11cb70b0da64dc7f27b3b224bae97adab81d5fa18aaa9075259d34631984e",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-completed-3-earnings.png",
+      "sha256": "446d4bf1fc5484b593bcabec76eeca3913e965ba08e9d2a8c709a1ffbf7bef94",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-future-approved-scheduled-spec-only-earnings.png",
+      "sha256": "b17af175e850b7f34013160f67ffc9d9028be98f93deda69e70ddccc86e75709",
+      "synthetic": true
+    },
+    {
+      "file": "320-en-paginated-membership-off-booking-page-history.png",
+      "sha256": "1a29f32b99017a8f7cfbaf9441507816293317b3cd9ac0da642ce295288c144d",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-bank-first-booking-earnings.png",
+      "sha256": "f9b026c1821df1d4ee192258ca9d2e87e7a8bca5451bbaa32753959eda43b794",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-bank-review-upi-preserved-earnings.png",
+      "sha256": "f9c88373ffc88f6cae20da708e18edd72b87bc0eae809b8a89ba79070acfc478",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-bank-upgrade-original-classification-bookings.png",
+      "sha256": "f70c61d498215b0fbce818911fa067d802c29551c8ed585d66fb2e96f0e28b09",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-completed-0-earnings.png",
+      "sha256": "adb651046fbc1d08d4aec5e8928c2a65c040a7e541f6f0a18b4f8484c5d0ccc6",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-completed-1-signup.png",
+      "sha256": "0c46cb51008f1b914530caf3e8dcffeda11ef238d30eb1f4e109724391be15c4",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-completed-10-earnings.png",
+      "sha256": "089cb59a0732212851ea0bda521c42521aebda481bf19c4f4f5d9c221876dc70",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-completed-3-earnings.png",
+      "sha256": "df2e8b8702837d1191526fa44845477ca1e14a3754616ee6eb48a8d69ba9c7e6",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-future-approved-scheduled-spec-only-earnings.png",
+      "sha256": "c860cd4a6850665f902b3f257cbc5be1fe0c9cc93da73f22adc0c559adce8b4c",
+      "synthetic": true
+    },
+    {
+      "file": "320-hi-paginated-membership-off-booking-page-history.png",
+      "sha256": "96f21de092c7df84f153917c4ec6b969366e46a10a1999fb501610a5f9cd685e",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-bank-first-booking-earnings.png",
+      "sha256": "6b5b16d9864c5db7e6987852f36b5c59f90907fb6f0039c8281d44c1fdd7160b",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-bank-review-upi-preserved-earnings.png",
+      "sha256": "bf415a1951ed18049d3825d926148c374f202d4a9fe5c8fe30d5e2eca0ae4803",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-bank-upgrade-original-classification-bookings.png",
+      "sha256": "bef3ac79bd8ed7488227d954a79b75de017fba066f7fa77093f488e73d4ad257",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-completed-0-earnings.png",
+      "sha256": "ab0339e50924ce03d309565145a5c0eaae82f028232259ab90efc2a1e0f22b7b",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-completed-1-signup.png",
+      "sha256": "e4655d6180386d103b311e1359da99978480fa61d6f8c2877d71adf9ae7a96b5",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-completed-10-earnings.png",
+      "sha256": "11fd382a9261181e3ebf15cb2574cb1e6744f2e5e75efb34b62fedcce79044d4",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-completed-3-earnings.png",
+      "sha256": "38e9de13e5241d4bbc23fe15ca508813c842ba00e7e010e1c254a25a1725317f",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-future-approved-scheduled-spec-only-earnings.png",
+      "sha256": "d7696fa028e3b2585085132814f747c2da2516d37e36d95ef1de29bad4245527",
+      "synthetic": true
+    },
+    {
+      "file": "320-te-paginated-membership-off-booking-page-history.png",
+      "sha256": "c3cd344e4140020869fa31bafc3537d99b45625dc3719774eca166ed11250498",
+      "synthetic": true
+    },
+    {
+      "file": "expanded-membership-en.png",
+      "sha256": "18fb2b23bd1ba0dc850ab75f9a492df08b371cc0597022edae27d468152fdbb2",
+      "synthetic": true
+    },
+    {
+      "file": "expanded-membership-hi.png",
+      "sha256": "929ee0e1eed13efae29380a1011a762676f419049e928f66c68c598424f3ca96",
+      "synthetic": true
+    },
+    {
+      "file": "expanded-membership-te.png",
+      "sha256": "ddd7d8b86453fe16e01c8e82ca8614c4409608de6594ac0c2012efdc6ce02d24",
+      "synthetic": true
+    },
+    {
+      "file": "expired.png",
+      "sha256": "f15f7297ab75040e1472fdfe4015d58be41272a79c361ae599a8b6d047e3d215",
+      "synthetic": true
+    },
+    {
+      "file": "historical-unresolved.png",
+      "sha256": "8f8e9c64b29825db583a66fb1771eefa8d2777da745cc5b3e06cfedf824e6c55",
+      "synthetic": true
+    },
+    {
+      "file": "inactive-prior-allocation.png",
+      "sha256": "c321fe2ad482293691376a863e16c07209076562a91f3a8aef11d9a808814884",
+      "synthetic": true
+    },
+    {
+      "file": "normal-worker-signin.png",
+      "sha256": "0dc4f7f08a531b08510cb99993630211550dc3edab90bcad4292f5041dfa32e0",
+      "synthetic": false
+    },
+    {
+      "file": "owner-settled.png",
+      "sha256": "47f7a86259265824067e032afda753c0b639cea0d4a47b8d43fa4bff0d478dd3",
+      "synthetic": true
+    }
+  ]
+}
