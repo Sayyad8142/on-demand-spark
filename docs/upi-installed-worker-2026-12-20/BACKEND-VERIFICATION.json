@@ -1,0 +1,27 @@
+{
+  "admin_candidate": "947f9a93",
+  "installation_evidence": "01b62c96",
+  "worker_base": "a50d4a86",
+  "verified": "2026-12-20",
+  "installed_function_md5": {
+    "_cashfree_bank_eligible": "87e81e367d478dd7c0394d6aab3e09fa",
+    "_cashfree_reserve_instant": "d29c4f9ef43fd34f9830862e24552db2",
+    "claim_payout_for_initiation": "3362b0e6d9283b486ca97e0508c967ff",
+    "payout_bank_execution_allowed": "0ae0484a19c411ad2be6c0c0bc1c979b",
+    "register_worker_v2": "11dfa664a1fe9cee159fed9deb775f0e",
+    "get_worker_payout_onboarding_config": "c905e2b97db7185abc41213d70323d46",
+    "save_my_payout_upi": "fc8c40ea398d9d4ecabd165509e1dd46",
+    "upi_execution_allowed": "8699d8f805e6371f321b005a2a1840ed"
+  },
+  "anon_permission_read": true,
+  "anon_registration_save_execution": false,
+  "execution_settings": {
+    "collect_worker_upi": true,
+    "upi_live_enabled": false,
+    "razorpayx_enabled": false,
+    "razorpayx_owner_hold": true
+  },
+  "account_or_financial_writes": false,
+  "genuine_signup_completion_bank_upgrade": "NOT RUN",
+  "note": "Fingerprint/ACL/settings SELECTs and public permission HTTP only. No live write endpoint was invoked."
+}

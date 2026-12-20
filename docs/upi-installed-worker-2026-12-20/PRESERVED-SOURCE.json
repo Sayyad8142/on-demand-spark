@@ -1,0 +1,63 @@
+{
+  "files": {
+    "src/lib/bookingActions.ts": {
+      "byte_identical": true,
+      "sha256": "89b8ee141f748877f0ccf2abaac5bea862111c7eb28b3191e72398fbee593da1"
+    },
+    "src/lib/otpV2.ts": {
+      "byte_identical": true,
+      "sha256": "62f24481547dc05dae3439f28631ddecc52d7122fd57b57f1cef72b13e49db74"
+    },
+    "src/lib/startOtp.ts": {
+      "byte_identical": true,
+      "sha256": "87910c119ca5eee9dd63e14fcd5ae3ba1d8fc596b39a8fc1cfb989e12844c7cd"
+    },
+    "src/lib/acceptOutcome.ts": {
+      "byte_identical": true,
+      "sha256": "e43146d6ad8707f207299a7a6ba0f567218a19f38beb36636e672fe7d44bbc8c"
+    },
+    "src/lib/payoutV2Status.ts": {
+      "byte_identical": true,
+      "sha256": "0ca7ebbfe444bedad9d65ec5d5e2d5a565bef8dc98c2b242cd0647a08e28f2f5"
+    },
+    "src/lib/hybridPayoutApi.ts": {
+      "byte_identical": true,
+      "sha256": "f9f5d9f82f06e20d91e9ac9af57a20e37d6851900159657adb23f1b39d46d6e8"
+    },
+    "src/lib/bankSelfService.ts": {
+      "byte_identical": true,
+      "sha256": "2a61c41778a584155ae1dec7d2fb7ff8ee71c6046b4597d8d5eddb5d9dde57a6"
+    },
+    "src/hooks/useBankDetails.ts": {
+      "byte_identical": true,
+      "sha256": "7b4650d28b1ddd3be3e047b8ed4355e0db96bc09be1355dca6b002478bb890e9"
+    },
+    "src/lib/smartPayoutContract/adapter.ts": {
+      "byte_identical": true,
+      "sha256": "8b9252ff3fd2500a8e10752a8e2d5a118e2e36caf788695124f0c51bdb842a71"
+    },
+    "src/lib/smartPayoutContract/sharedFinancial.ts": {
+      "byte_identical": true,
+      "sha256": "72392b4e544cf9ee9474c4164f80a0de567e6c58448a6e1f3a46dcf0fad5affc"
+    },
+    "src/lib/smartPayoutContract/productCapabilities.ts": {
+      "byte_identical": true,
+      "sha256": "6d89f30fc4cb0ca37e74788464cf36bdf8e86b039da5239eeff2d2bada9efedc"
+    },
+    "src/lib/smartPayoutFixtures.ts": {
+      "byte_identical": true,
+      "sha256": "12ec92f90680e3a24044226c930989b9aa633b94509a0f7512d49b589cd7d093"
+    },
+    "src/main.tsx": {
+      "byte_identical": true,
+      "sha256": "9e9100cec68a270ea4f38405a3a923cf32d64e59dc405df9ef79ceca974a6a4a"
+    },
+    "capacitor.config.ts": {
+      "byte_identical": true,
+      "sha256": "adba90fb078c891fb27f8f816192748cc16cd247f56844b4f0ee1ef6aea30d24"
+    }
+  },
+  "native_files_byte_identical_except_version": 290,
+  "android_source_change": "versionName/code only; no native alert/OTP/FCM/passbook implementation changes",
+  "supabase_function_or_migration_changes": false
+}

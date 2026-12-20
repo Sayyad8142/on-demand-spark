@@ -8,6 +8,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn().mockResolvedValue({ data: { collect_worker_upi: false }, error: null }), auth: { signInWithOtp: h.otp } } }));
 vi.mock("@/components/CommunityPicker", () => ({ CommunityPicker: ({ onChange }: { onChange: (value: string) => void }) => <select aria-label="Community" onChange={e => onChange(e.target.value)}><option value="">Choose</option><option value="phf">PHF</option></select> }));
 vi.mock("@/lib/passbookDirectory", () => ({ lookupIfsc: h.lookup }));
+vi.mock('@/hooks/usePayoutOnboardingConfig', () => ({ usePayoutOnboardingConfig: () => ({ data: { collect_worker_upi: false, bank_required: false, execution_enabled: false, message: 'RazorpayX service renewal pending' } }) }));
 import Auth from "@/pages/Auth";
 const fields = { holder: "Asha Rao", account: "123456789012", ifsc: "HDFC0001234", bankName: "HDFC Bank", confidence: { account: "high" as const } };
 beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.lookup.mockResolvedValue(null); h.scan.mockResolvedValue(fields); });
@@ -112,10 +113,10 @@ describe("new-worker passbook review", () => {
     expect(input("signup-acct-no-confirm")).toHaveValue("");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("lets the worker skip payout setup without presenting any UPI input", async () => {
+  it("lets the worker skip payout setup without requiring UPI input", async () => {
     await open();
     expect(screen.getByText(/Bank details are optional/)).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: /UPI/ })).toBeNull();
+    expect(screen.getByRole("textbox", { name: /UPI/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();

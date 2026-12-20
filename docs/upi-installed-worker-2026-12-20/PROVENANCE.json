@@ -1,0 +1,9 @@
+{
+  "admin_candidate": "947f9a93",
+  "production_installation_evidence": "01b62c96",
+  "worker_base": "a50d4a86",
+  "handoff_sha256": {
+    "ADMIN-INSTALLATION.md": "ddb6abe75f7a0485d3aba21a32280107872d8e06610d16838f42d808bde0a9ce",
+    "ADMIN-HANDOFF.md": "d14d5c35c282f33f10f62ef6de5a22d7b74227105fff8bd57c65387ae44de377"
+  }
+}

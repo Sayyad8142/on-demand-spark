@@ -10,6 +10,8 @@ import { setStartupAccount, invalidateStartupAccount, captureStartupScope, START
 import { forgetOwnWorker } from '@/lib/ownWorker';
 import { resetActiveSnapshot } from '@/lib/activeSnapshot';
 import { clearStartupCache } from '@/lib/startupCache';
+import { clearSignupUpi, peekSignupUpi } from '@/lib/upiOnboarding';
+import { takeSignupBank, peekSignupBank } from '@/lib/bankOnboarding';
 import { boundedRead } from '@/lib/requestTimeout';
 
 // @ts-ignore - Capacitor bridge
@@ -257,6 +259,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
       console.log('🔄 Auth state:', event, newSession ? 'session' : 'no session');
+      if (event === 'SIGNED_OUT') { clearSignupUpi(); takeSignupBank(); }
+      else if (newSession?.user) {
+        if ((startupUserRef.current && startupUserRef.current !== newSession.user.id) || !newSession.user.phone) { clearSignupUpi(); takeSignupBank(); }
+        else { peekSignupUpi(newSession.user.phone); peekSignupBank(newSession.user.phone); }
+      }
       if (!mountedRef.current) return;
       adoptStartupAccount(newSession?.user?.id ?? null);
       setSession(newSession);

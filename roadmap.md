@@ -1,8 +1,9 @@
-# UPI registration and temporary payout hold — production candidate preparation
-- [x] Review frozen Admin collection-only contract and latest Dashboard source; preserve financial schema and normal Worker runtime.
-- [x] Prepare optional UPI-only local registration, exact temporary-hold guidance, bank action and en/hi/te speaker.
-- [x] 392 final focused / 2,530 full regressions, both web builds, lint/typecheck and compiled en/hi/te browser acceptance passed; Admin coordination/report complete.
-- [ ] Live collection/hold adoption waits on Admin-owned onboarding contract, approved deployment and authorized session/device evidence. No activation, publication or transfers.
+# Installed UPI collection — actual Worker integration
+- [x] Read both authoritative installed handoffs; verify public function fingerprints and preserved Cashfree source.
+- [x] Integrate permission refresh, optional UPI signup and explicit same-session confirmation/retry.
+- [x] Add authentic held-earnings guidance without Smart activation or payment changes.
+- [x] 227 files / 2,610 regressions, both web builds, compiled browser acceptance; actual Worker debug APK 10.0.12 (112) built (release signing is the owner's).
+- [ ] Genuine signup/work and physical Android acceptance require authorized account/device evidence.
 
 # Smart Payout 2.0 — final acceptance and freeze
 - [x] Verify Admin final package hashes, unchanged original/additional sources and exact optional definitions.

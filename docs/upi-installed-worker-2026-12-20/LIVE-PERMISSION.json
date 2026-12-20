@@ -1,0 +1,11 @@
+{
+  "public_permission_http_status": 200,
+  "onboarding": {
+    "message": "RazorpayX service renewal pending",
+    "bank_required": false,
+    "execution_enabled": false,
+    "collect_worker_upi": true
+  },
+  "writes_initiated": false,
+  "financial_actions_initiated": false
+}

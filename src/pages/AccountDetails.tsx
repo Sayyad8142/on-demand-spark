@@ -17,6 +17,10 @@ import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
 import { formatIstDateTime, readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 import { refreshPayoutReads } from "@/lib/payoutRefresh";
 import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
+import { usePayoutOnboardingConfig } from '@/hooks/usePayoutOnboardingConfig';
+import { showTemporaryUpiNotice, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
+import { TemporaryUpiHoldNotice } from '@/components/payouts/TemporaryUpiHoldNotice';
+import { UpiDetailsEditor } from '@/components/payouts/UpiDetailsEditor';
 
 /**
  * Bank details from Admin's `get_my_bank_details`; form only when the server's
@@ -26,6 +30,7 @@ export default function AccountDetails() {
   useWorkerLanguage();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const onboarding = usePayoutOnboardingConfig(user?.id);
   const queryClient = useQueryClient();
   const { bank, loading, refetch } = useBankDetails(user?.id);
   const { data: info } = usePayoutInfoV1(user?.id);
@@ -46,6 +51,8 @@ export default function AccountDetails() {
   const status = bank?.status ?? null;
   const showingBankForm = canSubmitBank(bank) && !!bank && (editing || status === "none");
   const holdDisplay = payoutHoldDisplay(v2?.holdReason);
+  const temporaryHold = showTemporaryUpiNotice(onboarding.data, v2);
+  const openBank = () => { if (canSubmitBank(bank)) setEditing(true); requestAnimationFrame(() => document.getElementById('bank-edit')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   const correctionRequired = holdDisplay.bankCorrection;
   const setup = correctionRequired && bank ? "correction" : bank?.setup ?? null;
   const [requesting, setRequesting] = useState(false);
@@ -73,6 +80,9 @@ export default function AccountDetails() {
         </div>
       </header>
       <main className={`${showingBankForm ? "max-w-md" : "max-w-2xl"} mx-auto px-5 py-5 space-y-5`}>
+        {temporaryHold && user && <TemporaryUpiHoldNotice key={`hold-${user.id}`} accountId={user.id} pending={v2?.totals.pending} held={v2?.totals.held} onUpdateBank={openBank} />}
+        {params.get('upi') === 'retry' && <p role="status" className="text-sm">{displayText(UPI_CONFIRMATION_FAILED)}</p>}
+        {user && <UpiDetailsEditor key={`upi-${user.id}`} accountId={user.id} />}
         {showingBankForm ? <>
           <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>
           {setupRequired && <Button variant="ghost" className="h-11 w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Skip for now")}</Button>}
@@ -85,11 +95,11 @@ export default function AccountDetails() {
           {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
           {v2 && <div className="space-y-2" data-testid="payout-v2-status">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(!v2.bankEligible ? "On hold" : v2.payoutMode === "instant" ? "Instant payout" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}{v2.bankEligible && v2.payoutMode !== "held" && v2.transferMethod ? ` · ${displayText(v2.transferMethod)}` : ""}</span></div>
-            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(!v2.bankEligible || v2.nextExpectedPayout === "After bank verification and registration" ? "After bank registration with Cashfree" : v2.nextExpectedPayout)}</span></div>
+            {!temporaryHold && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(!v2.bankEligible || v2.nextExpectedPayout === "After bank verification and registration" ? "After bank registration with Cashfree" : v2.nextExpectedPayout)}</span></div>}
             <p className="text-sm" data-testid="imps-counter">{displayText("Instant payouts completed")}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText("Being sent")}: {v2.reservedCount} · {displayText("Remaining")}: {v2.remainingAllowance}</p>
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
-            {(() => { const holdText = holdDisplay.text || (info ? bankStatusText(info.bankStatusCode) : null); return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
+            {!temporaryHold && (() => { const holdText = holdDisplay.text || (info ? bankStatusText(info.bankStatusCode) : null); return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
             {latest && latestView && <div className="space-y-1 rounded-lg border p-2.5 text-xs" data-testid="latest-payout">
               <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">₹{latest.amountInr}</span><PayoutStatusBadge state={latestView.state} label={latestView.label} /></div>
               <p className="text-muted-foreground">{displayText(latestView.hint)}{latest.scheduledAt && latestView.status === "scheduled" ? ` · ${formatIstDateTime(latest.scheduledAt)} IST` : ""}</p>

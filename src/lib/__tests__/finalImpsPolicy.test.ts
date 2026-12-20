@@ -5,9 +5,9 @@ import path from "path";
 const read = (file: string) => fs.readFileSync(path.join(__dirname, "..", "..", file), "utf8");
 
 describe("WORKER-IMPS-FINAL-0412 active app policy", () => {
-  it("signup, payment details and earnings contain no active UPI/RazorpayX route", () => {
+  it("optional UPI collection does not enable a payment route", () => {
     for (const file of ["pages/Auth.tsx", "pages/AccountDetails.tsx", "pages/Earnings.tsx", "components/payouts/hybrid/PayoutProgrammeSummary.tsx", "i18n/payoutV2Messages.ts"]) {
-      expect(read(file), file).not.toMatch(/\bUPI\b|RazorpayX/i);
+      expect(read(file), file).not.toMatch(/save_my_payout_upi.*execution_enabled.*true|initiate.*razorpay|release.*held/i);
     }
   });
   it("has no five-payout or 7 PM wording in active payout copy", () => {

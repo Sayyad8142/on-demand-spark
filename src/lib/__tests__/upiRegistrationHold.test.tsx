@@ -98,8 +98,8 @@ describe('UPI-only registration preparation', () => {
  it('bank scanner and manual entry remain available without UPI', () => {
   show('en', false); expect(screen.getByText('Local passbook scanner')).toBeVisible(); expect(screen.getByText('Manual bank fields')).toBeVisible();
  });
- it('production onboarding still sends no UPI and no production Smart RPC was added', () => {
-  expect(readFileSync('src/lib/bankOnboarding.ts', 'utf8')).toContain('p_upi_id: null');
+ it('production onboarding now sends optional UPI without calling the inactive Smart RPC', () => {
+  expect(readFileSync('src/lib/bankOnboarding.ts', 'utf8')).toContain('p_upi_id: upi || null');
   expect(readFileSync('src/main.tsx', 'utf8')).toContain("if (import.meta.env.MODE === 'smart-payout-candidate')");
   expect(readFileSync('src/pages/SmartPayoutCandidate.tsx', 'utf8')).not.toContain('supabase');
  });

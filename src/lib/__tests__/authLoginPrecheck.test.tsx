@@ -10,6 +10,7 @@ vi.mock("@/lib/passbookScan", () => ({ hasNativePassbookScanner: () => true, sca
 vi.mock("@/lib/passbookDirectory", () => ({ lookupIfsc: h.lookup }));
 vi.mock("@/components/CommunityPicker", () => ({ CommunityPicker: ({ onChange }: { onChange: (value: string) => void }) => <select aria-label="Community" onChange={e => onChange(e.target.value)}><option value="">Choose</option><option value="phf">PHF</option></select> }));
 
+vi.mock('@/hooks/usePayoutOnboardingConfig', () => ({ usePayoutOnboardingConfig: () => ({ data: { collect_worker_upi: false, bank_required: false, execution_enabled: false, message: 'RazorpayX service renewal pending' } }) }));
 import Auth from "@/pages/Auth";
 
 function view() {

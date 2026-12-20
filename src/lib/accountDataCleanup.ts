@@ -1,4 +1,6 @@
 import { clearStartupCache } from "./startupCache";
+import { clearSignupUpi } from './upiOnboarding';
+import { takeSignupBank } from './bankOnboarding';
 
 /** Only account-specific state; preserve language and unrelated preferences. */
 export const ACCOUNT_STORAGE_KEYS = [
@@ -7,6 +9,7 @@ export const ACCOUNT_STORAGE_KEYS = [
 ] as const;
 
 export function clearAccountBrowserData(local: Pick<Storage, "removeItem"> = localStorage, session: Pick<Storage, "removeItem"> = sessionStorage): void {
+  clearSignupUpi(); takeSignupBank();
   for (const key of ACCOUNT_STORAGE_KEYS) {
     local.removeItem(key);
     session.removeItem(key);

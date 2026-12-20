@@ -1,0 +1,12 @@
+{
+  "package": "app.didisnow.worker",
+  "label": "Didi Now Partner",
+  "versionName": "10.0.12",
+  "versionCode": 112,
+  "signing": "Android debug certificate (not the release key)",
+  "sha256": "71ffe5a5aaf62ad89da99ad81c7134d47325c101d86a64ab4e97ac1d5cd5dc93",
+  "bytes": 58187681,
+  "web_files_identical_to_final_build": 255,
+  "native_unit_tests": "167 passed",
+  "physical_device": "NOT RUN"
+}

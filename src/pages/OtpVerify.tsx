@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
+import { peekSignupUpi, clearSignupUpi, readPayoutOnboardingConfig, saveOwnPayoutUpi, samePayoutSession, missingSignupPayoutInput, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 interface SmsReceived { otp?: string; message?: string }
@@ -36,6 +37,8 @@ interface OtpVerifyState {
     community: string;
     services: string[];
     cuisineTags: string[];
+    upiRequested?: boolean;
+    bankRequested?: boolean;
     bankDetails?: {
       account_holder_name: string;
       bank_account_number: string;
@@ -62,6 +65,8 @@ export default function OtpVerify() {
   const resendAttemptRef = useRef(0);
   const resendAbortRef = useRef<AbortController | null>(null);
   const otpMountedRef = useRef(true);
+  const verifyInFlightRef = useRef(false);
+  const signupConsumedRef = useRef(false);
   const cancelPendingResend = useCallback(() => {
     resendAttemptRef.current += 1;
     resendAbortRef.current?.abort();
@@ -75,6 +80,7 @@ export default function OtpVerify() {
       otpMountedRef.current = false;
       resendAttemptRef.current += 1;
       resendAbortRef.current?.abort();
+      clearSignupUpi(); takeSignupBank();
     };
   }, []);
 
@@ -212,7 +218,8 @@ export default function OtpVerify() {
   }, [navigate, clearRejectedLoginSession]);
 
   const handleVerifyOtp = useCallback(async () => {
-    if (!state?.phone || otp.length !== 6) return;
+    if (!state?.phone || otp.length !== 6 || verifyInFlightRef.current || signupConsumedRef.current) return;
+    verifyInFlightRef.current = true;
 
     try {
       setLoading(true);
@@ -226,6 +233,8 @@ export default function OtpVerify() {
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
+      if (state.mode === 'signup' && !await samePayoutSession(data.user.id)) { clearSignupUpi(); takeSignupBank(); return; }
+      let upiConfirmationFailed = false;
 
       if (state.mode === 'signin') {
         // Revalidate after verification. The server derives both login and worker
@@ -245,14 +254,30 @@ export default function OtpVerify() {
         // Admin-owned registration: the server checks the verified phone,
         // validates bank details, creates the worker (OFF, pending approval)
         // and registers the Cashfree beneficiary. No direct workers writes.
-        const bank = peekSignupBank();
+        const bank = peekSignupBank(state.phone);
+        const upiId = peekSignupUpi(state.phone);
+        const missingInput = missingSignupPayoutInput(state.signUpData, !!upiId, !!bank);
+        if (missingInput) {
+          // A reload clears private input; a presence flag is not permission to skip it.
+          await clearRejectedLoginSession();
+          clearSignupUpi(); takeSignupBank();
+          try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* unavailable */ }
+          toast({ title: displayText('Registration not completed'), description: displayText(missingInput === 'upi' ? 'Please enter your UPI ID again. It was not saved after the page refreshed.' : REGISTRATION_ERROR_TEXT.bank_details_missing), variant: 'destructive' });
+          setOtp(''); navigate('/auth', { replace: true }); return;
+        }
+        // Optional collection never delays ordinary login or bank-only/Skip.
+        // UPI permission refreshes after OTP, then again immediately before writing.
+        if (upiId) await readPayoutOnboardingConfig();
         const result = await registerWorkerV2({
               fullName: state.signUpData.fullName,
               phone: state.phone,
               services: state.signUpData.services,
               community: state.signUpData.community,
               bank,
+              upiId,
+              accountId: data.user.id,
             });
+        if (!await samePayoutSession(data.user.id)) { clearSignupUpi(); takeSignupBank(); return; }
         if ("error" in result && result.error !== "login_already_linked") {
           // Leave no half-registered session behind; the worker retries from sign-up.
           await supabase.auth.signOut().catch(() => undefined);
@@ -264,6 +289,16 @@ export default function OtpVerify() {
           return;
         }
         takeSignupBank();
+        clearSignupUpi();
+        // Registration is consumed even if UPI confirmation fails: retry only
+        // save_my_payout_upi from Payment Details, never create another signup.
+        signupConsumedRef.current = true;
+        if (upiId && result.ok) {
+          const confirmation = await saveOwnPayoutUpi(upiId, data.user.id);
+          if (!await samePayoutSession(data.user.id)) return;
+          upiConfirmationFailed = !confirmation.confirmed;
+          toast({ title: displayText(confirmation.confirmed ? 'UPI ID saved' : 'Registration completed'), description: displayText(confirmation.confirmed ? 'UPI ID saved. This is not provider verification. UPI payouts are temporarily unavailable.' : UPI_CONFIRMATION_FAILED), variant: confirmation.confirmed ? 'default' : 'destructive' });
+        }
         // Bank beneficiary registration for the new worker (fire-and-forget; the
         // server also syncs on its own). Readiness is read back from the server later.
         if ("workerId" in result && result.workerId && result.bankDetailsProvided) void requestOwnBeneficiary(result.workerId);
@@ -294,7 +329,7 @@ export default function OtpVerify() {
       // react-router navigate is occasionally swallowed by the auth-state
       // change re-render on native webview (toast shows "Signed in" but
       // the page stays on /otp-verify until the app is reopened).
-      const target = state.mode === 'signup' ? '/availability?from=signup' : '/home';
+      const target = state.mode === 'signup' ? (upiConfirmationFailed ? '/account-details?upi=retry&setup=required' : '/availability?from=signup') : '/home';
       navigate(target, { replace: true });
       setTimeout(() => {
         if (window.location.pathname.startsWith('/otp')) {
@@ -310,9 +345,10 @@ export default function OtpVerify() {
       });
       setOtp("");
     } finally {
+      verifyInFlightRef.current = false;
       setLoading(false);
     }
-  }, [state, otp, toast, t, navigate, rejectSignIn]);
+  }, [state, otp, toast, t, navigate, rejectSignIn, clearRejectedLoginSession]);
 
   // Auto-verify only after the current callback and loading state are known.
   useEffect(() => {

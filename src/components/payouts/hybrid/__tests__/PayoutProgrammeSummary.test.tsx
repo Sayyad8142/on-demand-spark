@@ -34,7 +34,9 @@ describe("final IMPS card for bank-registered and unregistered workers", () => {
     });
     it(`bank=${bank} at 10: daily 8 PM card`, async () => {
       show(10, 0, bank);
-      expect(await screen.findByTestId("daily-phase-card")).toHaveTextContent("8:00 PM IST");
+      const card = await screen.findByTestId("daily-phase-card");
+      if (bank) expect(card).toHaveTextContent("8:00 PM IST");
+      else expect(card).not.toHaveTextContent("8:00 PM IST");
       expect(screen.getByTestId("instant-completed")).toHaveTextContent("10 / 10");
     });
   }

@@ -1,0 +1,16 @@
+{
+  "results": [
+    "UPI-only ordinary signup, scanner retained, failed confirmation and save-only retry passed with mocked APIs",
+    "Simulated booking alert stops tap-only payout speech",
+    "en: actual Earnings/Payment Details, authentic mocked amounts, no countdown, bank navigation, simulated speech passed",
+    "hi: actual Earnings/Payment Details, authentic mocked amounts, no countdown, bank navigation, simulated speech passed",
+    "te: actual Earnings/Payment Details, authentic mocked amounts, no countdown, bank navigation, simulated speech passed",
+    "Cashfree NEFT ten-instant compatibility passed; no UPI hold overrides bank eligibility",
+    "Collection OFF: no UPI write, Skip and bank remain available",
+    "Collection unavailable: no UPI write, Skip and bank remain available",
+    "Failed status read: no temporary financial claim or payout countdown invented"
+  ],
+  "physical_android": "NOT RUN",
+  "accounts": "synthetic mocked APIs only",
+  "live_writes": false
+}

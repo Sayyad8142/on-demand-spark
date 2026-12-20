@@ -16,6 +16,9 @@ import { QUEUE_HINT } from "@/lib/payoutStatusExplain";
 import { PAYOUT_INFO_V1_KEY, readMyPayoutInfoV1, bankStatusText, eligibilityText, hasUpcomingDaily, type UpcomingDaily } from "@/lib/payoutInfoV1";
 import { displayLocale } from "@/i18n/display";
 import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
+import { usePayoutOnboardingConfig } from '@/hooks/usePayoutOnboardingConfig';
+import { showTemporaryUpiNotice } from '@/lib/upiOnboarding';
+import { TemporaryUpiHoldNotice } from '@/components/payouts/TemporaryUpiHoldNotice';
 
 const istTime = (iso: string) => new Date(iso).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 
@@ -38,6 +41,7 @@ const Row = ({ k, v, id }: { k: string; v: string; id?: string }) => <div classN
 export function PayoutProgrammeSummary({ accountId, client = liveClient }: { accountId: string; client?: HybridPayoutClient }) {
   useWorkerLanguage();
   const navigate = useNavigate();
+  const onboarding = usePayoutOnboardingConfig(accountId);
   const { data: summary, isError, isPending, refetch } = useQuery({
     queryKey: ["payout-programme-summary", accountId],
     queryFn: () => client.getSummary(),
@@ -51,6 +55,11 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
   const holdText = info ? bankStatusText(info.bankStatusCode) : null;
   const { data: v2 } = useQuery({ queryKey: ["payout-v2-status", accountId], queryFn: () => readMyPayoutV2Status(), staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 });
   const payoutHoldText = payoutHoldDisplay(v2?.holdReason).text || holdText;
+  if (showTemporaryUpiNotice(onboarding.data, v2)) return <div className="space-y-3" data-testid="payout-programme-summary">
+    <TemporaryUpiHoldNotice accountId={accountId} pending={v2?.totals.pending} held={v2?.totals.held} onUpdateBank={() => navigate('/account-details?edit=bank')} />
+    {v2 && <p className="text-xs text-muted-foreground">{displayText('Instant payouts completed')}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText('Being sent')}: {v2.reservedCount} · {displayText('Remaining')}: {v2.remainingAllowance}</p>}
+    {summary && <PendingEarningsCard today={summary.today.earnedInr} awaiting={summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={summary.totalsInr.processing} paid={summary.totalsInr.paid} />}
+  </div>;
   if (isError && !v2) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
   if (!summary && !v2) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
   const bankReady = v2?.bankEligible === true;
@@ -77,26 +86,26 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
           <Progress value={phase.limit ? (phase.successful / phase.limit) * 100 : 0} className="h-1.5" data-testid="instant-progress-bar" />
           {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
           {v2?.transferMethod && <Row k="Transfer method" v={displayText(v2.transferMethod)} id="payout-transfer-method" />}
-          <p className="text-xs text-muted-foreground" data-testid="instant-supporting-text">{phase.remaining > 0
+          <p className="text-xs text-muted-foreground" data-testid="instant-supporting-text">{!bankReady ? displayText("Add a bank account to receive earnings.") : phase.remaining > 0
             ? displayText("Your first {{total}} eligible payouts are initiated immediately after booking completion. Bank credit time may vary.", { total: phase.limit })
             : settleLine}</p>
           <Row k="Current payment method" v={displayText(v2 ? PROVIDER_TEXT[phase.provider] : "Under review")} id="payout-provider" />
           {pending != null && <Row k="Pending earnings" v={`₹${pending}`} />}
-          {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
+          {bankReady && v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
           {payoutHoldText && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(payoutHoldText)}</p>}
         </div>
       ) : (
         <div className="space-y-2" data-testid="daily-phase-card">
-          {info ? <UpcomingDailyCard u={info.upcomingDaily} /> : daily && <DailyPayoutSchedule {...daily} nextPayoutAt={v2?.nextScheduledPayoutAt ?? daily.nextPayoutAt} />}
+          {bankReady && (info ? <UpcomingDailyCard u={info.upcomingDaily} /> : daily && <DailyPayoutSchedule {...daily} nextPayoutAt={v2?.nextScheduledPayoutAt ?? daily.nextPayoutAt} />)}
           <div className="space-y-2 rounded-xl border bg-card p-4">
             {v2?.maskedBankAccount && <Row k="Bank account" v={v2.maskedBankAccount} id="payout-bank" />}
             <Row k="Instant payouts completed" v={`${phase.successful} / ${phase.limit}`} id="instant-completed" />
-            {settleTime && <Row k="Next settlement" v={`${settleTime} IST`} id="next-settlement" />}
+            {bankReady && settleTime && <Row k="Next settlement" v={`${settleTime} IST`} id="next-settlement" />}
             {v2?.transferMethod && <Row k="Transfer method" v={displayText(v2.transferMethod)} id="payout-transfer-method" />}
             <Row k="Current payment method" v={displayText(v2 ? PROVIDER_TEXT[phase.provider] : "Under review")} id="payout-provider" />
-            {v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
+            {bankReady && v2?.nextExpectedPayout && <Row k="Next expected payout" v={displayText(v2.nextExpectedPayout)} />}
             {payoutHoldText && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(payoutHoldText)}</p>}
-            <p className="text-xs text-muted-foreground" data-testid="daily-supporting-text">{settleTime ? displayText("Your eligible earnings are transferred daily at {{time}}. Bank credit time may vary.", { time: settleTime }) : displayText("Your eligible earnings are transferred daily. Bank credit time may vary.")}</p>
+            <p className="text-xs text-muted-foreground" data-testid="daily-supporting-text">{!bankReady ? displayText("Add a bank account to receive earnings.") : settleTime ? displayText("Your eligible earnings are transferred daily at {{time}}. Bank credit time may vary.", { time: settleTime }) : displayText("Your eligible earnings are transferred daily. Bank credit time may vary.")}</p>
           </div>
         </div>
       )}

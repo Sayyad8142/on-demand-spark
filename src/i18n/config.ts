@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
+import { upiOnboardingMessages } from './upiOnboardingMessages';
 import { bankOnboardingMessages } from './bankOnboardingMessages';
 import { bankScanMessages } from './bankScanMessages';
 import { bankSelfServiceMessages } from './bankSelfServiceMessages';
@@ -26,7 +27,7 @@ const files: Record<Lazy, () => Promise<{ default: Record<string, unknown> }>> =
   te: () => import('./locales/te.json'),
 };
 const extras = (code: 'en' | Lazy) => ({
-  ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
+  ...upiOnboardingMessages[code], ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
   ...bankSelfServiceMessages[code], ...payoutV2Messages[code], ...bankScanMessages[code],
 });
 
