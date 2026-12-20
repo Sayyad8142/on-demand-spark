@@ -1,0 +1,192 @@
+{
+  "policy_version": "smart_booking_v2",
+  "contract_version": "worker-smart-payout-v2.1",
+  "worker_id": "sample-a",
+  "revision": "processing-snapshot-1",
+  "server_timestamp": "2026-12-20T04:30:00.000Z",
+  "response_expires_at": "2026-12-20T04:35:00.000Z",
+  "feature_active": true,
+  "upi_active": false,
+  "upi_collection_authorized": false,
+  "payment_method": "upi",
+  "current_payout_plan": "weekly_upi",
+  "lifetime_eligible_booking_count": 11,
+  "history_certified": true,
+  "instant_booking_opportunities_used": 3,
+  "instant_booking_opportunities_remaining": 0,
+  "daily_stage_booking_opportunities_remaining": 0,
+  "actual_successful_payout_count": 1,
+  "pending_payment_count": 0,
+  "earnings_by_settlement_classification": {
+    "daily_upi": 24000,
+    "weekly_upi": 24000
+  },
+  "financial_summary": {
+    "pending_paise": 0,
+    "processing_paise": 48000,
+    "paid_paise": 32000,
+    "held_paise": 0
+  },
+  "payment_status": "processing",
+  "next_processing_timestamp": null,
+  "bank_status": {
+    "ocr_scanned": false,
+    "format_validated": false,
+    "document_submitted": false,
+    "document_accepted": false,
+    "ownership_accepted": false,
+    "beneficiary_registered": false,
+    "bank_eligible": false,
+    "review_pending": false,
+    "correction_required": false
+  },
+  "upi_status": "accepted",
+  "worker_action_required": null,
+  "hold_reason": null,
+  "message_key": "payout.smart_v2.preview_only",
+  "passbook_grace": {
+    "approved": false,
+    "deadline": null
+  },
+  "settlement_obligations": [],
+  "booking_earnings": [
+    {
+      "booking_id": "DEMO-101",
+      "ordinal": 10,
+      "completed_at": "2026-12-19T17:10:00+05:30",
+      "amount_paise": 24000,
+      "classification": "daily_upi",
+      "expected_processing_at": null,
+      "payout_status": "processing",
+      "hold_reason": null
+    },
+    {
+      "booking_id": "DEMO-102",
+      "ordinal": 11,
+      "completed_at": "2026-12-19T18:30:00+05:30",
+      "amount_paise": 24000,
+      "classification": "weekly_upi",
+      "expected_processing_at": null,
+      "payout_status": "processing",
+      "hold_reason": null
+    }
+  ],
+  "payment_history": [
+    {
+      "id": "DEMO-PAY-1",
+      "amount_paise": 48000,
+      "status": "processing",
+      "method": "upi",
+      "created_at": "2026-12-19T20:00:00+05:30",
+      "cycle_at": "2026-12-20T20:00:00+05:30",
+      "provider_reference": "DEMO-REFERENCE-NOT-A-TRANSFER",
+      "utr": null,
+      "included_bookings": [
+        {
+          "booking_id": "DEMO-101",
+          "amount_paise": 24000,
+          "classification": "daily_upi"
+        },
+        {
+          "booking_id": "DEMO-102",
+          "amount_paise": 24000,
+          "classification": "weekly_upi"
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "bookings": {
+      "next_cursor": null
+    },
+    "payments": {
+      "next_cursor": null
+    }
+  },
+  "notification_events": [
+    {
+      "event_id": "DEMO-NOTICE-0",
+      "message_key": "advance",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-1",
+      "message_key": "first",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-2",
+      "message_key": "last",
+      "remaining": 1,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-3",
+      "message_key": "daily_entered",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-4",
+      "message_key": "approaching_weekly",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-5",
+      "message_key": "weekly_entered",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-6",
+      "message_key": "soon",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-7",
+      "message_key": "bank_activated",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-8",
+      "message_key": "grace_reminder",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-9",
+      "message_key": "approval_pending",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-10",
+      "message_key": "processing",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-11",
+      "message_key": "paid",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-12",
+      "message_key": "failed",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    },
+    {
+      "event_id": "DEMO-NOTICE-13",
+      "message_key": "returned",
+      "remaining": 2,
+      "occurred_at": "2026-12-20T10:00:00+05:30"
+    }
+  ]
+}

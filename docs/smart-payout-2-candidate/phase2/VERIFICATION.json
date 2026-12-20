@@ -1,0 +1,48 @@
+{
+  "apk": {
+    "application_id": "app.didisnow.worker.smartpayoutcandidate",
+    "label": "Didi Payout Preview",
+    "version": "10.0.11 (111)",
+    "sha256": "fb27d6d710884759148f04de6ed42501873e842082824867b53dccd3a40aa699",
+    "signature": "Android Debug verified",
+    "native_tests": 167,
+    "native_suites": 23,
+    "native_failures": 0,
+    "native_errors": 0
+  },
+  "focused_tests": 133,
+  "production_and_candidate_builds": "passed",
+  "typescript": "build OK",
+  "focused_lint": "passed",
+  "independent_review": "one medium finding corrected; combined cross-view test passed",
+  "browser": {
+    "languages": [
+      "en",
+      "hi",
+      "te"
+    ],
+    "widths": [
+      1280,
+      360,
+      320
+    ],
+    "network_isolation": "no production financial requests or mutation calls",
+    "real_preferences": "unchanged",
+    "voice": "simulated browser engine only",
+    "physical_device": "none attached",
+    "normal_worker_screen": "passed, including sample query params unable to activate candidate",
+    "simulated_voice_checks": 18
+  },
+  "production_rpc_called": false,
+  "production_changes": false,
+  "final_full_regression": {
+    "files": 222,
+    "tests": 2266,
+    "result": "passed"
+  },
+  "fixture_origin": {
+    "admin_provided": "unchanged synthetic inactive rehearsal evidence",
+    "worker_proposed": "12 additive examples, not Admin approved"
+  },
+  "contract_adoption": "NO-GO: missing additive fields, original-classification upgrade conflict and unresolved state/cursor semantics"
+}

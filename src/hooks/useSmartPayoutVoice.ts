@@ -5,15 +5,18 @@ import { createGuidePlayer, defaultGuideEngines, type SpeechEngine, type GuideSt
 import { getWorkState } from '@/lib/workStateStore';
 import { isSafeToInterrupt } from '@/lib/workSafety';
 import { subscribeCriticalOperations } from '@/lib/criticalOperations';
-import { SMART_PAYOUT_CANDIDATE, type SmartPayout } from '@/lib/smartPayout';
-import { smartText, type SmartLanguage } from '@/i18n/smartPayoutMessages';
+import { SMART_PAYOUT_CANDIDATE, earliestSettlement, type SmartPayout } from '@/lib/smartPayout';
+import { smartText, smartDate, type SmartLanguage } from '@/i18n/smartPayoutMessages';
 export function payoutGuidance(s: SmartPayout, lang: SmartLanguage) {
   const t = (k: Parameters<typeof smartText>[0], values?: Record<string,string|number>) => smartText(k, lang, values);
-  if (s.plan === 'upi_instant') return `${t('upiHelp')} ${t('instantLeft', { n: s.instant_opportunities_remaining })}`;
-  if (s.plan === 'upi_daily') return `${t('upi_daily')}. ${t('weeklyLeft', { n: s.bookings_before_weekly })} ${t('upgradeHelp')}`;
-  if (s.plan === 'upi_weekly') return `${t('upi_weekly')}. ${t('upgradeHelp')}`;
-  if (s.plan === 'bank_daily') return `${t('bankHelp')} ${t('bankQualifier')}`;
-  return t(s.bank_status === 'checking' ? 'checking' : 'missing');
+  const next = earliestSettlement(s);
+  const plan = s.plan === 'upi_instant' ? `${t('upi_instant')}. ${t('instantLeft', { n: s.instant_opportunities_remaining })} ${t('nextOpportunity')}.`
+    : s.plan === 'upi_daily' ? `${t('upi_daily')}. ${t('weeklyLeft', { n: s.bookings_before_weekly })}`
+    : s.plan === 'upi_weekly' ? `${t('upi_weekly')}. ${t('weeklyUpgrade')}`
+    : s.plan === 'bank_daily' ? `${t('bank_daily')}. ${t('bankHelp')}` : t('missing');
+  const schedule = next ? `${t('next')}: ${smartDate(next, lang)}. ${t('credit')}` : s.payment_status === 'scheduled' ? (s.plan === 'upi_instant' ? '' : t('noTime')) : t(s.payment_status);
+  const review = s.bank_status === 'checking' ? t('checking') : '';
+  return `${plan} ${schedule} ${review} ${s.plan === 'upi_daily' ? t('upgradeHelp') : ''}`.trim();
 }
 /** Tap-only; no generated audio, channel edits, notifications or recording. */
 export function useSmartPayoutVoice(s: SmartPayout | undefined, lang: SmartLanguage, account: string, engines?: SpeechEngine[]) {

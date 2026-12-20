@@ -1,3 +1,9 @@
+# Smart Payout 2.0 — Phase 2
+- [x] Align typed adapter with attached Admin contract; document additive gaps and inactive fallback.
+- [x] Correct next-booking thresholds, obligations, combined history, grace and translated voice/notification previews.
+- [x] Verify 133 focused tests, 222 files/2,266 full regressions, en/hi/te mobile and production isolation, 167 native tests and separate debug APK; deliver evidence.
+- [ ] Adoption waits on final Admin contract, owner authorization and physical Android/provider verification.
+
 # Smart Payout System 2.0 — isolated candidate
 - [x] Read Admin snapshot (no three-stage contract) and prepare gated mock-only signup, plan, booking/history and language screens.
 - [x] Test strict display contract, countdown, audio interruption, boundaries, account switching; full regression 221 files/2,201 tests.

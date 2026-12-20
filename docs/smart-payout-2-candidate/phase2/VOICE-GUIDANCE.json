@@ -1,0 +1,37 @@
+{
+  "stage-0": {
+    "en": "Instant payouts. 3 instant booking payouts remaining. Next instant booking opportunity.",
+    "hi": "तुरंत भुगतान. 3 तुरंत बुकिंग भुगतान बाकी हैं। अगली तुरंत बुकिंग भुगतान का मौका.",
+    "te": "తక్షణ చెల్లింపులు. 3 తక్షణ బుకింగ్ చెల్లింపులు మిగిలి ఉన్నాయి. తదుపరి తక్షణ బుకింగ్ అవకాశం."
+  },
+  "stage-3": {
+    "en": "Daily payouts — 8 PM. 7 bookings remaining before weekly payouts. Next processing: Sun, 20 Dec, 8:00 pm IST. Processing time is not a promise of bank credit.  Update your bank account and passbook.",
+    "hi": "रोज़ UPI भुगतान — रात 8 बजे. साप्ताहिक भुगतान से पहले 7 बुकिंग बाकी हैं। अगली प्रोसेसिंग: रवि, 20 दिस॰, 8:00 pm IST. प्रोसेसिंग समय बैंक में पैसे आने की गारंटी नहीं है।  बैंक खाता और पासबुक अपडेट करें।",
+    "te": "రోజువారీ UPI చెల్లింపులు — రాత్రి 8 గంటలకు. వారపు చెల్లింపులకు ముందు 7 బుకింగ్‌లు మిగిలి ఉన్నాయి. తదుపరి ప్రాసెసింగ్: 20 డిసెం, ఆది 8:00 PM IST. ప్రాసెసింగ్ సమయం బ్యాంకులో జమ అయ్యే హామీ కాదు.  మీ బ్యాంకు ఖాతా మరియు పాస్‌బుక్‌ను నవీకరించండి."
+  },
+  "stage-10": {
+    "en": "Weekly payouts — Saturday, 8 PM. Update your bank account and passbook to receive daily payouts. Next processing: Sat, 26 Dec, 8:00 pm IST. Processing time is not a promise of bank credit.",
+    "hi": "साप्ताहिक UPI भुगतान — शनिवार, रात 8 बजे. रोज़ भुगतान पाने के लिए बैंक खाता और पासबुक अपडेट करें। अगली प्रोसेसिंग: शनि, 26 दिस॰, 8:00 pm IST. प्रोसेसिंग समय बैंक में पैसे आने की गारंटी नहीं है।",
+    "te": "వారపు UPI చెల్లింపులు — శనివారం, రాత్రి 8 గంటలకు. రోజువారీ చెల్లింపులు పొందడానికి మీ బ్యాంకు ఖాతా మరియు పాస్‌బుక్‌ను నవీకరించండి. తదుపరి ప్రాసెసింగ్: 26 డిసెం, శని 8:00 PM IST. ప్రాసెసింగ్ సమయం బ్యాంకులో జమ అయ్యే హామీ కాదు."
+  },
+  "bank": {
+    "en": "Daily bank payouts — 8 PM. Your eligible earnings are processed every day. Next processing: Sun, 20 Dec, 8:00 pm IST. Processing time is not a promise of bank credit.",
+    "hi": "रोज़ बैंक भुगतान — रात 8 बजे. आपकी पात्र कमाई रोज़ प्रोसेस होती है। अगली प्रोसेसिंग: रवि, 20 दिस॰, 8:00 pm IST. प्रोसेसिंग समय बैंक में पैसे आने की गारंटी नहीं है।",
+    "te": "రోజువారీ బ్యాంకు చెల్లింపులు — రాత్రి 8 గంటలకు. మీ అర్హమైన ఆదాయం ప్రతిరోజూ ప్రాసెస్ అవుతుంది. తదుపరి ప్రాసెసింగ్: 20 డిసెం, ఆది 8:00 PM IST. ప్రాసెసింగ్ సమయం బ్యాంకులో జమ అయ్యే హామీ కాదు."
+  },
+  "checking": {
+    "en": "Weekly payouts — Saturday, 8 PM. Update your bank account and passbook to receive daily payouts. Next processing: Sun, 20 Dec, 8:00 pm IST. Processing time is not a promise of bank credit. Your bank details are being checked.",
+    "hi": "साप्ताहिक UPI भुगतान — शनिवार, रात 8 बजे. रोज़ भुगतान पाने के लिए बैंक खाता और पासबुक अपडेट करें। अगली प्रोसेसिंग: रवि, 20 दिस॰, 8:00 pm IST. प्रोसेसिंग समय बैंक में पैसे आने की गारंटी नहीं है। आपके बैंक विवरण जाँचे जा रहे हैं।",
+    "te": "వారపు UPI చెల్లింపులు — శనివారం, రాత్రి 8 గంటలకు. రోజువారీ చెల్లింపులు పొందడానికి మీ బ్యాంకు ఖాతా మరియు పాస్‌బుక్‌ను నవీకరించండి. తదుపరి ప్రాసెసింగ్: 20 డిసెం, ఆది 8:00 PM IST. ప్రాసెసింగ్ సమయం బ్యాంకులో జమ అయ్యే హామీ కాదు. మీ బ్యాంకు వివరాలు పరిశీలనలో ఉన్నాయి."
+  },
+  "approval_pending": {
+    "en": "Weekly payouts — Saturday, 8 PM. Update your bank account and passbook to receive daily payouts. Payment awaiting RazorpayX approval",
+    "hi": "साप्ताहिक UPI भुगतान — शनिवार, रात 8 बजे. रोज़ भुगतान पाने के लिए बैंक खाता और पासबुक अपडेट करें। भुगतान RazorpayX की मंज़ूरी का इंतज़ार कर रहा है",
+    "te": "వారపు UPI చెల్లింపులు — శనివారం, రాత్రి 8 గంటలకు. రోజువారీ చెల్లింపులు పొందడానికి మీ బ్యాంకు ఖాతా మరియు పాస్‌బుక్‌ను నవీకరించండి. చెల్లింపు RazorpayX ఆమోదం కోసం వేచి ఉంది"
+  },
+  "delayed": {
+    "en": "Weekly payouts — Saturday, 8 PM. Update your bank account and passbook to receive daily payouts. Payment is delayed. Check its latest status.",
+    "hi": "साप्ताहिक UPI भुगतान — शनिवार, रात 8 बजे. रोज़ भुगतान पाने के लिए बैंक खाता और पासबुक अपडेट करें। भुगतान में देर है। नई स्थिति देखें।",
+    "te": "వారపు UPI చెల్లింపులు — శనివారం, రాత్రి 8 గంటలకు. రోజువారీ చెల్లింపులు పొందడానికి మీ బ్యాంకు ఖాతా మరియు పాస్‌బుక్‌ను నవీకరించండి. చెల్లింపు ఆలస్యమైంది. తాజా స్థితిని చూడండి."
+  }
+}

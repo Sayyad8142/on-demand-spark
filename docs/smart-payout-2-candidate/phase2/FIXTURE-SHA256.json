@@ -1,0 +1,23 @@
+{
+  "fixtures/admin-provided-worker.json": "24ee9b9f8299c308a7e1d586e8a4bdb37ba4e9ae3c0eefde71668a9aad8a3afe",
+  "fixtures/worker-proposed-approval_pending.json": "34a6379c42a9c7073de8739c1952b2cb10bbf4ca7d35a627903fc875377495d8",
+  "fixtures/worker-proposed-bank.json": "16052433d8f954a267fb9fbd1ab27601756e17408a3c14145615955ecf5d824d",
+  "fixtures/worker-proposed-combined.json": "896b4c2d36130189961e990a08c17dcf8a5f323d90ed9726a7fa1cb0d9f82f0b",
+  "fixtures/worker-proposed-failed.json": "53eb27f73cd956f6c3732f76b46d0af0956b13bd14f572495fd07406bbc6903b",
+  "fixtures/worker-proposed-grace.json": "6765d326096be6a341629f33fa795d5db79dc3a8166fff132009821afb0aa839",
+  "fixtures/worker-proposed-historical.json": "14aee81c175082b48cdf87bd292a6e627e000adfce71f925d1f506d0ef1e32dc",
+  "fixtures/worker-proposed-processing.json": "82e7df61266b084ddf1669c2daf1044dc1492215ecc4bafc06428c5229079d2f",
+  "fixtures/worker-proposed-returned.json": "6c1675e2686bf7408d257a3d338cfa38c465bf746212728625f3378690945bfe",
+  "fixtures/worker-proposed-stage-0.json": "d51fff091fb709dec1f95e909954d87e152f0c1b7f7a1d33cc2776f7f58a4962",
+  "fixtures/worker-proposed-stage-10.json": "f71296a3e89146b4de5641366e15b653cf452746e3c3f0d017eb97e503dc1363",
+  "fixtures/worker-proposed-stage-3.json": "77512a0cbff3710665d2c6f026cc93da74d633e1c7200b9b925a4b92dda458e7",
+  "fixtures/worker-proposed-weekly.json": "131e7d0eb340b9a47aebedcbe4f1661a7702b14f619c29c650b39a7e440e5542",
+  "source/isolation-check.py": "5b2c9732318fc4b54bb1ea9c96a9ff4fe578b1187d7c384c0fc5264773e5312b",
+  "source/mobile-check.py": "f3973e628fb4720e0bdc63b0f057b58339b9abe159c6f496679131ac8ebaf5b3",
+  "source/normal-worker-check.py": "a6fc17a3b6eebbb0d0808c4ba878bbdbffe902f5e1093979286ad946d0b60fbb",
+  "source/notice-check.py": "ccfba556a631daeaadc21704aa431ba30ffe57ee7b8dca50c5c7e711d79710fa",
+  "source/smartPayout.ts": "b77cd91706b27c2cc05f0556e1671770c8599070c3583273101612b541d90d3b",
+  "source/smartPayoutAdmin.test.ts": "b98560c9e689584553e699ba96cb55fab6021aa630466c5aef14f74dacdaf299",
+  "source/smartPayoutAdmin.ts": "ff731dfa9e17581964a05bcf1bbdd64630a17ffdb40db587c6a37aa2f1156c7b",
+  "source/smartPayoutFixtures.ts": "0b6634bd3f370a1aaeb59aa75a937c164f8c281f1321f7ca06e06f558731f100"
+}

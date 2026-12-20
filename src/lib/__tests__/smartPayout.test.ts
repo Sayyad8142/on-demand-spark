@@ -4,12 +4,12 @@ import { parseSmartPayout, processingRemaining, progressSegments, SMART_PAYOUT_C
 import { smartDate, smartText } from '@/i18n/smartPayoutMessages';
 describe('Smart payout proposal is display only', () => {
   it('is OFF in the ordinary test build', () => expect(SMART_PAYOUT_CANDIDATE).toBe(false));
-  it.each(scenarios)('accepts labelled %s fixtures', async name => expect((await readSmartFixture(name, 'a')).account_key).toBe('a'));
+  it.each(scenarios.filter(x=>!x.startsWith('contract-')))('accepts labelled %s fixtures', async name => expect((await readSmartFixture(name, 'a')).account_key).toBe('a'));
   it.each([0,1,2,3,4,9,10,11,12])('validates backend booking threshold %i without using success counts', async n => {
-    const base = await readSmartFixture('instant', 'a'); const plan = n <= 3 ? 'upi_instant' : n <= 10 ? 'upi_daily' : 'upi_weekly';
-    const s = parseSmartPayout({ ...base, plan, eligible_completed_bookings: n, instant_opportunities_remaining: Math.max(0,3-n), bookings_before_weekly: Math.max(0,10-n) }, 'a');
+    const base = await readSmartFixture('instant', 'a'); const plan = n < 3 ? 'upi_instant' : n < 10 ? 'upi_daily' : 'upi_weekly';
+    const s = parseSmartPayout({ ...base, plan, eligible_completed_bookings: n, instant_opportunities_remaining: Math.max(0,3-n), bookings_before_weekly: n < 3 ? 7 : Math.max(0,10-n) }, 'a');
     expect(progressSegments(s).filter(x => x.filled)).toHaveLength(Math.min(10,n));
-    expect(() => parseSmartPayout({ ...s, plan: n <= 3 ? 'upi_daily' : 'upi_instant' }, 'a')).toThrow();
+    expect(() => parseSmartPayout({ ...s, plan: n < 3 ? 'upi_daily' : 'upi_instant' }, 'a')).toThrow();
   });
   it.each([0,3,4,10,11,100])('bank stage is independent of booking count %i', async n => { const s = await readSmartFixture('bank','a'); expect(parseSmartPayout({ ...s, eligible_completed_bookings:n },'a').plan).toBe('bank_daily'); });
   it('requires accepted bank AND passbook AND backend eligibility', async () => { const s = await readSmartFixture('bank','a'); for (const patch of [{ bank_status:'checking' },{ passbook_status:'checking' },{ bank_daily_eligible:false }]) expect(() => parseSmartPayout({ ...s,...patch },'a')).toThrow(); });
