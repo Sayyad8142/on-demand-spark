@@ -1,0 +1,14 @@
+{
+  "files": 189,
+  "all_byte_identical": true,
+  "native_harness_packaged": true,
+  "sha256": "fd72a28f85c8c432bec5c00d6b4d6877935aff143193bb8702bd062fa5b22b7f",
+  "bytes": 57889875,
+  "native_suites": 23,
+  "native": {
+    "tests": 167,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

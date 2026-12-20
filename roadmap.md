@@ -1,3 +1,9 @@
+# Smart Payout 2.0 — final acceptance and freeze
+- [x] Verify Admin final package hashes, unchanged original/additional sources and exact optional definitions.
+- [x] Adopt eight closure inputs and five strict opt-in capability examples; preserve design and production isolation.
+- [x] Final 64+5 schema inputs, 122 Admin tests, 371 focused/2,504 full Worker tests, 167 native tests, both builds, 175+175 browser checks and signed separate APK passed; deliver final report/checklist/checksum. Feature development frozen.
+- [ ] Physical acceptance and independent release approvals wait on authorized devices/staging and owner evidence.
+
 # Smart Payout 2.0 — Phase 4
 - [x] Inspect latest Admin manifest and unchanged 37 original fixtures.
 - [x] Adopt 19 labelled active fixtures and exact adapter; all 56 exact schemas/semantics verified; document only genuine gaps.

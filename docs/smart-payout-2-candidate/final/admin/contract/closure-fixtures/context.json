@@ -1,0 +1,23 @@
+{
+  "synthetic_only": true,
+  "hosted_activation": false,
+  "expired_response_elapsed_ms": 120000,
+  "expected_account_key": "synthetic_session_bound_key_00000000",
+  "pagination": {
+    "first": "paginated-membership-off-booking-page-page-1",
+    "continuation_request": {
+      "p_booking_cursor": 3,
+      "p_payment_cursor": "00000000-0000-4000-8000-000000000800",
+      "p_revision": "closure-pagination-1",
+      "p_limit": 2
+    },
+    "continuation_files_are_alternatives": true
+  },
+  "consolidation_permission": "fictional specification only; owner approval still required",
+  "destinations": {
+    "00000000-0000-4000-8000-000000000910": "synthetic-bank-version-1",
+    "00000000-0000-4000-8000-000000000909": "synthetic-original-upi-version-1",
+    "00000000-0000-4000-8000-000000000908": "synthetic-original-upi-version-1"
+  },
+  "unknown_destination_rerouted": false
+}

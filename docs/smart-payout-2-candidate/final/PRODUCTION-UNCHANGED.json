@@ -1,0 +1,62 @@
+{
+  "baseline": "456855a6",
+  "checked_files": [
+    {
+      "file": "src/main.tsx",
+      "sha256": "9e9100cec68a270ea4f38405a3a923cf32d64e59dc405df9ef79ceca974a6a4a",
+      "unchanged": true
+    },
+    {
+      "file": "src/App.tsx",
+      "sha256": "01ee63f909c5c892c0d82bcb40d47f0631b60ee6232869d96bd8c64adc872e53",
+      "unchanged": true
+    },
+    {
+      "file": "src/pages/Earnings.tsx",
+      "sha256": "2a414eaf506f7fa548ba7e28f4f65e4b50ed2287e53f80a77af978a132ea0cbf",
+      "unchanged": true
+    },
+    {
+      "file": "src/pages/AccountDetails.tsx",
+      "sha256": "1202c85409cf891540069190419ac7be5904ef1ccac17a143214df1b3f7f3848",
+      "unchanged": true
+    },
+    {
+      "file": "src/hooks/useBankDetails.ts",
+      "sha256": "7b4650d28b1ddd3be3e047b8ed4355e0db96bc09be1355dca6b002478bb890e9",
+      "unchanged": true
+    },
+    {
+      "file": "src/hooks/useWorkerPayouts.ts",
+      "sha256": "8d513f2a2872aaa9c2e30b788905d8bb6d5095c19a53659f39cd697b309cdbca",
+      "unchanged": true
+    },
+    {
+      "file": "src/lib/payoutRefresh.ts",
+      "sha256": "2c3fde0365617d3cf890506f7bce859397a87dfe2c1f46b1ed46518f08db87e0",
+      "unchanged": true
+    },
+    {
+      "file": "android/app/src/main/java/app/didisnow/worker/MainActivity.kt",
+      "sha256": "4ffd8aa39f3ccb9df766e07c07f8c2fcece810f63d722f6c3bbf6530fd855bfb",
+      "unchanged": true
+    },
+    {
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "sha256": "f8e09aad7d37a00580ff5fe7d25f694f728c9da51c3b2a10d73c8655a4361b6a",
+      "unchanged": true
+    },
+    {
+      "file": "android/app/build.gradle",
+      "sha256": "9440783511f890141c833a4d537f89bc18df007c9ca3107e24f47d8c569cec79",
+      "unchanged": true
+    },
+    {
+      "file": "capacitor.config.ts",
+      "sha256": "adba90fb078c891fb27f8f816192748cc16cd247f56844b4f0ee1ef6aea30d24",
+      "unchanged": true
+    }
+  ],
+  "android_tree_byte_unchanged": true,
+  "production_transport_configuration_unchanged": true
+}

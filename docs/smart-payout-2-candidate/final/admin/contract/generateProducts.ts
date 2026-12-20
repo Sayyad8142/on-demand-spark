@@ -1,0 +1,15 @@
+import { readFileSync,writeFileSync } from 'node:fs';
+import {z} from 'zod';
+import {capability,negotiatedFinancialSchema,validateNegotiatedFinancial} from './productCapabilities';
+const dir=new URL('./',import.meta.url);
+const base=JSON.parse(readFileSync(new URL('./closure-fixtures/paginated-membership-off-booking-page-page-1.json',dir),'utf8'));
+const make=()=>({...structuredClone(base),capabilities:[capability],product_fields:{references:[],grace:{status:'not_approved',deadline:null,reminder_days:[],approval_revision:null},notifications:[]}});
+const fixtures:Record<string,any>={not_approved:make(),grace_active:make(),grace_expired_review:make(),verified_reference:make(),notification_preview:make()};
+fixtures.grace_active.product_fields.grace={status:'active',deadline:'2027-01-19T08:00:00Z',reminder_days:[15,7,3,1],approval_revision:'synthetic-only-policy-1'};
+fixtures.grace_expired_review.product_fields.grace={status:'expired_review',deadline:'2026-12-19T08:00:00Z',reminder_days:[15,7,3,1],approval_revision:'synthetic-only-policy-1'};
+fixtures.verified_reference.product_fields.references=[{payment_id:base.payments[0].id,kind:'utr',value:'SYNTHETIC-VERIFIED-UTR',verified_at:'2026-12-19T12:00:00Z'}];
+fixtures.notification_preview.product_fields.notifications=[{event_id:'00000000-0000-4000-8000-000000000999',dedupe_id:'synthetic-payment-transition-1',account_key:base.account_key,data_revision:base.revision,kind:'payment_paid',localization_key:'smart.payment_paid',at:base.server_now,expires_at:base.valid_until,delivery_authorized:false,parameters:{amount_paise:17900}}];
+for(const c of Object.values(fixtures))validateNegotiatedFinancial(c,c.account_key,[capability]);
+writeFileSync(new URL('negotiated-product.schema.json',dir),JSON.stringify(z.toJSONSchema(negotiatedFinancialSchema,{target:'draft-2020-12'}),null,2)+'\n');
+writeFileSync(new URL('negotiated-product.fixtures.json',dir),JSON.stringify({synthetic_only:true,hosted_activation:false,fixtures},null,2)+'\n');
+console.log('5 strict optional product fixtures; delivery remains OFF');

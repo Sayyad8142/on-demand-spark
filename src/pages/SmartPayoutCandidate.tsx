@@ -1,4 +1,4 @@
-import { previewGrace, previewNotices, releaseSupports, smartReleaseConfigurations, type SmartRelease } from '@/lib/smartPayoutPreviewSupport';
+import { previewGrace, previewNotices, previewProductNotices, releaseSupports, smartReleaseConfigurations, type SmartRelease } from '@/lib/smartPayoutPreviewSupport';
 import { SmartPreviewExtras, SmartSyntheticAlertControl } from '@/components/payouts/smart/SmartPreviewExtras';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import i18n from '@/i18n/config';
-import { readSmartContractFixture, scenarios, fixtureName, type Scenario } from '@/lib/smartPayoutFixtures';
+import { readSmartContractFixture, scenarios, fixtureName, closureFirst, type Scenario } from '@/lib/smartPayoutFixtures';
 import { processingRemaining } from '@/lib/smartPayout';
 import { smartText, type SmartLanguage, type SmartMessage } from '@/i18n/smartPayoutMessages';
 import { SmartNextSettlement, PayoutPlanCard, PayoutBalances, BankUpgrade, CompletedPayoutBookings, SmartPaymentHistory } from '@/components/payouts/smart/SmartPayoutViews';
@@ -40,8 +40,11 @@ export function SmartPayoutCandidateScreen() {
   const s = result && result.kind !== 'fallback' ? result.data : undefined;
   const elapsedMs = (result?.kind === 'preview' ? result.fixtureElapsedMs : 0) + Math.max(0, performance.now() - (query.data?.receivedAt ?? performance.now()));
   const remaining = s ? processingRemaining(s, elapsedMs) : null;
-  const grace = s ? previewGrace(scenario, s.server_now, elapsedMs) : {kind:'unavailable' as const};
+  const products = result?.kind === 'preview' ? result.products : undefined;
+  const grace = s ? previewGrace(scenario, s.server_now, elapsedMs, products) : {kind:'unavailable' as const};
   const notices = s ? previewNotices(s.account_key, s.server_now, elapsedMs) : [];
+  const productNotices = s && products ? previewProductNotices(products,s.account_key,s.revision,s.server_now,elapsedMs) : [];
+  const hasContinuation = scenario === 'active:page_one' || scenario === closureFirst;
   const releaseAllowed = !s || releaseSupports(s,release);
   const refreshed = useRef<string|null>(null);
   const { refetch, isFetching, dataUpdatedAt } = query;
@@ -69,10 +72,10 @@ export function SmartPayoutCandidateScreen() {
       {tab === 'signup' && <SmartSignupPreview key={`${account}:${scenario}:${release}`} lang={lang} showUpi={release==='upi'} upiAuthorized={release==='upi'&&s.upi_collection_authorized} onSkip={() => { setParams(prev => { const next = new URLSearchParams(prev); next.set('scenario', 'no-method'); next.set('tab', 'earnings'); return next; }, { replace: true }); }} />}
       {tab === 'bookings' && <CompletedPayoutBookings data={s} lang={lang} />}
       {tab === 'history' && <SmartPaymentHistory data={s} lang={lang} />}
-      {(tab === 'bookings' && s.pagination.bookings_next || tab === 'history' && s.pagination.payments_next) && <div className="space-y-2"><p role="status">{t(scenario==='active:page_one'?'emptyContinuation':'fixturePageOnly')}</p>{scenario==='active:page_one'&&page==='first'&&<Button variant="outline" onClick={()=>choose('page','same')}>{t('loadMore')}</Button>}</div>}
-      {tab === 'notifications' && <section className="space-y-4"><h2 className="text-xl font-semibold">{t('notifications')}</h2><p>{t('notice')}</p>{notices.length?notices.map(n=><article key={n.id} data-testid="synthetic-notice" className="border-b border-border pb-3"><p>{t(n.key as SmartMessage, {n:n.remaining??t('unavailableValue')})}</p><p className="text-xs text-muted-foreground">{n.id} · Delivery OFF</p></article>):<p>{t('noticesUnavailable')}</p>}</section>}
+      {(tab === 'bookings' && s.pagination.bookings_next || tab === 'history' && s.pagination.payments_next) && <div className="space-y-2"><p role="status">{t(scenario===closureFirst?'closureContinuation':scenario==='active:page_one'?'emptyContinuation':'fixturePageOnly')}</p>{hasContinuation&&page==='first'&&<Button variant="outline" onClick={()=>choose('page','same')}>{t('loadMore')}</Button>}</div>}
+      {tab === 'notifications' && <section className="space-y-4"><h2 className="text-xl font-semibold">{t('notifications')}</h2><p>{t('notice')}</p>{products?productNotices.length?productNotices.map(n=><article key={n.dedupe_id} data-testid="synthetic-notice" className="border-b border-border pb-3"><p>{t(n.localization_key, {amount:n.parameters.amount_paise===undefined?t('unavailableValue'):new Intl.NumberFormat(`${lang}-IN`,{style:'currency',currency:'INR'}).format(n.parameters.amount_paise/100),n:n.parameters.remaining_days??t('unavailableValue')})}</p><p className="text-xs text-muted-foreground">{n.dedupe_id} · Delivery OFF</p></article>):<p>{t('noticesUnavailable')}</p>:notices.length?notices.map(n=><article key={n.id} data-testid="synthetic-notice" className="border-b border-border pb-3"><p>{t(n.key as SmartMessage, {n:n.remaining??t('unavailableValue')})}</p><p className="text-xs text-muted-foreground">{n.id} · Delivery OFF</p></article>):<p>{t('noticesUnavailable')}</p>}</section>}
     </div>}
-    <details className="border-t border-border pt-4"><summary className="text-xs text-muted-foreground cursor-pointer">Test controls · Not worker-facing</summary><div className="space-y-3 pt-4"><div className="flex flex-wrap gap-2">{(['cashfree','upi'] as const).map(r=><Button key={r} variant="outline" onClick={()=>choose('release',r)}>{smartReleaseConfigurations[r].label}</Button>)}</div><SmartSyntheticAlertControl lang={lang}/>{scenario==='active:page_one'&&<Button variant="outline" onClick={()=>choose('page','changed')}>Simulate changed revision</Button>}<div className="flex flex-wrap gap-2">{scenarios.map(x => <Button key={x} size="sm" variant={x === scenario ? 'default' : 'outline'} onClick={() => choose('scenario', x)}>{x}</Button>)}</div><Button variant="outline" onClick={() => { setFailure(false); choose('account', account === 'sample-a' ? 'sample-b' : 'sample-a'); }}>Switch sample account</Button><p data-testid="sample-account" className="text-xs">{account}</p><Button variant="outline" onClick={() => setFailure(v => !v)}>{failure ? 'Restore sample service' : 'Simulate network failure'}</Button></div></details>
+    <details className="border-t border-border pt-4"><summary className="text-xs text-muted-foreground cursor-pointer">Test controls · Not worker-facing</summary><div className="space-y-3 pt-4"><div className="flex flex-wrap gap-2">{(['cashfree','upi'] as const).map(r=><Button key={r} variant="outline" onClick={()=>choose('release',r)}>{smartReleaseConfigurations[r].label}</Button>)}</div><SmartSyntheticAlertControl lang={lang}/>{hasContinuation&&<Button variant="outline" onClick={()=>choose('page','changed')}>Simulate changed revision</Button>}<div className="flex flex-wrap gap-2">{scenarios.map(x => <Button key={x} size="sm" className="h-auto min-h-9 whitespace-normal break-all max-w-full" variant={x === scenario ? 'default' : 'outline'} onClick={() => choose('scenario', x)}>{x}</Button>)}</div><Button variant="outline" onClick={() => { setFailure(false); choose('account', account === 'sample-a' ? 'sample-b' : 'sample-a'); }}>Switch sample account</Button><p data-testid="sample-account" className="text-xs">{account}</p><Button variant="outline" onClick={() => setFailure(v => !v)}>{failure ? 'Restore sample service' : 'Simulate network failure'}</Button></div></details>
   </div></main>;
 }
 export default function SmartPayoutCandidate() { return <BrowserRouter><SmartPayoutCandidateScreen /></BrowserRouter>; }

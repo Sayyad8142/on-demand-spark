@@ -1,0 +1,286 @@
+{
+  "package_version": "phase4-20261220.1",
+  "contract": "smart-payout-worker-v2",
+  "policy": "smart_booking_v2",
+  "rpc": "get_my_smart_payout_contract",
+  "worker_commit": "8ab8d340",
+  "admin_base": "70d1e5f4",
+  "files": [
+    {
+      "path": "MISSING-EARNING.md",
+      "sha256": "dac5a70b71d32d884e73611a160232e8d164d6d6b1df1d713283464d4bfb748e"
+    },
+    {
+      "path": "PASSBOOK-AUDIT.md",
+      "sha256": "c2b9522e4ba7ff7466ed03fd3a43e6931a837dbd06ca465ff83f78948519321b"
+    },
+    {
+      "path": "PRODUCT-FIELDS.md",
+      "sha256": "2e439f5adad6f219360af75d369d9c3a9997ce41183cf788adcfa2d18478489f"
+    },
+    {
+      "path": "READINESS.md",
+      "sha256": "f98522f7d6a21baf0050770149d505bcbe6d8a18db525fc50e0d5579c0af852a"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ff75548fe605f5550439b096a2578dbb79b11d1bbeeb3c9130fab147994d4e7d"
+    },
+    {
+      "path": "REPORT.md",
+      "sha256": "a3b924f91e5078b1df8772eccc34638e4ead5c492f964faf006c316b44523e5b"
+    },
+    {
+      "path": "RESTORE-OWNER-STEPS.md",
+      "sha256": "a6c0f288f1341ae78975dca0d7c0a9286d6d625e5c1f507b8bee3c066e96f434"
+    },
+    {
+      "path": "WORKER-COMPATIBILITY.md",
+      "sha256": "dcca0caa6a18d343ce7c108099900605f3a3b2c226ef348cb395c8b5dd4d3537"
+    },
+    {
+      "path": "contract/closure-fixtures/account-switching.json",
+      "sha256": "b422a0f089425c62bd9277fd2a46fed40636fe74885edbb88c93a3399654ba9a"
+    },
+    {
+      "path": "contract/closure-fixtures/bank-upgrade-weekly-original-daily-route-scheduled-spec-only.json",
+      "sha256": "ea67cbe4eeeeeb5621bf27b8380ca5706f42f76fbd08cea2718f733ea35e98fc"
+    },
+    {
+      "path": "contract/closure-fixtures/changed-revision-pagination-rejection.json",
+      "sha256": "c5ccb966c6b52b402912433a057b7c6801e1e8bf585c9b94ea1124d6df9e08a8"
+    },
+    {
+      "path": "contract/closure-fixtures/context.json",
+      "sha256": "aa89e1a33180b6cd85530937c54591809e5e71adf6bb2e9cbff4ba67cbbac2a4"
+    },
+    {
+      "path": "contract/closure-fixtures/expired-response.json",
+      "sha256": "28715eec9a9245d2895e32cc9eea7436763127e458e11a2a082125a8d75bcbae"
+    },
+    {
+      "path": "contract/closure-fixtures/fixtures.json",
+      "sha256": "878af5d86092ce1543c0a35289aa9949b0c66cd0bf0280185aeb17bf4b4c19c0"
+    },
+    {
+      "path": "contract/closure-fixtures/mixed-daily-weekly-saturday-payment.json",
+      "sha256": "7fbaab47903e5da9e7f86ef676cc05dc8337805fa8d5d4a03a2838d220bb2ff5"
+    },
+    {
+      "path": "contract/closure-fixtures/paginated-membership-off-booking-page-bookings-page-2.json",
+      "sha256": "e26c6ade655cbce44b7f0825c57fcedce1ae2caef2d429cd615c5a05c6f26a11"
+    },
+    {
+      "path": "contract/closure-fixtures/paginated-membership-off-booking-page-page-1.json",
+      "sha256": "28715eec9a9245d2895e32cc9eea7436763127e458e11a2a082125a8d75bcbae"
+    },
+    {
+      "path": "contract/closure-fixtures/paginated-membership-off-booking-page-payments-page-2.json",
+      "sha256": "e26c6ade655cbce44b7f0825c57fcedce1ae2caef2d429cd615c5a05c6f26a11"
+    },
+    {
+      "path": "contract/frozen-original/bank-correction-upi-preserved.json",
+      "sha256": "21061a3c74dd9fab6b9b0a1d63a5ff3753200ca0545919f9ab30743bc192e97e"
+    },
+    {
+      "path": "contract/frozen-original/bank-first-booking.json",
+      "sha256": "69931e3432a1b17fdc00c8073b06f2f42b7259b82df041306584010752e8001c"
+    },
+    {
+      "path": "contract/frozen-original/bank-review-upi-preserved.json",
+      "sha256": "6569ddfa1f6756b09de7a0ebde784996fddcfcc4fe277358200f42a2474d267e"
+    },
+    {
+      "path": "contract/frozen-original/bank-upgrade-original-classification.json",
+      "sha256": "cacdf773e310e31fab3c507a1ab445362adfba82eb9e8bd0ad071c47b709072f"
+    },
+    {
+      "path": "contract/frozen-original/cancelled-unsent-original.json",
+      "sha256": "24aa8033ea09356cafa28559f4967dc99113e76a62ed09720854d11651f035a3"
+    },
+    {
+      "path": "contract/frozen-original/collection-authorized-execution-off.json",
+      "sha256": "79ffaca2232714ad0bea4466838d546c98c92a57bf9b3616d07c275b0b655a03"
+    },
+    {
+      "path": "contract/frozen-original/completed-0.json",
+      "sha256": "5f69b496f12ba1ce20edcd47ce4ff98ad8d9e3bf24c1f346bd703b83a6d4f1cc"
+    },
+    {
+      "path": "contract/frozen-original/completed-1.json",
+      "sha256": "d7dd833c1ba633651abc1590b4e304a33bbef52be023659371fab45516c79524"
+    },
+    {
+      "path": "contract/frozen-original/completed-10.json",
+      "sha256": "e8b513919267e19d0b6c58828f4f3806d5559c65283bf58672ae646d54e307cd"
+    },
+    {
+      "path": "contract/frozen-original/completed-100.json",
+      "sha256": "548aa893ee97e5175e592d4a3bcc8b2414ba47447b84b02d999b5a430ce929fb"
+    },
+    {
+      "path": "contract/frozen-original/completed-11.json",
+      "sha256": "2ea310e64b5dafc97dfef79be1cfd502432915b2a9a9204ab151f9d0cb5db8ba"
+    },
+    {
+      "path": "contract/frozen-original/completed-2.json",
+      "sha256": "123b364d402c8fc8dbe3d807b4db06425f185d9853f674888f1f06fcf081f9bc"
+    },
+    {
+      "path": "contract/frozen-original/completed-3.json",
+      "sha256": "b786c908db8eac8afd5808b3116e2a4b7c214390a4e9f213b54134c519f213e0"
+    },
+    {
+      "path": "contract/frozen-original/completed-4.json",
+      "sha256": "c309d966183f9dd55fb19e1db1e10adafe4cd6279b39f167c2fb8809e3a0a4ad"
+    },
+    {
+      "path": "contract/frozen-original/completed-9.json",
+      "sha256": "b356e6431173bba20f9e4d87583bce261f4a68032107196237cddccf24489770"
+    },
+    {
+      "path": "contract/frozen-original/distinct-approved-retry-spec-only.json",
+      "sha256": "c00db9a081a282d1dc0a3ceb93fcc240d69e0256d5473278cd9d8b91952b9436"
+    },
+    {
+      "path": "contract/frozen-original/fixtures.json",
+      "sha256": "5271682555690dba8ead2d5b028f9de748007f66f3fc08e8624febd790f93d4d"
+    },
+    {
+      "path": "contract/frozen-original/future-approved-scheduled-spec-only.json",
+      "sha256": "0587c0f1e20cd2ec0c886aa014f3ad77c7b76341d75abb21e77e184df8fcab25"
+    },
+    {
+      "path": "contract/frozen-original/held.json",
+      "sha256": "cabbabc2a3744f365f5ac57a37d88c06dda81c250de1b918b10083f0e666bd47"
+    },
+    {
+      "path": "contract/frozen-original/historical-unresolved-7681.json",
+      "sha256": "b1c2dc7115bb47ee204527d090dec199eb0619e7d30426c34e44a1871176d0b8"
+    },
+    {
+      "path": "contract/frozen-original/manually_settled.json",
+      "sha256": "a7adec54f779d6da52d4624bdb5771deb57518ff309e3198f7371aeb315c7e2a"
+    },
+    {
+      "path": "contract/frozen-original/no-method.json",
+      "sha256": "af1bfc483cad0cda37089906be350f901cbd994dedf1398bdae20d1127160d69"
+    },
+    {
+      "path": "contract/frozen-original/owner-protected-911.json",
+      "sha256": "fec8896267f39b3e7a75e6138bc3becabcc9a551709d3e9c2ad694775751990b"
+    },
+    {
+      "path": "contract/frozen-original/paginated-membership-off-booking-page.json",
+      "sha256": "9a1740658184bfc50d784b087298376e895b7e4fd05f47020bfd1f7e202674b9"
+    },
+    {
+      "path": "contract/frozen-original/paid.json",
+      "sha256": "c3708d29d0390edc67de371292c14802f887dcef9266a73d50120e7ee476ffe1"
+    },
+    {
+      "path": "contract/frozen-original/payment-failed.json",
+      "sha256": "2051eade8e0aad74ceae3a1794ad9c5f8627e203def972bfba1f7dc2355635cf"
+    },
+    {
+      "path": "contract/frozen-original/payment-manually_settled.json",
+      "sha256": "b07b14fea7c6d5ab0effa593bf43aad096f8eeffea800800174967e37b44d396"
+    },
+    {
+      "path": "contract/frozen-original/payment-paid.json",
+      "sha256": "b50e2143e4eb02e0d6ef3c560a7a8a09399414be4e2e37627d573cf806240658"
+    },
+    {
+      "path": "contract/frozen-original/payment-pending_approval.json",
+      "sha256": "803214217615a4aeede146ade1bd53024be5b482053e183871bf5c97136ea38e"
+    },
+    {
+      "path": "contract/frozen-original/payment-prepared.json",
+      "sha256": "29560b7380a36dc2acbf30937d99a4c8dd926a24b50a6ec64dd4ad289cec1f33"
+    },
+    {
+      "path": "contract/frozen-original/payment-processing.json",
+      "sha256": "8b69e10e321ebc37607ac4471f4ebfd6c9f5b795ca56152cc70f1b0f3a4d77a1"
+    },
+    {
+      "path": "contract/frozen-original/payment-returned.json",
+      "sha256": "3ae8fb8221f3a14a746dbafd762e58a0decad520866f6cf2e1585c82c6b256de"
+    },
+    {
+      "path": "contract/frozen-original/payment-unknown.json",
+      "sha256": "7075df8d427688ef575df6d2a90017312718e128223eb9e2a961c0e09ea68aaf"
+    },
+    {
+      "path": "contract/frozen-original/pending.json",
+      "sha256": "66d5552f58eaf45ba6c5f0650d653b7b28622007139828a41ccb3d9dff37da74"
+    },
+    {
+      "path": "contract/frozen-original/processing.json",
+      "sha256": "348f118011f4a1f8f67feef5367ff55a4822c1c835b49b14e460b6232ff99bc9"
+    },
+    {
+      "path": "contract/frozen-original/reconciliation_pending.json",
+      "sha256": "7ea4e46d36c16b7f93cafb4f036b84d338ada9f5ffc5e69eea6aa3232f9e7a3a"
+    },
+    {
+      "path": "contract/frozen-original/returned.json",
+      "sha256": "6ad3187848b8e9685ebedbb4f8e5e759503e03ffd7c55ef619ffbf2dff12e5ca"
+    },
+    {
+      "path": "contract/frozen-original/uncertified-history.json",
+      "sha256": "2496803a368a850bad49a023b3b3327b21a01563d333129cb91de478a63edc49"
+    },
+    {
+      "path": "contract/frozen-original/worker-v2.schema.json",
+      "sha256": "ddef84ac6dcd49f5f70e00d55d97836fc54a5343bfc050679cbdd60eb7d5e933"
+    },
+    {
+      "path": "contract/generate.ts",
+      "sha256": "03ac6a64f8df9d8ab60de1f021e7f4c5f57f342758f60d279026b9028fd21f12"
+    },
+    {
+      "path": "contract/generateProducts.ts",
+      "sha256": "7129d178cfa95371dfaa96a727ebf495fcd98b581431ec61a0beba7770f2d692"
+    },
+    {
+      "path": "contract/negotiated-product.fixtures.json",
+      "sha256": "ca1cce2f560e56075f2d5cb5b8a812d03afabe0efd62dee3787deacb88aa63cc"
+    },
+    {
+      "path": "contract/negotiated-product.schema.json",
+      "sha256": "3d263fb6a5a06bb6289d56935f733a83871a2be24ded92776c2c20e3028ddb82"
+    },
+    {
+      "path": "contract/productCapabilities.ts",
+      "sha256": "1c0b20d87486e597a72e272d7f1d746f4609e443c3f2933bcc731d334e60d270"
+    },
+    {
+      "path": "contract/sharedFinancial.ts",
+      "sha256": "d6edbc523d95f845a291cab6e4cba335f8b173402d1e57e0c095311881823f84"
+    },
+    {
+      "path": "evidence/production-metadata.json",
+      "sha256": "ca5e748653a5ca99c3440fb26193d2fac4e0beb5b614a5423b03c82f69240a9e"
+    },
+    {
+      "path": "evidence/verification.json",
+      "sha256": "b8626db434e11ce7232cc6be2e2db18e8f2b4293011365a5aaa511571d83f4b8"
+    },
+    {
+      "path": "verify_manifest.py",
+      "sha256": "1a47a789c2821cd9165f8d85c7e985c3b69409fdd14a6c8b84afdd69d75585b7"
+    },
+    {
+      "path": "worker-reference/smartPayout.ts",
+      "sha256": "958a4bca7a54f0482c34483286939234f8a6495e36ac4221740d8e14b110eb60"
+    },
+    {
+      "path": "worker-reference/smartPayoutAdmin.ts",
+      "sha256": "dd22d946f6ad8d3ef13a177f8cf8cca01f6fc51348d8360e3706cc269f326b6f"
+    },
+    {
+      "path": "worker-reference/smartPayoutPhase2.ts",
+      "sha256": "d6edbc523d95f845a291cab6e4cba335f8b173402d1e57e0c095311881823f84"
+    }
+  ]
+}

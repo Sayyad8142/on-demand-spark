@@ -1,0 +1,32 @@
+# Smart Payout 2.0 — Phase 4 final contract closure
+
+20 December 2026. Admin base 70d1e5f4; latest Worker source inspected **8ab8d340** and supplied Phase 3 evidence. **GO for frozen base-contract and isolated fixture review; NO-GO for production installation/activation or restored-performance certification.** No production migrations, deployment, payments, hold release, provider/settings changes, document download/deletion, scheduler activation or publication.
+
+## Delivered
+
+1. Frozen smart-payout-worker-v2 / smart_booking_v2 / get_my_smart_payout_contract. Latest adopted Worker schema/semantic validator is byte-identical. Prior cccf5462 incompatibility is historical, not current. No new adoption adapter, API or engine.
+2. All **37 original fixtures unchanged**, exact schema and source, manifest/SHA-256 payload checks. All 19 original Phase 3 synthetic inputs preserved in the handoff as dated reference.
+3. **Eight exact closure fixtures**: one Saturday daily+weekly transfer; weekly original upgraded to scheduled daily bank while claimed/unknown UPI counterparts stay original; coherent first and both requested continuation pages; changed revision, account switching and expiry. Matching opaque identity/revision/global totals/full membership. New active examples are explicitly fictional specifications, never hosted authorization. Original OFF flags unchanged.
+4. Strict reference/grace/notification capability definitions, JSON Schema and five synthetic examples. No silent unknown fields, no competing contract. Base adoption is closed; optional negotiated fields/server persistence remain proposed and require Worker adoption and staging before issuance.
+5. Read-only missing earning trace: ₹99 = ₹89 base + ₹10 loyalty; wallet debit ₹124; **₹25 remains unexplained from retained original evidence**. Original checkout/price-change/commission snapshot not found. No linked refund/tip, earning or payout. Completion-time constraint failure corroborated. Current conditional ₹95 is NOT certified payable. Append-only canonical repair proposal and private evidence checklist provided, not executed.
+6. Existing passbook bucket verified private: **73 objects, 104,432,717 bytes**; **one current linked object, 72 unreferenced**, no dangling current reference. 19 repeated-eTag groups (45 entries / 26 excess), not content-hash-certified duplicates. Linked worker auto_approved is not document ownership/acceptance proof. Bucket-specific MIME/size limits unset; source browser-only checks, long signed URLs and delete-before-replacement risk documented. No auto-acceptance or deletion.
+7. Exact private restore instructions, source parity and pre-start external-effect isolation. Hosted clone cannot be assumed safe: copied jobs may call production immediately. Preferred existing encrypted owner workstation/VM avoids new services/purchases. About 4.51 GB production DB; allow 20–30 GB free disk. **$0 additional subscription** on an existing suitable machine, excluding operator/electricity. No private dump or credentials requested through chat.
+8. Actual restored-copy lifecycle/canonical Cashfree destination/authorizer/preparation/performance **not run**. This environment is unavailable; stop at owner private restoration gate. Selected-schema prior results/synthetic timings/scaling audit are not production payout certification.
+9. Plan A prioritized: Cashfree daily bank/passbook/Worker experience, independently possible without IDFC UPI approval after its own gates. Existing Cashfree operations/current payment rights unchanged. Plan B retains separate bank limits, RazorpayX approvals, signed webhooks and fixed-egress authorization gates.
+10. ₹911 owner-settled protected (five current holds); ₹7,681 historical unresolved excluded from ordinary settlement. No real financial action.
+
+## Verification
+
+**122 focused checks and 132 files / 1,285 full Admin tests passed.** All 37 original, eight closure and five negotiated inputs passed their JSON Schemas; latest Worker original schema/fixtures match byte-for-byte. Independent review returned zero retained findings; platform build OK. The self-contained handoff also passed all 122 focused checks using only its pinned dependencies. See evidence/verification.json for final checks. Checks run against exact adopted Worker source, original fixtures, new semantics, page merging/replay, frozen hashes, account/expiry/revision rejection and strict optional fields. No browser/runtime app behavior changed in this phase; no new screenshots or physical-device verification claimed. Upstream Worker browser/Android test results remain attributed reports, not reruns here.
+
+One old original pagination example is illustrative, not a complete 100-booking first page. It remains unchanged; the new coherent 3-booking/2-payment family replaces it ONLY for full UI rehearsal. The two requested continuation filenames represent alternative views of the SAME existing RPC response (both arrays are returned); merging both is replay and is rejected. Product capabilities are a delivery extension proposal, not another financial version or activated grace/notification policy.
+
+## Exact remaining owner actions
+
+- Appoint private database operator; create a fresh recovery point with existing facilities; prove sealed target BEFORE startup, source parity and no external effects. Then full canonical lifecycle/performance and genuine two-account/old-new tests can proceed privately.
+- Obtain original checkout/price/commission/customer wallet and bank/provider/worker-credit evidence for missing earning and historical ₹7,681. Keep ₹911 permanently protected. Approve any repair separately only after net obligation is proven.
+- Review passbook acceptance/ownership/version mapping and retention/deletion/grace/reminders; legacy uploads never imply acceptance. No fixed launch date.
+- Coordinate optional capability definitions with Worker; keep base unchanged, no live notifications or undocumented unknown fields.
+- Separate Plan A installation/activation approval; Plan B additionally needs bank-approved limits, account approvals and fixed-egress purchase/security approval. No purchases or policy activation approved here.
+
+No GitHub PR, branch synchronization or remote merge was performed: this environment permits agent commits but reserves branch/remote operations to the platform. Local commit does not publish or authorize production.

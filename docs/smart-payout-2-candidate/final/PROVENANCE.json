@@ -1,0 +1,12 @@
+{
+  "package": "phase4-20261220.1",
+  "owner_identified_commit": "7e8378a4",
+  "manifest_admin_base": "70d1e5f4",
+  "manifest_worker_snapshot": "8ab8d340",
+  "worker_baseline": "456855a6",
+  "archive_sha256": "6cb72d5683bc120336b61104b0d36ec0b72426c34ae6745027ab3a235ee87a86",
+  "package_payload_hashes_verified": 200,
+  "original_37_and_additional_19_byte_unchanged": true,
+  "shared_validator_unchanged": true,
+  "product_source_changes": "import paths only"
+}

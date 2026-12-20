@@ -1,0 +1,825 @@
+[
+  {
+    "group": "original",
+    "name": "completed-0",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-1",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-2",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-3",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-4",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-9",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-10",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-11",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "completed-100",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "bank-first-booking",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "pending",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "processing",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "paid",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "held",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "returned",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "manually_settled",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "reconciliation_pending",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-prepared",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-pending_approval",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-processing",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-unknown",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-paid",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-failed",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-returned",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "payment-manually_settled",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "uncertified-history",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "no-method",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "bank-review-upi-preserved",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "owner-protected-911",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "historical-unresolved-7681",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "bank-upgrade-original-classification",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "paginated-membership-off-booking-page",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "cancelled-unsent-original",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "collection-authorized-execution-off",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "future-approved-scheduled-spec-only",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "original",
+    "name": "distinct-approved-retry-spec-only",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "original",
+    "name": "bank-correction-upi-preserved",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "additional",
+    "name": "instant",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "daily",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "weekly",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "cashfree_daily",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "additional",
+    "name": "bank_upgrade",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "pending_approval",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "unknown",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "returned",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "owner_settled",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "historical_unresolved",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "mixed_daily_weekly",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "combined_saturday",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "grace_approved_preview",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "grace_unapproved_preview",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "expired_response",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "expired",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "page_one",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "page_same_revision",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "page_changed_revision",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "additional",
+    "name": "account_switched",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "account_mismatch",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "closure",
+    "name": "mixed-daily-weekly-saturday-payment",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": true,
+      "execution": true
+    }
+  },
+  {
+    "group": "closure",
+    "name": "bank-upgrade-weekly-original-daily-route-scheduled-spec-only",
+    "shared_validator": "passed",
+    "adoption": "ready",
+    "preview": "preview",
+    "flags": {
+      "feature": true,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "paginated-membership-off-booking-page-page-1",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "paginated-membership-off-booking-page-bookings-page-2",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "paginated-membership-off-booking-page-payments-page-2",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "changed-revision-pagination-rejection",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "account-switching",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "account_mismatch",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "closure",
+    "name": "expired-response",
+    "shared_validator": "passed",
+    "adoption": "inactive",
+    "preview": "expired",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "capability",
+    "name": "not_approved",
+    "shared_validator": "passed",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "capability",
+    "name": "grace_active",
+    "shared_validator": "passed",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "capability",
+    "name": "grace_expired_review",
+    "shared_validator": "passed",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "capability",
+    "name": "verified_reference",
+    "shared_validator": "passed",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  },
+  {
+    "group": "capability",
+    "name": "notification_preview",
+    "shared_validator": "passed",
+    "preview": "preview",
+    "flags": {
+      "feature": false,
+      "collection": false,
+      "execution": false
+    }
+  }
+]

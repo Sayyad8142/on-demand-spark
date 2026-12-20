@@ -1,0 +1,142 @@
+{
+  "contract": "smart-payout-worker-v2",
+  "policy_version": "smart_booking_v2",
+  "account_key": "synthetic_session_bound_key_00000000",
+  "revision": "closure-upgrade-1",
+  "server_now": "2026-12-20T08:00:00Z",
+  "valid_until": "2026-12-20T08:02:00Z",
+  "feature_authorized": true,
+  "upi_collection_authorized": false,
+  "upi_execution_authorized": false,
+  "methods": [
+    {
+      "method": "bank",
+      "status": "accepted",
+      "masked_details": "XXXX1234"
+    }
+  ],
+  "method": "bank",
+  "plan": "bank_daily",
+  "history_certified": true,
+  "eligible_completed_bookings": 13,
+  "instant_opportunities_remaining": 0,
+  "bookings_before_weekly": 0,
+  "actual_successful_payout_count": 0,
+  "bank_status": "accepted",
+  "passbook_status": "accepted",
+  "bank_daily_eligible": true,
+  "payment_status": "processing",
+  "summary": {
+    "pending_paise": 17900,
+    "processing_paise": 35800,
+    "paid_paise": 0,
+    "held_paise": 0,
+    "returned_paise": 0,
+    "manually_settled_paise": 0,
+    "reconciliation_pending_paise": 0,
+    "recorded_total_paise": 53700
+  },
+  "next_processing_at": null,
+  "approved_retry_at": null,
+  "action_code": "none",
+  "reason_code": "original_outcome_unknown",
+  "bookings": [
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "obligation_id": "00000000-0000-4000-8000-000000000111",
+      "ordinal": 11,
+      "completed_at": "2026-12-19T10:00:00Z",
+      "earnings_paise": 17900,
+      "plan": "upi_weekly",
+      "settlement_route": "bank_daily",
+      "status": "pending",
+      "next_processing_at": "2026-12-20T14:30:00Z",
+      "approved_retry_at": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "obligation_id": "00000000-0000-4000-8000-000000000121",
+      "ordinal": 12,
+      "completed_at": "2026-12-19T10:00:00Z",
+      "earnings_paise": 17900,
+      "plan": "upi_weekly",
+      "settlement_route": "upi_weekly",
+      "status": "processing",
+      "next_processing_at": null,
+      "approved_retry_at": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000130",
+      "obligation_id": "00000000-0000-4000-8000-000000000131",
+      "ordinal": 13,
+      "completed_at": "2026-12-19T10:00:00Z",
+      "earnings_paise": 17900,
+      "plan": "upi_weekly",
+      "settlement_route": "upi_weekly",
+      "status": "processing",
+      "next_processing_at": null,
+      "approved_retry_at": null
+    }
+  ],
+  "payments": [
+    {
+      "id": "00000000-0000-4000-8000-000000000910",
+      "amount_paise": 17900,
+      "at": "2026-12-19T11:00:00Z",
+      "method": "cashfree_neft",
+      "status": "prepared",
+      "membership": [
+        {
+          "booking_id": "00000000-0000-4000-8000-000000000110",
+          "obligation_id": "00000000-0000-4000-8000-000000000111",
+          "amount_paise": 17900,
+          "active": true
+        }
+      ],
+      "next_processing_at": "2026-12-20T14:30:00Z",
+      "approved_retry_at": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000909",
+      "amount_paise": 17900,
+      "at": "2026-12-19T11:00:00Z",
+      "method": "upi",
+      "status": "processing",
+      "membership": [
+        {
+          "booking_id": "00000000-0000-4000-8000-000000000120",
+          "obligation_id": "00000000-0000-4000-8000-000000000121",
+          "amount_paise": 17900,
+          "active": true
+        }
+      ],
+      "next_processing_at": null,
+      "approved_retry_at": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000908",
+      "amount_paise": 17900,
+      "at": "2026-12-19T11:00:00Z",
+      "method": "upi",
+      "status": "unknown",
+      "membership": [
+        {
+          "booking_id": "00000000-0000-4000-8000-000000000130",
+          "obligation_id": "00000000-0000-4000-8000-000000000131",
+          "amount_paise": 17900,
+          "active": true
+        }
+      ],
+      "next_processing_at": null,
+      "approved_retry_at": null
+    }
+  ],
+  "booking_page": {
+    "next_cursor": null,
+    "total_records": 3
+  },
+  "payment_page": {
+    "next_cursor": null,
+    "total_records": 3
+  }
+}

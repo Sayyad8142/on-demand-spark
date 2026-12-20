@@ -5,7 +5,7 @@ import { smartText, smartDate, type SmartLanguage } from '@/i18n/smartPayoutMess
 import type { previewGrace } from '@/lib/smartPayoutPreviewSupport';
 const NativeHarness=registerPlugin<{ play(): Promise<{ requested: boolean }> }>('SmartPayoutSyntheticAlert');
 export function SmartPreviewExtras({grace,lang}:{grace:ReturnType<typeof previewGrace>;lang:SmartLanguage}) {
- return <section className="text-sm text-muted-foreground space-y-2" data-testid="grace-preview"><p>{smartText('syntheticGrace',lang)}</p><p>{grace.kind==='unavailable'?smartText('graceUnavailable',lang):grace.kind==='due'?smartText('graceDue',lang):smartText('grace',lang,{date:smartDate(grace.deadline,lang),n:grace.days})}</p></section>;
+ return <section className="text-sm text-muted-foreground space-y-2" data-testid="grace-preview"><p>{smartText('syntheticGrace',lang)}</p><p>{grace.kind==='unavailable'?smartText('graceUnavailable',lang):grace.kind==='not_applicable'?smartText('graceNotApplicable',lang):grace.kind==='resolved'?smartText('graceResolved',lang):grace.kind==='due'?smartText('graceDue',lang):smartText('grace',lang,{date:smartDate(grace.deadline,lang),n:grace.days})}</p></section>;
 }
 /** Explicit local action only; installed only in the separately built native preview. */
 export function SmartSyntheticAlertControl({lang}:{lang:SmartLanguage}) {

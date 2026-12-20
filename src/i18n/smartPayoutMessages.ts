@@ -1,6 +1,17 @@
 import i18n from './config';
 export type SmartLanguage = 'en' | 'hi' | 'te';
 const rows = {
+ 'smart.plan_changed': ['Your payout plan changed. Check your current plan.', 'आपकी भुगतान योजना बदली है। मौजूदा योजना देखें।', 'మీ చెల్లింపు ప్రణాళిక మారింది. ప్రస్తుత ప్రణాళికను చూడండి.'],
+ 'smart.payment_approval_pending': ['Payment is awaiting approval.', 'भुगतान की मंज़ूरी बाकी है।', 'చెల్లింపు ఆమోదం కోసం వేచి ఉంది.'],
+ 'smart.payment_processing': ['Payment is being processed.', 'भुगतान प्रोसेस हो रहा है।', 'చెల్లింపు ప్రాసెస్ అవుతోంది.'],
+ 'smart.payment_paid': ['Payment completed: {amount}.', 'भुगतान पूरा हुआ: {amount}।', 'చెల్లింపు పూర్తయింది: {amount}.'],
+ 'smart.payment_failed': ['Payment failed. Check its latest status.', 'भुगतान विफल हुआ। नई स्थिति देखें।', 'చెల్లింపు విఫలమైంది. తాజా స్థితిని చూడండి.'],
+ 'smart.payment_returned': ['Payment returned. Check its latest status.', 'भुगतान वापस आया। नई स्थिति देखें।', 'చెల్లింపు తిరిగి వచ్చింది. తాజా స్థితిని చూడండి.'],
+ 'smart.bank_accepted': ['Bank review accepted. Check your current payout plan.', 'बैंक समीक्षा स्वीकृत है। मौजूदा भुगतान योजना देखें।', 'బ్యాంకు సమీక్ష ఆమోదించబడింది. ప్రస్తుత చెల్లింపు ప్రణాళికను చూడండి.'],
+ 'smart.grace_reminder': ['Passbook reminder: {n} days remaining. Check your approved deadline.', 'पासबुक याद दिलाना: {n} दिन बाकी। स्वीकृत समय-सीमा देखें।', 'పాస్‌బుక్ గుర్తు: {n} రోజులు మిగిలి ఉన్నాయి. ఆమోదించిన గడువును చూడండి.'],
+ graceNotApplicable: ['Passbook grace period is not applicable.', 'पासबुक के लिए अतिरिक्त समय लागू नहीं है।', 'పాస్‌బుక్ అదనపు సమయం వర్తించదు.'],
+ graceResolved: ['Passbook grace review resolved. No deadline is running.', 'पासबुक अतिरिक्त समय की समीक्षा पूरी है। कोई समय-सीमा चालू नहीं है।', 'పాస్‌బుక్ అదనపు సమయ సమీక్ష పరిష్కరించబడింది. గడువు కొనసాగడం లేదు.'],
+ closureContinuation: ['Both booking and payment records load together from the supplied continuation, once.', 'दिए गए अगले पेज से बुकिंग और भुगतान रिकॉर्ड साथ में एक बार लोड होते हैं।', 'అందించిన తదుపరి పేజీ నుంచి బుకింగ్ మరియు చెల్లింపు రికార్డులు కలిసి ఒక్కసారి లోడ్ అవుతాయి.'],
  releaseUnavailable: ['This sample is outside the bank-only configuration. Choose the Cashfree bank sample; no UPI approval is required.', 'यह नमूना बैंक-केवल विकल्प में नहीं है। Cashfree बैंक नमूना चुनें; UPI की मंज़ूरी ज़रूरी नहीं है।', 'ఈ నమూనా బ్యాంకు-మాత్రమే ఎంపికలో లేదు. Cashfree బ్యాంకు నమూనాను ఎంచుకోండి; UPI ఆమోదం అవసరం లేదు.'],
  unavailableValue: ['Unavailable', 'उपलब्ध नहीं', 'అందుబాటులో లేదు'],
  referenceUnavailable: ['Verified payment reference unavailable.', 'सत्यापित भुगतान संदर्भ उपलब्ध नहीं है।', 'ధృవీకరించిన చెల్లింపు సూచన అందుబాటులో లేదు.'],
