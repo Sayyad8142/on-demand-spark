@@ -12,7 +12,8 @@ import { Capacitor } from '@capacitor/core';
 
 const supported = ['en', 'hi', 'te'];
 type Lazy = 'hi' | 'te';
-const saved = localStorage.getItem('language');
+const isolatedPayoutPreview = import.meta.env.MODE === 'smart-payout-candidate';
+const saved = isolatedPayoutPreview ? null : localStorage.getItem('language');
 
 // English ships with the first screen (it is also the fallback for any missing text).
 // Hindi and Telugu are separate files inside the app, read only when that language is selected.
@@ -81,9 +82,9 @@ i18n.changeLanguage = (async (lng?: string, callback?: Parameters<typeof switchL
 
 i18n.on('languageChanged', (language) => {
   const code = supported.includes(language) ? language : 'en';
-  localStorage.setItem('language', code);
+  if (!isolatedPayoutPreview) localStorage.setItem('language', code);
   document.documentElement.lang = code;
-  if (Capacitor.isNativePlatform()) void Preferences.set({ key: 'worker_language', value: code }).catch(() => {});
+  if (!isolatedPayoutPreview && Capacitor.isNativePlatform()) void Preferences.set({ key: 'worker_language', value: code }).catch(() => {});
 });
 document.documentElement.lang = i18n.language;
 

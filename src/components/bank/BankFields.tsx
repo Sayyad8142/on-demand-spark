@@ -3,7 +3,7 @@ import { Check, AlertCircle, LockKeyhole } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { displayText } from "@/i18n/display";
-import { bankErrorField } from "@/lib/bankOnboarding";
+import { bankErrorField } from "@/lib/bankValidation";
 import type { BankFormKey, BankFormValues } from "@/lib/bankFormScan";
 import type { PassbookKey } from "@/lib/passbookConfidence";
 import { lookupIfsc, type IfscEntry } from "@/lib/passbookDirectory";

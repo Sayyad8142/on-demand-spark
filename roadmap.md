@@ -1,3 +1,9 @@
+# Smart Payout System 2.0 — isolated candidate
+- [x] Read Admin snapshot (no three-stage contract) and prepare gated mock-only signup, plan, booking/history and language screens.
+- [x] Test strict display contract, countdown, audio interruption, boundaries, account switching; full regression 221 files/2,201 tests.
+- [x] Build separate-package debug APK (167 native tests); deliver screenshots, report, voice scripts and Admin handoff.
+- [ ] Production adoption requires owner approval, authoritative Admin contract, authorized accounts and physical Android checks.
+
 # Score History backend completion — 19 Dec 2026
 - [x] Confirm production history schema/reader absent, unchanged scorer, historical evidence limits and Admin source.
 - [x] Prepare cadence-preserving fail-open recorder candidate, honest coverage, rollback and Admin handoff; 77 focused tests and 9 native PostgreSQL assertions (8 concurrent sessions) pass.

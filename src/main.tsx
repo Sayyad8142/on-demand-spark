@@ -6,6 +6,15 @@ import { Capacitor } from '@capacitor/core';
 // CRITICAL: Initialize storage cache BEFORE importing anything that uses Supabase
 // This ensures the session is loaded into memory before Supabase client is created
 const bootstrap = async () => {
+  // Isolated preview must not restore real sessions, start telemetry, warm data or sync preferences.
+  if (import.meta.env.MODE === 'smart-payout-candidate') {
+    const [{ default: Candidate }, { QueryClient, QueryClientProvider }] = await Promise.all([
+      import('./pages/SmartPayoutCandidate'), import('@tanstack/react-query'),
+    ]);
+    const root = document.getElementById('root');
+    if (root) createRoot(root).render(<QueryClientProvider client={new QueryClient()}><Candidate /></QueryClientProvider>);
+    return;
+  }
   console.log('🚀 Bootstrap starting...');
   console.log('📱 Platform:', Capacitor.getPlatform());
   console.log('📱 Is Native:', Capacitor.isNativePlatform());

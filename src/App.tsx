@@ -838,7 +838,13 @@ function AppInner() {
   );
 }
 
+const SmartPayoutCandidate = lazyPage(() => import("./pages/SmartPayoutCandidate"));
+
 const App = () => {
+  // Dedicated build mode: no AuthProvider, real booking runtime or financial API mounts.
+  if (import.meta.env.MODE === "smart-payout-candidate") {
+    return <QueryClientProvider client={queryClient}><Suspense fallback={<StartupSplash />}><SmartPayoutCandidate /></Suspense></QueryClientProvider>;
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
