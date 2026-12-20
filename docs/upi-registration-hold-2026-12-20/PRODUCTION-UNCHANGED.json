@@ -1,0 +1,61 @@
+{
+  "baseline": "553c2094",
+  "files": [
+    {
+      "path": "src/main.tsx",
+      "sha256": "9e9100cec68a270ea4f38405a3a923cf32d64e59dc405df9ef79ceca974a6a4a",
+      "unchanged": true
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "01ee63f909c5c892c0d82bcb40d47f0631b60ee6232869d96bd8c64adc872e53",
+      "unchanged": true
+    },
+    {
+      "path": "src/pages/Auth.tsx",
+      "sha256": "1adeab2c7d1d04597a85508979681a009f1fb14a88b4989280bfcf1b557bb51b",
+      "unchanged": true
+    },
+    {
+      "path": "src/pages/OtpVerify.tsx",
+      "sha256": "43b46aee90663005de82ea4ce6dd0a81b09f8352463af6c91893637172712987",
+      "unchanged": true
+    },
+    {
+      "path": "src/pages/Earnings.tsx",
+      "sha256": "2a414eaf506f7fa548ba7e28f4f65e4b50ed2287e53f80a77af978a132ea0cbf",
+      "unchanged": true
+    },
+    {
+      "path": "src/pages/AccountDetails.tsx",
+      "sha256": "1202c85409cf891540069190419ac7be5904ef1ccac17a143214df1b3f7f3848",
+      "unchanged": true
+    },
+    {
+      "path": "src/lib/bankOnboarding.ts",
+      "sha256": "47d8ba15d1225baf5d83c452f53cacc40384677e32eb5937e15eddf10b739106",
+      "unchanged": true
+    },
+    {
+      "path": "src/lib/smartPayoutFixtures.ts",
+      "sha256": "12ec92f90680e3a24044226c930989b9aa633b94509a0f7512d49b589cd7d093",
+      "unchanged": true
+    },
+    {
+      "path": "src/lib/smartPayoutContract/adapter.ts",
+      "sha256": "8b9252ff3fd2500a8e10752a8e2d5a118e2e36caf788695124f0c51bdb842a71",
+      "unchanged": true
+    },
+    {
+      "path": "src/lib/smartPayoutContract/productCapabilities.ts",
+      "sha256": "6d89f30fc4cb0ca37e74788464cf36bdf8e86b039da5239eeff2d2bada9efedc",
+      "unchanged": true
+    },
+    {
+      "path": "src/lib/smartPayoutContract/sharedFinancial.ts",
+      "sha256": "72392b4e544cf9ee9474c4164f80a0de567e6c58448a6e1f3a46dcf0fad5affc",
+      "unchanged": true
+    }
+  ],
+  "android_and_admin_fixtures_unchanged": true
+}

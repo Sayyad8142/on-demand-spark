@@ -1,0 +1,9 @@
+{
+  "checks": "passed",
+  "page_errors": [],
+  "external_requests_blocked": [
+    "https://paywwbuqycovjopryele.supabase.co/rest/v1/rpc/get_community_types"
+  ],
+  "physical_android": "NOT RUN",
+  "speech": "browser simulation only"
+}

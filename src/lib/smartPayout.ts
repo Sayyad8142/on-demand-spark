@@ -27,10 +27,18 @@ export function processingRemaining(s:SmartPayout,elapsedMs:number):{kind:'statu
  const next=earliestSettlement(s);if(!next) return {kind:'status'};
  const ms=Date.parse(next)-now;return ms<=0?{kind:'refresh'}:{kind:'countdown',ms};
 }
+/** Presentation only: explicit Admin collection-only state, never a payout/work gate. */
+export function temporaryUpiUnavailable(s:SmartPayout):boolean {
+ return s.feature_authorized && !s.upi_execution_authorized
+  && s.method==='upi' && !s.bank_daily_eligible && s.upi_status==='accepted'
+  && s.reason_code==='execution_not_authorized'
+  && (s.payment_status==='scheduled'||s.payment_status==='held');
+}
 export function progressSegments(s:SmartPayout){return Array.from({length:10},(_,i)=>({stage:i<3?'instant':'daily',filled:s.eligible_completed_bookings!==null&&i<s.eligible_completed_bookings}));}
 export function validUpiSyntax(value:string){return value.length<=128&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/.test(value);}
 /** Only actionable server-approved processing timestamps, never a calendar inference. */
 export function earliestSettlement(s:SmartPayout):string|null {
+ if(temporaryUpiUnavailable(s)) return null;
  const times=s.obligations.filter(o=>o.eligible&&o.status==='scheduled'&&o.next_processing_at).map(o=>o.next_processing_at!);
  if(s.payment_status==='scheduled'&&s.next_processing_at) times.push(s.next_processing_at);
  return times.sort((a,b)=>Date.parse(a)-Date.parse(b))[0]??null;

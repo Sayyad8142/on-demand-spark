@@ -1,0 +1,20 @@
+{
+  "focused_tests": 392,
+  "focused_files": 9,
+  "new_tests": 26,
+  "full_regression_tests": 2530,
+  "full_regression_files": 225,
+  "normal_build": "PASS",
+  "isolated_build": "PASS",
+  "lint": "PASS",
+  "automatic_typecheck": "build OK 2026-12-20T12:27:40Z",
+  "compiled_browser": "PASS en/hi/te and bank/off/failure/normal-login",
+  "physical_android": "NOT RUN",
+  "updated_apk": "NOT BUILT: Java/Android SDK not configured",
+  "financial_contract": "smart-payout-worker-v2",
+  "policy": "smart_booking_v2",
+  "rpc": "get_my_smart_payout_contract (not called)",
+  "admin_snapshot": "d4a604be",
+  "review": "snapshot type-options finding corrected; final typecheck passes",
+  "production_activation": false
+}

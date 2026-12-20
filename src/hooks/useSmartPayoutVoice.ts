@@ -5,10 +5,11 @@ import { createGuidePlayer, defaultGuideEngines, type SpeechEngine, type GuideSt
 import { getWorkState } from '@/lib/workStateStore';
 import { isSafeToInterrupt } from '@/lib/workSafety';
 import { subscribeCriticalOperations } from '@/lib/criticalOperations';
-import { SMART_PAYOUT_CANDIDATE, earliestSettlement, type SmartPayout } from '@/lib/smartPayout';
+import { SMART_PAYOUT_CANDIDATE, earliestSettlement, temporaryUpiUnavailable, type SmartPayout } from '@/lib/smartPayout';
 import { smartText, smartDate, type SmartLanguage } from '@/i18n/smartPayoutMessages';
 export function payoutGuidance(s: SmartPayout, lang: SmartLanguage) {
   const t = (k: Parameters<typeof smartText>[0], values?: Record<string,string|number>) => smartText(k, lang, values);
+  if (temporaryUpiUnavailable(s)) return t('temporaryUpiHold');
   const next = earliestSettlement(s);
   const plan = s.plan === 'upi_instant' ? `${t('upi_instant')}. ${t('instantLeft', { n: s.instant_opportunities_remaining })} ${t('nextOpportunity')}.`
     : s.plan === 'upi_daily' ? `${t('upi_daily')}. ${t('weeklyLeft', { n: s.bookings_before_weekly })}`
@@ -40,7 +41,7 @@ export function useSmartPayoutVoice(s: SmartPayout | undefined, lang: SmartLangu
     document.addEventListener('visibilitychange', hide);
     const native = Capacitor.isNativePlatform() ? App.addListener('appStateChange', ({ isActive }) => { if (!isActive) stop(); }) : null;
     return () => { disposed = true; stop(); offOffer(); offCritical(); events.forEach(e => window.removeEventListener(e, stop)); document.removeEventListener('visibilitychange', hide); void native?.then(h => h.remove()); };
-  }, [lang, account, s?.plan]);
+  }, [lang, account, s?.plan, s?.revision, s?.payment_status, s?.upi_execution_authorized, s?.reason_code]);
   const toggle = () => {
     if (player.current?.getState() !== 'idle' && player.current) { player.current.stop(); return; }
     if (!s || !safe()) { setMessage(smartText('audioBusy', lang)); return; }

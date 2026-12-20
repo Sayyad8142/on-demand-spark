@@ -1,6 +1,9 @@
 import i18n from './config';
 export type SmartLanguage = 'en' | 'hi' | 'te';
 const rows = {
+ temporaryUpiHold: ['Your earnings are safe. UPI payouts are temporarily unavailable. Update your bank account details to receive eligible bank payouts.', 'आपकी कमाई सुरक्षित है। UPI भुगतान फिलहाल उपलब्ध नहीं हैं। पात्र बैंक भुगतान पाने के लिए अपने बैंक खाते का विवरण अपडेट करें।', 'మీ ఆదాయం సురక్షితంగా ఉంది. UPI చెల్లింపులు తాత్కాలికంగా అందుబాటులో లేవు. అర్హమైన బ్యాంకు చెల్లింపులు పొందడానికి మీ బ్యాంకు ఖాతా వివరాలను నవీకరించండి.'],
+ temporaryPayoutPending: ['Payout temporarily pending', 'भुगतान फिलहाल लंबित है', 'చెల్లింపు తాత్కాలికంగా పెండింగ్‌లో ఉంది'],
+ updateBankDetails: ['Update Bank Details', 'बैंक विवरण अपडेट करें', 'బ్యాంకు వివరాలు నవీకరించండి'],
  'smart.plan_changed': ['Your payout plan changed. Check your current plan.', 'आपकी भुगतान योजना बदली है। मौजूदा योजना देखें।', 'మీ చెల్లింపు ప్రణాళిక మారింది. ప్రస్తుత ప్రణాళికను చూడండి.'],
  'smart.payment_approval_pending': ['Payment is awaiting approval.', 'भुगतान की मंज़ूरी बाकी है।', 'చెల్లింపు ఆమోదం కోసం వేచి ఉంది.'],
  'smart.payment_processing': ['Payment is being processed.', 'भुगतान प्रोसेस हो रहा है।', 'చెల్లింపు ప్రాసెస్ అవుతోంది.'],

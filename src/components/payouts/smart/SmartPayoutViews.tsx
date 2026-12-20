@@ -1,19 +1,20 @@
 import { Volume2, Square, ArrowUpRight, Clock3, Landmark, Smartphone, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { progressSegments, earliestSettlement, type SmartPayout } from '@/lib/smartPayout';
+import { progressSegments, earliestSettlement, temporaryUpiUnavailable, type SmartPayout } from '@/lib/smartPayout';
 import { smartText, smartDate, type SmartLanguage } from '@/i18n/smartPayoutMessages';
 import { useSmartPayoutVoice } from '@/hooks/useSmartPayoutVoice';
 const amount = (n: number, lang: SmartLanguage) => new Intl.NumberFormat(`${lang}-IN`, { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(n / 100);
-export function PayoutPlanCard({ data: s, lang, account }: { data: SmartPayout; lang: SmartLanguage; account: string }) {
+export function PayoutPlanCard({ data: s, lang, account, onUpdateBankDetails }: { data: SmartPayout; lang: SmartLanguage; account: string; onUpdateBankDetails?: () => void }) {
   const t = (k: Parameters<typeof smartText>[0], v?: Record<string,string|number>) => smartText(k, lang, v);
   const voice = useSmartPayoutVoice(s, lang, account);
+  const temporaryHold = temporaryUpiUnavailable(s);
   return <section aria-labelledby="plan-heading" className="rounded-2xl bg-primary/5 p-5 space-y-4">
     <div className="flex gap-3 items-start"><div className="rounded-xl bg-background p-2.5 text-primary">{s.method === 'bank' ? <Landmark className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}</div><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">{t(s.method === 'bank' ? 'bank' : s.method === 'upi' ? 'upi' : 'none')}</p><h2 id="plan-heading" className="text-xl font-semibold leading-snug mt-1">{t(s.plan)}</h2></div><Button variant="ghost" size="icon" className="shrink-0 rounded-full text-primary" aria-label={t(voice.state === 'idle' ? 'listen' : 'stop')} onClick={voice.toggle}>{voice.state === 'idle' ? <Volume2 className="h-5 w-5" /> : <Square className="h-4 w-4" />}</Button></div>
     {s.plan.startsWith('upi_') && <><div className="flex justify-between gap-2 text-sm"><span>{t('count')}</span><strong>{s.eligible_completed_bookings}</strong></div><div className="flex gap-1.5" role="img" aria-label={`${t('count')}: ${s.eligible_completed_bookings}`} data-testid="booking-segments">{progressSegments(s).map((seg, i) => <span key={i} data-filled={seg.filled} className={`h-3 min-w-0 flex-1 rounded-sm ${seg.filled ? 'bg-primary' : i < 3 ? 'bg-primary/25' : 'bg-primary/10'}`} />)}</div><div className="flex justify-between text-xs text-muted-foreground"><span>1–3 · {t('upi_instant')}</span><span>4–10 · {t('upi_daily')}</span></div><p className="text-sm font-medium">{s.plan === 'upi_instant' ? t('instantLeft', { n: s.instant_opportunities_remaining }) : s.plan === 'upi_daily' ? t('weeklyLeft', { n: s.bookings_before_weekly }) : t('weeklyUpgrade')}</p><p className="text-xs text-muted-foreground">{t('progress')}</p></>}
     {s.plan === 'bank_daily' && <p className="text-sm">{t('bankHelp')}</p>}
     {s.plan === 'unavailable' && <p className="text-sm">{t(s.eligible_completed_bookings === null ? 'uncertified' : s.bank_status === 'checking' ? 'checking' : 'missing')}</p>}
-    <p className="flex items-center gap-2 text-sm border-t border-primary/10 pt-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" />{t(s.payment_status)}</p>
-    {s.reason_code !== 'none' && <p className="text-xs text-muted-foreground">{t(s.reason_code)}</p>}
+    <p className="flex items-center gap-2 text-sm border-t border-primary/10 pt-3">{temporaryHold ? <Clock3 className="h-4 w-4 text-primary shrink-0" /> : <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />}{t(temporaryHold ? 'temporaryPayoutPending' : s.payment_status)}</p>
+    {temporaryHold ? <div className="space-y-3"><p role="status" className="text-sm leading-relaxed">{t('temporaryUpiHold')}</p>{onUpdateBankDetails && <Button variant="outline" className="w-full rounded-xl h-auto min-h-11 whitespace-normal" onClick={onUpdateBankDetails}>{t('updateBankDetails')}</Button>}</div> : s.reason_code !== 'none' && <p className="text-xs text-muted-foreground">{t(s.reason_code)}</p>}
     {s.worker_action === 'contact_support' && <p className="text-sm">{t('support')}</p>}
     {voice.message && <p role="status" className="text-sm text-muted-foreground">{voice.message}</p>}
   </section>;
@@ -31,6 +32,7 @@ export function SmartNextSettlement({ data:s, lang, elapsedMs, remaining }: {dat
   const t=(k:Parameters<typeof smartText>[0],v?:Record<string,string|number>)=>smartText(k,lang,v);
   const next=earliestSettlement(s), mins=Math.ceil((remaining.ms??0)/60000);
   const obligations=s.obligations??[];
+  if (temporaryUpiUnavailable(s)) return null;
   return <section className="border-t border-border pt-5 space-y-3"><h2 className="font-semibold">{t(s.plan==='upi_instant'&&!next?'nextOpportunity':'next')}</h2>
     {remaining.kind==='refresh'?<p role="status">{t('refreshing')}</p>:next&&remaining.kind==='countdown'?<><p className="text-lg font-medium">{smartDate(next,lang)}</p><p className="text-sm text-primary">{t('remaining',{d:Math.floor(mins/1440),h:Math.floor(mins/60)%24,m:mins%60})}</p></>:<p>{t(s.payment_status==='scheduled'?s.plan==='upi_instant'?'nextOpportunity':'noTime':s.payment_status)}</p>}
     {s.plan==='upi_weekly'&&obligations.some(o=>o.plan==='upi_daily')&&<p className="text-sm">{t('earlierDaily')}</p>}

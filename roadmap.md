@@ -1,3 +1,9 @@
+# UPI registration and temporary payout hold — production candidate preparation
+- [x] Review frozen Admin collection-only contract and latest Dashboard source; preserve financial schema and normal Worker runtime.
+- [x] Prepare optional UPI-only local registration, exact temporary-hold guidance, bank action and en/hi/te speaker.
+- [x] 392 final focused / 2,530 full regressions, both web builds, lint/typecheck and compiled en/hi/te browser acceptance passed; Admin coordination/report complete.
+- [ ] Live collection/hold adoption waits on Admin-owned onboarding contract, approved deployment and authorized session/device evidence. No activation, publication or transfers.
+
 # Smart Payout 2.0 — final acceptance and freeze
 - [x] Verify Admin final package hashes, unchanged original/additional sources and exact optional definitions.
 - [x] Adopt eight closure inputs and five strict opt-in capability examples; preserve design and production isolation.
