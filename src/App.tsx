@@ -655,17 +655,6 @@ function AppInner() {
     return () => window.removeEventListener("message", handleMessage);
   }, []);
 
-  // If Play Store update is required, show force update screen (HARD BLOCK)
-  if (update.mode === "force") {
-    return (
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <ForceUpdateScreen installedBuild={update.installedBuild} minBuild={update.answer?.minBuild ?? null} storeUrl={update.answer?.storeUrl} />
-      </TooltipProvider>
-    );
-  }
-
   // If worker is blocked, show blocked screen (after loading completes)
   if (!workerLoading && session?.user?.id && worker?.is_blocked === true) {
     return (
@@ -709,6 +698,9 @@ function AppInner() {
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      {update.mode === "force" && !bookingOfferVisible && !cancellationAlert && !otpReminderAlert &&
+        <ForceUpdateScreen key={update.sessionEpoch} installedBuild={update.installedBuild} minBuild={update.answer?.minBuild ?? null}
+          storeUrl={update.answer?.storeUrl} onDismiss={update.dismissForce} />}
       {update.mode === "force_deferred" && !bookingOfferVisible && <UpdateAfterJobBanner />}
       <SoftUpdateSheet open={update.mode === "soft" && !bookingOfferVisible} onLater={update.later} storeUrl={update.answer?.storeUrl} />
       {showBatteryWarning && session?.user?.id && (

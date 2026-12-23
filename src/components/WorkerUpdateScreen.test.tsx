@@ -6,8 +6,21 @@ vi.mock("@capacitor/app", () => ({ App: { addListener: vi.fn((_event, callback) 
 vi.mock("@/lib/workerStore", () => ({ openWorkerStore: native.open }));
 import "@/i18n/config";
 import { WorkerUpdateScreen } from "./WorkerUpdateScreen";
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
 describe("update screen actions", () => {
+  it("X stays disabled for three seconds, dismisses once enabled and a new mount resets the countdown", async () => {
+    vi.useFakeTimers(); const dismiss = vi.fn();
+    const first = render(<WorkerUpdateScreen mandatory onDismiss={dismiss} />);
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close).toBeDisabled(); fireEvent.click(close); expect(dismiss).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2950); });
+    expect(close).toBeDisabled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(close).not.toBeDisabled(); expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
+    fireEvent.click(close); expect(dismiss).toHaveBeenCalledOnce(); first.unmount();
+    render(<WorkerUpdateScreen mandatory onDismiss={dismiss} />);
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+  });
   it('mandatory support opens the requested dialer target', () => {
     render(<WorkerUpdateScreen mandatory />);
     expect(screen.getByRole('link', { name: 'Call Support' })).toHaveAttribute('href', 'tel:8008180018');

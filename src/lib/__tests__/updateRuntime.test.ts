@@ -11,10 +11,10 @@ const idle = { bookingLoaded: true, activeBookingStatus: null, pathname: "/home"
 afterEach(() => { setUpdateSnapshot(null); resolveConfirmedAcceptance("won"); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("mandatory decision freshness and acceptance safety", () => {
-  it("refuses NEW acceptance after work ends even if another offer is showing", () => {
+  it("never refuses NEW acceptance for an update recommendation", () => {
     setUpdateSnapshot({ answer: parseUpdateAnswer(answer()), build: 104, checkedAt: 1000, storeAvailable: true });
     expect(mandatoryAcceptanceBlocked({ ...idle, activeBookingStatus: "started" }, 1001)).toBe(false);
-    expect(mandatoryAcceptanceBlocked({ ...idle, activeBookingStatus: "completed", offerVisible: true }, 1001)).toBe(true);
+    expect(mandatoryAcceptanceBlocked({ ...idle, activeBookingStatus: "completed", offerVisible: true }, 1001)).toBe(false);
   });
   it.each(["/start-booking/abc", "/complete-booking/abc", "/otp-verify"])("never interrupts critical route %s", pathname => {
     setUpdateSnapshot({ answer: parseUpdateAnswer(answer()), build: 104, checkedAt: 1000, storeAvailable: true });
@@ -47,7 +47,7 @@ describe("mandatory decision freshness and acceptance safety", () => {
     setUpdateSnapshot({ answer: parseUpdateAnswer(answer()), build: 104, checkedAt: 1000, storeAvailable: true });
     expect(mandatoryAcceptanceBlocked(idle, 1001)).toBe(false);
     first(); expect(criticalOperationActive()).toBe(true);
-    second(); expect(mandatoryAcceptanceBlocked(idle, 1001)).toBe(true);
+    second(); expect(mandatoryAcceptanceBlocked(idle, 1001)).toBe(false);
     await expect(duringCriticalOperation(async () => { throw new Error("failed save"); })).rejects.toThrow("failed save");
     expect(criticalOperationActive()).toBe(false);
   });

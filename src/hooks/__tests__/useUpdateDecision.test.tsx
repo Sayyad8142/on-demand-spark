@@ -20,6 +20,22 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const start = (status: string | null = null) => renderHook(({ status }) => useUpdateDecision(status, false, { bookingLoaded: true, pathname: "/auth" }), { initialProps: { status } });
 
 describe("Update Manager launch, resume and ongoing synchronization", () => {
+  it("dismissal survives refresh and duplicate active events, but a genuine reopen resets it", async () => {
+    const hook = start(); await waitFor(() => expect(hook.result.current.mode).toBe("force"));
+    act(() => hook.result.current.dismissForce());
+    expect(hook.result.current.mode).toBe("none");
+    await act(async () => { await hook.result.current.refresh(); mocks.resume?.({ isActive: true }); });
+    expect(hook.result.current.mode).toBe("none");
+    act(() => mocks.resume?.({ isActive: false }));
+    act(() => mocks.resume?.({ isActive: true }));
+    await waitFor(() => expect(hook.result.current.mode).toBe("force"));
+    expect(hook.result.current.sessionEpoch).toBe(1);
+  });
+  it("incoming offers and active booking routes always defer the prompt", async () => {
+    const hook = renderHook(({ offer }) => useUpdateDecision(null, offer, { bookingLoaded: true, pathname: "/home" }), { initialProps: { offer: true } });
+    await waitFor(() => expect(hook.result.current.mode).toBe("force_deferred"));
+    hook.rerender({ offer: false }); expect(hook.result.current.mode).toBe("force");
+  });
   it("checks on signed-out launch and removes mandatory immediately after Admin OFF", async () => {
     const hook = start();
     await waitFor(() => expect(hook.result.current.mode).toBe("force"));

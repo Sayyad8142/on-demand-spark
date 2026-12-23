@@ -1,7 +1,6 @@
 import { getSupabaseUrl, getSupabaseAnonKey } from "@/config/env";
-import { criticalOperationActive } from "@/lib/criticalOperations";
 import { getWorkState } from "@/lib/workStateStore";
-import { isActiveWorkStatus, isProtectedRoute, type WorkState } from "@/lib/workSafety";
+import type { WorkState } from "@/lib/workSafety";
 import { parseUpdateAnswer, type UpdateAnswer } from "@/lib/updateDecision";
 import type { InstalledVersion } from "@/lib/installedVersion";
 
@@ -20,13 +19,9 @@ export const setUpdateSnapshot = (value: UpdateSnapshot | null) => { snapshot = 
 export function freshUpdateSnapshot(value: UpdateSnapshot | null, now: number) {
   return value && now >= value.checkedAt && now - value.checkedAt < UPDATE_DECISION_MAX_AGE_MS ? value : null;
 }
-/** Offers still display normally; only a NEW Accept is refused once critical work is over. */
+/** Update recommendations never authorize/refuse work; the booking server remains authoritative. */
 export function mandatoryAcceptanceBlocked(work: WorkState = getWorkState(), now = Date.now()): boolean {
-  const current = freshUpdateSnapshot(snapshot, now);
-  return !!current && current.storeAvailable && current.answer.decision === "force"
-    && current.answer.minBuild !== null && current.build < current.answer.minBuild
-    && work.bookingLoaded && !isActiveWorkStatus(work.activeBookingStatus)
-    && !isProtectedRoute(work.pathname) && !work.criticalOperation && !criticalOperationActive();
+  return false;
 }
 
 /** Public Admin RPC; use anonymous credentials deliberately so expired login cannot break signed-out checks. */

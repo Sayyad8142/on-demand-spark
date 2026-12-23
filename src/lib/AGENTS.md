@@ -38,7 +38,7 @@
 
 # Native update safety
 
-- Update decisions use anonymous `get_app_update_decision` through `updateRuntime.ts`, fresh native builds, latest-request wins, bounded failures and short memory-only leases; native store availability must confirm the required build. Why: expired login, old responses and delayed store rollout must never strand workers.
+- Update decisions use anonymous `get_app_update_decision` through `updateRuntime.ts`, fresh native builds, latest-request wins, bounded failures and short memory-only leases; store availability gates presentation only, never booking acceptance. Why: expired login, old responses and delayed store rollout must never strand workers.
 - `criticalOperations.ts` protects accept-to-booking-read, bank submission and local OCR; only server booking/read/end signals release confirmed acceptance. Why: update prompts must not interrupt work or expose sensitive values.
 
 

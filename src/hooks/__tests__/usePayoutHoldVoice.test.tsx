@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ safe: true, play: vi.fn(), stop: vi.fn(), state: 'idle', onOffer: undefined as undefined | (() => void), critical: undefined as undefined | (() => void), visible: 'visible' }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/lib/availabilityVoice', () => ({ defaultGuideEngines: () => [], createGuidePlayer: () => ({ play: h.play, stop: h.stop, getState: () => h.state }) }));
 vi.mock('@/lib/workSafety', () => ({ isSafeToInterrupt: () => h.safe }));
 vi.mock('@/lib/workStateStore', () => ({ getWorkState: () => ({}) }));

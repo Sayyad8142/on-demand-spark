@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 
 describe("Worker App accept/reject identity handling", () => {
-  it("fresh mandatory update stops a new Accept without sending booking mutations; OFF restores it", async () => {
+  it("fresh update recommendation never stops an authorized new Accept", async () => {
     setWorkState({ bookingLoaded: true, activeBookingStatus: null, pathname: "/home" });
     setUpdateSnapshot({ answer: parseUpdateAnswer({ decision: "force", min_build: 105, latest_build: 106 }), build: 104, checkedAt: Date.now(), storeAvailable: true });
-    expect((await tryAccept("new-booking")).success).toBe(false);
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect((await tryAccept("new-booking")).success).toBe(true);
+    expect(supabase.rpc).toHaveBeenCalledExactlyOnceWith("try_accept_booking", { p_booking_id: "new-booking" });
     setUpdateSnapshot(null);
     expect((await tryAccept("new-booking")).success).toBe(true);
   });

@@ -1,3 +1,10 @@
+# Dismissible update audit — 23 Dec 2026
+- [x] Preserve update design; timed X, foreground-session dismissal and mounted booking screens; EN/HI/TE and 360px browser checks passed.
+- [x] Remove only update-based web/native new-Accept refusal; live SQL/config inspected read-only; 126 core files unchanged.
+- [x] 229 suites / 2,656 regressions and 99 focused tests pass; screenshots/report/checklists prepared.
+- [ ] Finish isolated debug113 APK/native verification and attach final deliverables.
+- [ ] Physical Android/older-installed-client confirmation and release require owner/device evidence.
+
 # Final RazorpayX compatibility preparation — 23 Dec 2026
 - [x] Inspect Admin 832a137d and live reader/version fingerprints read-only; list exact contract and older-client gaps.
 - [x] Verify existing debug APK checksum, signing, authored source and 114 packaged web files; no rebuild/redesign.

@@ -15,6 +15,18 @@ export function WorkerUpdateScreen({ mandatory, onDismiss, storeUrl }: { mandato
   const { t } = useTranslation();
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const canDismiss = !mandatory || elapsed >= 3000;
+  useEffect(() => {
+    if (!mandatory) return;
+    const started = performance.now();
+    const timer = window.setInterval(() => {
+      const value = Math.min(3000, performance.now() - started);
+      setElapsed(value);
+      if (value >= 3000) window.clearInterval(timer);
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [mandatory]);
   const locked = useRef(false);
   const surface = useRef<HTMLDivElement>(null);
   const dismiss = useRef(onDismiss);
@@ -52,6 +64,10 @@ export function WorkerUpdateScreen({ mandatory, onDismiss, storeUrl }: { mandato
         <Dialog.Content ref={surface} className={`worker-update-screen${mandatory ? ' worker-update-mandatory' : ''}`} aria-describedby={undefined} onOpenAutoFocus={e => { e.preventDefault(); surface.current?.focus({ preventScroll: true }); }}
           onEscapeKeyDown={e => { if (mandatory) e.preventDefault(); }}
           onPointerDownOutside={e => e.preventDefault()}>
+          {mandatory && <Button type="button" size="icon" variant="ghost"
+            className="absolute right-4 top-[max(16px,env(safe-area-inset-top))] rounded-full text-muted-foreground"
+            aria-label={displayText("Close")} title={displayText("Close")} disabled={!canDismiss}
+            onClick={() => { if (canDismiss) onDismiss?.(); }}><X /></Button>}
           {!mandatory && <header className="worker-update-header">
             <span className="text-base font-bold text-primary">Didi Now Partner</span>
             {!mandatory && <Button type="button" size="icon" variant="ghost" className="rounded-full text-muted-foreground"
@@ -69,6 +85,10 @@ export function WorkerUpdateScreen({ mandatory, onDismiss, storeUrl }: { mandato
             </div>
           </div>
           <footer className="worker-update-footer">
+            {mandatory && <div role="progressbar" aria-label={displayText("Close")} aria-valuemin={0} aria-valuemax={3}
+              aria-valuenow={Math.min(3, elapsed / 1000)} className="mb-4 h-1 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-primary" style={{ width: `${Math.min(100, elapsed / 30)}%` }} />
+            </div>}
             {failed && <p role="alert" className="mb-3 text-center text-sm text-destructive">{t("updateScreen.error")}</p>}
             <Button type="button" size="lg" variant={mandatory ? 'bookingStart' : 'default'} className="worker-update-button w-full rounded-2xl text-base font-bold" disabled={opening}
               aria-busy={opening} onClick={() => void openStore()}>

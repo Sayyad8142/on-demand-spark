@@ -1,0 +1,632 @@
+[
+  {
+    "path": "src/lib/activeBookingCache.ts",
+    "unchanged": true,
+    "sha256": "5498ce22bfc09e61098fb6116511aee4217e4ea2822442247180137c95069d53"
+  },
+  {
+    "path": "src/lib/activeBookingSelection.ts",
+    "unchanged": true,
+    "sha256": "7a6a95cee2fbda0e258cf7b182265004b93a324742427a34fc62f043c13a29aa"
+  },
+  {
+    "path": "src/lib/authoritativeOffer.ts",
+    "unchanged": true,
+    "sha256": "c9d78c5474f593433d40ab2d23951c671f86de78ce7cbba26a0f322e50ff68e2"
+  },
+  {
+    "path": "src/lib/availabilityGate.ts",
+    "unchanged": true,
+    "sha256": "eec281aee036ba775d8a4b5328915e57d81a2414d57f288b010e849e07c54397"
+  },
+  {
+    "path": "src/lib/availabilityRequest.ts",
+    "unchanged": true,
+    "sha256": "2df8c54b45e271e2b06ead3e332e8085126056660f4427fe74a87c86f2250491"
+  },
+  {
+    "path": "src/lib/availabilitySurge.ts",
+    "unchanged": true,
+    "sha256": "6693570b9a97303d80d51c39373c7e484aa1e2f2965f7c9d786812e1dd2ecf66"
+  },
+  {
+    "path": "src/lib/availabilityVoice.ts",
+    "unchanged": true,
+    "sha256": "5b852a2759656b18dd9fa2fff4990f9977506da67178941fcd92fa83389edc30"
+  },
+  {
+    "path": "src/lib/bookingAck.ts",
+    "unchanged": true,
+    "sha256": "abfc9e58ead85ef58bf73495e8899133dc4c0738af6eb9af8c7f17acb4cae814"
+  },
+  {
+    "path": "src/lib/bookingActions.ts",
+    "unchanged": true,
+    "sha256": "89b8ee141f748877f0ccf2abaac5bea862111c7eb28b3191e72398fbee593da1"
+  },
+  {
+    "path": "src/lib/bookingAlertFallback.ts",
+    "unchanged": true,
+    "sha256": "be890cc374c3c0ea1da7a29c66b41ac295223dd70ca06960aeb4008ae9eb43cf"
+  },
+  {
+    "path": "src/lib/bookingCardDetails.ts",
+    "unchanged": true,
+    "sha256": "8d28b38de655433456b7c65ffe9a52f0d93728befc002c947663ae98d126cfe4"
+  },
+  {
+    "path": "src/lib/bookingEndRelease.ts",
+    "unchanged": true,
+    "sha256": "819b1e884aaa4686a8321a6faf9ec4dec0d8d9230313b9d556645f64b30a45ae"
+  },
+  {
+    "path": "src/lib/bookingPayoutRead.ts",
+    "unchanged": true,
+    "sha256": "3ae502cf332f7006caae3792e1882fec105a20be02e290b19aa34de63aa8a9cc"
+  },
+  {
+    "path": "src/lib/bookingRatings.ts",
+    "unchanged": true,
+    "sha256": "014040bf17c78389064625c31794bfb228ca24fe72f6055e05e07178530b0075"
+  },
+  {
+    "path": "src/lib/bookingReassign.ts",
+    "unchanged": true,
+    "sha256": "66e74991da1ff1ef761d2426e3c70dbb14978dd9c6ce14cdbdec80dd8ce081ca"
+  },
+  {
+    "path": "src/lib/closingOtpAttempts.ts",
+    "unchanged": true,
+    "sha256": "1201006ecd6d87a625092744bbaab553f6348a194818e986367e35836c866d49"
+  },
+  {
+    "path": "src/lib/earningsLeaderboard.ts",
+    "unchanged": true,
+    "sha256": "2dcff21bda510079abfbdde3e7341d81eb4c42c6133d4fae180d81ec97c90bcc"
+  },
+  {
+    "path": "src/lib/favoriteOfferStatus.ts",
+    "unchanged": true,
+    "sha256": "6aed7d92aefd3cda4c29dd877c7743cbbece2941b8bcb28de8b916d767c83799"
+  },
+  {
+    "path": "src/lib/fcmOffer.ts",
+    "unchanged": true,
+    "sha256": "7c01c30d6b811b5ce5e739595ee5912f1095302be680616504c065fa154eb863"
+  },
+  {
+    "path": "src/lib/heartbeatAppState.ts",
+    "unchanged": true,
+    "sha256": "42e742babff4497fb84af112606f3be2a41fcfbf5bc2eb4c3136dc7293c6f727"
+  },
+  {
+    "path": "src/lib/hybridPayout.ts",
+    "unchanged": true,
+    "sha256": "b57606cb81b296a17483f81ed331d5c23cfea5eb82facf1e477aec6d9da6d3e8"
+  },
+  {
+    "path": "src/lib/hybridPayoutApi.ts",
+    "unchanged": true,
+    "sha256": "60e537d830c7a0fba69b4bf2a72c067d4c34d8b8641d03995efd690f000147bb"
+  },
+  {
+    "path": "src/lib/missedBookingDiagnostics.ts",
+    "unchanged": true,
+    "sha256": "10a477170202c2f9641642336f19ebeca33a004374f8dabb4d1cc9aafb6ae51e"
+  },
+  {
+    "path": "src/lib/nextBooking.ts",
+    "unchanged": true,
+    "sha256": "3d3ab99fc475d0294082e26dfcf9410a89e5bfd42131a5630e077735ad22088f"
+  },
+  {
+    "path": "src/lib/nextBookingDiagnostic.ts",
+    "unchanged": true,
+    "sha256": "9c7673af0d0b5b2f9e5ad9b3a07992690d06bfb88fa0e127cb7969a37daebfcf"
+  },
+  {
+    "path": "src/lib/offerAcceptanceContract.ts",
+    "unchanged": true,
+    "sha256": "a347cf7d15997b25381cf9ef789b5e262de0a5d2ab5586c13062b4961db1b4ce"
+  },
+  {
+    "path": "src/lib/offerFreshness.ts",
+    "unchanged": true,
+    "sha256": "c16a4cc1c9c60565d9f7ab535f5d83e65a56b99ff60beae5c0cd628e54780e38"
+  },
+  {
+    "path": "src/lib/offerGeneration.ts",
+    "unchanged": true,
+    "sha256": "8b86ac1d16825fd8c3d693eae9a5239970b35164cfebae92649324b1b6c2f9e0"
+  },
+  {
+    "path": "src/lib/offerObservation.ts",
+    "unchanged": true,
+    "sha256": "5b3d29a212c2b5078cf783b86bee39bf8d37b37f8719ff5b22725ad5f358d017"
+  },
+  {
+    "path": "src/lib/offerReplay.ts",
+    "unchanged": true,
+    "sha256": "256a3665040b84bbb53c94f5df1615b92c105a3bfba5eb356eac283b9a1ca681"
+  },
+  {
+    "path": "src/lib/offerV2.ts",
+    "unchanged": true,
+    "sha256": "e19f2d784c92ea5cc1f423d00a55438afa68827c6220bcb523a14a9e9c8ff75b"
+  },
+  {
+    "path": "src/lib/otpAttemptPolicy.ts",
+    "unchanged": true,
+    "sha256": "ea82404966d3a9cb926fe271f5dcaa751ec8086f224e6cdd30924137c659dd88"
+  },
+  {
+    "path": "src/lib/otpCompletionFlow.ts",
+    "unchanged": true,
+    "sha256": "fc785a7e31d061b126e220dba04cb261c4566b9d6660efa57cc1ed80664eb47a"
+  },
+  {
+    "path": "src/lib/otpReminderVoice.ts",
+    "unchanged": true,
+    "sha256": "ef285fe448469979246626b06788295722fa2d0fc22b63d7554d9f7412d60782"
+  },
+  {
+    "path": "src/lib/otpV2.ts",
+    "unchanged": true,
+    "sha256": "62f24481547dc05dae3439f28631ddecc52d7122fd57b57f1cef72b13e49db74"
+  },
+  {
+    "path": "src/lib/payoutBookingGate.ts",
+    "unchanged": true,
+    "sha256": "ea44fdd8fb2fac11a202bcce72ec038ba7d4763821be65aa9b93290f52597589"
+  },
+  {
+    "path": "src/lib/payoutCalc.ts",
+    "unchanged": true,
+    "sha256": "d0e5c9b626cc9bdc92173a7e8b9ab4f7f8a1613030da3fc83bcb439933671c57"
+  },
+  {
+    "path": "src/lib/payoutDisplay.ts",
+    "unchanged": true,
+    "sha256": "5b5dbc66a66d2f7b0a3ecc1f85ae513ff5d748cfcea0808a620287aeefb753d6"
+  },
+  {
+    "path": "src/lib/payoutEvents.ts",
+    "unchanged": true,
+    "sha256": "e1073d150a7a311f19d79ed7725164b7fdd2c94ec3506d7991c48e3ff32232ed"
+  },
+  {
+    "path": "src/lib/payoutHoldDisplay.ts",
+    "unchanged": true,
+    "sha256": "854f656386869115cfaf8e81cb3517845005a82450c8cc324cab6c45bc58a285"
+  },
+  {
+    "path": "src/lib/payoutInfoV1.ts",
+    "unchanged": true,
+    "sha256": "528cc72a2017d8d0950aaf41659ba4d05643dc72b1df176be2aae04572717699"
+  },
+  {
+    "path": "src/lib/payoutPhase.ts",
+    "unchanged": true,
+    "sha256": "3cfc4746aded037fb3ba4672715b72bb4860a0531fc8ac813980a410890ee52e"
+  },
+  {
+    "path": "src/lib/payoutProvider.ts",
+    "unchanged": true,
+    "sha256": "3a90ac07f7e70619cefd711312530d6e0e8e98a417082a77c796ac0f875bf98d"
+  },
+  {
+    "path": "src/lib/payoutRefresh.ts",
+    "unchanged": true,
+    "sha256": "8d5cf2469a5fbad8eaab175c3a860f14c229d8301fc0394848b8b0412b8d7d4a"
+  },
+  {
+    "path": "src/lib/payoutStatus.ts",
+    "unchanged": true,
+    "sha256": "0f771f0cc8ab6b012fa5f1f4263d923d7bb579b56ea59da2aa59da1d8cfa26f0"
+  },
+  {
+    "path": "src/lib/payoutStatusExplain.ts",
+    "unchanged": true,
+    "sha256": "2db7ffe0f0cfb5ed0872502c56f38843deea6584e9f03186587d8ca0d2632b22"
+  },
+  {
+    "path": "src/lib/payoutSuccessNotification.ts",
+    "unchanged": true,
+    "sha256": "49fbcea1fba94dd871cbceb24caeb88e9675dfbee1e61570dc396e54035d19ad"
+  },
+  {
+    "path": "src/lib/payoutTransferMethod.ts",
+    "unchanged": true,
+    "sha256": "02d3de42c937aa2e55bb4ee1781edc0ead095b4b1e7ca57cad42499ab6afbca8"
+  },
+  {
+    "path": "src/lib/payoutV2Status.ts",
+    "unchanged": true,
+    "sha256": "89a04167dcc15032b5d4d41f2333ebca2a17f8e8e7f4a383b14019ea787480d3"
+  },
+  {
+    "path": "src/lib/practiceBooking.ts",
+    "unchanged": true,
+    "sha256": "d9ebea8889d11abff569e6dd33c0ff624987a4441f14c61e3e83aa1f24b4aa41"
+  },
+  {
+    "path": "src/lib/scheduledBookingGuards.ts",
+    "unchanged": true,
+    "sha256": "461603b63e57fc666e9cf5162b3ce3da9f6b13c96e70b5a5439c03163e0fcd03"
+  },
+  {
+    "path": "src/lib/smartPayout.ts",
+    "unchanged": true,
+    "sha256": "518338b06058b46a71dc29f719f4f9ee793d63933e7e180e7a2b2e45093f1dd5"
+  },
+  {
+    "path": "src/lib/smartPayoutAdmin.ts",
+    "unchanged": true,
+    "sha256": "d54951e46f122aef27979dbed93ffe9b805d759bf9f0944ce98da0b5b1f207fd"
+  },
+  {
+    "path": "src/lib/smartPayoutFixtures.ts",
+    "unchanged": true,
+    "sha256": "12ec92f90680e3a24044226c930989b9aa633b94509a0f7512d49b589cd7d093"
+  },
+  {
+    "path": "src/lib/smartPayoutPhase2.ts",
+    "unchanged": true,
+    "sha256": "3a3058acbde4c451c1999778c3a08037dbf62f3c2cb5b6bc49bc077515659339"
+  },
+  {
+    "path": "src/lib/smartPayoutPreviewSupport.ts",
+    "unchanged": true,
+    "sha256": "728ceabd5935d7699586820354e3c0d2dcde0e9422a62563b8ef922041b0cd68"
+  },
+  {
+    "path": "src/lib/startOtp.ts",
+    "unchanged": true,
+    "sha256": "87910c119ca5eee9dd63e14fcd5ae3ba1d8fc596b39a8fc1cfb989e12844c7cd"
+  },
+  {
+    "path": "src/lib/startOtpAlarm.ts",
+    "unchanged": true,
+    "sha256": "28877878f0c4a95811c1382d08e03d97badf2e8f8bd454b7ca7657430436ab54"
+  },
+  {
+    "path": "src/lib/startOtpReminder.ts",
+    "unchanged": true,
+    "sha256": "eabb00a9d487a7002609b4a04558654bd075a83ea6d53c902b734b6174f1302e"
+  },
+  {
+    "path": "src/lib/workerBookingColumns.ts",
+    "unchanged": true,
+    "sha256": "da613a4e3291cfd4e76bcf984d55a52fb23e778f094c5fbb25a5b2aded9bcf17"
+  },
+  {
+    "path": "src/lib/workerHeartbeat.ts",
+    "unchanged": true,
+    "sha256": "a3c113e3cc597e576dadb1a99fe503d68ad2f282af75a86af58636760603392d"
+  },
+  {
+    "path": "src/lib/workerNextBooking.ts",
+    "unchanged": true,
+    "sha256": "a9c4fb28eee1e71fad48f87c049ac9cc0089d7d0136355f08d288057df43cfe4"
+  },
+  {
+    "path": "src/lib/workerPayoutsApi.ts",
+    "unchanged": true,
+    "sha256": "961ae115c1fa1addba1e1d874360e813dbbbeb0ea72e0af8a2aebf3725b1a6b4"
+  },
+  {
+    "path": "src/hooks/useAvailabilityGuide.ts",
+    "unchanged": true,
+    "sha256": "88d59ff168c7999c8e3bbdae2a5b31a15bc6d231893c2cb79914334b3df1954c"
+  },
+  {
+    "path": "src/hooks/useBookingOfferVisible.ts",
+    "unchanged": true,
+    "sha256": "6f28d3bce6d0f2445715666edfc6e2f00b7476d2eaf2d65ec199f5a8adea3dea"
+  },
+  {
+    "path": "src/hooks/useBookingPollingFallback.ts",
+    "unchanged": true,
+    "sha256": "60188626c6876399d324744903b714f2a20b7474f84591b02844dafea0ffeaee"
+  },
+  {
+    "path": "src/hooks/useBookingRequestsRealtime.ts",
+    "unchanged": true,
+    "sha256": "bef4574f0686c35c8303bdb5b03c44320ec20460df2bcd21ae8a74229c781244"
+  },
+  {
+    "path": "src/hooks/useNextBooking.ts",
+    "unchanged": true,
+    "sha256": "db750b023e1e9aa13325adf6a8fa5698b78899a046740c39551dc33823c56ad0"
+  },
+  {
+    "path": "src/hooks/useOtpAttemptPolicy.ts",
+    "unchanged": true,
+    "sha256": "b79766961e2789fa8f15b1bb4501934b9b92a259514947a69d466ac9d545f06b"
+  },
+  {
+    "path": "src/hooks/useOtpReminderEscalation.ts",
+    "unchanged": true,
+    "sha256": "1c443877634257bfcbdee5854bf681abcbb485dbe90fd7cf86371295e3678dbb"
+  },
+  {
+    "path": "src/hooks/usePayoutHoldVoice.ts",
+    "unchanged": true,
+    "sha256": "4b47c321b6ac99ed33d067ab1b136326576b015d7107566ef94d74b5109849e0"
+  },
+  {
+    "path": "src/hooks/usePayoutInfoV1.ts",
+    "unchanged": true,
+    "sha256": "acb5b27aae5c4c7ec315e4c9020509bd2c6d5a5e55ac3d996853a2349746f426"
+  },
+  {
+    "path": "src/hooks/usePayoutOnboardingConfig.ts",
+    "unchanged": true,
+    "sha256": "0289015b5b10584db7844d9228fdbfbcaef7e300f66769b730710908075163b9"
+  },
+  {
+    "path": "src/hooks/usePayoutReadiness.ts",
+    "unchanged": true,
+    "sha256": "ad3d09f97f621ee0147f838180958e5f4c7c2f78ba0f9e08287aa85fb594fbab"
+  },
+  {
+    "path": "src/hooks/usePricingEarnings.ts",
+    "unchanged": true,
+    "sha256": "259101b6f654602c3da6366d3357d4cf565038e7f019a7546110fdb7535ee8f1"
+  },
+  {
+    "path": "src/hooks/useSmartPayoutVoice.ts",
+    "unchanged": true,
+    "sha256": "dd2c8b3da2a293823173796caf8611db4de667b65730471831ee324381b8aab9"
+  },
+  {
+    "path": "src/hooks/useUnifiedBookingAlerts.ts",
+    "unchanged": true,
+    "sha256": "3afda6ffcc3c7c25815236be147b91007c65edc37b95a1f7cc1c2f5399e75c0f"
+  },
+  {
+    "path": "src/hooks/useWorkerHeartbeat.ts",
+    "unchanged": true,
+    "sha256": "6edcf92b10f2693b320a60a216475553c27bf9da3a6a0d38770ec8ba898db7b9"
+  },
+  {
+    "path": "src/hooks/useWorkerPayouts.ts",
+    "unchanged": true,
+    "sha256": "8d513f2a2872aaa9c2e30b788905d8bb6d5095c19a53659f39cd697b309cdbca"
+  },
+  {
+    "path": "src/pages/Availability.tsx",
+    "unchanged": true,
+    "sha256": "c217d4c292ba3f3a02978dbe491f890ebc1a4d0c14a66729c15094526cb2e9ec"
+  },
+  {
+    "path": "src/pages/BookingDiagnostics.tsx",
+    "unchanged": true,
+    "sha256": "6e9cb4d4d0e9e3d179eb9821301a5e707fc2f73e39c5e4019103b471913caca5"
+  },
+  {
+    "path": "src/pages/Bookings.tsx",
+    "unchanged": true,
+    "sha256": "cc376b6fb7c9770dc719a9460d2a03ed0edc98c968793d2a7464ebd8097081a1"
+  },
+  {
+    "path": "src/pages/CompleteBooking.tsx",
+    "unchanged": true,
+    "sha256": "d789d94a71115d24c18ddf72781443f8c5acd5ac1c5666b85c7712bf6634cacb"
+  },
+  {
+    "path": "src/pages/Earnings.tsx",
+    "unchanged": true,
+    "sha256": "2a414eaf506f7fa548ba7e28f4f65e4b50ed2287e53f80a77af978a132ea0cbf"
+  },
+  {
+    "path": "src/pages/OtpVerify.tsx",
+    "unchanged": true,
+    "sha256": "6eccd4442e1014b3f2602a75d21940affa49744cbb44d504e06a75c18231a081"
+  },
+  {
+    "path": "src/pages/SmartPayoutCandidate.tsx",
+    "unchanged": true,
+    "sha256": "01afed75ce2cf1d9a49d7588f808d64e263088a6eddc5d545d957d8ca2241818"
+  },
+  {
+    "path": "src/pages/StartBooking.tsx",
+    "unchanged": true,
+    "sha256": "37afb1f3a683891cd4534fbec4c6483cdc07cef45a41d1a49ad62a525321a17a"
+  },
+  {
+    "path": "android/app/src/main/res/layout/activity_booking_alert.xml",
+    "unchanged": true,
+    "sha256": "958760376cd33f2e04d603dbefa1bf18060d0000621526f442011cb7d6379c1b"
+  },
+  {
+    "path": "android/app/src/main/res/layout/overlay_booking.xml",
+    "unchanged": true,
+    "sha256": "1e5af2f4124d3c2ae4e87f2eefa058d00a69e36e0c1684fed16975ee185890d7"
+  },
+  {
+    "path": "android/app/src/main/res/layout/overlay_booking_alert.xml",
+    "unchanged": true,
+    "sha256": "672b8d8c261e266ee2664445651bfc152d5d7dfbaf5c3249b01dccefd9f5303c"
+  },
+  {
+    "path": "android/app/src/main/res/raw/booking_cancellation_voice.mp3",
+    "unchanged": true,
+    "sha256": "71308d4117fc253c1a364d02784fe41c05d2a30d8f85143cd9d2cc6f25e12664"
+  },
+  {
+    "path": "android/app/src/main/res/raw/start_otp_voice.mp3",
+    "unchanged": true,
+    "sha256": "d61e2b861a7ea141f536d97a5c95fde3848703ccaaa2014a22a194aa6f84e20e"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt",
+    "unchanged": true,
+    "sha256": "d1c6fd95a04db8088154eab1512622dd0a2a64b7a737e2c0981949b7287973a4"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/BookingCancellationActivity.java",
+    "unchanged": true,
+    "sha256": "c462edea2d66a41d33e8ce808228653fc676f8832ac881cf73a6f90a3015b65e"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/BookingNotifications.kt",
+    "unchanged": true,
+    "sha256": "037ac6099be3e215b4afc9b3fc000aa9ade4bbe4e533d7007f3f8abb1c783a8d"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/BookingOfferLifecycle.java",
+    "unchanged": true,
+    "sha256": "c2a47dea6d882660d53fc3cdec8a6ace90cd74ff53055716058cdb199e70778f"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt",
+    "unchanged": true,
+    "sha256": "16a3131c9dcd2d351dfa54b07cd4df107348e32b6fcd978fa9196da1eeea5254"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/HeartbeatRules.kt",
+    "unchanged": true,
+    "sha256": "3acbc34b503238884302addc25845c51acae55a319061b070c1381ec256d3184"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/HeartbeatWorker.kt",
+    "unchanged": true,
+    "sha256": "978bee3cc89695a1cfa8b880432b1efed6c4b597d969ab809ae1cbcca31b1ce4"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/MyFirebaseService.java",
+    "unchanged": true,
+    "sha256": "80e75b6ca6c3ffb207eb2f2d24711746ef41819587e9def7e581bb5f2c786b2a"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OfferAcceptRules.java",
+    "unchanged": true,
+    "sha256": "1f46a36d4a199927687fca50fc98376a7d05fec5c02032dcc6c0034e22f94dd5"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OfferAcceptanceContract.java",
+    "unchanged": true,
+    "sha256": "e331bfe6bfda575d024d81d5d5af9cd8061e05879eaf00c306ac84c99ae486a5"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OfferQueue.kt",
+    "unchanged": true,
+    "sha256": "d723c1ef7cdcf23be64a3f965f1f3bce12b83928db28db47feb626e45aac8d7f"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OfferTimer.kt",
+    "unchanged": true,
+    "sha256": "88bdbbb996586e48962ab5aa4c73feedaa005e48305d839f44eb17d78eb367a8"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OfferV2.kt",
+    "unchanged": true,
+    "sha256": "0160df2657ba875ad2d1af0f86a755922723531484c3e7ab12e65347e8d10e44"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/OwnOfferPreflight.kt",
+    "unchanged": true,
+    "sha256": "26652b4ccca216dfeb150a02c182c6a010d9d4e7f9d0fa9b2f400cb6e136aa81"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/PayoutEventRules.java",
+    "unchanged": true,
+    "sha256": "d533fe58620b20c0c8bf410e57302c6b0f3d1cf48bfea707893ac81bb4d5ef50"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/PayoutNotificationAccount.kt",
+    "unchanged": true,
+    "sha256": "7b26532b025afed58ff1f9bcdbac015625b9ca35878b4f01ed3be7faf1d94335"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/PayoutSuccessNotifier.kt",
+    "unchanged": true,
+    "sha256": "f1d67d475e3e011052cabb1467d4ae61e77a0a8184a6274ade54549a95f2494f"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/PayoutSuccessRules.java",
+    "unchanged": true,
+    "sha256": "0dbe3d3eaf564f183f2c439caa62db3594bfc78e949effd63e17e20f65a942d4"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpAlarmEngine.kt",
+    "unchanged": true,
+    "sha256": "1a0805f0bdd2a0a0bfd9e8517784917c8a7fc3bd3284eb0725c0eb3bda30eddd"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpAlarmPlugin.kt",
+    "unchanged": true,
+    "sha256": "e196993338ce9270886c2d22ce5737e6f2b1193ca484d7fa2060fde70f9fbf9c"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpAlarmReceiver.kt",
+    "unchanged": true,
+    "sha256": "d246cc9dd3a58cad6ff3b7d318a31c5eaca5bb32d3c3b9a542e838742d1f8227"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpAlarmRules.java",
+    "unchanged": true,
+    "sha256": "f2934ca0810cf0e00b20cb49a8dcc6d65100d8a10d8bbc3a7215a178082dbb91"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpAlarmService.kt",
+    "unchanged": true,
+    "sha256": "277e7e84491c659b0229da796c3a9eba1a9c2ffa258291c44ac69b132b7c4efa"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/StartOtpReminderCanceller.java",
+    "unchanged": true,
+    "sha256": "d2757eefeef1e60236d29f3394731b4d7bd94965e24f074cac61fd4b7641d6ca"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/Availability-DuvQgtJX.js",
+    "unchanged": true,
+    "sha256": "3e7426c3bee97969f8402321b5e81eed28a7e454f5b7d9085cd135c4587b4a5b"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/BookingDiagnostics-nGzDQDPQ.js",
+    "unchanged": true,
+    "sha256": "b4787b3b6ae433affaf844d43f3d56013d34dc1462e6b14b5a0e05a2b88d8b5c"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/Bookings-BogSVvi1.js",
+    "unchanged": true,
+    "sha256": "3e103718dfed10b9318bd28a14ff866f574c285742ff061b3d9e33be94f5d4fa"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/Earnings-BnK1vWf4.js",
+    "unchanged": true,
+    "sha256": "9d75b50f58be3ed69bc3595568a86cfc5e9c46d0c4c053abe28c7797cffd2a57"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/bookingReassign-DCJf-z1t.js",
+    "unchanged": true,
+    "sha256": "1401201f5d08567c98bcf5d67e5acab653d87b60da364eb5a1b373be1b0963c0"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/payoutInfoV1-IEhjG5nL.js",
+    "unchanged": true,
+    "sha256": "6060567b56ac193182d00fb33034056522c2944f5c9d2217b9214bcca32e815d"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/usePayoutInfoV1-JePA8LZO.js",
+    "unchanged": true,
+    "sha256": "29bc5f367e1a58e3844b255c43e2799da09a70945a941b2d181eadf451b8d59b"
+  },
+  {
+    "path": "android/app/src/main/assets/public/assets/useWorkerPayouts-CK0fOlQ2.js",
+    "unchanged": true,
+    "sha256": "fc233d0cdedcc45f9e5685cf97dcad10c3f19e019f648fcf387c642d763b319d"
+  },
+  {
+    "path": "android/app/src/main/assets/public/sounds/booking_alert.mp3",
+    "unchanged": true,
+    "sha256": "e815ef070c2a9eec63fdf11cf0843268884e48adea66f80294970c1b275e0e19"
+  },
+  {
+    "path": "android/app/src/main/assets/public/sounds/booking_cancellation_voice.mp3",
+    "unchanged": true,
+    "sha256": "71308d4117fc253c1a364d02784fe41c05d2a30d8f85143cd9d2cc6f25e12664"
+  }
+]
