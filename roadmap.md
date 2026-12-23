@@ -1,8 +1,8 @@
 # Final Admin Phase 3 Worker adoption
-- [ ] Adopt exact summary contract, missing-reader-only fallback, account/revision safety and four periods.
+- [x] Adopt final c14c667a generated_at summary contract, missing-reader-only fallback, account/revision safety and four periods.
 - [ ] Run full regressions, native tests, browser screenshots; produce combined debug114 APK and verify signing/source.
 - [ ] Deliver final report/checklists; no deployment, financial writes or publication.
-- [ ] Physical Android/oldest binary and Admin timestamp alignment require external evidence.
+- [ ] Physical Android/oldest binary and Admin hosted installation require external evidence.
 
 # Dismissible update audit — 23 Dec 2026
 - [x] Preserve update design; timed X, foreground-session dismissal and mounted booking screens; EN/HI/TE and 360px browser checks passed.

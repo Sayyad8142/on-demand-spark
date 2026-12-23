@@ -30,7 +30,7 @@ export async function readWorkerEarnedTotals(client: HybridPayoutClient = api, a
       const s = await client.getEarningSummary();
       await guard();
       return { total: s.all_time_paise / 100, today: s.today_paise / 100, week: s.week_paise / 100,
-        month: s.month_paise / 100, ledgerRevision: s.ledger_revision, asOf: s.as_of, source: "canonical" };
+        month: s.month_paise / 100, ledgerRevision: s.ledger_revision, asOf: s.generated_at, source: "canonical" };
     } catch (error) {
       await guard();
       if (!(error instanceof EarningSummaryError) || error.code !== "missing_reader") throw error;

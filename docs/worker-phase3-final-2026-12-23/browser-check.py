@@ -20,10 +20,10 @@ const root=createRoot(document.getElementById('root')); let serial=0;
 window.show=async(lang,provider='cashfree',update=false)=>{
  await i18n.changeLanguage(lang);
  const cache=new QueryClient({defaultOptions:{queries:{retry:false}}});
- const raw=parseEarningSummary({all_time_paise:108001,today_paise:10001,week_paise:25001,month_paise:50001,ledger_revision:4,as_of:'2026-12-23T08:00:00Z'});
- cache.setQueryData(['worker-earned-totals','synthetic'],{total:raw.all_time_paise/100,today:raw.today_paise/100,week:raw.week_paise/100,month:raw.month_paise/100,ledgerRevision:raw.ledger_revision,asOf:raw.as_of,source:'canonical'});
+ const raw=parseEarningSummary({all_time_paise:108001,today_paise:10001,week_paise:25001,month_paise:50001,ledger_revision:4,generated_at:'2026-12-23T08:00:00Z'});
+ cache.setQueryData(['worker-earned-totals','synthetic'],{total:raw.all_time_paise/100,today:raw.today_paise/100,week:raw.week_paise/100,month:raw.month_paise/100,ledgerRevision:raw.ledger_revision,asOf:raw.generated_at,source:'canonical'});
  cache.setQueryData(['payout-v2-status','synthetic'],{provider,transferMethod:provider==='cashfree'?'NEFT':'IMPS',executionEnabled:false,payoutMode:'instant',bankEligible:true,successfulInstantCount:2,instantLimit:10,remainingAllowance:8,reservedCount:0,totals:{pending:500,processing:200,paid:300,held:100,failed:50}});
- const summary={payoutMode:'instant',successfulCount:2,remainingCount:8,reservedCount:0,instantSlots:{limit:10,allocated:2,settled:2,remaining:8},today:{earnedInr:999},totalsInr:{awaiting_payout:500,prepared:0,processing:200,paid:300,failed:50,held:100},generatedAt:raw.as_of};
+ const summary={payoutMode:'instant',successfulCount:2,remainingCount:8,reservedCount:0,instantSlots:{limit:10,allocated:2,settled:2,remaining:8},today:{earnedInr:999},totalsInr:{awaiting_payout:500,prepared:0,processing:200,paid:300,failed:50,held:100},generatedAt:raw.generated_at};
  const view=update?React.createElement(WorkerUpdateScreen,{mandatory:true,onDismiss:()=>root.render(React.createElement('p',null,'Synthetic app remains usable'))}):React.createElement('div',{className:'mx-auto max-w-2xl p-4'},React.createElement(PayoutProgrammeSummary,{accountId:'synthetic',client:{getSummary:async()=>summary}}));
  root.render(React.createElement(QueryClientProvider,{client:cache,key:++serial},React.createElement(MemoryRouter,null,view)));
 };await window.show('en');
