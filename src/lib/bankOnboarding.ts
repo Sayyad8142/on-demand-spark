@@ -1,3 +1,4 @@
+import { readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeUpi, validOptionalUpi, readPayoutOnboardingConfig, samePayoutSession, readSessionIdentity, type ReadSessionIdentity } from './upiOnboarding';
@@ -151,9 +152,13 @@ export function classifyBeneficiaryResponse(data: unknown, status: number | null
  * beneficiary. Moves no money; readiness is always re-read from the server
  * afterwards. Never logs or stores the response body.
  */
-export async function requestOwnBeneficiary(workerId: string, invoke: InvokeFn = (n, o) => supabase.functions.invoke(n, o)): Promise<BeneficiaryOutcome> {
+export async function requestOwnBeneficiary(workerId: string, invoke: InvokeFn = (n, o) => supabase.functions.invoke(n, o), readStatus: () => Promise<PayoutV2Status | null> = readMyPayoutV2Status): Promise<BeneficiaryOutcome> {
   if (!workerId) return "not_found";
   try {
+    // Keep the current legacy registration call only for a confirmed Cashfree bank rail.
+    // Future providers use Admin's canonical bank-submission workflow, never a Worker registrar.
+    const status = await readStatus();
+    if (status?.provider !== "cashfree") return "unavailable";
     const { data, error } = await invoke("create-cashfree-beneficiary", { body: { worker_id: workerId, force_repair: false } });
     if (error) {
       const status = (error as { context?: { status?: unknown } })?.context?.status;

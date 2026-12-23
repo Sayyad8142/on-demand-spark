@@ -42,7 +42,7 @@ export function mapPayoutStatus(status: string | null | undefined, paidAt?: stri
     case "success":
     case "completed":
     case "credited":
-      return paidAt ? "paid" : "processing";
+      return paidAt && Number.isFinite(Date.parse(paidAt)) ? "paid" : "processing";
     case "processing":
     case "initiated":
     case "sent":

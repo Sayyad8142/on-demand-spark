@@ -157,7 +157,7 @@ describe("older booking history and complete totals", () => {
 describe("safer worker-facing payout holds", () => {
   it("partner-bank registration failures do not ask workers to replace valid bank details", () => {
     expect(payoutHoldDisplay("Correction Required: BENE_NOT_REGISTERED").bankCorrection).toBe(false);
-    expect(payoutHoldDisplay("Correction Required: BENE_NOT_REGISTERED").text).toBe("Bank registration with Cashfree is pending.");
+    expect(payoutHoldDisplay("Correction Required: BENE_NOT_REGISTERED").text).toBe("Bank registration pending");
   });
   it("provider outages and low wallet balance are not worker bank corrections", () => {
     for (const code of ["BANK_GATEWAY_ERROR", "INSUFFICIENT_BALANCE", "NPCI_UNAVAILABLE"]) expect(payoutHoldDisplay(`Correction Required: ${code}`).bankCorrection).toBe(false);

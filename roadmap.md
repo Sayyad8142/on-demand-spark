@@ -1,3 +1,11 @@
+# RazorpayX Worker compatibility — 23 Dec 2026
+- [ ] Provider-independent active payout adapters, truthful readiness/status/history and disabled/held schedule guards.
+- [ ] Authorized earning-ledger Profile/Earnings displays; preserve recorded earnings and clarify overlapping balances.
+- [ ] Retire unsafe legacy Worker endpoint source; prepare canonical Admin destination/routing contract and undeployed security handoff.
+- [ ] Full offline regressions, multilingual synthetic before/after browser evidence and debug-only actual Worker APK.
+- [ ] Completion report, exact changes, contract, physical acceptance and production checklist; no live financial changes.
+- [ ] Live Admin adoption, deployed endpoint security and physical Android acceptance wait on owner-approved Admin work/devices.
+
 # Installed UPI collection — actual Worker integration
 - [x] Read both authoritative installed handoffs; verify public function fingerprints and preserved Cashfree source.
 - [x] Integrate permission refresh, optional UPI signup and explicit same-session confirmation/retry.

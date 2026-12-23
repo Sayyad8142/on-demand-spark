@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ bank: null as any, refetch: vi.fn() }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "isolated-worker" } }) }));
 vi.mock("@/hooks/useBankDetails", () => ({ useBankDetails: () => ({ bank: h.bank, loading: false, refetch: h.refetch }) }));
 vi.mock("@/hooks/usePayoutInfoV1", () => ({ usePayoutInfoV1: () => ({ data: null }) }));
-vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: async () => null, formatIstDateTime: () => "" }));
+vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: async () => null, canShowPayoutSchedule: () => false, formatIstDateTime: () => "" }));
 vi.mock("@/lib/passbookDirectory", () => ({ lookupIfsc: async () => null }));
 import AccountDetails from "@/pages/AccountDetails";
 beforeEach(() => { localStorage.clear(); h.refetch.mockResolvedValue(null); });

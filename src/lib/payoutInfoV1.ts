@@ -15,7 +15,7 @@ export interface PayoutDestination { bankName: string | null; maskedAccount: str
 export interface PayoutInfoItem {
   payoutId: string; payoutType: string; provider: string | null; amountInr: number; rawStatus: string;
   statusCode: string; reasonCode: string | null; reasonText: string | null; bookingCount: number;
-  scheduledAt: string | null; reference: string | null; createdAt: string; paidAt: string | null; failedAt: string | null;
+  scheduledAt: string | null; reference: string | null; bankReference?: string | null; createdAt: string; paidAt: string | null; failedAt: string | null;
   destination: PayoutDestination | null; destinationRecorded: boolean; historical: boolean;
   /** Revision 2: bookings this payout settles; empty when not reliably recorded. */
   bookingIds: string[]; bookingIdsRecorded: boolean;
@@ -73,6 +73,7 @@ function parseItem(v: unknown): PayoutInfoItem {
     bookingCount: idsRecorded ? ids.length : o.booking_count == null ? 0 : num(o, "booking_count"),
     bookingIds: idsRecorded ? ids : [], bookingIdsRecorded: idsRecorded,
     scheduledAt: isoN(o, "scheduled_at"), reference: strN(o, "utr") ?? strN(o, "reference"),
+    bankReference: statusCode === "PAID" && isoN(o, "paid_at") && tm.method !== "Cash" ? strN(o, "utr") : null,
     createdAt: isoN(o, "created_at") ?? bad("created_at"), paidAt: isoN(o, "paid_at"), failedAt: isoN(o, "failed_at"),
     destination: d && { bankName: strN(d, "bank_name"), maskedAccount: strN(d, "masked_account"), ifsc: strN(d, "ifsc") },
     destinationRecorded: recorded && d !== null,
@@ -119,17 +120,17 @@ const STATUS_MAP: Record<string, WorkerPayoutStatus> = {
   BANK_REGISTRATION_PENDING: "registration_pending", UNDER_REVIEW: "under_review", TRANSFER_FAILED: "failed",
   SCHEDULED: "scheduled", BANK_REGISTRATION_REQUIRED: "registration_pending", RETRY_SCHEDULED: "retry_scheduled",
   RETRYING: "retrying", ON_HOLD: "on_hold", ADMIN_ACTION_REQUIRED: "admin_action", PAID_IN_CASH: "paid_cash",
-  FAILED: "failed", HELD: "on_hold", RETRY_IN_PROGRESS: "retrying",
+  REVERSED: "reversed", DISMISSED: "reversed", FAILED: "failed", HELD: "on_hold", RETRY_IN_PROGRESS: "retrying",
 };
 /** Structured server code → worker status. Unknown codes → Under review. PAID still needs paid_at. */
 export function statusFromCode(code: string, paidAt: string | null): WorkerPayoutStatus {
   const s = STATUS_MAP[code] ?? "under_review";
-  return (s === "paid" || s === "paid_cash") && !paidAt ? "under_review" : s;
+  return (s === "paid" || s === "paid_cash") && (!paidAt || !Number.isFinite(Date.parse(paidAt))) ? "under_review" : s;
 }
 
 /** Extra line for a reason code (English key; translated through displayText). */
 export function reasonCodeHint(statusCode: string, reasonCode: string | null): string | null {
-  if (reasonCode === "HISTORICAL_PRE_CUTOFF") return "Earlier payout from before Cashfree. It is not new earnings.";
+  if (reasonCode === "HISTORICAL_PRE_CUTOFF") return "Earlier payout. It is not new earnings.";
   if (reasonCode === "MANUAL_REVIEW") return "Didi Now is checking this payout.";
   if (statusCode === "TRANSFER_FAILED" && reasonCode && reasonCode !== "PROVIDER_FAILED") return "Didi Now will check this and contact you if needed.";
   return null;
@@ -155,7 +156,7 @@ export const hasUpcomingDaily = (u: UpcomingDaily | null): u is UpcomingDaily =>
   !!u && u.amountInr > 0 && u.eligibilityCode !== "NOTHING_DUE";
 
 export const CODE_STATE: Record<WorkerPayoutStatus, PayoutDisplayState> = {
-  awaiting: "awaiting", processing: "processing", waiting_previous: "processing", scheduled: "awaiting", paid: "paid",
+  reversed: "reversed", awaiting: "awaiting", processing: "processing", waiting_previous: "processing", scheduled: "awaiting", paid: "paid",
   bank_required: "on_hold", registration_pending: "on_hold", under_review: "on_hold", failed: "failed",
   retry_scheduled: "processing", retrying: "processing", on_hold: "on_hold", admin_action: "on_hold", paid_cash: "paid",
 };

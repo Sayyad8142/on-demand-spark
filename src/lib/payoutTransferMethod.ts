@@ -7,7 +7,7 @@ export type TransferMethodLabel = "NEFT" | "IMPS" | "UPI" | "RTGS" | "Cash" | "B
 
 const BY_VALUE: Record<string, TransferMethodLabel> = {
   neft: "NEFT", cashfree_neft: "NEFT",
-  imps: "IMPS", cashfree_imps: "IMPS",
+  imps: "IMPS", cashfree_imps: "IMPS", razorpayx_imps: "IMPS",
   upi: "UPI", razorpayx_upi: "UPI",
   rtgs: "RTGS",
   cash: "Cash",

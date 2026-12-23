@@ -17,7 +17,7 @@ describe("bank beneficiary request (contract section 3)", () => {
   });
   it("sends only the worker's own id with no repair, and keeps no response data", async () => {
     const invoke = vi.fn().mockResolvedValue({ data: { success: true, outcome: "created", beneficiary_id: "secret", phone: "x" }, error: null });
-    await expect(requestOwnBeneficiary("w-own", invoke)).resolves.toBe("created");
+    await expect(requestOwnBeneficiary("w-own", invoke, async () => ({ provider: "cashfree" } as never))).resolves.toBe("created");
     expect(invoke).toHaveBeenCalledWith("create-cashfree-beneficiary", { body: { worker_id: "w-own", force_repair: false } });
   });
 });
@@ -33,7 +33,8 @@ describe("earnings history (get_my_earnings)", () => {
     render(<QueryClientProvider client={new QueryClient()}><EarningsHistorySection accountId="a1" client={client as HybridPayoutClient} /></QueryClientProvider>);
   it("shows the server's amount and label", async () => {
     wrap({ getEarnings: vi.fn().mockResolvedValue({ items: [{ earningId: "e1", bookingId: "b1", completedAt: "2026-11-26T10:00:00Z", earningInr: 450, serviceEarningInr: 450, tipInr: 0, platformFeeInr: 0, status: "awaiting_payout", statusLabel: "Awaiting 7 PM payout", payoutPath: "daily", instantSlotNo: null, payoutId: null, expectedSettlementDateIst: "2026-11-26" }], nextCursor: null }) });
-    expect(await screen.findByText("Awaiting 7 PM payout")).toBeTruthy();
+    expect(await screen.findByText("Awaiting payout")).toBeTruthy();
+    expect(screen.queryByText(/Expected payout date/)).toBeNull();
     expect(screen.getByText("₹450")).toBeTruthy();
   });
 });

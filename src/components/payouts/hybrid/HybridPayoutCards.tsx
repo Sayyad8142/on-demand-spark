@@ -2,6 +2,7 @@
  * Hybrid payout UI building blocks. They render only the server values given
  * (PayoutProgrammeSummary feeds them from get_my_payout_summary).
  */
+import { payoutProviderText } from "@/lib/payoutProvider";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { isBankCorrectionRequired } from "@/lib/bankSelfService";
@@ -54,8 +55,8 @@ export function DailyPayoutSchedule({ nextPayoutAt, transfersActive, settlementA
   return (
     <Card data-testid="daily-schedule">
       <CardContent className="p-4 space-y-1">
-        <div className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />{displayText("Daily payouts")}{formatSettlementTime(settlementTimeIst) ? ` · ${formatSettlementTime(settlementTimeIst)} IST` : ""}</div>
-        {nextPayoutAt && <p className="text-sm">{displayText("Next payout:")} {istTime(nextPayoutAt)}</p>}
+        <div className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />{displayText("Daily payouts")}{transfersActive && formatSettlementTime(settlementTimeIst) ? ` · ${formatSettlementTime(settlementTimeIst)} IST` : ""}</div>
+        {transfersActive && nextPayoutAt && <p className="text-sm">{displayText("Next payout:")} {istTime(nextPayoutAt)}</p>}
         {settlementAmount !== undefined && <p className="text-sm">{displayText(settlementEstimated === false ? "Upcoming settlement" : "Estimated next payout")}: ₹{settlementAmount}</p>}
         <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Your eligible earnings will be transferred together in one payment.")}</p>
         <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Transfer starts at this time; bank credit time may vary.")}</p>
@@ -82,7 +83,7 @@ export function PendingEarningsCard({ today, awaiting, processing, paid }: { tod
   );
 }
 
-export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailError, onRetry }: { payout: ConsolidatedPayoutView; onOpen?: () => void; detailLoading?: boolean; detailError?: boolean; onRetry?: () => void }) {
+export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailError, onRetry, scheduleAllowed = false }: { scheduleAllowed?: boolean; payout: ConsolidatedPayoutView; onOpen?: () => void; detailLoading?: boolean; detailError?: boolean; onRetry?: () => void }) {
   useWorkerLanguage();
   const [open, setOpen] = useState(false);
   const coded = payout.statusCode ? statusFromCode(payout.statusCode, payout.paidAt) : null;
@@ -110,10 +111,12 @@ export function ConsolidatedPayoutItem({ payout, onOpen, detailLoading, detailEr
         </Button>
         {statusHint && <p className="text-xs text-muted-foreground" data-testid="payout-status-hint">{displayText(statusHint)}</p>}
         {(payout.paidAt || payout.createdAt) && <p className="text-xs text-muted-foreground">{payout.paidAt ? `${displayText("Payment date")}: ` : ""}{istTime(payout.paidAt || payout.createdAt || "")}</p>}
+        {payoutProviderText(payout.provider) && <p className="text-xs text-muted-foreground" data-testid="payout-provider-history">{displayText("Payment provider")}: {payoutProviderText(payout.provider)}</p>}
         {payout.transferMethod && <p className="text-xs text-muted-foreground" data-testid="payout-transfer-method">{displayText(payout.transferMethodRequested ? "Requested transfer method" : "Transfer method")}: {displayText(payout.transferMethod)}</p>}
-        {payout.reference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
-        {payout.nextRetryAt && coded === "retry_scheduled" && <p className="text-xs text-muted-foreground" data-testid="payout-next-retry">{displayText("Next retry")}: {istTime(payout.nextRetryAt)}</p>}
-        {payout.scheduledAt && coded === "scheduled" && <p className="text-xs text-muted-foreground">{displayText("Scheduled for")}: {istTime(payout.scheduledAt)}</p>}
+        {state === "paid" && payout.bankReference && <p className="break-all text-xs text-muted-foreground">{displayText("UTR")}: {payout.bankReference}</p>}
+        {payout.reference && payout.reference !== payout.bankReference && <p className="break-all text-xs text-muted-foreground">{displayText("Reference No.")} {payout.reference}</p>}
+        {scheduleAllowed && payout.nextRetryAt && coded === "retry_scheduled" && <p className="text-xs text-muted-foreground" data-testid="payout-next-retry">{displayText("Next retry")}: {istTime(payout.nextRetryAt)}</p>}
+        {scheduleAllowed && payout.scheduledAt && coded === "scheduled" && <p className="text-xs text-muted-foreground">{displayText("Scheduled for")}: {istTime(payout.scheduledAt)}</p>}
         {payout.statusCode && <p className="text-xs text-muted-foreground" data-testid="payout-destination">{displayText("Sent to")}: {payout.destinationRecorded && payout.destination ? [payout.destination.bankName, payout.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>}
         {!coded && (state === "failed" || state === "reversed" || state === "on_hold") && payout.failureReason && <p className="text-xs text-destructive">{displayText("Didi Now is checking this payout.")}</p>}
         {needsBankFix && <Button asChild variant="outline" className="w-full min-h-11 h-auto whitespace-normal py-2"><Link to="/account-details?edit=bank">{displayText("Fix bank details")}</Link></Button>}

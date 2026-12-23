@@ -101,7 +101,7 @@ export function failureReasonText(reason: string | null): string {
     case "rejected_by_admin": return "Didi Now could not accept these bank details. Please check and submit again.";
     case "incomplete_or_invalid_details": return "Some bank details are missing or incorrect. Please check and submit again.";
     case "bank_registration_failed": return "The bank could not confirm this account. Please check and submit again.";
-    default: return reason ?? "Please check your bank details and save them again.";
+    default: return "Please check your bank details and save them again.";
   }
 }
 

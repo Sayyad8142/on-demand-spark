@@ -13,6 +13,7 @@ export function TemporaryUpiHoldNotice({ accountId, pending, held, onUpdateBank 
     <p role="status" className="text-sm">{displayText(UPI_HOLD_MESSAGE)}</p>
     {pending != null && <p className="text-sm">{displayText('Pending earnings')}: <strong>₹{pending}</strong></p>}
     {held != null && <p className="text-sm">{displayText('Held earnings')}: <strong>₹{held}</strong></p>}
+    {pending != null && held != null && <p className="text-xs text-muted-foreground">{displayText("Held earnings are included in pending earnings. Do not add these amounts together.")}</p>}
     <Button variant="outline" className="w-full min-h-11 h-auto whitespace-normal" onClick={onUpdateBank}>{displayText('Update Bank Details')}</Button>
     {voice.message && <p role="status" className="text-xs text-muted-foreground">{displayText(voice.message)}</p>}
   </section>;

@@ -42,6 +42,8 @@ export interface ConsolidatedPayoutView {
   paidAt: string | null;
   createdAt?: string;
   reference: string | null;
+  bankReference?: string | null;
+  provider?: string | null;
   failureReason: string | null;
   bookings: { bookingId: string; amount: number; completedAt?: string }[];
   /** Server-reported transfer method (absent on older replies). */

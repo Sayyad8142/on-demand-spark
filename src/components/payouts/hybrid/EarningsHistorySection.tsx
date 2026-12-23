@@ -36,10 +36,9 @@ export function EarningsHistorySection({ accountId, client = liveClient }: { acc
         <Card key={e.earningId} className="p-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">{istDate(e.completedAt)}</p>
-            <p className="text-xs text-muted-foreground">{displayText(e.statusLabel)}</p>
-            {e.expectedSettlementDateIst && !e.payoutId && (
-              <p className="text-xs text-muted-foreground">{displayText("Expected payout date")}: {e.expectedSettlementDateIst}</p>
-            )}
+            <p className="text-xs text-muted-foreground">{displayText(e.statusLabel === "Settled in cash" ? e.statusLabel : e.status === "awaiting_payout" || e.status === "prepared" ? "Awaiting payout" : e.status === "failed" ? "Transfer failed" : e.status === "held" ? "On hold" : e.status === "processing" ? "Processing" : e.status === "reversed" ? "Reversed" : e.status === "paid" ? "Paid" : "Under review")}</p>
+            {/* Legacy per-earning dates lack execution/readiness/hold confirmation.
+                Only the programme card may show an authorized next processing time. */}
           </div>
           <span className="font-bold shrink-0">₹{e.earningInr}</span>
         </Card>

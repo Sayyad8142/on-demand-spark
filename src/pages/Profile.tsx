@@ -2,8 +2,7 @@ import { practiceText } from "@/i18n/practice";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useWorkerRatings } from "@/hooks/useWorkerRatings";
-import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
-import { computePayoutTotals } from "@/lib/payoutDisplay";
+import { useWorkerEarnedTotals } from "@/hooks/useWorkerEarnedTotals";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
@@ -127,13 +126,11 @@ export default function Profile() {
   };
 
   // Earnings data — same server records and rules as the Earnings screen.
-  const payoutWorkerId = isGuestMode ? null : (realWorker?.id ?? user?.id ?? null);
-  const { payouts: workerPayouts } = useWorkerPayouts(payoutWorkerId);
-  const payoutTotals = useMemo(() => computePayoutTotals(workerPayouts), [workerPayouts]);
+  const earned = useWorkerEarnedTotals(isGuestMode ? null : user?.id);
   const [guestEarnings, setGuestEarnings] = useState({ total: 0, today: 0, month: 0 });
-  const totalEarnings = isGuestMode ? guestEarnings.total : payoutTotals.total;
-  const todayEarnings = isGuestMode ? guestEarnings.today : payoutTotals.today;
-  const monthEarnings = isGuestMode ? guestEarnings.month : payoutTotals.month;
+  const totalEarnings = isGuestMode ? guestEarnings.total : earned.data?.total;
+  const todayEarnings = isGuestMode ? guestEarnings.today : earned.data?.today;
+  const monthEarnings = isGuestMode ? guestEarnings.month : earned.data?.month;
   const [completedJobs, setCompletedJobs] = useState(0);
   const { summary: ratingSummary } = useWorkerRatings(isGuestMode ? null : realWorker?.id);
   const workerRating = isGuestMode ? 4.8 : ratingSummary.data?.average;
@@ -195,7 +192,7 @@ export default function Profile() {
         setCompletedJobs(bookingsData.length);
       }
 
-      // Earnings totals come from useWorkerPayouts (shared rules, IST, paginated).
+      // Earned totals come from complete own-session earning-ledger pages.
     };
     fetchEarnings();
   }, [user, isGuestMode, realWorker?.id]);
@@ -691,7 +688,7 @@ export default function Profile() {
                     <Clock className="w-5 h-5 text-white" />
                   </div>
                   <p className="text-xl font-extrabold text-purple-600 dark:text-purple-400 text-center mb-1">
-                    ₹{todayEarnings}
+                    {todayEarnings == null ? "—" : `₹${todayEarnings}`}
                   </p>
                   <p className="text-[9px] text-muted-foreground font-semibold text-center uppercase tracking-tight leading-tight">
                     {displayText("Today's Earnings")}
@@ -703,7 +700,7 @@ export default function Profile() {
                     <Wallet className="w-5 h-5 text-white" />
                   </div>
                   <p className="text-xl font-extrabold text-green-600 dark:text-green-400 text-center mb-1">
-                    ₹{monthEarnings}
+                    {monthEarnings == null ? "—" : `₹${monthEarnings}`}
                   </p>
                   <p className="text-[9px] text-muted-foreground font-semibold text-center uppercase tracking-tight leading-tight">
                     {displayText("THIS MONTH")}

@@ -1,5 +1,20 @@
 /** Worker-facing copy only; never translate payment identifiers or server inputs. */
 const messages = [
+  ["Total earnings", "कुल कमाई", "మొత్తం సంపాదన"],
+  ["Bank account (RazorpayX)", "बैंक खाता (RazorpayX)", "బ్యాంకు ఖాతా (RazorpayX)"],
+  ["Payment provider", "भुगतान सेवा", "చెల్లింపు సేవ"],
+  ["Payout status being checked", "भुगतान स्थिति जाँची जा रही है", "చెల్లింపు స్థితిని పరిశీలిస్తున్నాము"],
+  ["Your payout provider and transfer method are confirmed by Didi Now. Saving bank details does not start a payout.", "भुगतान सेवा और ट्रांसफ़र तरीका Didi Now तय करता है। बैंक विवरण सहेजने से भुगतान शुरू नहीं होता।", "చెల్లింపు సేవ, బదిలీ విధానాన్ని Didi Now నిర్ధారిస్తుంది. బ్యాంకు వివరాలను సేవ్ చేస్తే చెల్లింపు ప్రారంభం కాదు."],
+  ["Bank registration is being checked. Your earnings are safe.", "बैंक पंजीकरण जाँचा जा रहा है। आपकी कमाई सुरक्षित है।", "బ్యాంకు నమోదును పరిశీలిస్తున్నాము. మీ సంపాదన సురక్షితంగా ఉంది."],
+  ["Held earnings are included in pending earnings. Do not add these amounts together.", "रुकी हुई कमाई बाकी कमाई में शामिल है। इन राशियों को न जोड़ें।", "నిలిపి ఉంచిన సంపాదన పెండింగ్ సంపాదనలో భాగమే. ఈ మొత్తాలను కలపవద్దు."],
+  ["Held earnings and failed transfers are included in pending earnings. Do not add these amounts together.", "रुकी हुई कमाई और विफल ट्रांसफ़र बाकी कमाई में शामिल हैं। इन राशियों को न जोड़ें।", "నిలిపి ఉంచిన సంపాదన, విఫలమైన బదిలీలు పెండింగ్ సంపాదనలో భాగమే. ఈ మొత్తాలను కలపవద్దు."],
+  ["Failed transfers", "विफल ट्रांसफ़र", "విఫలమైన బదిలీలు"],
+  ["Payout timing will appear when bank payouts are available.", "बैंक भुगतान उपलब्ध होने पर भुगतान का समय दिखेगा।", "బ్యాంకు చెల్లింపులు అందుబాటులోకి వచ్చినప్పుడు చెల్లింపు సమయం కనిపిస్తుంది."],
+  ["Earlier payout. It is not new earnings.", "यह पुराना भुगतान है। यह नई कमाई नहीं है।", "ఇది పాత చెల్లింపు. ఇది కొత్త సంపాదన కాదు."],
+  ["This transfer was reversed. Check each earning for its current status.", "यह ट्रांसफ़र वापस हुआ है। हर कमाई की मौजूदा स्थिति देखें।", "ఈ బదిలీ వెనక్కి వచ్చింది. ప్రతి సంపాదన ప్రస్తుత స్థితిని చూడండి."],
+  ["Included in a daily payout. Check the current payout status for timing.", "रोज़ के भुगतान में शामिल है। समय के लिए मौजूदा भुगतान स्थिति देखें।", "రోజువారీ చెల్లింపులో చేర్చబడింది. సమయం కోసం ప్రస్తుత చెల్లింపు స్థితిని చూడండి."],
+  ["UTR", "UTR", "UTR"],
+
   ["Earnings are held until you add a bank account.", "बैंक खाता जोड़ने तक कमाई रोकी रहेगी।", "బ్యాంకు ఖాతా జోడించే వరకు సంపాదన నిలిపివేయబడుతుంది."],
   ["All new payouts use Cashfree IMPS to a bank account registered with Cashfree.", "सभी नए भुगतान Cashfree में पंजीकृत बैंक खाते में Cashfree IMPS से होते हैं।", "అన్ని కొత్త చెల్లింపులు Cashfreeలో నమోదైన బ్యాంకు ఖాతాకు Cashfree IMPS ద్వారా జరుగుతాయి."],
   ["Instant payouts completed", "पूरे हुए तुरंत भुगतान", "పూర్తైన తక్షణ చెల్లింపులు"],

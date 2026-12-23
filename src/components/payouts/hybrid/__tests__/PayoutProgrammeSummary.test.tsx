@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const v2 = vi.hoisted(() => ({ value: null as unknown }));
-vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: () => Promise.resolve(v2.value) }));
+vi.mock("@/lib/payoutV2Status", async original => ({ ...await original<typeof import("@/lib/payoutV2Status")>(), readMyPayoutV2Status: () => Promise.resolve(v2.value) }));
+vi.mock("@/hooks/useWorkerEarnedTotals", () => ({ useWorkerEarnedTotals: () => ({ data: null }) }));
 import { PayoutProgrammeSummary } from "../PayoutProgrammeSummary";
 
 const summary = (successful: number, reserved: number, bank: boolean) => ({
@@ -18,8 +19,8 @@ const summary = (successful: number, reserved: number, bank: boolean) => ({
   generatedAt: "2026-12-04T00:00:00Z",
 });
 const show = (successful: number, reserved: number, bank: boolean, hold: string | null = null) => {
-  v2.value = { bankEligible: bank, holdReason: hold, nextExpectedPayout: successful + reserved >= 10 ? "Next daily IMPS cycle" : "After eligible booking completion",
-    payoutMode: successful + reserved >= 10 ? "daily" : bank ? "instant" : "held", successfulInstantCount: successful, reservedCount: reserved, instantLimit: 10, remainingAllowance: 10 - successful - reserved };
+  v2.value = { provider: "cashfree", executionEnabled: true, totals: { paid: 400, processing: 0, held: bank ? 0 : 212, pending: 212, failed: 0, unpaid: 212 }, bankEligible: bank, holdReason: hold, nextExpectedPayout: successful + reserved >= 10 ? "Next daily IMPS cycle" : "After eligible booking completion",
+    payoutMode: !bank ? "held" : successful + reserved >= 10 ? "daily" : "instant", successfulInstantCount: successful, reservedCount: reserved, instantLimit: 10, remainingAllowance: 10 - successful - reserved };
   const client = { getSummary: () => Promise.resolve(summary(successful, reserved, bank)) } as never;
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><PayoutProgrammeSummary accountId="w1" client={client} /></MemoryRouter></QueryClientProvider>);
 };
@@ -28,9 +29,10 @@ describe("final IMPS card for bank-registered and unregistered workers", () => {
   for (const bank of [true, false]) {
     for (const successful of [0, 9]) it(`bank=${bank} at ${successful}: instant progress`, async () => {
       show(successful, 0, bank);
-      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(`Used: ${successful}/10 · Remaining: ${10 - successful}`);
-      expect(screen.getByTestId("payout-provider")).toHaveTextContent(bank ? "Bank account (Cashfree)" : "Bank account required");
-      expect(screen.queryByTestId("daily-phase-card")).toBeNull();
+      expect(await screen.findByTestId("instant-completed")).toHaveTextContent(bank ? `Used: ${successful}/10 · Remaining: ${10 - successful}` : `${successful} / 10`);
+      expect(screen.getByTestId("payout-provider")).toHaveTextContent(bank ? "Bank account (Cashfree)" : "Payout status being checked");
+      if (bank) expect(screen.queryByTestId("daily-phase-card")).toBeNull();
+      else expect(screen.getByText("On hold")).toBeInTheDocument();
     });
     it(`bank=${bank} at 10: daily 8 PM card`, async () => {
       show(10, 0, bank);

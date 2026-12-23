@@ -46,6 +46,7 @@ export interface PayoutSummary {
 }
 export interface PayoutHistoryItem {
   payoutId: string; payoutType: PayoutType | string; status: string; statusLabel: string;
+  provider?: string | null; bankReference?: string | null;
   amountInr: number; bookingCount: number; batchDateIst: string | null; reference: string | null;
   createdAt: string; paidAt: string | null; failureReason: string | null;
   historicalDisposition?: "cash_settled" | "transfer_review" | null;
@@ -121,6 +122,8 @@ const parseHistoryItem = (v: unknown): PayoutHistoryItem => {
   const rawStatus = str(o, "status");
   const code = strOrNull(o, "status_code") ?? ({ paid: "PAID", processing: "PROCESSING", initiating: "PROCESSING", failed: "TRANSFER_FAILED", retry_scheduled: "RETRY_SCHEDULED", retrying: "RETRYING", held: "ON_HOLD", prepared: "SCHEDULED", created: "AWAITING_PAYOUT", pending: "AWAITING_PAYOUT", action_required: "ADMIN_ACTION_REQUIRED" } as Record<string, string>)[rawStatus] ?? "UNDER_REVIEW";
   return {
+    provider: strOrNull(o, "provider"),
+    bankReference: rawStatus === "paid" && isoOrNull(o, "paid_at") ? strOrNull(o, "utr") : null,
     payoutId: str(o, "payout_id"), payoutType: str(o, "payout_type"), status: rawStatus, statusLabel: str(o, "status_label"),
     historicalDisposition: o.historical_disposition === "cash_settled" || o.historical_disposition === "transfer_review" ? o.historical_disposition : null,
     amountInr: inr(o, "amount_inr"), bookingCount: inr(o, "booking_count"), batchDateIst: strOrNull(o, "batch_date_ist"),
@@ -275,6 +278,7 @@ export const isKnownPayoutType = (t: string): t is PayoutType => (PAYOUT_TYPES a
 export function historyToConsolidated(h: PayoutHistoryItem, detail?: PayoutDetail | null): ConsolidatedPayoutView {
   return {
     id: h.payoutId, kind: (h.payoutType === "daily_batch" || h.payoutType === "daily") ? "daily" : h.payoutType === "instant" ? "instant" : h.payoutType === "manual" ? "manual" : "legacy", amount: h.amountInr,
+    provider: h.provider, bankReference: h.bankReference,
     status: h.status, statusLabel: h.statusLabel, paidAt: h.paidAt, reference: h.reference,
     historicalDisposition: h.historicalDisposition,
     createdAt: h.createdAt,

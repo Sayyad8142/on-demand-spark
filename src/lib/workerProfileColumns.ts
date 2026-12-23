@@ -37,6 +37,7 @@ export const SERVER_OWNED_WORKER_FIELDS = [
   "is_blocked", "blocked_at", "blocked_by", "blocked_reason", "blocked_until",
   "payout_ready", "payout_verified_at", "payout_last_error", "bank_details_verified",
   "bank_verification_status", "bank_verification_notes", "bank_verified_at",
+  "razorpay_contact_id", "razorpay_bank_fund_account_id", "razorpay_vpa_fund_account_id", "razorpay_fund_account_id",
   "cashfree_beneficiary_id", "cashfree_beneficiary_status", "cashfree_review_flagged_at",
   "cashfree_review_reason", "cashfree_review_related_worker_id",
   "cashfree_shared_bank_approved_at", "cashfree_shared_bank_approved_by",

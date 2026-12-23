@@ -14,8 +14,9 @@ import { useEffect, useState } from "react";
 import { usePayoutInfoV1 } from "@/hooks/usePayoutInfoV1";
 import { bankStatusText, codedPayoutDisplay } from "@/lib/payoutInfoV1";
 import { PayoutStatusBadge } from "@/components/payouts/PayoutStatusBadge";
-import { formatIstDateTime, readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
+import { canShowPayoutSchedule, formatIstDateTime, readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 import { refreshPayoutReads } from "@/lib/payoutRefresh";
+import { payoutProviderText } from "@/lib/payoutProvider";
 import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
 import { usePayoutOnboardingConfig } from '@/hooks/usePayoutOnboardingConfig';
 import { showTemporaryUpiNotice, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
@@ -51,6 +52,7 @@ export default function AccountDetails() {
   const status = bank?.status ?? null;
   const showingBankForm = canSubmitBank(bank) && !!bank && (editing || status === "none");
   const holdDisplay = payoutHoldDisplay(v2?.holdReason);
+  const scheduleAllowed = canShowPayoutSchedule(v2);
   const temporaryHold = showTemporaryUpiNotice(onboarding.data, v2);
   const openBank = () => { if (canSubmitBank(bank)) setEditing(true); requestAnimationFrame(() => document.getElementById('bank-edit')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   const correctionRequired = holdDisplay.bankCorrection;
@@ -84,7 +86,7 @@ export default function AccountDetails() {
         {params.get('upi') === 'retry' && <p role="status" className="text-sm">{displayText(UPI_CONFIRMATION_FAILED)}</p>}
         {user && <UpiDetailsEditor key={`upi-${user.id}`} accountId={user.id} />}
         {showingBankForm ? <>
-          <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>
+          <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm key={user?.id ?? "none"} initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>
           {setupRequired && <Button variant="ghost" className="h-11 w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Skip for now")}</Button>}
         </> : <>
         {setupRequired && <div className="space-y-2">
@@ -95,24 +97,27 @@ export default function AccountDetails() {
           {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
           {v2 && <div className="space-y-2" data-testid="payout-v2-status">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(!v2.bankEligible ? "On hold" : v2.payoutMode === "instant" ? "Instant payout" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}{v2.bankEligible && v2.payoutMode !== "held" && v2.transferMethod ? ` · ${displayText(v2.transferMethod)}` : ""}</span></div>
-            {!temporaryHold && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(!v2.bankEligible || v2.nextExpectedPayout === "After bank verification and registration" ? "After bank registration with Cashfree" : v2.nextExpectedPayout)}</span></div>}
+            {scheduleAllowed && v2.nextExpectedPayout && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(v2.nextExpectedPayout)}</span></div>}
+            {payoutProviderText(v2.provider) && <p className="text-sm">{displayText("Payment provider")}: {payoutProviderText(v2.provider)}</p>}
             <p className="text-sm" data-testid="imps-counter">{displayText("Instant payouts completed")}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText("Being sent")}: {v2.reservedCount} · {displayText("Remaining")}: {v2.remainingAllowance}</p>
-            {v2.cashfreeExecutionEnabled && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
-            {v2.cashfreeExecutionEnabled && v2.payoutMode === "daily" && v2.bankEligible && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
+            {scheduleAllowed && v2.payoutMode === "instant" && v2.bankEligible && <p className="text-xs text-muted-foreground" data-testid="execution-instant">{displayText("Eligible instant payouts are queued after booking completion")} · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
+            {scheduleAllowed && v2.payoutMode === "daily" && v2.bankEligible && v2.nextScheduledPayoutAt && <p className="text-xs text-muted-foreground">{displayText("Next daily cycle")}: {formatIstDateTime(v2.nextScheduledPayoutAt)} IST · {displayText("scheduled processing time, not a guarantee of bank credit")}</p>}
             {!temporaryHold && (() => { const holdText = holdDisplay.text || (info ? bankStatusText(info.bankStatusCode) : null); return (holdText || !v2.bankEligible) && <p role="status" className="text-sm text-destructive" data-testid="payout-hold-reason">{displayText(holdText ?? "Earnings are held until you add a bank account.")}</p>; })()}
             {latest && latestView && <div className="space-y-1 rounded-lg border p-2.5 text-xs" data-testid="latest-payout">
               <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">₹{latest.amountInr}</span><PayoutStatusBadge state={latestView.state} label={latestView.label} /></div>
-              <p className="text-muted-foreground">{displayText(latestView.hint)}{latest.scheduledAt && latestView.status === "scheduled" ? ` · ${formatIstDateTime(latest.scheduledAt)} IST` : ""}</p>
+              <p className="text-muted-foreground">{displayText(latestView.hint)}{scheduleAllowed && latest.scheduledAt && latestView.status === "scheduled" ? ` · ${formatIstDateTime(latest.scheduledAt)} IST` : ""}</p>
               <p className="text-muted-foreground">{displayText("Sent to")}: {latest.destinationRecorded && latest.destination ? [latest.destination.bankName, latest.destination.maskedAccount].filter(Boolean).join(" ") || displayText("Not recorded") : displayText("Not recorded")}</p>
+              {payoutProviderText(latest.provider) && <p className="text-muted-foreground">{displayText("Payment provider")}: {payoutProviderText(latest.provider)}</p>}
               {latest.transferMethod && <p className="text-muted-foreground">{displayText(latest.transferMethodRequested ? "Requested transfer method" : "Transfer method")}: {displayText(latest.transferMethod)}</p>}
-              {latest.nextRetryAt && latestView.status === "retry_scheduled" && <p className="text-muted-foreground">{displayText("Next retry")}: {formatIstDateTime(latest.nextRetryAt)} IST</p>}
+              {scheduleAllowed && latest.nextRetryAt && latestView.status === "retry_scheduled" && <p className="text-muted-foreground">{displayText("Next retry")}: {formatIstDateTime(latest.nextRetryAt)} IST</p>}
               {latest.paidAt && latestView.state === "paid" && <p className="text-muted-foreground">{displayText("Payment date")}: {formatIstDateTime(latest.paidAt)} IST</p>}
-              {latest.reference && <p className="break-all text-muted-foreground">{displayText("Reference No.")} {latest.reference}</p>}
+              {latestView.state === "paid" && latest.bankReference && <p className="break-all text-muted-foreground">{displayText("UTR")}: {latest.bankReference}</p>}
+              {latest.reference && latest.reference !== latest.bankReference && <p className="break-all text-muted-foreground">{displayText("Reference No.")} {latest.reference}</p>}
             </div>}
             {correctionRequired && bank && canSubmitBank(bank) && !editing && <Button variant="outline" className="w-full min-h-11 h-auto py-2 whitespace-normal" onClick={() => { setEditing(true); requestAnimationFrame(() => document.getElementById("bank-edit")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{displayText("Fix bank details")}</Button>}
-            {!v2.cashfreeExecutionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
+            {!v2.executionEnabled && <p data-testid="execution-off" className="text-xs text-muted-foreground">{displayText("Payouts are not being sent yet. Your earnings are safe.")}</p>}
           </div>}
-          <p className="text-sm text-muted-foreground">{displayText("All new payouts are sent by Cashfree bank transfer to a bank account registered with Cashfree.")}</p>
+          <p className="text-sm text-muted-foreground">{displayText("Your payout provider and transfer method are confirmed by Didi Now. Saving bank details does not start a payout.")}</p>
         </section>
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>
@@ -136,7 +141,7 @@ export default function AccountDetails() {
             {bank.bankName && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Bank name")}</span><span className="font-medium text-right break-words">{bank.bankName}</span></div>}
             {bank.accountNumberMasked && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Account")}</span><span className="font-medium tracking-wider" data-testid="bank-masked">•••• {bank.accountNumberMasked.slice(-4)}</span></div>}
             {bank.ifsc && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("IFSC code")}</span><span className="font-medium">{bank.ifsc}</span></div>}
-            {setup !== "correction" && setup !== "shared" && setup !== "shared_requested" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Registered with Cashfree" : "Cashfree registration is being checked. Your earnings are safe.")}</p>}
+            {setup !== "correction" && setup !== "shared" && setup !== "shared_requested" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Ready for bank payouts" : "Bank registration is being checked. Your earnings are safe.")}</p>}
 
           </Card>
         )}
