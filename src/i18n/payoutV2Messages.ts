@@ -1,5 +1,7 @@
 /** Worker-facing copy only; never translate payment identifiers or server inputs. */
 const messages = [
+  ["This week", "इस सप्ताह", "ఈ వారం"],
+  ["This month", "इस महीने", "ఈ నెల"],
   ["Total earnings", "कुल कमाई", "మొత్తం సంపాదన"],
   ["Bank account (RazorpayX)", "बैंक खाता (RazorpayX)", "బ్యాంకు ఖాతా (RazorpayX)"],
   ["Payment provider", "भुगतान सेवा", "చెల్లింపు సేవ"],

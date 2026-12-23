@@ -1,0 +1,226 @@
+[
+  {
+    "path": "src/components/WorkerUpdateScreen.tsx",
+    "sha256": "8486288780657a0087bf048ec5469cff76e2e60dd35d2987c9636d3be363379d"
+  },
+  {
+    "path": "src/hooks/useUpdateDecision.ts",
+    "sha256": "965c92ededbe12a06705512b4d2afab2a1d07a132c9be1226ea0ceaae6d08759"
+  },
+  {
+    "path": "src/lib/updateRuntime.ts",
+    "sha256": "15883fa79722a7f2b066abec90815668f8646c2e46600391de5f57c421cf3a83"
+  },
+  {
+    "path": "src/App.tsx",
+    "sha256": "3fe93136a565742aa3fa1499e947601d541a818873d225cafc3233f2f573c640"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/MandatoryUpdateGate.kt",
+    "sha256": "cfc521cc9ec32d0131e991fdbacede3110a43221e50a04503945d9277a1570d6"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/ACCEPTANCE-CHECKLIST.md",
+    "sha256": "216b15d5b1c57f4d7d249b30c31e92638c7440885d12d03207151a2de95f9bb4"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/ADMIN-HANDOFF.md",
+    "sha256": "0b8dd40feb4f1cbd851e9c0467f14d31048da1226fc0b098337d87fd5102bdd2"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/BUILD-DEBUG.sh",
+    "sha256": "bffe43ca3954bfac4ceb93cec325e7614bd7597ec437466820b652d7f03aa893"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/FINAL-ADMIN-COORDINATION.md",
+    "sha256": "276109737b2f45ac63baffa2d6404539b25ef1502568d9a5aa640a4bf6b12758"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/FINAL-PHONE-CHECKLIST.md",
+    "sha256": "670118c6dc0a4f5704e762c1455274b8937324ad43cfc4c5ff9029865e6c5389"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/FINAL-PREPARATION.md",
+    "sha256": "f064dd2d62d61bbb7d2ba7ceee1fbc3775c14471d8e4b31db3aea7e2bb066b5f"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/LEGACY-RETIREMENT.md",
+    "sha256": "92e8f0d79d530375e714c4dc200e8e3bd9b1369bce6fc416c2da2447dcdf329a"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/PRESERVED-SOURCE.json",
+    "sha256": "7e6308de1be08d2741199d2ca161e3b32cf095443ddb067e9a0dfe9f7f944f93"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/REPORT.md",
+    "sha256": "97cd1eb1497a080a257be22e27317a347853ba2bd248ab8cefff6fe9e4c2dee2"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/WORKER-CONTRACT.md",
+    "sha256": "562719c63ed9b27cc8bb71779466b70cb344db9d771b3b3e53aceec173f19712"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/create-worker-payout-account.original.ts",
+    "sha256": "a7bc4adfce1311cbe3f06f876b9359be68866613e4110a73b613c55fa78b4886"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/extract-bank-details.original.ts",
+    "sha256": "94d6747cfc1b42fd050b5c64cd348d34d986ed57c701aeb23ab7ee8e809a0912"
+  },
+  {
+    "path": "docs/worker-provider-compatibility-2026-12-23/verify-retirement-offline.mjs",
+    "sha256": "70ec4079293129d574b8c849fbe00f55d6456b5d24d908cb9b80e294e4496507"
+  },
+  {
+    "path": "src/lib/bookingActions.ts",
+    "sha256": "89b8ee141f748877f0ccf2abaac5bea862111c7eb28b3191e72398fbee593da1"
+  },
+  {
+    "path": "src/lib/startOtp.ts",
+    "sha256": "87910c119ca5eee9dd63e14fcd5ae3ba1d8fc596b39a8fc1cfb989e12844c7cd"
+  },
+  {
+    "path": "src/pages/SmartPayoutCandidate.tsx",
+    "sha256": "01afed75ce2cf1d9a49d7588f808d64e263088a6eddc5d545d957d8ca2241818"
+  },
+  {
+    "path": "supabase/functions/_shared/adminAuth.ts",
+    "sha256": "262f30eed9e8aa38c24213f4550051b183799ac585126d1fb665b11d0bce9add"
+  },
+  {
+    "path": "supabase/functions/_shared/workerAuth.ts",
+    "sha256": "61d61a538cf4f42d05f65868c473d8bada03edccd0bffe8bc7d7dd9b96e703d2"
+  },
+  {
+    "path": "supabase/functions/_shared/workerAuth_test.ts",
+    "sha256": "cc2308689bba2e8809e8e62d2c224ded53a9c36fe85a4d1340c1711e3fede585"
+  },
+  {
+    "path": "supabase/functions/ack-booking-delivery/index.ts",
+    "sha256": "2a43c486ea3fe613d89092502c1b7374a1d30ee7b1c4563972593f195dd429d1"
+  },
+  {
+    "path": "supabase/functions/admin-token-health/handler.ts",
+    "sha256": "8f9f7a75e0af6905dcf44834fd09e64edd6a529368760d9117051a52e476351b"
+  },
+  {
+    "path": "supabase/functions/admin-token-health/handler_test.ts",
+    "sha256": "25e6bb798d7dce03690313dbe679c29338feae2993d16662f8f61001d15961d4"
+  },
+  {
+    "path": "supabase/functions/admin-token-health/index.ts",
+    "sha256": "a65216ea17a9dbb2e047f69dfd28c34a8dfb9c14b4d3341be12e073cfe16f40b"
+  },
+  {
+    "path": "supabase/functions/admin-token-health/load.ts",
+    "sha256": "336e705744bf4228ff6ca9635e17dc20f4aaffd70e886a0abba2f4aba1d861cc"
+  },
+  {
+    "path": "supabase/functions/admin-upload-qr/handler.ts",
+    "sha256": "cc849f57c9a0376080506bea17daf99ea4c3fc152fb686e40818fd5ae8253e7d"
+  },
+  {
+    "path": "supabase/functions/admin-upload-qr/handler_test.ts",
+    "sha256": "edb6f97bda86620d88adb0c2347e0bb309301f9110bace8f1bf19810599316e1"
+  },
+  {
+    "path": "supabase/functions/admin-upload-qr/index.ts",
+    "sha256": "15b9ec9cba10f7ca98bf0a413f50867d25b1242ffe1f369667933d584f042d88"
+  },
+  {
+    "path": "supabase/functions/booking-notifications/index.ts",
+    "sha256": "734514d826bffdd330c42cf611c715bb871853cc6787abf156fc3104d6cc8fcb"
+  },
+  {
+    "path": "supabase/functions/create-worker-payout-account/index.ts",
+    "sha256": "f32790561de86861f1ee0436fe10477e4a244777f56c8f314c5019672ce06c75"
+  },
+  {
+    "path": "supabase/functions/dispatch-pending-bookings/index.ts",
+    "sha256": "80024a75aa252ff5c756dbcdd529d19089d264a2f5a0b4757b4fb2a3abf1d772"
+  },
+  {
+    "path": "supabase/functions/extract-bank-details/index.ts",
+    "sha256": "f32790561de86861f1ee0436fe10477e4a244777f56c8f314c5019672ce06c75"
+  },
+  {
+    "path": "supabase/functions/fcm-keepalive/index.ts",
+    "sha256": "08a4e7fd5297d3a8f27cad8918c54366491a145b4c025df20a925032a997d2b3"
+  },
+  {
+    "path": "supabase/functions/get-pending-worker-bookings/index.ts",
+    "sha256": "d40c321ab1f95742ba5506a16974cfffb357e7096628ca7e76d21147f98d5c40"
+  },
+  {
+    "path": "supabase/functions/get-worker-leaderboard/index.ts",
+    "sha256": "6f83793a7944ed59cc269a8946b28edf805fe44332a3780e16d27dfab246a28a"
+  },
+  {
+    "path": "supabase/functions/notify-next-tier/index.ts",
+    "sha256": "ac371efa4a71bf59e8cb7b04cb15f189e0c65fff1b4c2537ddc42cd23919f222"
+  },
+  {
+    "path": "supabase/functions/report-missed-booking/handler.ts",
+    "sha256": "56b7614b53ec1ccc891de6d277c592ba83326c790d82ce886154d6e51fd0fc79"
+  },
+  {
+    "path": "supabase/functions/report-missed-booking/handler_test.ts",
+    "sha256": "b467b5dda207bc316cd40cee239274cdc3f71ec710edfa7df17404f6128aec70"
+  },
+  {
+    "path": "supabase/functions/report-missed-booking/index.ts",
+    "sha256": "35941c59c43084c912956f79b085db53a0daee4f89fa172679ff60996a025bab"
+  },
+  {
+    "path": "supabase/functions/send-fcm/index.ts",
+    "sha256": "f141f51519fb5c6160f25d5a31c9f3e4b2892a615b68d0c56d4f48e12ea88ddb"
+  },
+  {
+    "path": "supabase/functions/send-practice-notification/adapters.ts",
+    "sha256": "72bf43b57ecebabbe2a23bc3bc5b190dd31dc42bcb7c2f034e35b70737174b9e"
+  },
+  {
+    "path": "supabase/functions/send-practice-notification/handler.ts",
+    "sha256": "9db1e395af3fc4d34914bcf8b401a12ef41fa187d8bcc4c9666201796e5b8bea"
+  },
+  {
+    "path": "supabase/functions/send-practice-notification/index.ts",
+    "sha256": "c04dd9adb42244ca7783c0822100da91ae59dcfac630ca41fd2d45a9b6337abe"
+  },
+  {
+    "path": "supabase/functions/send-practice-notification/safety_test.ts",
+    "sha256": "3fbeffec75257510bb10dbd8c6c66e9eb87534ee46220cefed444fb195ae8635"
+  },
+  {
+    "path": "supabase/functions/send-practice-notification/senderCore.ts",
+    "sha256": "6f1aadcf8b24c2af4daecc485f5401f5f1265fc4c68300bd52b3987fa14391cf"
+  },
+  {
+    "path": "supabase/functions/send-webpush/index.ts",
+    "sha256": "1e9720279ae53677fc8b854ca0def2625bd78619c6531c6bb13ce3dd2d42197d"
+  },
+  {
+    "path": "supabase/functions/send-worker-fallback-alert/index.ts",
+    "sha256": "06b508fea96e9691d159fc6507b88eefb935096b5ca1ff54b4c593a7bf401ccc"
+  },
+  {
+    "path": "supabase/functions/update-availability/index.ts",
+    "sha256": "a7d84ef6b7981569826a2935081b2b29646174120a99f273808126e5889d4c24"
+  },
+  {
+    "path": "supabase/functions/worker-boot-ping/index.ts",
+    "sha256": "6f7640b918479ba53ab04e6d810a1dd5fa353c847c6c0354880350ad409d37b1"
+  },
+  {
+    "path": "supabase/functions/worker-keepalive-ack/index.ts",
+    "sha256": "8e69031b54721a4cfa825c44779287bff30726fcdde910c3ad2ea41fb2a80fa5"
+  },
+  {
+    "path": "supabase/functions/worker-movement-update/index.ts",
+    "sha256": "601f801f918e38cf8a21403832765b14293ff621c3dac5230325bed9712b9ce3"
+  },
+  {
+    "path": "supabase/functions/worker-passive-movement/index.ts",
+    "sha256": "7a6ec92ed9867e036ce12e65b9c857122235490dab6dcce9e5666cc394bcc954"
+  }
+]

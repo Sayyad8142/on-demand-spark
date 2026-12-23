@@ -4,8 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const v2 = vi.hoisted(() => ({ value: null as unknown }));
+const earned = vi.hoisted(() => ({ isError: false }));
 vi.mock("@/lib/payoutV2Status", async original => ({ ...await original<typeof import("@/lib/payoutV2Status")>(), readMyPayoutV2Status: () => Promise.resolve(v2.value) }));
-vi.mock("@/hooks/useWorkerEarnedTotals", () => ({ useWorkerEarnedTotals: () => ({ data: null }) }));
+vi.mock("@/hooks/useWorkerEarnedTotals", () => ({ useWorkerEarnedTotals: () => ({ data: null, isError: earned.isError }) }));
 import { PayoutProgrammeSummary } from "../PayoutProgrammeSummary";
 
 const summary = (successful: number, reserved: number, bank: boolean) => ({
@@ -26,6 +27,15 @@ const show = (successful: number, reserved: number, bank: boolean, hold: string 
 };
 
 describe("final IMPS card for bank-registered and unregistered workers", () => {
+  it("payout balances remain visible when the canonical earnings reader fails", async () => {
+    earned.isError = true;
+    try {
+      show(10, 0, true);
+      expect(await screen.findByTestId("pending-earnings")).toHaveTextContent("₹212");
+      expect(screen.getByTestId("pending-earnings")).toHaveTextContent("₹400");
+      expect(screen.getByTestId("pending-earnings")).toHaveTextContent("Processing");
+    } finally { earned.isError = false; }
+  });
   for (const bank of [true, false]) {
     for (const successful of [0, 9]) it(`bank=${bank} at ${successful}: instant progress`, async () => {
       show(successful, 0, bank);

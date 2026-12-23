@@ -16,6 +16,7 @@ import type { PayoutDisplayState } from "@/lib/payoutDisplay";
 import { parsePayoutReadiness, type PayoutReadiness } from "@/lib/payoutBookingGate";
 import { payoutItemTransferMethod, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
 import { effectiveStatusCode, type RetryStatus } from "@/lib/payoutInfoV1";
+import { EarningSummaryError, parseEarningSummary } from "@/lib/earningSummary";
 
 export const EARNING_STATUSES = ["awaiting_payout", "prepared", "processing", "paid", "failed", "held", "reversed"] as const;
 export type EarningStatus = (typeof EARNING_STATUSES)[number];
@@ -213,6 +214,13 @@ export function createHybridPayoutClient(rpc: RpcFn = defaultRpc, enabled: boole
     return parse(res.data);
   };
   return {
+    getEarningSummary: async () => {
+      if (!enabled) throw new HybridPayoutError("disabled");
+      let res: Awaited<ReturnType<RpcFn>>;
+      try { res = await rpc("get_my_earning_summary"); } catch { throw new EarningSummaryError("request_failed"); }
+      if (res.error) throw new EarningSummaryError(res.error.code === "PGRST202" || res.error.code === "42883" ? "missing_reader" : "request_failed");
+      return parseEarningSummary(res.data);
+    },
     getSummary: () => call("get_my_payout_summary", undefined, parseSummary),
     getHistory: (cursor: string | null = null, limit?: number) =>
       call("get_my_payout_history", { p_cursor: cursor, p_limit: clampLimit(limit) }, parseHistory),

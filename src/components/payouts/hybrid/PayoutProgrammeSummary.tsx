@@ -43,6 +43,12 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
   useWorkerLanguage();
   const navigate = useNavigate();
   const earned = useWorkerEarnedTotals(accountId);
+  const earnedPeriods = !earned.isError && earned.data && <div className="space-y-1 text-sm" data-testid="earned-periods" data-ledger-revision={earned.data.ledgerRevision}>
+    <p>{displayText("Today's Earnings")}: ₹{earned.data.today}</p>
+    <p data-testid="earned-total">{displayText("Total earnings")}: ₹{earned.data.total}</p>
+    {earned.data.week != null && <p>{displayText("This week")}: ₹{earned.data.week}</p>}
+    <p>{displayText("This month")}: ₹{earned.data.month}</p>
+  </div>;
   const onboarding = usePayoutOnboardingConfig(accountId);
   const { data: summary, isError, isPending, refetch } = useQuery({
     queryKey: ["payout-programme-summary", accountId],
@@ -61,10 +67,11 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
   if (showTemporaryUpiNotice(onboarding.data, v2)) return <div className="space-y-3" data-testid="payout-programme-summary">
     <TemporaryUpiHoldNotice accountId={accountId} pending={v2?.totals.pending} held={v2?.totals.held} onUpdateBank={() => navigate('/account-details?edit=bank')} />
     {v2 && <p className="text-xs text-muted-foreground">{displayText('Instant payouts completed')}: {v2.successfulInstantCount}/{v2.instantLimit} · {displayText('Being sent')}: {v2.reservedCount} · {displayText('Remaining')}: {v2.remainingAllowance}</p>}
-    {summary && <PendingEarningsCard today={earned.data?.today ?? summary.today.earnedInr} awaiting={v2?.totals.pending ?? summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={v2?.totals.processing ?? summary.totalsInr.processing} paid={v2?.totals.paid ?? summary.totalsInr.paid} />}
+    {summary && <PendingEarningsCard today={earned.isError ? summary.today.earnedInr : earned.data?.today ?? summary.today.earnedInr} awaiting={v2?.totals.pending ?? summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={v2?.totals.processing ?? summary.totalsInr.processing} paid={v2?.totals.paid ?? summary.totalsInr.paid} />}
+    {earnedPeriods}
   </div>;
-  if (isError && !v2) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
-  if (!summary && !v2) return isPending ? <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p> : null;
+  if (isError && !v2) return <div role="alert" className="space-y-2">{earnedPeriods}<p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void refetch()}>{displayText("Try again")}</Button></div>;
+  if (!summary && !v2) return <>{earnedPeriods}{isPending && <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p>}</>;
   const bankReady = v2?.bankEligible === true;
   const daily = summary ? summaryToDailyView(summary) : null;
   const phase = payoutPhase({
@@ -114,8 +121,8 @@ export function PayoutProgrammeSummary({ accountId, client = liveClient }: { acc
         </div>
       )}
       {(v2?.reservedCount ?? summary?.reservedCount ?? 0) > 0 && <p role="status" className="text-xs text-muted-foreground" data-testid="payout-queue-hint">{displayText(QUEUE_HINT)}</p>}
-      {summary && <PendingEarningsCard today={earned.data?.today ?? summary.today.earnedInr} awaiting={v2?.totals.pending ?? summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={v2?.totals.processing ?? summary.totalsInr.processing} paid={v2?.totals.paid ?? summary.totalsInr.paid} />}
-      {earned.data && <p className="text-sm" data-testid="earned-total">{displayText("Total earnings")}: ₹{earned.data.total}</p>}
+      {summary && <PendingEarningsCard today={earned.isError ? summary.today.earnedInr : earned.data?.today ?? summary.today.earnedInr} awaiting={v2?.totals.pending ?? summary.pendingEarningsInr ?? summary.totalsInr.awaiting_payout} processing={v2?.totals.processing ?? summary.totalsInr.processing} paid={v2?.totals.paid ?? summary.totalsInr.paid} />}
+      {earnedPeriods}
       {v2 && <div className="text-xs text-muted-foreground space-y-1" data-testid="balance-subsets"><p>{displayText("Held earnings")}: ₹{v2.totals.held} · {displayText("Failed transfers")}: ₹{v2.totals.failed}</p><p>{displayText("Held earnings and failed transfers are included in pending earnings. Do not add these amounts together.")}</p></div>}
       {summary?.historicalCloseout?.pendingInr === 0 && (
         <p className="text-sm" data-testid="historical-earnings-closeout">

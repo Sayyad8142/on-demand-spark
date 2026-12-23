@@ -1,0 +1,16 @@
+docs/worker-phase3-final-2026-12-23/ADMIN-CANONICAL-HANDOFF.md
+docs/worker-phase3-final-2026-12-23/ADMIN-DEPENDENCIES.md
+docs/worker-phase3-final-2026-12-23/PHONE-AND-RELEASE-CHECKLIST.md
+docs/worker-phase3-final-2026-12-23/PRESERVED.json
+docs/worker-phase3-final-2026-12-23/SOURCE-SHA256.json
+docs/worker-phase3-final-2026-12-23/browser-check.py
+roadmap.md
+src/components/payouts/hybrid/PayoutProgrammeSummary.tsx
+src/components/payouts/hybrid/__tests__/PayoutProgrammeSummary.test.tsx
+src/hooks/__tests__/useWorkerEarnedTotals.test.tsx
+src/hooks/useWorkerEarnedTotals.ts
+src/i18n/payoutV2Messages.ts
+src/lib/__tests__/earningSummary.test.ts
+src/lib/earningSummary.ts
+src/lib/hybridPayoutApi.ts
+src/lib/workerEarnedTotals.ts
