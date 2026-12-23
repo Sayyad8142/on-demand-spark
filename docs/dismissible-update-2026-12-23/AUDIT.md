@@ -61,3 +61,7 @@ Full final run: 229 suites / 2,656 tests PASS, exit0 (182.91s). Consolidated foc
 
 ## Approval boundary
 No source outside this focused update feature changed except the single unrelated test mock and architecture/task documentation. No changes to source production version, financial functions, worker records, force config, store listing or deployed endpoints. Production publication, any mode/minimum relaxation and physical booking mutations require separate approval.
+
+## Debug APK evidence (appended after build)
+
+`Didi-Now-Partner-10.0.13-113-dismissible-update-DEBUG.apk` — package `app.didisnow.worker`, version 10.0.13-update-debug (113), min SDK 24, target SDK 36, 56,727,561 bytes, SHA-256 `448823a9ed7e7f100e79d25b076b5fe2fd53864fee700f9fa59d5fdeba96b8bb`, signed with the Android Debug certificate only (not a release build). Built from saved revision 138a1c2c; the update screen, decision hook, runtime rule, App shell and native gate in the build workspace are byte-identical to saved source. Android unit tests: 167 passed, 0 failed. Physical device acceptance remains NOT RUN. It connects to production services; do not use it for real completions, bank edits or payouts.
