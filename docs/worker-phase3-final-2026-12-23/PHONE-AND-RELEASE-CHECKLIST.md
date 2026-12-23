@@ -1,4 +1,4 @@
-# Combined debug114 physical Android acceptance and release checklist
+# Combined debug115 physical Android acceptance and release checklist
 
 All physical scenarios: NOT RUN. ADB has no device. Automated browser, Vitest and JVM checks must not be entered as physical PASS.
 

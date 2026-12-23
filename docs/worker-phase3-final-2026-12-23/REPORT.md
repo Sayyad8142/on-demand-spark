@@ -30,3 +30,6 @@ Synthetic browser: real screen modules at the dev server, isolated cached server
 4. Any future provider/security activation, funding, destination/retry validation and production signing/publication remain Admin/owner gates.
 
 No branch creation/fetch/PR/merge was performed: the platform owns repository synchronization. Source changes are saved by an agent commit, not published.
+
+## Corrected build source
+Timestamp correction saved at 443d4cbb, based on 5aba5c96. Debug-only staged metadata: app.didisnow.worker / 10.0.15-contract-update-debug / build 115. Source production version metadata is unchanged. Final regression/native/signature results are recorded in FINAL-TEST-REPORT.md once completed. No physical Android device is connected.

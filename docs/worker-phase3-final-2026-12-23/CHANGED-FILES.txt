@@ -1,7 +1,10 @@
 docs/worker-phase3-final-2026-12-23/ADMIN-CANONICAL-HANDOFF.md
 docs/worker-phase3-final-2026-12-23/ADMIN-DEPENDENCIES.md
+docs/worker-phase3-final-2026-12-23/ADMIN-FINAL-C14C667A.md
+docs/worker-phase3-final-2026-12-23/CHANGED-FILES.txt
 docs/worker-phase3-final-2026-12-23/PHONE-AND-RELEASE-CHECKLIST.md
 docs/worker-phase3-final-2026-12-23/PRESERVED.json
+docs/worker-phase3-final-2026-12-23/REPORT.md
 docs/worker-phase3-final-2026-12-23/SOURCE-SHA256.json
 docs/worker-phase3-final-2026-12-23/browser-check.py
 roadmap.md

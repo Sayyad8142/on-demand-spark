@@ -1,0 +1,17 @@
+{
+  "admin_revision": "c14c667a",
+  "worker_source_revision": "443d4cbb",
+  "six_fields_verified": [
+    "all_time_paise",
+    "today_paise",
+    "week_paise",
+    "month_paise",
+    "ledger_revision",
+    "generated_at"
+  ],
+  "final_handoff_sha256": "8bf586e35677702fc6336609e25e339192d7df92298eadc35516606558099781",
+  "staged_sql_sha256": "311eeca1b0f37b7cf385d385da143ecf398337417774c5f2e6beb076b7376acc",
+  "old_example_superseded": true,
+  "production_reader_installed": false,
+  "physical_android": "NOT RUN"
+}

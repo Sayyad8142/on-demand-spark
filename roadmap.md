@@ -1,6 +1,7 @@
 # Final Admin Phase 3 Worker adoption
 - [x] Adopt final c14c667a generated_at summary contract, missing-reader-only fallback, account/revision safety and four periods.
-- [ ] Run full regressions, native tests, browser screenshots; produce combined debug114 APK and verify signing/source.
+- [x] Full regressions: 231 suites / 2,685 tests; 80 focused checks and EN/HI/TE browser screenshots pass.
+- [ ] Finish native tests and combined debug115 APK; verify signing/source.
 - [ ] Deliver final report/checklists; no deployment, financial writes or publication.
 - [ ] Physical Android/oldest binary and Admin hosted installation require external evidence.
 
