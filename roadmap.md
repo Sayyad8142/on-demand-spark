@@ -1,3 +1,10 @@
+# Final RazorpayX compatibility preparation — 23 Dec 2026
+- [x] Inspect Admin 832a137d and live reader/version fingerprints read-only; list exact contract and older-client gaps.
+- [x] Verify existing debug APK checksum, signing, authored source and 114 packaged web files; no rebuild/redesign.
+- [x] Prepare isolated legacy-retirement deployment package, safe rollback and production-safe physical checklist; fresh 188 existing focused tests pass.
+- [ ] Final canonical Admin contract/security/controller completion, hosted retirement verification and production approval — wait on Admin and owner; nothing deployed.
+- [ ] Physical acceptance and oldest actually supported installed binary — wait on isolated test environment/device and inventory evidence.
+
 # RazorpayX Worker compatibility — 23 Dec 2026
 - [x] Provider-independent payout adapters, truthful readiness/status/history and disabled/held schedule guards.
 - [x] Ledger-based Profile/Earnings totals; failed-transfer earnings retained; overlapping balances explained.
