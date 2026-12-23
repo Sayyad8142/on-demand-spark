@@ -1,10 +1,10 @@
 # RazorpayX Worker compatibility — 23 Dec 2026
-- [ ] Provider-independent active payout adapters, truthful readiness/status/history and disabled/held schedule guards.
-- [ ] Authorized earning-ledger Profile/Earnings displays; preserve recorded earnings and clarify overlapping balances.
-- [ ] Retire unsafe legacy Worker endpoint source; prepare canonical Admin destination/routing contract and undeployed security handoff.
-- [ ] Full offline regressions, multilingual synthetic before/after browser evidence and debug-only actual Worker APK.
-- [ ] Completion report, exact changes, contract, physical acceptance and production checklist; no live financial changes.
-- [ ] Live Admin adoption, deployed endpoint security and physical Android acceptance wait on owner-approved Admin work/devices.
+- [x] Provider-independent payout adapters, truthful readiness/status/history and disabled/held schedule guards.
+- [x] Ledger-based Profile/Earnings totals; failed-transfer earnings retained; overlapping balances explained.
+- [x] Legacy bank-extraction and payout-account endpoints retired in source (not deployed); Admin contract and handoff prepared.
+- [x] 228 files / 2,652 tests, 167 native tests, 15 compiled browser checks, clean review; debug APK 10.0.12 (112) built.
+- [ ] Admin contract approval, server destination security, endpoint retirement deployment and provider routing — wait on Admin project and owner approval.
+- [ ] Physical Android and real-account acceptance — wait on an authorised device and test account.
 
 # Installed UPI collection — actual Worker integration
 - [x] Read both authoritative installed handoffs; verify public function fingerprints and preserved Cashfree source.
