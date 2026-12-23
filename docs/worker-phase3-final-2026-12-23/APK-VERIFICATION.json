@@ -1,0 +1,17 @@
+{
+  "apk_name": "Didi-Now-Partner-10.0.15-115-contract-update-DEBUG.apk",
+  "sha256": "60192205977b59b005a7a68ddc0600e67e822a28329b65fa9f6c04e2c56d8db1",
+  "bytes": 56728485,
+  "source_revision": "443d4cbb",
+  "package": "app.didisnow.worker",
+  "version_code": 115,
+  "version_name": "10.0.15-contract-update-debug",
+  "authored_files_matched": 564,
+  "packaged_web_files_matched": 114,
+  "native_test_suites": 23,
+  "native_tests": 167,
+  "native_failures": 0,
+  "physical_device_tests": "NOT RUN",
+  "connections": "existing production; no embedded fixture switch",
+  "release": "debug only; not published"
+}

@@ -21,3 +21,17 @@ Required isolated scenarios: login A/B switching during delayed responses; resta
 
 ## Remaining release blockers
 Admin-owned reader installation and live authorized identity/revision/ledger reconciliation; immutable destination and retry/security evidence; oldest-supported-device inventory; physical Android scenarios; separately approved hosted retirement/rollback; owner release signing and production approval. No policy, commission, eligibility, ten-per-day allowance or daily 8 PM settlement change. Smart Payout 2.0 and UPI execution remain inactive. No deployment, publication, production data mutation, beneficiary creation or payout.
+
+## Verified combined debug APK
+- File: Didi-Now-Partner-10.0.15-115-contract-update-DEBUG.apk
+- App/package: Didi Now Partner / app.didisnow.worker
+- Version: 10.0.15-contract-update-debug; build 115; min SDK 24; target SDK 36.
+- SHA-256: 60192205977b59b005a7a68ddc0600e67e822a28329b65fa9f6c04e2c56d8db1
+- Size: 56,728,485 bytes.
+- Functional source: 443d4cbb126afb964682c8e443c538d246d24986. Later evidence-only commits do not change the packaged code. Staged debug metadata only; production version unchanged.
+- Signing: APK signature v2 verifies; Android Debug certificate (not release signing), SHA-256 e88ad6d6daac4f31a85886b7bbf711cc6f8f1d3924a92f393a5b0aa0fb7ae545.
+- Native: 23 suites / 167 tests passed, 0 failures/errors; assembleDebug succeeded.
+- All 564 authored build files match saved source; all 114 packaged public web files match the staged build. Hidden .gitkeep marker is not an application asset and is excluded by Android packaging. ZIP integrity passes.
+- Full regression: 231 suites / 2,685 tests passed. Focused: 80 tests passed.
+
+GO for approved isolated physical acceptance only. Production release remains NO-GO pending the listed Admin/device/owner gates. Nothing was deployed or published.
