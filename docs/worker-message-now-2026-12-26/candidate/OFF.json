@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "accountConfirmed": false,
+  "pricingConfirmed": false,
+  "dltConfirmed": false,
+  "projectScopeConfirmed": false,
+  "testPhones": [],
+  "automaticFallback": false,
+  "deploymentEntry": null,
+  "durableReceiptAdapter": null,
+  "reason": "Offline candidate only. Provider account, pricing, DLT and shared-project scope remain unconfirmed."
+}

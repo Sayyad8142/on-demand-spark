@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "settings": {
+    "external": {
+      "anonymous_users": false,
+      "apple": false,
+      "azure": false,
+      "bitbucket": false,
+      "discord": false,
+      "facebook": false,
+      "snapchat": false,
+      "figma": false,
+      "fly": false,
+      "github": false,
+      "gitlab": false,
+      "google": false,
+      "keycloak": false,
+      "kakao": false,
+      "linkedin": false,
+      "linkedin_oidc": false,
+      "notion": false,
+      "spotify": false,
+      "slack": false,
+      "slack_oidc": false,
+      "workos": false,
+      "twitch": false,
+      "twitter": false,
+      "email": true,
+      "phone": true,
+      "zoom": false
+    },
+    "disable_signup": false,
+    "phone_autoconfirm": false,
+    "sms_provider": "twilio"
+  },
+  "limitations": "Public settings do not disclose hosted SMS credentials, private provider configuration or rate limits.",
+  "checked_on_utc": "2026-12-26"
+}

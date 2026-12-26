@@ -55,6 +55,17 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 describe("OTP sign-in revalidation and resend", () => {
+  it.each(["Incorrect verification code", "Token has expired"])('keeps a refused Supabase code on the OTP screen: %s', async message => {
+    h.verify.mockResolvedValue({ data: { user: null, session: null }, error: { message } });
+    const page = view();
+    enterOtp(page.container);
+    await waitFor(() => expect(h.toast).toHaveBeenCalled());
+    expect(h.verify).toHaveBeenCalledExactlyOnceWith({ phone: "+919876543210", token: "123456", type: "sms" });
+    expect(h.revalidate).not.toHaveBeenCalled();
+    expect(screen.queryByText("Home screen")).toBeNull();
+    expect(page.container.querySelector("input[inputmode='numeric']")).toHaveValue("");
+  });
+
   it("registered worker verifies and revalidates before Home", async () => {
     const page = view();
     enterOtp(page.container);

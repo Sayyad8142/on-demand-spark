@@ -1,3 +1,10 @@
+# Worker Message Now SMS — 26 Dec 2026
+- [x] Hold User migration; inspect public Auth provider and shared phone-account scope read-only.
+- [x] Prepare OFF isolated signed hook, exact-code sender and test-number-only offline fixtures; no deploy entry.
+- [x] Run 2,729 Worker regressions / 232 suites, 42 candidate cases and wrong/expired-code checks; clean security review, preserved source and package/checklists verified.
+- [ ] Account Message Now entitlement/credentials, detailed Auth limits, written pricing/DLT/template confirmation and shared-project scope — owner evidence needed.
+- [ ] Durable receipt implementation, isolated deployment, real SMS and physical Android acceptance — require cleared provider/scope gates and separate approval.
+
 # Final Admin Phase 3 Worker adoption
 - [x] Adopt final c14c667a generated_at summary contract, missing-reader-only fallback, account/revision safety and four periods.
 - [x] Full regressions: 231 suites / 2,685 tests; 80 focused checks and EN/HI/TE browser screenshots pass.
