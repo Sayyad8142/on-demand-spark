@@ -1,5 +1,21 @@
 # Worker-only Message Central Message Now — preparation report
 
+## Follow-up investigation — 27 December 2026
+
+Decision: STOP implementation at the owner's DLT gate. The existing candidate remains OFF; no app, native, deployed function, Auth setting, account or financial record is changed. No SMS, recharge or live authentication test was performed. Earlier tests below are historical evidence, not new tests for this investigation.
+
+Current official pages were fetched live and reviewed:
+
+- [Message Now API](https://www.messagecentral.com/product/message-now/api): caller-supplied `message`, `type=SMS`, `flowType=SMS`, OTP message type, mandatory SMS `senderId`; paired `templateId`/`entityId` required unless the template is registered with Message Central. Omitting IDs under that exception is not evidence of exemption from DLT. Provider assistance is required to start sending after integration.
+- [India compliance guide](https://www.messagecentral.com/sms-guideline/india), sections 3–4: domestic Message Now route requires DLT, PE registration, registered header/content template and PE-TM binding. Its international no-DLT recommendation explicitly names VerifyNow. No published account-specific confirmation was found that Message Now can deliver externally generated Supabase codes using that DLT-free route. Do not extrapolate VerifyNow's exemption.
+- [Message Now India pricing](https://www.messagecentral.com/en-in/product/message-now/pricing-india): current calculator shows 10,000 SMS × ₹0.30 = ₹3,000, with USD billing and indicative INR. Static India values include USD 0.002381 and USD 0.00332 (30 paise INR). No setup/subscription fees are advertised. This does not establish the account's exact tax-inclusive price, segment charging or minimum monthly spend.
+- [Shared wallet FAQ](https://www.messagecentral.com/en-in/product/verify-now/faqs): live fetch displayed smallest pack $33, 30-day validity and wallet shared with Message Now. Indian search-index copy displayed ₹2,999 including GST instead. Purchased validity-pack credits expire at pack end. Confirm the account checkout's actual INR minimum, validity and any trial-credit restrictions; do not report the differing localized statements as a confirmed account quote.
+- [Supabase Send SMS Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook): hook receives Supabase's generated code and replaces built-in sending, supporting custom-provider fallback while leaving Supabase as OTP/session authority. Keeping Twilio configured supports rollback after disabling/restoring the hook; it is not automatic runtime fallback while the hook is enabled. Same-code fallback requires explicit hook routing, definitive failure handling and shared-project compatibility verification; no fallback was added.
+
+Account checks: current secret-name listing has no Message Central credentials, and current workspace connection listing has no Message Central connection. No account API request could confirm Message Now entitlement, replacement-token compatibility, the owner-reported ₹9.70 wallet, credit expiry or sender/template activation. Public shared-wallet documentation makes testing plausible only if that balance is eligible and unexpired and the approved route is enabled; it is not authorization or proof of a usable balance. No previously exposed credential was reused.
+
+Required external evidence before this request can proceed: provider/account confirmation that Message Now accepts the exact externally generated six-digit code (including leading zeroes) on a compliant Indian route without the company's own DLT registration, Entity ID, sender registration or template approval; the provider-managed sender/template details; existing-account entitlement and credential contract; final per-segment price/tax/billing basis, minimum recharge, monthly obligation, credit validity and eligibility of ₹9.70 for a single test. If only domestic DLT delivery is offered, this integration stays stopped under the owner's instruction. Rotated credentials, a designated worker and an approved isolated test scope are still needed after that gate is cleared. No new project or identity system is proposed.
+
 26 December 2026. Source base: `f9c6625f`. Status: OFF isolated candidate prepared; PRODUCTION NO-GO. User App migration completely held.
 
 ## 1. What is confirmed now

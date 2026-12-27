@@ -1,7 +1,13 @@
+# Message Now compliance investigation — 27 Dec 2026
+- [x] Re-read current official Message Now API, India route guidance, pricing, wallet FAQ and Supabase Send SMS Hook docs; inspect available connections/secret names without sending SMS.
+- [x] Stop implementation: documented Message Now domestic route requires DLT; provider's explicit DLT-free route names VerifyNow, not supplied-code Message Now.
+- [ ] Conditional integration waits on account-specific written confirmation of compliant DLT-free Message Now delivery of Supabase-generated codes, account entitlement and final billing/wallet terms.
+- [ ] Live testing waits on rotated secure credentials, owner-designated worker and approved isolated scope; no SMS, recharge, deployment or APK.
+
 # Worker VerifyNow request — 27 Dec 2026
 - [x] Confirm actual Twilio/Supabase OTP/session flow and official VerifyNow contract without sending SMS.
 - [x] Run 69 existing focused login/session/onboarding/booking-auth regressions; save precise compatibility/readiness report.
-- [ ] Authentication implementation waits on an approved identity-preserving session exchange or approval for Message Now exact-code transport; no unsafe identity workaround.
+- [ ] Superseded by approved Message Now investigation above; implementation remains held by the compliance gate, with no unsafe identity workaround.
 - [ ] Hosted test/activation waits on rotated secure credentials, designated worker and approved isolated scope; no SMS or APK yet.
 
 # Final cancellation integration — Admin 5af8d6ec
