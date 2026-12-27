@@ -23,11 +23,11 @@ const rawSummary = (count: number, extra: Record<string, unknown> = {}) => ({
 const v2Raw = (extra: Record<string, unknown> = {}) => ({ policy: "cashfree_imps_fresh", instant_rail: "cashfree_imps", payout_mode: "instant", successful_instant_count: 3, instant_bookings_used: 3, instant_limit: 10, reserved_count: 0, remaining_allowance: 7, available_instant_slots: 7, next_scheduled_payout_at: "2026-12-02T14:30:00Z", next_expected_payout: "After eligible booking completion", hold_reason: null, masked_bank_account: "••••1234", bank_eligible: true, cashfree_execution_enabled: false, totals_inr: { paid: 0, processing: 0, held: 0, pending: 0, failed: 0, unpaid: 0 }, ...extra });
 
 describe("new-worker bank setup", () => {
-  it("registers without bank details and does not call a payout settings RPC", async () => {
+  it("rejects bankless signup without calling any financial RPC", async () => {
     const rpc = vi.fn().mockResolvedValue({ ...success, data: { ...success.data, bank_details_provided: false } });
     expect(validateOptionalSignupBank(blank)).toBeNull();
-    expect(await registerWorkerV2({ ...base, bank: null }, rpc)).toMatchObject({ ok: true, bankDetailsProvided: false });
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("register_worker_v2", expect.objectContaining({ p_upi_id: null, p_account_number: null }));
+    expect(await registerWorkerV2({ ...base, bank: null }, rpc)).toEqual({ ok: false, error: "bank_details_missing" });
+    expect(rpc).not.toHaveBeenCalled();
   });
   it("keeps a bank account's leading zero and sends no payout-provider identifier", async () => {
     const rpc = vi.fn().mockResolvedValue(success);

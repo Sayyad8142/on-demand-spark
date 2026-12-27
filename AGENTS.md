@@ -7,7 +7,7 @@
 - Final favorite-v1 uses UUID/null generation equal to committed request_id, pending-only actionable status, and explicit favorite_state/offer_state; repeated winner responses suppress new-win effects. Why: delivery states and replayed success must not authorize or replay work.
 <!-- LOVABLE:END -->
 
-- Worker payout signup offers optional bank details only with Skip for now. No bank details may gate work. Active UPI collection/editing is removed; preserve historical payout records.
+- New signup requires valid bank details or a confirmed bank candidate, enforced by staged Admin completion. Existing-worker work remains bank-independent; preserve historical UPI. Why: registration must not authorize payouts.
 
 - Worker localization uses i18next resources and display-only helpers in `src/i18n/display.ts`; never translate stored IDs, RPC inputs, comparison strings or server contracts. Why: language selection must not change booking, payout or authentication behavior.
 - Worker language is subscribed through React and persisted in localStorage plus Capacitor Preferences before initial rendering. Why: switching must be immediate and survive logout and native restarts.

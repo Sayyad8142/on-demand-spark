@@ -19,7 +19,7 @@ import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import maidServiceIcon from "@/assets/service-maid.webp";
 import bathroomServiceIcon from "@/assets/service-bathroom.webp";
 import { CommunityPicker } from "@/components/CommunityPicker";
-import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
+import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateRequiredSignupBank, type BankField } from "@/lib/bankOnboarding";
 import { SignupBankSetup } from "@/components/bank/SignupBankSetup";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
 import { type PassbookFields } from "@/lib/passbookText";
@@ -209,7 +209,7 @@ export default function Auth() {
   const canContinueSignup = !!signUpFullName && !!signUpPhone && !!signUpCommunity && signUpServices.length > 0;
 
   const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
-  const signupBankError = () => validateOptionalSignupBank(signupBankInput());
+  const signupBankError = () => validateRequiredSignupBank(signupBankInput());
   const [scanReview, setScanReview] = useState<PassbookKey[]>([]);
   const signupEdits = useRef<BankManualEdits>({});
   const signupValues = { ...signupBankInput(), bankName: signUpBankName, branch: signUpBranch };
@@ -218,7 +218,6 @@ export default function Auth() {
     signupEdits.current[key] = true;
     const setters = { holder: setSignUpAccountHolderName, account: setSignUpBankAccountNumber, confirmation: setSignUpConfirmAccountNumber, ifsc: setSignUpIfscCode, bankName: setSignUpBankName, branch: setSignUpBranch };
     setters[key](value);
-    if (key === "account") setSignUpConfirmAccountNumber("");
     if (key === "ifsc") { if (!signupEdits.current.bankName) setSignUpBankName(""); if (!signupEdits.current.branch) setSignUpBranch(""); }
     setShowSignupBankErrors(false);
   };
@@ -650,18 +649,18 @@ export default function Auth() {
 
               {signUpStep === 2 && (() => {
                 const bankValidationError = showSignupBankErrors ? signupBankError() : null;
-                return <div className="min-w-0 space-y-5">
+                return <div className="min-w-0 space-y-3 pb-24">
                   <div className="flex items-center justify-between gap-3">
                     <Button type="button" variant="ghost" size="icon" onClick={() => setSignUpStep(1)} disabled={extractingPassbook || loading} className="h-11 w-11 shrink-0 -ml-2" aria-label={displayText("Back")}><ChevronLeft className="h-5 w-5" /></Button>
                     <p className="text-xs font-medium text-muted-foreground">{displayText("Step 2 of 3")}</p>
                   </div>
                   <SignupBankSetup disabled={loading || extractingPassbook} onMode={setSignupBankMode}
-                    scan={<PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />}
+                    scan={<><h3 className="text-xl font-bold">{displayText("Add Bank Account")}</h3><PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} /></>}
                     fields={<><BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} /><BankSecurityNote /></>}
-                    onLater={() => { clearSignupUpi(); holdSignupBank(null); setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber(""); setSignUpIfscCode(""); setSignUpBankName(""); setSignUpBranch(""); setScanReview([]); signupEdits.current = {}; setShowSignupBankErrors(false); setSignUpStep(3); }} />
-                  <div className="space-y-2 pb-[env(safe-area-inset-bottom)] text-center">
-                    {(signupBankMode === "scan" || signupBankMode === "manual") && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
-                      {displayText(isBankInputEmpty(signupBankInput()) ? "Continue" : "Save & Continue")}
+                    />
+                  <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+                    {(signupBankMode === "scan" || signupBankMode === "manual") && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook || !!signupBankError()} className="mx-auto h-12 w-full max-w-md rounded-xl text-base font-semibold">
+                      {displayText("Save & Continue")}
                     </Button>}
                     {bankValidationError && !bankErrorField(bankValidationError) && <p role="alert" className="text-xs text-destructive">{displayText(bankValidationError)}</p>}
                   </div>

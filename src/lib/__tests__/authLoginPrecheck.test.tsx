@@ -180,7 +180,9 @@ describe("sign-in validates account before OTP", () => {
     fireEvent.change(screen.getByLabelText("Community"), { target: { value: "phf" } });
     fireEvent.click(screen.getByRole("button", { name: /Maid/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Skip for now" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Add Bank Account/ }));
+    for (const [id,value] of [["signup-acct-name","Asha Rao"],["signup-acct-no","001234567890"],["signup-acct-no-confirm","001234567890"],["signup-ifsc","TEST0000001"],["signup-bank-name","Synthetic Bank"]]) fireEvent.change(input(id),{target:{value}});
+    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
     await waitFor(() => expect(h.otp).toHaveBeenCalledOnce());
     expect(h.request).not.toHaveBeenCalled();

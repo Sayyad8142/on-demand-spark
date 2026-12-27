@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
@@ -11,20 +11,28 @@ import type { PassbookKey } from "@/lib/passbookConfidence";
 import type { PassbookFields } from "@/lib/passbookText";
 import type { IfscEntry } from "@/lib/passbookDirectory";
 
+export type BankFormDraft = { values: BankFormValues; edited: BankManualEdits; review: PassbookKey[] };
+
 /** Values live only in this component's state; never stored or logged. */
-export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails, setupMode }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails; setupMode?: "scan"|"manual" }) {
+export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails, setupMode, draftRef, scanDocument, onBusyChange }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails; setupMode?: "scan"|"manual"; draftRef?: MutableRefObject<BankFormDraft | null>; scanDocument?: typeof import("@/lib/passbookScan").scanPassbook; onBusyChange?: (busy:boolean)=>void }) {
   useWorkerLanguage();
-  const [values, setValues] = useState<BankFormValues>({ holder: initialBank?.accountHolderName ?? "", account: "", confirmation: "", ifsc: initialBank?.ifsc ?? "", bankName: initialBank?.bankName ?? "", branch: "" });
+  const [values, setValues] = useState<BankFormValues>(draftRef?.current?.values ?? { holder: initialBank?.accountHolderName ?? "", account: "", confirmation: "", ifsc: initialBank?.ifsc ?? "", bankName: initialBank?.bankName ?? "", branch: "" });
   const current = useRef(values); current.current = values;
-  const edited = useRef<BankManualEdits>({});
+  const edited = useRef<BankManualEdits>(draftRef?.current?.edited ?? {});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const [review, setReview] = useState<PassbookKey[]>([]);
+  useEffect(()=>{onBusyChange?.(saving || scanning);return()=>onBusyChange?.(false);},[saving,scanning,onBusyChange]);
+  const [review, setReview] = useState<PassbookKey[]>(draftRef?.current?.review ?? []);
+
+  const errorNotice = useRef<HTMLParagraphElement>(null);
+  useEffect(()=>{if(error) errorNotice.current?.scrollIntoView?.({block:"center",behavior:"auto"});},[error]);
+  const submitLock = useRef(false);
+  if (draftRef) draftRef.current = { values, edited: edited.current, review };
 
   const change = (key: BankFormKey, value: string) => {
     edited.current[key] = true;
-    setValues(prev => ({ ...prev, [key]: value, ...(key === "account" ? { confirmation: "" } : {}), ...(key === "ifsc" ? { bankName: edited.current.bankName ? prev.bankName : "", branch: edited.current.branch ? prev.branch : "" } : {}) }));
+    setValues(prev => ({ ...prev, [key]: value, ...(key === "ifsc" ? { bankName: edited.current.bankName ? prev.bankName : "", branch: edited.current.branch ? prev.branch : "" } : {}) }));
     setError(null);
   };
   const directory = useCallback((entry: IfscEntry) => {
@@ -37,29 +45,32 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     return next.values;
   };
   const submit = async () => {
-    if (saving || scanning) return;
+    if (submitLock.current || scanning) return;
     const { branch: _branch, ...input } = values;
     const invalid = validateBankInput(input);
     if (invalid) { setError(invalid); focusBankError(invalid); return; }
-    setError(null); setSaving(true);
+    setError(null); setSaving(true); submitLock.current = true;
+    try {
     const res = await submitBank(input);
-    setSaving(false);
     if ("error" in res) {
       setError(SUBMIT_BANK_ERRORS[res.error]);
       if (res.bank) onBankChanged?.(res.bank);
       return;
     }
-    setValues(prev => ({ ...prev, account: "", confirmation: "" })); onSubmitted(res.bank);
+    if (!setupMode) setValues(prev => ({ ...prev, account: "", confirmation: "" }));
+    onSubmitted(res.bank);
+    } catch { setError(SUBMIT_BANK_ERRORS.unavailable); }
+    finally { setSaving(false); submitLock.current = false; }
   };
-  return <form className="min-w-0 space-y-5" onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
-    <div className="space-y-2"><h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2><p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p></div>
-    {setupMode !== "manual" && <PassbookScanCard onDetected={applyScan} onScanningChange={setScanning} disabled={saving} />}
-    <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} />
+  return <form className={`min-w-0 space-y-3 ${setupMode ? "pb-24" : ""}`} onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
+    <div className="space-y-1"><h2 className="text-xl font-semibold tracking-tight">{displayText(setupMode ? "Add Bank Account" : "Receive your earnings")}</h2><p className="text-xs leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p></div>
+    {<PassbookScanCard onDetected={applyScan} scanner={scanDocument} onScanningChange={setScanning} disabled={saving} />}
+    <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} disabled={saving} />
     <BankSecurityNote />
-    {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
-    <Button type="submit" className="h-12 w-full rounded-xl text-base font-semibold" disabled={saving || scanning} data-testid="bank-submit">
-      {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText("Save Bank Details")}
-    </Button>
+    {error && !bankErrorField(error) && <p ref={errorNotice} role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
+    <div className={setupMode ? "fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" : ""}><Button type="submit" className="mx-auto flex h-12 w-full max-w-md rounded-xl text-base font-semibold" disabled={saving || scanning || (setupMode ? !!validateBankInput(values) : false)} data-testid="bank-submit">
+      {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(setupMode ? "Save & Continue" : "Save Bank Details")}
+    </Button></div>
     {onCancel && <Button type="button" variant="ghost" className="h-12 w-full rounded-xl" disabled={saving || scanning} onClick={onCancel}>{displayText("Cancel")}</Button>}
   </form>;
 }

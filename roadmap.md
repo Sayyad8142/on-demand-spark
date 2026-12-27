@@ -1,3 +1,10 @@
+# Mandatory bank signup — current request
+- [x] Two-choice signup and compact combined Add Bank Account screen with real-time validation.
+- [x] Safe scanning autofill, paste/copy, manual-confirmation preservation and submission recovery.
+- [x] Staged Admin validation/atomic completion enforcement; 15 exact offline SQL tests pass, no production writes or deployment.
+- [x] 350 focused tests, 2,973 full regressions, 48 final endpoint/SQL/form checks and multilingual screenshots/report completed.
+- [ ] Hosted Admin installation and real Android Camera/Gallery/UPI certification require approved private staging and a device.
+
 # Cancellation and acceptance Android packaging — Admin 06eefe4e
 - [x] Stop Message Central investigation; preserve authentication and application source from Worker 416bd9d8.
 - [x] Locate existing Gradle/CI APK workflow and verify unchanged Admin cancellation RPC/push contract at exact snapshot 06eefe4e.

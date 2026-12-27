@@ -17,7 +17,7 @@ vi.mock('@/hooks/usePayoutHoldVoice', () => ({ usePayoutHoldVoice: (...args: unk
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...args: unknown[]) => h.save(...args), auth: { getSession: async () => ({ data: { session: { user: { id: h.account, phone: '919876543210' } } }, error: null }) } } }));
 const config: PayoutOnboardingConfig = { collect_worker_upi: true, bank_required: false, execution_enabled: false, message: 'RazorpayX service renewal pending' };
 const identity = () => Promise.resolve({ id: 'account-a', phone: '919876543210' });
-const base = { fullName: ' Asha ', phone: '9876543210', services: ['maid'], community: 'phf', bank: null, accountId: 'account-a' };
+const base = { fullName: ' Asha ', phone: '9876543210', services: ['maid'], community: 'phf', bank: {holder:'Asha',account:'001234567890',confirmation:'001234567890',ifsc:'HDFC0001234',bankName:'HDFC'}, accountId: 'account-a' };
 const bank = { holder: 'Asha', account: '001234567890', confirmation: '001234567890', ifsc: 'hdfc0001234', bankName: 'HDFC' };
 const success = { ok: true, worker_id: 'worker-a', approval_status: 'pending_approval', bank_details_provided: false };
 const saveSuccess = { ok: true, upi_saved: true, execution_enabled: false, message: config.message };
@@ -32,14 +32,7 @@ describe('installed optional UPI registration contract', () => {
   for (const value of ['', ' ', 'asha@bank', '  ASHA.RAO@BANK  ', 'a_1-x@ab.cd']) it(`accepts valid or skipped input ${JSON.stringify(value)}`, () => expect(validOptionalUpi(value)).toBe(true));
   for (const value of ['a@bank', 'asha@b', 'wrong', '@bank', 'asha bank@bank', 'asha@@bank', 'asha@bank!', 'a'.repeat(129)+'@bank']) it(`rejects invalid syntax ${value.slice(0,20)}`, () => expect(validOptionalUpi(value)).toBe(false));
   it('normalizes input exactly', () => expect(normalizeUpi(' ASHA@BANK ')).toBe('asha@bank'));
-  it('UPI-only registration sends all bank fields NULL and exact UPI, then explicit save only', async () => {
-    const call = reader(); const registered = await registerWorkerV2({ ...base, upiId: ' ASHA@BANK ' }, call, identity);
-    expect(registered).toMatchObject({ ok: true, approvalStatus: 'pending_approval', bankDetailsProvided: false });
-    expect(call).toHaveBeenCalledWith('register_worker_v2', { p_full_name: 'Asha', p_phone: '+919876543210', p_account_holder: null, p_account_number: null, p_confirm_account_number: null, p_ifsc: null, p_bank_name: null, p_service_types: ['maid'], p_community: 'phf', p_upi_id: 'asha@bank' });
-    expect(await saveOwnPayoutUpi(' ASHA@BANK ', 'account-a', call, identity)).toEqual({ confirmed: true });
-    expect(call.mock.calls.filter(([name]) => name === 'register_worker_v2')).toHaveLength(1);
-    expect(call).toHaveBeenCalledWith('save_my_payout_upi', { p_upi_id: 'asha@bank' });
-  });
+  it('new UPI-only signup cannot bypass required bank details',async()=>{const call=reader();expect(await registerWorkerV2({...base,bank:null,upiId:'asha@bank'},call,identity)).toEqual({ok:false,error:'bank_details_missing'});expect(call).not.toHaveBeenCalled();});
   it('bank plus UPI preserves bank parameters and approval', async () => {
     const call = reader(); await registerWorkerV2({ ...base, bank, upiId: 'asha@bank' }, call, identity);
     expect(call).toHaveBeenCalledWith('register_worker_v2', expect.objectContaining({ p_account_number: '001234567890', p_ifsc: 'HDFC0001234', p_upi_id: 'asha@bank' }));

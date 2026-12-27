@@ -16,5 +16,5 @@ export function mergeBankScan(current: BankFormValues, fields: PassbookFields, e
     if (!edited[key]) values[key] = scanned[key] || "";
   }
   if (!edited.account && !edited.confirmation) values.confirmation = scanned.confirmation;
-  return { values, review: fieldsNeedingReview(fields).filter(key => !edited[key]) };
+  return { values, review: fieldsNeedingReview(fields).filter(key => !edited[key] && (key !== "branch" || !!fields.branch)) };
 }

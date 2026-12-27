@@ -23,28 +23,28 @@ async function open() {
   fireEvent.change(screen.getByLabelText("Community"), { target: { value: "phf" } });
   fireEvent.click(screen.getByRole("button", { name: /Maid/ }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  fireEvent.click(screen.getByRole("button", { name: "Scan Passbook" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Add Bank Account/ }));
   return input;
 }
 describe("new-worker passbook review", () => {
-  it("manual signup opens only bank fields, without scanner or UPI ID", async () => {
+  it("combined signup opens scanner and manual fields without UPI ID", async () => {
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
-    fireEvent.click(screen.getByRole("button", { name: "Enter Bank Details" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add Bank Account/ }));
     expect(input("signup-acct-name")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Take Photo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take Photo" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("UPI signup opens a dedicated guarded screen and Verify Later proceeds without payment", async () => {
+  it("UPI signup opens a guarded screen without bankless progression", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify Now" }));
     expect(screen.getByTestId("onboarding-verification-unavailable")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Verify with ₹1" })).toBeDisabled();
     expect(screen.queryByRole("textbox", { name: /^Account Number$/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send OTP" })).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
   it("refreshes automatic branch metadata after an IFSC correction in registration", async () => {
@@ -57,17 +57,16 @@ describe("new-worker passbook review", () => {
     expect(input("signup-bank-branch")).toHaveValue("SECOND ROAD");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("requires independent review-highlighted account confirmation and clears it after manual changes in registration", async () => {
+  it("keeps review-highlighted copied confirmation and shows mismatch after account changes", async () => {
     h.scan.mockResolvedValue({ ...fields, confidence: { account: "review" } });
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Upload from Gallery" }));
     await waitFor(() => expect(input("signup-acct-no")).toHaveValue(fields.account));
-    expect(input("signup-acct-no-confirm")).toHaveValue("");
+    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
     expect(input("signup-acct-no")).toHaveAttribute("aria-describedby", "signup-acct-no-review");
     fireEvent.change(input("signup-acct-no"), { target: { value: "009876543210" } });
-    expect(input("signup-acct-no-confirm")).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
-    expect(input("signup-acct-no-confirm")).toHaveFocus();
+    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
+    expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     expect(input("signup-acct-no-confirm-error")).toHaveTextContent("Account numbers do not match");
     expect(h.otp).not.toHaveBeenCalled();
   });
@@ -111,13 +110,13 @@ describe("new-worker passbook review", () => {
     expect(input("signup-acct-name")).toHaveValue("Manual Name");
     expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
   });
-  it("requires confirmation again after the scanned account is edited", async () => {
+  it("preserves confirmation and disables continuation after the scanned account is edited", async () => {
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Take Photo" }));
     await waitFor(() => expect(input("signup-acct-no-confirm")).toHaveValue(fields.account));
     fireEvent.change(input("signup-acct-no"), { target: { value: "987654321012" } });
-    expect(input("signup-acct-no-confirm")).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
+    expect(input("signup-acct-no-confirm")).toHaveValue(fields.account);
+    expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     expect(input("signup-acct-no-confirm-error")).toHaveTextContent("Account numbers do not match");
     expect(h.toast).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Upload from Gallery" })).toBeInTheDocument();
@@ -134,12 +133,11 @@ describe("new-worker passbook review", () => {
     expect(input("signup-acct-no-confirm")).toHaveValue("");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("lets the worker skip payout setup without requiring UPI input", async () => {
+  it("cannot proceed with missing bank details and has no UPI ID", async () => {
     await open();
-    expect(screen.getByRole("button", { name: "Skip for now" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     expect(h.otp).not.toHaveBeenCalled();
   });
 });

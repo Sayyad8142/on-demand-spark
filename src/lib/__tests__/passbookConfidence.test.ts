@@ -16,12 +16,12 @@ describe("scan field evidence", () => {
     expect(result.confidence?.account).toBe("high");
     expect(scanToForm(result).confirmation).toBe("00123456789");
   });
-  it("never promotes weak or unavailable native scores to automatic confirmation", () => {
+  it("copies readable native digits without promoting confidence", () => {
     const text = "Account No: 00123456789";
     for (const confidence of [undefined, 60, NaN, 101]) {
       const result = fieldsFromNativeReadings([{ text, lines: [{ text, confidence }] }]);
       expect(result.account).toBe("00123456789");
-      expect(scanToForm(result).confirmation).toBe("");
+      expect(scanToForm(result).confirmation).toBe("00123456789");
     }
   });
   it("keeps conflicting native digits blank despite high scores", () => {
@@ -56,9 +56,9 @@ describe("scan field evidence", () => {
     expect(isCompleteScan(assessScanReadings([{ fields, scores }]))).toBe(true);
     expect(fieldsNeedingReview(assessScanReadings([{ fields, scores: {} }]))).toContain("holder");
   });
-  it("does not copy review-confidence digits into confirmation", () => {
+  it("copies review digits while retaining the confidence warning", () => {
     const result = scanToForm({ ...fields, confidence: { account: "review" } });
-    expect(result.confirmation).toBe("");
+    expect(result.confirmation).toBe(fields.account);
     expect(result.confidence?.account).toBe("review");
   });
   it("directory fills bank/branch but does not verify a holder or change digits", () => {

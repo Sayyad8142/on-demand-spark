@@ -1,8 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
+import { validateRequiredSignupBank, type BankInput } from './bankValidation';
 import { bankVerificationStagingEnabled, boundedBankRead, isVerificationId } from './bankVerification';
 
-/** Admin 43d991d5: only authenticated isolated drafts; no client worker identity. */
-export type OnboardingAction = { action: 'prepare'; full_name: string } | { action: 'current' } | { action: 'complete'; service_types: string[]; community: string; session_id: string | null };
+/** Admin 43d991d5 plus staged mandatory-bank-v1: authenticated drafts, no client worker identity. */
+export type OnboardingBank = BankInput & { bankName: string };
+/** Additive mandatory-bank candidate; Admin must install before hosted manual signup. */
+export type OnboardingAction = { action: 'prepare'; full_name: string } | { action: 'current' } | { action: 'validate_bank'; bank_details: OnboardingBank } | { action: 'complete'; service_types: string[]; community: string; session_id: string | null; bank_details?: OnboardingBank };
 export type OnboardingReply = { state: 'draft'|'completed'|'registered'; workerId: string | null; error: null } | { state: null; workerId: null; error: string };
 export type OnboardingTransport = { invoke(body: OnboardingAction): Promise<unknown> };
 export type ApplicantDetails = { fullName: string; services: string[]; community: string };
@@ -36,6 +39,7 @@ export class WorkerBankOnboarding {
  private inFlight: Promise<OnboardingReply> | null = null;
  constructor(private api: OnboardingTransport) {}
  call(body: OnboardingAction): Promise<OnboardingReply> {
+  if (body.action === 'complete' && ((!body.session_id && validateRequiredSignupBank(body.bank_details)) || (body.session_id && body.bank_details))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
   if (this.inFlight) return this.inFlight;
   this.inFlight = (async()=>{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;})().finally(()=>{this.inFlight=null;});
   return this.inFlight;
@@ -51,3 +55,13 @@ export function readApplicant(accountId: string): ApplicantDetails | null {
  } catch { return null; }
 }
 export function clearApplicant(accountId: string) { try {sessionStorage.removeItem(`bank-applicant:${accountId}`);} catch { /* no storage */ } }
+/** Validation acknowledges formatting only, never bank ownership, beneficiary readiness or a payout. */
+export async function validateOnboardingBank(api: OnboardingTransport, bank: OnboardingBank): Promise<import('./bankSelfService').SubmitBankOutcome> {
+ if (validateRequiredSignupBank(bank)) return {ok:false,error:'invalid_account'};
+ const raw=await boundedBankRead(api.invoke({action:'validate_bank',bank_details:bank}));
+ const o=raw && typeof raw==='object' ? raw as Record<string,unknown> : {};
+ return o.ok===true && o.bank_details_valid===true && o.contract==='mandatory-bank-v1' && o.simulated!==true ? {ok:true,outcome:'submitted',bank:null} : {ok:false,error:'unavailable'};
+}
+export function completeVerifiedBank(bank: import('./bankVerification').VerificationSession | null): boolean {
+ return !!bank && ['confirmed','applied'].includes(bank.state) && !!bank.holder?.trim() && !!bank.bank?.trim() && /^XXXX\d{4}$/.test(bank.masked??'') && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc??'');
+}

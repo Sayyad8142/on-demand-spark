@@ -8,10 +8,10 @@ import type { BankFormValues } from "@/lib/bankFormScan";
 
 import { PASSBOOK_KEYS } from "@/lib/passbookConfidence";
 
-export function PassbookScanCard({ onDetected, onScanningChange, disabled = false }: {
+export function PassbookScanCard({ onDetected, onScanningChange, disabled = false, scanner = scanPassbook }: {
   onDetected: (fields: PassbookFields) => BankFormValues | void;
   onScanningChange: (scanning: boolean) => void;
-  disabled?: boolean;
+  disabled?: boolean; scanner?: typeof scanPassbook;
 }) {
   useWorkerLanguage();
   const camera = useRef<HTMLInputElement>(null);
@@ -34,8 +34,8 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
     // abort terminates the local OCR worker and permits a fresh, explicit image selection.
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const fields = await (hasNativePassbookScanner() ? scanPassbook(source, file, task.signal) : Promise.race([
-        scanPassbook(source, file, task.signal),
+      const fields = await (hasNativePassbookScanner() ? scanner(source, file, task.signal) : Promise.race([
+        scanner(source, file, task.signal),
         new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new Error("scan_timeout")); task.abort(); }, 90000); }),
       ]));
       if (task.signal.aborted) return;
@@ -45,7 +45,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
       if (hasNativePassbookScanner()) console.debug("[PassbookScanForm]", { revision: 2, source,
         populated: Object.fromEntries(PASSBOOK_KEYS.map(key => [key, !!populated[key]])),
         confirmation: !!populated.confirmation, code: found ? "applied" : "not_detected" });
-      const complete = PASSBOOK_KEYS.every(key => !!fields[key] && !!populated[key]) &&
+      const complete = PASSBOOK_KEYS.filter(key => key !== "branch").every(key => !!fields[key] && !!populated[key] && fields.confidence?.[key] !== "review") &&
         populated.account === populated.confirmation && /^\d{9,18}$/.test(populated.account);
       setMessage(complete
         ? { success: true, text: "Bank details scanned successfully. Please review your details." }
@@ -83,7 +83,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
   };
 
   return (
-    <section className="min-w-0 space-y-3 rounded-xl border border-dashed border-border bg-muted/20 p-4" aria-busy={scanning} aria-labelledby="passbook-scan-heading">
+    <section className="min-w-0 space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3" aria-busy={scanning} aria-labelledby="passbook-scan-heading">
       <div className="flex items-center gap-2">
         <ScanLine className="h-4 w-4 shrink-0 text-muted-foreground" />
         <h2 id="passbook-scan-heading" className="text-sm font-semibold">{displayText("Scan passbook or cheque")}</h2>
@@ -106,7 +106,7 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
           {displayText(message.text)}
         </p>
       )}
-      {message && !message.success && <Button type="button" variant="ghost" disabled={scanning || disabled} onClick={() => choose(lastSource.current)}>{displayText("Retry Scan")}</Button>}
+      {message && <Button type="button" variant="ghost" disabled={scanning || disabled} onClick={() => choose(lastSource.current)}>{displayText(message.success ? "Scan again" : "Retry Scan")}</Button>}
 
     </section>
   );

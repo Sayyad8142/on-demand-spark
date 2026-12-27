@@ -14,9 +14,9 @@ export const BANK_UPDATE_AVAILABLE = false;
 export const BANK_SERVICE_UNAVAILABLE = "Bank setup is temporarily unavailable. Please contact Didi Now.";
 export const BANK_UPDATE_CONTACT = "To change bank details, please call Didi Now.";
 
-export { bankErrorField, isBankInputEmpty, validateOptionalSignupBank, validateBankInput } from "./bankValidation";
+export { bankErrorField, isBankInputEmpty, validateOptionalSignupBank, validateRequiredSignupBank, validateBankInput } from "./bankValidation";
 export type { BankInput, BankField } from "./bankValidation";
-import { isBankInputEmpty, validateOptionalSignupBank, type BankInput } from "./bankValidation";
+import { isBankInputEmpty, validateRequiredSignupBank, type BankInput } from "./bankValidation";
 
 type LooseRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
 const rpc = (): LooseRpc => supabase.rpc.bind(supabase) as unknown as LooseRpc;
@@ -93,7 +93,7 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
 }
 
 async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity): Promise<RegistrationResult> {
-  if (input.bank && validateOptionalSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
+  if (validateRequiredSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
   const upi = normalizeUpi(input.upiId ?? '');
   if (!validOptionalUpi(upi)) return { ok: false, error: 'invalid_upi_id' };
   if (upi) {

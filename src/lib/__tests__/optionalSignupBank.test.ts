@@ -12,12 +12,10 @@ describe("optional signup bank", () => {
   it("requires all fields once any is entered", () => {
     expect(validateOptionalSignupBank({ holder: "Asha", account: "", confirmation: "", ifsc: "", bankName: "" })).not.toBeNull();
   });
-  it("Bankless registration sends null bank fields and reads bank_details_provided=false", async () => {
+  it("rejects bankless registration without any RPC", async () => {
     const call = vi.fn().mockResolvedValueOnce(ok(false));
-    const r = await registerWorkerV2({ ...base, bank: null }, call);
-    const args = call.mock.calls[0][1];
-    for (const k of ["p_account_holder", "p_account_number", "p_confirm_account_number", "p_ifsc", "p_bank_name"]) expect(args[k]).toBeNull();
-    expect(r).toMatchObject({ ok: true, bankDetailsProvided: false });
+    expect(await registerWorkerV2({ ...base, bank: null }, call)).toEqual({ok:false,error:"bank_details_missing"});
+    expect(call).not.toHaveBeenCalled();
   });
   it("registration with bank sends values and reads bank_details_provided=true", async () => {
     const call = vi.fn().mockResolvedValue(ok(true));

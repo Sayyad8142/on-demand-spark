@@ -10,7 +10,7 @@ export function bankErrorField(error: string | null): BankField | null {
   if (error === "Account holder name is required") return "holder";
   if (error === "Account number must be 9–18 digits") return "account";
   if (error === "Account numbers do not match") return "confirmation";
-  if (error === "Invalid IFSC code (e.g., HDFC0001234)") return "ifsc";
+  if (error === "Please enter a valid IFSC code." || error === "Invalid IFSC code (e.g., HDFC0001234)") return "ifsc";
   if (error === "Bank name is required") return "bankName";
   return null;
 }
@@ -35,3 +35,9 @@ export function validateBankInput(bank: BankInput): string | null {
   return null;
 }
 
+
+/** New registrations cannot omit bank details; existing worker work access is independent. */
+export function validateRequiredSignupBank(bank: BankInput | null | undefined): string | null {
+  if (!bank) return "Please enter your bank details again.";
+  return validateBankInput({ ...bank, bankName: bank.bankName ?? "" });
+}

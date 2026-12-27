@@ -1,7 +1,8 @@
-import { useEffect } from "react";
-import { Check, AlertCircle, LockKeyhole } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, AlertCircle, LockKeyhole, Eye, EyeOff, Copy } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { displayText } from "@/i18n/display";
 import { bankErrorField } from "@/lib/bankValidation";
 import type { BankFormKey, BankFormValues } from "@/lib/bankFormScan";
@@ -19,11 +20,13 @@ export function focusBankError(error: string, signup = false) {
   if (element) { element.focus({ preventScroll: true }); element.scrollIntoView?.({ block: "center", behavior: "auto" }); }
 }
 
-export function BankFields({ values, onChange, review, error, signup = false, onDirectory }: {
+export function BankFields({ values, onChange, review, error, signup = false, onDirectory, disabled = false }: {
   values: BankFormValues; onChange: (key: BankFormKey, value: string) => void;
-  review: readonly PassbookKey[]; error: string | null; signup?: boolean; onDirectory: (entry: IfscEntry) => void;
+  review: readonly PassbookKey[]; error: string | null; signup?: boolean; onDirectory: (entry: IfscEntry) => void; disabled?: boolean;
 }) {
-  // Only a public branch code leaves the device. Abort stale responses; manual edits win in the parent.
+  const [visible, setVisible] = useState({ account: true, confirmation: true });
+  const [touched, setTouched] = useState<Partial<Record<BankFormKey, boolean>>>({});
+  // Only the public branch code leaves the device. Stale replies and manual edits are ignored by the parent.
   useEffect(() => {
     if (values.bankName && values.branch) return;
     const controller = new AbortController();
@@ -31,33 +34,44 @@ export function BankFields({ values, onChange, review, error, signup = false, on
     return () => controller.abort();
   }, [values.ifsc, values.bankName, values.branch, onDirectory]);
   const ids = signup ? signupIds : bankIds;
-  const matched = /^\d{9,18}$/.test(values.account) && values.account === values.confirmation;
+  const validAccount = /^\d{9,18}$/.test(values.account);
+  const matched = validAccount && values.account === values.confirmation;
   const mismatch = !!values.confirmation && values.confirmation !== values.account;
-  return <div className="min-w-0 space-y-4">
+  const invalidIfsc = (!!values.ifsc || touched.ifsc) && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(values.ifsc);
+  return <div className="min-w-0 space-y-3">
     {(Object.keys(labels) as BankFormKey[]).map(key => {
       const id = ids[key];
-      const fieldError = bankErrorField(error) === key ? error : key === "confirmation" && mismatch ? "Account numbers do not match" : null;
+      const fieldError = key === "confirmation" && mismatch ? "Account numbers do not match." :
+        key === "ifsc" && invalidIfsc ? "Please enter a valid IFSC code." :
+        key === "account" && (!!values.account || touched.account) && !validAccount ? "Account number must be 9–18 digits" :
+        bankErrorField(error) === key ? error :
+        touched[key] && !values[key].trim() && key !== "branch" ? displayText("Required") : null;
       const uncertain = review.includes(key as PassbookKey);
       const numeric = key === "account" || key === "confirmation";
-      return <div key={key} className="min-w-0 space-y-1.5">
+      const invalid = !!fieldError || (key === "account" && mismatch);
+      return <div key={key} className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <Label htmlFor={id} className="text-sm font-medium text-foreground">{displayText((signup ? signupLabels : labels)[key])}</Label>
-          {uncertain && <span id={`${id}-review`} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle aria-hidden="true" className="h-3.5 w-3.5 text-warning" />{displayText(values[key] ? "Please verify" : "Not detected. Please enter manually.")}</span>}
+          <Label htmlFor={id} className="text-xs font-medium text-foreground">{displayText((signup ? signupLabels : labels)[key])}</Label>
+          {key === "confirmation" && <Button type="button" variant="ghost" disabled={!validAccount || disabled} className="h-7 gap-1 px-1 text-[11px] text-primary" onClick={() => onChange("confirmation", values.account)}><Copy className="h-3 w-3" aria-hidden />{displayText("Copy from above")}</Button>}
+          {uncertain && <span id={`${id}-review`} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><AlertCircle aria-hidden className="h-3 w-3 text-warning" />{displayText(values[key] ? "Please verify" : "Not detected. Please enter manually.")}</span>}
         </div>
-        <Input id={id} data-scan-review={uncertain || undefined} className={`h-12 min-w-0 rounded-xl border-border/70 bg-muted/25 px-3.5 text-base shadow-none scroll-mt-24 ${key === "ifsc" ? "uppercase" : ""}`}
-          value={values[key]} inputMode={numeric ? "numeric" : "text"} pattern={numeric ? "[0-9]*" : undefined}
-          maxLength={numeric ? 18 : key === "ifsc" ? 11 : key === "bankName" ? 60 : 100} autoComplete="off" spellCheck={false}
-          aria-invalid={!!fieldError} aria-describedby={[fieldError ? `${id}-error` : "", uncertain ? `${id}-review` : "", key === "confirmation" && matched ? `${id}-match` : ""].filter(Boolean).join(" ") || undefined}
-          onPaste={key === "confirmation" ? e => e.preventDefault() : undefined}
-          onChange={e => onChange(key, numeric ? e.target.value.replace(/\D/g, "") : key === "ifsc" ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") : e.target.value)} />
+        <div className="relative">
+          <Input id={id} disabled={disabled} data-scan-review={uncertain || undefined} type={numeric && !visible[key] ? "password" : "text"}
+            className={`h-11 min-w-0 rounded-xl bg-muted/25 px-3 text-base shadow-none scroll-mt-24 ${numeric ? "pr-12" : ""} ${key === "ifsc" ? "uppercase" : ""} ${invalid ? "border-destructive focus-visible:ring-destructive" : "border-border/70"}`}
+            value={values[key]} inputMode={numeric ? "numeric" : "text"} pattern={numeric ? "[0-9]*" : undefined}
+            maxLength={numeric ? 18 : key === "ifsc" ? 11 : key === "bankName" ? 60 : 100} autoComplete="off" spellCheck={false}
+            aria-invalid={invalid} aria-describedby={[fieldError ? `${id}-error` : "", uncertain ? `${id}-review` : "", key === "confirmation" && matched ? `${id}-match` : ""].filter(Boolean).join(" ") || undefined}
+            onBlur={() => setTouched(prev => ({ ...prev, [key]: true }))}
+            onChange={e => onChange(key, numeric ? e.target.value.replace(/\D/g, "") : key === "ifsc" ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") : e.target.value)} />
+          {numeric && <button type="button" disabled={disabled} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground" aria-label={displayText(visible[key] ? "Hide account number" : "Show account number")} onClick={() => setVisible(prev => ({ ...prev, [key]: !prev[key] }))}>{visible[key] ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}</button>}
+        </div>
         {fieldError && <p id={`${id}-error`} role="alert" className="text-xs text-destructive">{displayText(fieldError)}</p>}
-        {key === "confirmation" && matched && <p id={`${id}-match`} className="flex items-center gap-1 text-xs text-foreground"><Check aria-hidden="true" className="h-3.5 w-3.5 text-success" />{displayText("Account numbers match")}</p>}
-        {key === "branch" && <p className="text-xs leading-relaxed text-muted-foreground">{displayText("For your review only; not submitted to the bank.")}</p>}
+        {key === "confirmation" && matched && <p id={`${id}-match`} role="status" className="flex items-center gap-1 text-xs text-success"><Check aria-hidden className="h-3.5 w-3.5" />{displayText("Account numbers match.")}</p>}
       </div>;
     })}
   </div>;
 }
 
 export function BankSecurityNote() {
-  return <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-muted-foreground"><LockKeyhole aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />{displayText("Your document stays on your device. Matching numbers do not verify account ownership.")}</p>;
+  return <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"><LockKeyhole aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />{displayText("Your document stays on your device. Matching numbers do not verify account ownership.")}</p>;
 }

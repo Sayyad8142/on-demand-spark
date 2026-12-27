@@ -29,7 +29,7 @@ describe("partial scan results", () => {
     expect(await screen.findByText("Some bank details could not be detected. Please complete the highlighted fields.")).toBeInTheDocument();
     expect(screen.getByLabelText("IFSC code")).toHaveValue("HDFC0001234");
     expect(screen.getByLabelText("Bank account number")).toHaveValue("50100123456789");
-    expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
+    expect(screen.getByLabelText("Confirm account number")).toHaveValue("50100123456789");
   });
   it("fills a single readable field instead of rejecting the scan", async () => {
     await scanWith({ holder: "", account: "", ifsc: "HDFC0001234", bankName: "" });
