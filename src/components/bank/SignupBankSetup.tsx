@@ -7,8 +7,8 @@ import { BankSetupIllustration, UpiLogoRow } from './UpiAppVisuals';
 import { BANK_CONSENT_TEXT, type BankVerificationTransport, type VerificationSession } from '@/lib/bankVerification';
 
 /** Signup never invents an authenticated worker. Only the isolated review injects a simulated session. */
-export function SignupBankSetup({ disabled = false, accountId, transport, simulated = false, scan, fields, onLater, onMode, onApproved }: {
- disabled?: boolean; accountId?: string; transport?: BankVerificationTransport; simulated?: boolean;
+export function SignupBankSetup({ disabled = false, accountId, transport, simulated = false, onboarding = false, scan, fields, onLater, onMode, onApproved }: {
+ disabled?: boolean; accountId?: string; transport?: BankVerificationTransport; simulated?: boolean; onboarding?: boolean;
  scan: ReactNode; fields: ReactNode; onLater: () => void; onMode?: (mode: 'upi'|'scan'|'manual'|null) => void; onApproved?: (bank: VerificationSession) => void;
 }) {
  useWorkerLanguage();
@@ -26,7 +26,7 @@ export function SignupBankSetup({ disabled = false, accountId, transport, simula
    {([{value:'scan',label:'Scan Passbook',Icon:BookOpen},{value:'manual',label:'Enter Bank Details',Icon:PenLine}] as const).map(({value,label,Icon})=><button type="button" key={value} disabled={disabled} onClick={()=>choose(value)} className="flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-50"><span className="rounded-lg bg-muted p-2 text-primary"><Icon className="h-5 w-5" aria-hidden/></span><span className="flex-1 text-sm font-semibold">{displayText(label)}</span><ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden/></button>)}
   </> : <>
    <Button type="button" variant="ghost" className="h-9 -ml-2 px-2 text-xs" disabled={disabled} onClick={()=>choose(null)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden/>{displayText('Choose another bank option')}</Button>
-   {mode === 'upi' ? accountId ? <BankVerificationPanel accountId={accountId} transport={transport} simulated={simulated} onApproved={onApproved}/> : <div className="space-y-4 text-center" data-testid="onboarding-verification-unavailable">
+   {mode === 'upi' ? accountId ? <BankVerificationPanel accountId={accountId} transport={transport} simulated={simulated} onboarding={onboarding} onApproved={onApproved}/> : <div className="space-y-4 text-center" data-testid="onboarding-verification-unavailable">
     <BankSetupIllustration security/><h3 className="text-xl font-bold">{displayText('UPI Verification')}</h3><p className="text-5xl font-bold tracking-tight text-primary">₹1</p>
     <p className="text-xs text-muted-foreground">{displayText('Razorpay describes an automatic refund. We will show confirmation only when verified.')}</p><UpiLogoRow/>
     <p className="rounded-xl bg-muted p-3 text-sm">{displayText('Finish registration, then verify your bank in Payment Details. You can continue working.')}</p>

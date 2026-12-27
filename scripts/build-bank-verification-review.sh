@@ -19,7 +19,7 @@ shutil.rmtree(out/'android/app/src/main/assets/public',ignore_errors=True)
 for name in ['package.json','capacitor.config.ts']: shutil.copy2(root/name,out/name)
 (out/'scripts').mkdir(exist_ok=True);shutil.copy2(root/'scripts/verify-android-permission-bundle.js',out/'scripts/verify-android-permission-bundle.js')
 if not (out/'node_modules').exists(): (out/'node_modules').symlink_to(root/'node_modules',target_is_directory=True)
-p=out/'android/app/build.gradle';s=p.read_text().replace('versionCode 116','versionCode 118').replace('versionName "10.0.16"','versionName "10.0.18-bank-review"');p.write_text(s)
+p=out/'android/app/build.gradle';s=p.read_text().replace('versionCode 116','versionCode 119').replace('versionName "10.0.16"','versionName "10.0.19-bank-review"');p.write_text(s)
 p=out/'android/app/src/main/AndroidManifest.xml';s=p.read_text().replace('<uses-permission android:name="android.permission.INTERNET" />','<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />');s=s.replace('<application','<application',1).replace('android:name=".FreshWorkerApplication"','android:name=".FreshWorkerApplication"');
 # Remove Firebase auto-init from the merged manifest and disable background entry points.
 s=s.replace('<!-- Firebase Messaging Service -->','<provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />\n        <!-- Firebase Messaging Service -->')
@@ -51,6 +51,6 @@ APK="$OUT/android/app/build/outputs/apk/debug/app-debug.apk"
 "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$OUT/APK-IDENTITY.txt"
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" > "$OUT/APK-SIGNATURE.txt"
 if grep -q "uses-permission: name='android.permission.INTERNET'" "$OUT/APK-IDENTITY.txt"; then echo 'FAIL review APK has network permission'; exit 1; fi
-grep "package: name='app.didisnow.worker' versionCode='118' versionName='10.0.18-bank-review'" "$OUT/APK-IDENTITY.txt"
+grep "package: name='app.didisnow.worker' versionCode='119' versionName='10.0.19-bank-review'" "$OUT/APK-IDENTITY.txt"
 sha256sum "$APK" > "$OUT/APK-SHA256.txt"
 echo "PASS offline mock-only APK: $APK (not a signing-compatible production update)"

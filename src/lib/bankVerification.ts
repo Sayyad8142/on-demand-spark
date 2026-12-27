@@ -4,7 +4,7 @@ export const BANK_CONSENT_TEXT = 'I consent to Didi Now and RazorpayX retrieving
 export type VerificationAction = { action: 'current' } | { action: 'create'; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true } | { action: 'status'; session_id: string } | { action: 'confirm'; session_id: string; confirm: true } | { action: 'retry'; previous_session_id: string; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true };
 export const VERIFICATION_STATES = ['reserved', 'creating', 'pending', 'unknown', 'review_required', 'awaiting_confirmation', 'confirmed', 'applied', 'failed', 'rejected'] as const;
 export type VerificationState = typeof VERIFICATION_STATES[number];
-export type VerificationSession = { id: string; state: VerificationState; holder: string | null; bank: string | null; masked: string | null; ifsc: string | null; refund: string; payment: string; intentExpired: boolean; expiresAt: string | null; links: Partial<Record<'intent_url' | 'phonepe_url' | 'gpay_url' | 'paytm_url' | 'bhim_url', string>>; qr: string | null };
+export type VerificationSession = { id: string; state: VerificationState; holder: string | null; bank: string | null; masked: string | null; ifsc: string | null; refund: string; payment: string; intentExpired: boolean; expiresAt: string | null; links: Partial<Record<'intent_url' | 'phonepe_url' | 'gpay_url' | 'paytm_url' | 'bhim_url', string>>; qr: string | null; pendingRegistration?: boolean };
 export type VerificationReply = { session: VerificationSession | null; error: string | null };
 export type BankVerificationTransport = { invoke(body: VerificationAction): Promise<unknown>; readiness(): Promise<unknown> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -14,6 +14,7 @@ const text = (v: unknown) => typeof v === 'string' && v.trim() && v.length <= 12
 export const VERIFICATION_ERRORS = ['unauthorized','invalid_request','not_found','feature_disabled','merchant_configuration_missing','intent_window_unapproved','verification_in_progress','retry_not_safe','bank_apply_disabled','bank_or_identity_changed','approval_required','replacement_review_required','not_confirmable','existing_transfer_needs_review','verification_unavailable','pilot_or_policy_not_approved','confirmation_required','consent_required'] as const;
 export function parseVerificationReply(raw: unknown): VerificationReply {
  const o = object(raw); if (!o) return { session: null, error: 'verification_unavailable' };
+ if (o.simulated === true) return {session:null,error:'verification_unavailable'};
  const error = object(o.error)?.code;
  if (typeof error === 'string') return { session: null, error: (VERIFICATION_ERRORS as readonly string[]).includes(error) ? error : 'verification_unavailable' };
  if (o.session === null) return { session: null, error: null };
@@ -33,7 +34,7 @@ export function parseVerificationReply(raw: unknown): VerificationReply {
   if (encoded.startsWith('iVBORw0KGgo')) qr = `data:image/png;base64,${encoded}`;
   else if (encoded.startsWith('/9j/')) qr = `data:image/jpeg;base64,${encoded}`;
  }
- return { error: null, session: { id: o.session_id, state: o.state as VerificationState, holder: text(o.account_holder_name), bank: text(o.bank_name), masked: typeof o.account_number_masked === 'string' && /^XXXX\d{4}$/.test(o.account_number_masked) ? o.account_number_masked : null, ifsc: typeof o.ifsc === 'string' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.ifsc) ? o.ifsc : null, refund: ['unknown','confirmed_refunded','confirmed_no_payment'].includes(String(o.refund_status)) ? String(o.refund_status) : 'unknown', payment: o.payment_status === 'observed' ? 'observed' : 'unknown', intentExpired, expiresAt: typeof o.intent_expires_at === "string" && Number.isFinite(Date.parse(o.intent_expires_at)) ? o.intent_expires_at : null, links, qr } };
+ return { error: null, session: { id: o.session_id, state: o.state as VerificationState, holder: text(o.account_holder_name), bank: text(o.bank_name), masked: typeof o.account_number_masked === 'string' && /^XXXX\d{4}$/.test(o.account_number_masked) ? o.account_number_masked : null, ifsc: typeof o.ifsc === 'string' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.ifsc) ? o.ifsc : null, refund: ['unknown','confirmed_refunded','confirmed_no_payment'].includes(String(o.refund_status)) ? String(o.refund_status) : 'unknown', payment: o.payment_status === 'observed' ? 'observed' : 'unknown', intentExpired, expiresAt: typeof o.intent_expires_at === "string" && Number.isFinite(Date.parse(o.intent_expires_at)) ? o.intent_expires_at : null, links, qr, pendingRegistration: o.onboarding_state === 'draft' && o.bank_application_pending_registration === true } };
 }
 export const canConfirmVerification = (s: VerificationSession | null) => !!s && ['awaiting_confirmation','review_required','confirmed'].includes(s.state) && !!s.holder && !!s.bank && !!s.masked && !!s.ifsc;
 /** v1 has no retry_allowed field. Only explicit server payment-resolution evidence exposes retry; retry handler remains authoritative. */

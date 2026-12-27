@@ -1,5 +1,6 @@
 import { BANK_CONSENT_TEXT } from '@/lib/bankVerification';
 const rows: [string,string,string][] = [
+ ['Complete registration','रजिस्ट्रेशन पूरा करें','నమోదు పూర్తి చేయండి'],
  ['Bank Account Setup','बैंक खाता जोड़ें','బ్యాంక్ ఖాతా ఏర్పాటు'],
  ['Recommended','सुझाया गया','సిఫార్సు'],
  ['Verify Bank Account Using UPI','UPI से बैंक खाता सत्यापित करें','UPIతో బ్యాంక్ ఖాతాను ధృవీకరించండి'],

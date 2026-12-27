@@ -17,6 +17,8 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
 import { peekSignupUpi, clearSignupUpi, readPayoutOnboardingConfig, saveOwnPayoutUpi, samePayoutSession, missingSignupPayoutInput, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
+import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
+import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 interface SmsReceived { otp?: string; message?: string }
@@ -31,7 +33,7 @@ const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin as SmsR
 
 interface OtpVerifyState {
   phone: string;
-  mode: 'signin' | 'signup';
+  mode: 'signin' | 'signup' | 'onboarding';
   signUpData?: {
     fullName: string;
     community: string;
@@ -233,6 +235,19 @@ export default function OtpVerify() {
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
+      if (state.mode === 'onboarding') {
+        if (!bankVerificationStagingEnabled() || !state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
+        const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
+        saveApplicant(data.user.id,applicant);
+        const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
+        if (!await samePayoutSession(data.user.id)) return;
+        if (result.error) throw new Error(ONBOARDING_UNAVAILABLE);
+        if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) await AuthBridge.saveToken({token:data.session.access_token});
+        signupConsumedRef.current=true;
+        try {sessionStorage.removeItem(OTP_STATE_KEY);} catch { /* unavailable */ }
+        navigate('/bank-onboarding',{replace:true});
+        return;
+      }
       if (state.mode === 'signup' && !await samePayoutSession(data.user.id)) { clearSignupUpi(); takeSignupBank(); return; }
       let upiConfirmationFailed = false;
 

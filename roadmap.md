@@ -1,14 +1,20 @@
+# Final signup bank integration — Admin 43d991d5
+- [x] Connect OTP, secure draft prepare/current/complete and confirmed bank selection without changing the approved design.
+- [x] Verify 264 focused tests/18 suites, mobile en/hi/te browser journeys, recovery/consent/completion/manual/scanner/Skip and UPI launch/resume/QR; clean independent review.
+- [x] Prepare verified offline debug APK 10.0.19-bank-review/119 with 48 exact web assets and mobile/desktop screenshots.
+- [ ] Hosted private staging and provider activation require Admin provisioning; no production calls or payments.
+
 # Visual bank signup redesign
 - [x] Compact branded bank choices and verification screens; full consent and production signup restriction preserved.
 - [x] Exact Android provider-link detection/launch, resume and desktop QR tested with mocks; all five simulated UPI choices interactive.
 - [x] 231 focused tests/14 suites, 320/360px en/hi/te browser checks and offline debug APK 10.0.18-bank-review/118 verified.
-- [ ] Real signup verification requires the Admin-owned phone-verified worker-linked onboarding capability; no production activation.
+- [ ] Superseded: Admin 43d991d5 onboarding contract integrated; isolated hosted target still requires Admin provisioning, no production activation.
 
 # Signup bank experience correction
 - [x] Separate Step 2 UPI, scan and manual screens; remove new signup UPI-ID collection; keep Verify Later and historical data.
 - [x] Interactive explicitly simulated UPI app/payment/status/confirmation and approved masked summary in isolated review.
 - [x] 262 focused tests and complete signup review browser flow passed; screenshots recorded.
-- [ ] Real pre-registration verification awaits Admin-owned phone-verified worker-linked onboarding contract; handoff prepared, no authentication bypass or production calls.
+- [ ] Superseded: secure Admin 43d991d5 contract integrated; isolated hosted target pending, no authentication bypass or production calls.
 
 # RazorpayX bank verification — Admin 14726705 staging
 - [x] Integrate exact five-action contract and parameterless readiness with isolated/mock transport.

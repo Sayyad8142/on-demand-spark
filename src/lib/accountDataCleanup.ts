@@ -14,6 +14,9 @@ export function clearAccountBrowserData(local: Pick<Storage, "removeItem"> = loc
     local.removeItem(key);
     session.removeItem(key);
   }
+  if (session === sessionStorage) for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('bank-applicant:') || key.startsWith('bank-verification-attempt:')) session.removeItem(key);
+  }
   // Cached profile/identity for instant start-up belongs to the account that just left.
   if (local === localStorage) clearStartupCache();
 }

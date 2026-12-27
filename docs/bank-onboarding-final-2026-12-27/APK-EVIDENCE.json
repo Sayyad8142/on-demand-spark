@@ -1,0 +1,9 @@
+{
+  "version": "10.0.19-bank-review",
+  "versionCode": 119,
+  "package": "app.didisnow.worker",
+  "sha256": "574e72a1022d7e4f99fb69af9426d7d56cbb780c1feddd5d70bac2728d9014e1",
+  "matchingWebFiles": 48,
+  "physicalAndroid": "NOT RUN",
+  "hostedStaging": "NOT PROVISIONED"
+}

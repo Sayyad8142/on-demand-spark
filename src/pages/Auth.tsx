@@ -29,6 +29,7 @@ import type { PassbookKey } from "@/lib/passbookConfidence";
 import type { IfscEntry } from "@/lib/passbookDirectory";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 import { clearSignupUpi } from '@/lib/upiOnboarding';
+import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -247,13 +248,24 @@ export default function Auth() {
     setSignUpStep(3);
   };
 
-  const goToSignupStepTwo = () => {
+  const goToSignupStepTwo = async () => {
     if (!canContinueSignup) {
       toast({
         title: displayText("Please fill basic details"),
         description: signUpServices.length === 0 ? "Select at least one service type" : "Name, phone, community, and service are required",
         variant: "destructive"
       });
+      return;
+    }
+    if (bankVerificationStagingEnabled()) {
+      if (loading || otpSendInFlightRef.current) return;
+      otpSendInFlightRef.current = true; setLoading(true);
+      try {
+        const {error}=await supabase.auth.signInWithOtp({phone:normalizePhone(signUpPhone)});
+        if(error) throw error;
+        navigate('/otp-verify',{state:{phone:signUpPhone,mode:'onboarding',signUpData:{fullName:signUpFullName.trim(),community:signUpCommunity,services:signUpServices,cuisineTags:[]}}});
+      } catch {toast({title:displayText('Could not reach Didi Now. Please try again.'),variant:'destructive'});}
+      finally {otpSendInFlightRef.current=false;setLoading(false);}
       return;
     }
     setSignUpStep(2);
