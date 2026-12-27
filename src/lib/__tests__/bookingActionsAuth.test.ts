@@ -77,10 +77,10 @@ describe("Worker App accept/reject identity handling", () => {
     state.rpc = async () => ({ data: { success: false, error: 'Network hiccup', offer: { contract_version: 'favorite-v1', booking_id: 'other', request_id: '11111111-1111-4111-8111-111111111111', offer_generation: '11111111-1111-4111-8111-111111111111', status: 'expired', favorite_state: 'cancelled', offer_state: 'closed', actionable: false, expires_at: now, server_time: now } }, error: null });
     expect((await tryAccept('b1')).error).toBe('Network hiccup');
   });
-  it("preflight is restricted to the logged-in worker, not the caller worker", async () => {
+  it("own-offer preflight uses verified-session RLS without trusting the caller worker", async () => {
     await tryAccept("b1", "attacker");
-    expect(state.query.eq).toHaveBeenCalledWith("user_id", "own-login");
-    expect(state.query.eq).toHaveBeenCalledWith("worker_id", "own-worker");
+    expect(state.query.eq).toHaveBeenCalledWith("booking_id", "b1");
+    expect(state.query.eq).not.toHaveBeenCalledWith("worker_id", "own-worker");
     expect(state.query.eq).not.toHaveBeenCalledWith("worker_id", "attacker");
   });
   it("missing own offer blocks Accept", async () => {

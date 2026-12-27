@@ -28,6 +28,7 @@ import { initNativePush } from "@/native/push";
 import { tryAccept } from "@/lib/bookingActions";
 import { invalidateOffer, markAcceptedByMe, getCurrentAlert } from "@/services/bookingAlertCoordinator";
 import { classifyAcceptResult } from "@/lib/acceptOutcome";
+import { acceptMessage } from "@/lib/acceptMessage";
 import { claimDeviceAcceptance, releaseDeviceAcceptance } from "@/lib/deviceAcceptLock";
 import {
   checkBatteryState,
@@ -499,6 +500,7 @@ function AppInner() {
               console.log('🔗 Deep link accept for bookingId:', bookingId);
               // Same single-flight claim as the pop-up and the in-app card.
               if (!(await claimDeviceAcceptance(bookingId))) return;
+              sonnerToast.message(displayText('Accepting booking…'));
               const current = getCurrentAlert();
               const original = current?.bookingId === bookingId ? current : null;
               const result = await tryAccept(bookingId, undefined, original?.timeoutAt, original?.bookingRequestId).catch(() => ({ success: false, error: 'network' } as const));
@@ -510,8 +512,10 @@ function AppInner() {
                 sonnerToast.error(result.error);
               } else if (outcome === 'gone') {
                 invalidateOffer(bookingId);
+                sonnerToast.error(acceptMessage(result.error));
                 console.warn('Booking accept failed:', result.error);
               } else if (outcome === 'retry') {
+                sonnerToast.error(acceptMessage(result.error));
                 // Offer left open — the worker can tap Accept again while it is valid.
                 console.warn('Booking accept failed (retryable):', result.error);
               } else {

@@ -1,0 +1,12 @@
+{
+  "source_revision": "490b6bcecbfd5161a3fc7df070b009a76e4b990e",
+  "version_name": "10.0.16",
+  "version_code": 116,
+  "package": "app.didisnow.worker",
+  "recorded_live_build": 111,
+  "previous_debug_build": 115,
+  "highest_play_upload": "NOT VERIFIED",
+  "physical_android": "NOT RUN",
+  "existing_release_signing": "NOT AVAILABLE",
+  "production_changes": false
+}

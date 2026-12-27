@@ -68,7 +68,8 @@ describe("useUnifiedBookingAlerts — Accept", () => {
     offer('repeat-win'); vi.mocked(toast).mockClear();
     h.tryAccept.mockResolvedValueOnce({ success: true, alreadyAccepted: true });
     await act(async () => { await result.current.accept(); });
-    expect(result.current.pending).toBeNull(); expect(toast).not.toHaveBeenCalled();
+    expect(result.current.pending).toBeNull();
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ title: 'Accepting booking…' });
     expect(h.invalidateOffer).not.toHaveBeenCalled();
     expect(refreshed).toHaveBeenCalledOnce();
     window.removeEventListener("bookingAccepted", refreshed);

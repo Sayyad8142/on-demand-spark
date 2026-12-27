@@ -30,8 +30,8 @@ describe("Start OTP / Completion OTP compatibility", () => {
     expect(startOtpCardAction("cancelled")).toBe("none");
   });
 
-  it("release candidate is 10.0.12 / 112", () => {
-    expect(CURRENT_VERSION_CODE).toBe(112);
-    expect(CURRENT_VERSION_NAME).toBe("10.0.12");
+  it("test candidate is 10.0.16 / 116", () => {
+    expect(CURRENT_VERSION_CODE).toBe(116);
+    expect(CURRENT_VERSION_NAME).toBe("10.0.16");
   });
 });

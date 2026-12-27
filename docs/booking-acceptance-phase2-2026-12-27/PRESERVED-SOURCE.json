@@ -250,7 +250,6 @@
   "android/app/src/test/java/app/didisnow/worker/UpdateGateRulesTest.java": "4efeacd1a344629c6516b83cea9a824ecfaf393ba0ddb2cf0aeaaec4d19bc035",
   "android/app/src/test/java/com/getcapacitor/community/tts/AvailabilityTtsTest.java": "833ce67c2aa9ff2ef106c07d530e9824d3586a95efe1e598727b1cb1868e68f3",
   "src/App.css": "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a",
-  "src/App.tsx": "d1aa3b397578a5ccf09d7b87137c3e83c4a5ab15fa32f6998b24872fd7b67108",
   "src/assets/app-logo.png": "f16caabaa881e23fb0d9753f1517fcdd3b65f90883518caaadb70e588fe5f147",
   "src/assets/bathroom-training/bathroom_basin.webp": "39b82acc0b18f91b8df1726eee0a047a5bf3a5d79596d88639331fb58572e69e",
   "src/assets/bathroom-training/bathroom_before.webp": "f460bae412540dca90e63eb76badd7cd00dea8050b28dc06bf929ea409813f76",

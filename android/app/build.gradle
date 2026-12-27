@@ -40,7 +40,7 @@ android {
         targetSdk 36
         // Test build exceeds recorded release 111 and prior debug 115; Play maximum is an owner release gate.
         versionCode 116
-        versionName "10.0.16-acceptance-debug"
+        versionName "10.0.16"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
