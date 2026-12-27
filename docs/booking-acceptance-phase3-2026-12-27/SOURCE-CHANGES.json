@@ -17,14 +17,18 @@
     "docs/booking-acceptance-phase2-2026-12-27/FINAL-READINESS.md",
     "docs/booking-acceptance-phase2-2026-12-27/FINAL-REGRESSION-RESULTS.txt",
     "docs/booking-acceptance-phase2-2026-12-27/TEST-SUMMARY.json",
+    "docs/booking-acceptance-phase3-2026-12-27/BROWSER-ACCEPTANCE.py",
     "docs/booking-acceptance-phase3-2026-12-27/BROWSER-RESULTS.txt",
+    "docs/booking-acceptance-phase3-2026-12-27/BROWSER-UPDATE.py",
     "docs/booking-acceptance-phase3-2026-12-27/FINAL-READINESS.md",
+    "docs/booking-acceptance-phase3-2026-12-27/FINAL-TESTS.json",
     "docs/booking-acceptance-phase3-2026-12-27/NATIVE-RESULTS.txt",
     "docs/booking-acceptance-phase3-2026-12-27/PHYSICAL-ACCEPTANCE.md",
     "docs/booking-acceptance-phase3-2026-12-27/PREPARE-ISOLATED-TEST.py",
     "docs/booking-acceptance-phase3-2026-12-27/PRESERVATION.json",
     "docs/booking-acceptance-phase3-2026-12-27/SIGNING-AND-ADMIN.md",
     "docs/booking-acceptance-phase3-2026-12-27/SOURCE-CHANGES.json",
+    "docs/booking-acceptance-phase3-2026-12-27/STAGING-GUARDS.json",
     "roadmap.md",
     "src/hooks/useBookingPollingFallback.ts",
     "src/hooks/useBookingRequestsRealtime.ts",
@@ -45,5 +49,6 @@
   "release_artifact": "BLOCKED; no Phase 3 APK/AAB",
   "version": "10.0.16",
   "build": 116,
-  "physical": "NOT RUN"
+  "physical": "NOT RUN",
+  "source_revision": "ecebcdc7bf87f133b77d874627c05fa18ecb3a1d"
 }

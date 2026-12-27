@@ -1,5 +1,7 @@
 # Didi Now Worker P0 Phase 3 — final Android release certification
 
+Corrected application source revision: `ecebcdc7bf87f133b77d874627c05fa18ecb3a1d`.
+
 27 December 2026. Continue from ad3ed79de9b69b6868a567b21703e663dec1c7a0 and the saved 116 test candidate, not a restarted investigation. **PRODUCTION NO-GO.** Final source corrections are prepared; staging physical certification and production signing remain blocked.
 
 ## Confirmed remaining defect and correction
@@ -15,7 +17,7 @@ The foreground Accept/Reject lease uses monotonic remaining time and verified ge
 ## Automated verification
 
 - Native final compilation and testDebugUnitTest: **184 tests in 25 suites, zero failures**. Includes 120 conservative-server-clock/delayed/duplicate synthetic checks and 120 exact authenticated own-offer HTTP snapshots plus existing native regressions.
-- Full Worker regression: see FINAL-TESTS.json and the final full log; final result is recorded only after completion.
+- Full Worker regression: **2,784 tests across 237 suites passed**, zero failures; see FINAL-TESTS.json and FINAL-WORKER-RESULTS.txt.
 - Focused checks: authenticated exact transport, missing readable server time, account change, offline/online retry, 120 fresh-vs-28-minute-expired snapshots, exact generation, scheduled-open state, clock-skew tap, idempotent recovery and legacy-listener expiry guard.
 - Browser synthetic running-app checks passed in English, Hindi and Telugu: forged fresh-looking push with expired backend row stays non-actionable; network-aborted Accept keeps offer open; slow response shows processing without premature success; identical-payload retry confirms; active booking/Home refreshes; native resume event refreshes; Reject confirms. All external requests were intercepted. Fixture screenshots are synthetic evidence, not real customer bookings or physical Android evidence.
 - Existing force-update screen passed three-second progress/X enablement, dismissal and fresh reopen checks in all three languages. Its source and App shell remain unchanged.

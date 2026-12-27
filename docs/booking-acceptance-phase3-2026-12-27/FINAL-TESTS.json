@@ -28,5 +28,16 @@
     "highest_play_code": "UNVERIFIED",
     "physical_upgrade": "NOT RUN"
   },
-  "full_worker": "Final run in progress"
+  "full_worker": {
+    "suites": 237,
+    "tests": 2784,
+    "failures": 0,
+    "result": "PASS"
+  },
+  "source_revision": "ecebcdc7bf87f133b77d874627c05fa18ecb3a1d",
+  "staging_guards": {
+    "missing_approval": "PASS",
+    "production_url": "PASS",
+    "nonpublishable_key": "PASS"
+  }
 }
