@@ -1,0 +1,5 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS signup UPI consent, app options, simulated return, masked confirmation and approved summary
+PASS manual form independently opens and submits synthetic details
+PASS scanner opens separately and Verify Later allows registration
+PASS Hindi and Telugu signup display

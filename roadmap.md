@@ -1,3 +1,9 @@
+# Signup bank experience correction
+- [x] Separate Step 2 UPI, scan and manual screens; remove new signup UPI-ID collection; keep Verify Later and historical data.
+- [x] Interactive explicitly simulated UPI app/payment/status/confirmation and approved masked summary in isolated review.
+- [x] 262 focused tests and complete signup review browser flow passed; screenshots recorded.
+- [ ] Real pre-registration verification awaits Admin-owned phone-verified worker-linked onboarding contract; handoff prepared, no authentication bypass or production calls.
+
 # RazorpayX bank verification — Admin 14726705 staging
 - [x] Integrate exact five-action contract and parameterless readiness with isolated/mock transport.
 - [x] Add three bank options to signup/editing and all three languages; preserve scanner/manual/work behavior.

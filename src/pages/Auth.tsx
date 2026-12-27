@@ -20,7 +20,7 @@ import maidServiceIcon from "@/assets/service-maid.webp";
 import bathroomServiceIcon from "@/assets/service-bathroom.webp";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
-import { BankSetupOptions } from "@/components/bank/BankSetupOptions";
+import { SignupBankSetup } from "@/components/bank/SignupBankSetup";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
 import { type PassbookFields } from "@/lib/passbookText";
 import { BankFields, BankSecurityNote, focusBankError } from "@/components/bank/BankFields";
@@ -28,9 +28,7 @@ import { mergeBankScan, type BankFormKey, type BankManualEdits } from "@/lib/ban
 import type { PassbookKey } from "@/lib/passbookConfidence";
 import type { IfscEntry } from "@/lib/passbookDirectory";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
-import { usePayoutOnboardingConfig } from '@/hooks/usePayoutOnboardingConfig';
-import { UpiRegistrationFields } from '@/components/payouts/UpiRegistrationFields';
-import { holdSignupUpi, clearSignupUpi, validOptionalUpi, readPayoutOnboardingConfig, UPI_INVALID, UPI_COLLECTION_UNAVAILABLE } from '@/lib/upiOnboarding';
+import { clearSignupUpi } from '@/lib/upiOnboarding';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -117,9 +115,8 @@ export default function Auth() {
   // Sign Up state
   const [signUpFullName, setSignUpFullName] = useState("");
   const [signUpPhone, setSignUpPhone] = useState("");
-  const [signUpUpi, setSignUpUpi] = useState('');
-  const payoutOnboarding = usePayoutOnboardingConfig(user?.id);
-  useEffect(() => { setSignUpUpi(''); clearSignupUpi(); holdSignupBank(null); }, [user?.id, signUpPhone]);
+  useEffect(() => { clearSignupUpi(); holdSignupBank(null); }, [user?.id, signUpPhone]);
+  const [signupBankMode, setSignupBankMode] = useState<'upi'|'scan'|'manual'|null>(null);
   const [signUpCommunity, setSignUpCommunity] = useState("");
   const [signUpServices, setSignUpServices] = useState<string[]>([]);
   // Bank account details (optional during signup)
@@ -240,8 +237,6 @@ export default function Auth() {
   };
   const goToSignupStepThree = () => {
     if (extractingPassbook || loading) return;
-    if (!validOptionalUpi(signUpUpi)) { toast({ title: displayText(UPI_INVALID), variant: 'destructive' }); return; }
-    if (signUpUpi.trim() && payoutOnboarding.data?.collect_worker_upi !== true) { toast({ title: displayText(UPI_COLLECTION_UNAVAILABLE), variant: 'destructive' }); return; }
     const error = signupBankError();
     if (error) {
       setShowSignupBankErrors(true);
@@ -413,8 +408,6 @@ export default function Auth() {
     try {
       setLoading(true);
       const phone = normalizePhone(signUpPhone);
-      if (!validOptionalUpi(signUpUpi)) { toast({ title: displayText(UPI_INVALID), variant: 'destructive' }); setSignUpStep(2); return; }
-      if (signUpUpi.trim() && !(await readPayoutOnboardingConfig())?.collect_worker_upi) { toast({ title: displayText(UPI_COLLECTION_UNAVAILABLE), variant: 'destructive' }); setSignUpStep(2); return; }
       // Already-registered numbers are refused by register_worker_v2 after the code
       // is verified (phone_already_registered); no signed-out number lookup.
       const validSignupServices = signUpServices.filter(service => SERVICES.some(item => item.value === service));
@@ -422,8 +415,7 @@ export default function Auth() {
       if (error) throw error;
       // Bank details stay in memory only; register_worker_v2 runs after OTP.
       { const bank = signupBankInput(); if (isBankInputEmpty(bank)) holdSignupBank(null); else holdSignupBank(bank, signUpPhone); }
-      holdSignupUpi(signUpUpi, signUpPhone);
-      setSignUpUpi('');
+      clearSignupUpi();
       localStorage.removeItem(AUTH_DRAFT_KEY);
       navigate("/otp-verify", {
         state: {
@@ -434,7 +426,7 @@ export default function Auth() {
             community: signUpCommunity,
             services: validSignupServices,
             cuisineTags: [],
-            upiRequested: !!signUpUpi.trim(),
+            upiRequested: false,
             bankRequested: !isBankInputEmpty(signupBankInput()),
           }
         }
@@ -655,17 +647,14 @@ export default function Auth() {
                     <h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2>
                     <p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>
                   </div>
-                  <BankSetupOptions disabled={loading || extractingPassbook} onSelect={mode => { if (mode !== "upi") requestAnimationFrame(() => document.getElementById(mode === "manual" ? "signup-acct-name" : "signup-bank-name")?.scrollIntoView({block:"center"})); }} />
-                  <UpiRegistrationFields value={signUpUpi} onChange={setSignUpUpi} permitted={payoutOnboarding.data?.collect_worker_upi === true} disabled={loading || extractingPassbook} />
-                  <PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />
-                  <BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} />
-                  <BankSecurityNote />
+                  <SignupBankSetup disabled={loading || extractingPassbook} onMode={setSignupBankMode}
+                    scan={<PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />}
+                    fields={<><BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} /><BankSecurityNote /></>}
+                    onLater={() => { clearSignupUpi(); holdSignupBank(null); setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber(""); setSignUpIfscCode(""); setSignUpBankName(""); setSignUpBranch(""); setScanReview([]); signupEdits.current = {}; setShowSignupBankErrors(false); setSignUpStep(3); }} />
                   <div className="space-y-2 pb-[env(safe-area-inset-bottom)] text-center">
-                    <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
+                    {signupBankMode !== "upi" && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
                       {displayText(isBankInputEmpty(signupBankInput()) ? "Continue" : "Save & Continue")}
-                    </Button>
-                    <Button type="button" variant="ghost" disabled={loading || extractingPassbook} className="h-11 w-full rounded-xl text-sm text-muted-foreground" onClick={() => { setSignUpUpi(''); clearSignupUpi(); setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber(""); setSignUpIfscCode(""); setSignUpBankName(""); setSignUpBranch(""); setScanReview([]); signupEdits.current = {}; setShowSignupBankErrors(false); setSignUpStep(3); }}>{displayText("Skip for now")}</Button>
-                    <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Bank details are optional. You can add them now or later in Payment Details.")}</p>
+                    </Button>}
                     {bankValidationError && !bankErrorField(bankValidationError) && <p role="alert" className="text-xs text-destructive">{displayText(bankValidationError)}</p>}
                   </div>
                 </div>;
@@ -689,7 +678,6 @@ export default function Auth() {
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Community")}</span><span className="text-right font-semibold">{selectedCommunityName}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Service")}</span><span className="text-right font-semibold">{selectedServiceLabels.length ? selectedServiceLabels.join(", ") : displayText("Not selected")}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("Bank account not added")}</span></div>
-                    {signUpUpi.trim() && <p className="text-xs text-muted-foreground">{displayText('UPI ID (optional)')}: {displayText('Check your details before verification.')}</p>}
                     {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. Add your bank account to receive your earnings.")}</p>}
                   </div>
 

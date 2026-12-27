@@ -1,0 +1,507 @@
+$ vitest run src/components/bank/SignupBankSetup.test.tsx src/components/bank/BankVerificationPanel.test.tsx src/lib/__tests__/signupPassbook.test.tsx src/lib/__tests__/bankVerification.test.ts src/lib/__tests__/bankVerificationTransport.test.ts src/lib/__tests__/bankOnboarding.test.ts src/lib/__tests__/bankFormScan.test.ts src/lib/__tests__/bankSelfService.test.ts "src/lib/__tests__/acceptanceP0.test.ts" src/lib/__tests__/customerCancellation.test.ts "src/lib/__tests__/otpV2.test.ts" src/lib/__tests__/updateSafety.test.ts "--maxWorkers=2"
+
+ RUN  v3.2.7 /dev-server
+
+stderr | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > manual signup opens only bank fields, without scanner or UPI ID
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/bank/BankVerificationPanel.test.tsx (10 tests) 305ms
+ ✓ src/components/bank/SignupBankSetup.test.tsx (10 tests) 454ms
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > requires independent review-highlighted account confirmation and clears it after manual changes in registration
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mfalse[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > preserves confirmation typed during recognition in registration
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > fills both account fields locally and continues after review
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+ ✓ src/lib/__tests__/customerCancellation.test.ts (10 tests) 61ms
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > preserves manual entries and prevents leaving the bank step during OCR
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > requires confirmation again after the scanned account is edited
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > keeps an account manually typed during recognition
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mfalse[39m,
+  code: [32m'applied'[39m
+}
+
+ ✓ src/lib/__tests__/signupPassbook.test.tsx (10 tests) 3479ms
+   ✓ new-worker passbook review > manual signup opens only bank fields, without scanner or UPI ID  425ms
+   ✓ new-worker passbook review > UPI signup opens a dedicated guarded screen and Verify Later proceeds without payment  364ms
+   ✓ new-worker passbook review > requires independent review-highlighted account confirmation and clears it after manual changes in registration  579ms
+   ✓ new-worker passbook review > preserves confirmation typed during recognition in registration  392ms
+   ✓ new-worker passbook review > fills both account fields locally and continues after review  370ms
+   ✓ new-worker passbook review > preserves manual entries and prevents leaving the bank step during OCR  306ms
+   ✓ new-worker passbook review > requires confirmation again after the scanned account is edited  359ms
+ ✓ src/lib/__tests__/otpV2.test.ts (70 tests) 76ms
+ ✓ src/lib/__tests__/bankVerification.test.ts (48 tests) 16ms
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > 120 synthetic requests retain exact booking/request/generation for immediate, scheduled and last-second offers
+✅ Booking accepted successfully
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > server-monotonic foreground lease survives a wrong phone clock but cannot accept expired or replaced generations
+✅ Booking accepted successfully
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > prefers additive Admin codes over conflicting legacy error text
+❌ Booking accept failed: already assigned
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > prefers additive Admin codes over conflicting legacy error text
+❌ Booking accept failed: unknown
+
+stdout | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > JWT race retries once with the identical v2 payload
+✅ Booking accepted successfully
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > persistent JWT failures stop after one retry
+❌ RPC error accepting booking: { message: [32m'JWT expired'[39m }
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > malformed/contradictory response cannot claim success
+❌ Booking accept failed: [90mundefined[39m
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > malformed/contradictory response cannot claim success
+❌ Booking accept failed: [90mundefined[39m
+
+stderr | src/lib/__tests__/acceptanceP0.test.ts > P0 acceptance request and recovery > malformed/contradictory response cannot claim success
+❌ Booking accept failed: [90mundefined[39m
+
+ ✓ src/lib/__tests__/acceptanceP0.test.ts (21 tests) 34ms
+ ✓ src/lib/__tests__/updateSafety.test.ts (32 tests) 13ms
+ ✓ src/lib/__tests__/bankVerificationTransport.test.ts (9 tests) 15ms
+ ✓ src/lib/__tests__/bankSelfService.test.ts (24 tests) 8ms
+ ✓ src/lib/__tests__/bankFormScan.test.ts (12 tests) 5ms
+ ✓ src/lib/__tests__/bankOnboarding.test.ts (6 tests) 5ms
+
+ Test Files  12 passed (12)
+      Tests  262 passed (262)
+   Start at  12:28:07
+   Duration  6.87s (transform 505ms, setup 1.98s, collect 1.03s, tests 4.47s, environment 2.95s, prepare 600ms)
+

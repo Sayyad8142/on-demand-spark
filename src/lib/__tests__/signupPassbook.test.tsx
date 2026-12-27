@@ -23,9 +23,30 @@ async function open() {
   fireEvent.change(screen.getByLabelText("Community"), { target: { value: "phf" } });
   fireEvent.click(screen.getByRole("button", { name: /Maid/ }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan Bank Passbook" }));
   return input;
 }
 describe("new-worker passbook review", () => {
+  it("manual signup opens only bank fields, without scanner or UPI ID", async () => {
+    const input = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter Bank Details Manually" }));
+    expect(input("signup-acct-name")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take Photo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
+    expect(h.otp).not.toHaveBeenCalled();
+  });
+  it("UPI signup opens a dedicated guarded screen and Verify Later proceeds without payment", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify Bank Account Using UPI — Recommended" }));
+    expect(screen.getByTestId("onboarding-verification-unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Verify with ₹1" })).toBeDisabled();
+    expect(screen.queryByRole("textbox", { name: /^Account Number$/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verify Later" }));
+    expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(h.otp).not.toHaveBeenCalled();
+  });
   it("refreshes automatic branch metadata after an IFSC correction in registration", async () => {
     h.lookup.mockImplementation(async (ifsc: string) => ifsc === "HDFC0001234" ? { ifsc, bank: "HDFC Bank", branch: "FIRST ROAD" } : ifsc === "SBIN0004321" ? { ifsc, bank: "State Bank of India", branch: "SECOND ROAD" } : null);
     const input = await open();
@@ -116,8 +137,8 @@ describe("new-worker passbook review", () => {
   it("lets the worker skip payout setup without requiring UPI input", async () => {
     await open();
     expect(screen.getByText(/Bank details are optional/)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: /UPI/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verify Later" }));
     expect(screen.getByRole("button", { name: "Send OTP" })).toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });

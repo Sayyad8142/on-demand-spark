@@ -7,7 +7,8 @@ import { Capacitor } from '@capacitor/core';
 // This ensures the session is loaded into memory before Supabase client is created
 const bootstrap = async () => {
   // Offline review boots no auth, Firebase, telemetry or production financial transport.
-  if (import.meta.env.MODE === 'bank-verification-review') {
+  const isolatedSignupReview = !Capacitor.isNativePlatform() && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.startsWith('id-preview--')) && new URLSearchParams(location.search).get('bank-signup-review') === '1';
+  if (import.meta.env.MODE === 'bank-verification-review' || isolatedSignupReview) {
     window.fetch = async () => { throw new Error('Offline bank review: network disabled'); };
     const [{ default: Review }, { QueryClient, QueryClientProvider }, { restoreWorkerLanguage }] = await Promise.all([import('./pages/BankVerificationReview'), import('@tanstack/react-query'), import('./i18n/config')]);
     await restoreWorkerLanguage();

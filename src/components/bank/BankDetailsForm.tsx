@@ -12,7 +12,7 @@ import type { PassbookFields } from "@/lib/passbookText";
 import type { IfscEntry } from "@/lib/passbookDirectory";
 
 /** Values live only in this component's state; never stored or logged. */
-export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails }) {
+export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails, setupMode }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails; setupMode?: "scan"|"manual" }) {
   useWorkerLanguage();
   const [values, setValues] = useState<BankFormValues>({ holder: initialBank?.accountHolderName ?? "", account: "", confirmation: "", ifsc: initialBank?.ifsc ?? "", bankName: initialBank?.bankName ?? "", branch: "" });
   const current = useRef(values); current.current = values;
@@ -53,7 +53,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
   };
   return <form className="min-w-0 space-y-5" onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
     <div className="space-y-2"><h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2><p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p></div>
-    <PassbookScanCard onDetected={applyScan} onScanningChange={setScanning} disabled={saving} />
+    {setupMode !== "manual" && <PassbookScanCard onDetected={applyScan} onScanningChange={setScanning} disabled={saving} />}
     <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} />
     <BankSecurityNote />
     {error && !bankErrorField(error) && <p role="alert" className="text-sm text-destructive">{displayText(error)}</p>}

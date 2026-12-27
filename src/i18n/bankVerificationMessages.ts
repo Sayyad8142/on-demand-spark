@@ -1,5 +1,15 @@
 import { BANK_CONSENT_TEXT } from '@/lib/bankVerification';
 const rows: [string,string,string][] = [
+ ['Verify Later','बाद में सत्यापित करें','తర్వాత ధృవీకరించండి'],
+ ['Choose another bank option','दूसरा बैंक विकल्प चुनें','మరొక బ్యాంక్ ఎంపికను ఎంచుకోండి'],
+ ['Phone verification and secure worker setup are required before bank verification. You can finish registration and verify later.','बैंक सत्यापन से पहले फ़ोन सत्यापन और सुरक्षित कर्मचारी रजिस्ट्रेशन ज़रूरी हैं। आप रजिस्ट्रेशन पूरा करके बाद में बैंक सत्यापित कर सकते हैं।','బ్యాంక్ ధృవీకరణకు ముందు ఫోన్ ధృవీకరణ, సురక్షిత ఉద్యోగి నమోదు అవసరం. నమోదు పూర్తి చేసి తర్వాత బ్యాంక్‌ను ధృవీకరించవచ్చు.'],
+ ['Simulation only — no money is charged and no bank account is changed.','केवल अभ्यास — कोई पैसा नहीं कटेगा और बैंक खाता नहीं बदलेगा।','ఇది నమూనా మాత్రమే — డబ్బు వసూలు చేయరు, బ్యాంక్ ఖాతా మారదు.'],
+ ['Choose a simulated UPI app','अभ्यास के लिए UPI ऐप चुनें','నమూనా UPI యాప్‌ను ఎంచుకోండి'],
+ ['Simulated payment','अभ्यास भुगतान','నమూనా చెల్లింపు'],
+ ['Complete simulated payment and return','अभ्यास भुगतान पूरा करके वापस आएँ','నమూనా చెల్లింపు పూర్తి చేసి తిరిగి రండి'],
+ ['Approved bank details','स्वीकृत बैंक विवरण','ఆమోదించిన బ్యాంక్ వివరాలు'],
+ ['Simulated registration complete','अभ्यास रजिस्ट्रेशन पूरा हुआ','నమూనా నమోదు పూర్తయింది'],
+
  ['Verify Bank Account Using UPI — Recommended','UPI से बैंक खाता सत्यापित करें — सुझाया गया','UPI ద్వారా బ్యాంక్ ఖాతాను ధృవీకరించండి — సిఫార్సు'],
  ['Scan Bank Passbook','बैंक पासबुक स्कैन करें','బ్యాంక్ పాస్‌బుక్‌ను స్కాన్ చేయండి'],
  ['Enter Bank Details Manually','बैंक विवरण स्वयं दर्ज करें','బ్యాంక్ వివరాలను స్వయంగా నమోదు చేయండి'],

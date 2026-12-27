@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {BankSetupOptions} from '@/components/bank/BankSetupOptions';
+import {SignupBankSetup} from '@/components/bank/SignupBankSetup';
 import {BankDetailsForm} from '@/components/bank/BankDetailsForm';
 import {BankVerificationReadiness} from '@/components/bank/BankVerificationPanel';
 import {Button} from '@/components/ui/button';
@@ -7,15 +7,25 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/compo
 import i18n from '@/i18n/config';
 import {displayText,useWorkerLanguage} from '@/i18n/display';
 import {makeBankReviewTransport,REVIEW_ACCOUNT,reviewScenarios,type ReviewScenario} from '@/lib/bankVerificationReview';
+import type {VerificationSession} from '@/lib/bankVerification';
 export default function BankVerificationReview(){
- useWorkerLanguage();const [scenario,setScenario]=useState<ReviewScenario>('pending');const [revision,setRevision]=useState(0);const [manual,setManual]=useState(false);const [saved,setSaved]=useState(false);
+ useWorkerLanguage();
+ const [scenario,setScenario]=useState<ReviewScenario>('pending');const [revision,setRevision]=useState(0);
+ const [step,setStep]=useState(2);const [approved,setApproved]=useState<VerificationSession|null>(null);
  const transport=useMemo(()=>makeBankReviewTransport(scenario),[scenario,revision]);
- useEffect(()=>{sessionStorage.removeItem(`bank-verification-attempt:${REVIEW_ACCOUNT}`);setSaved(false);},[scenario,revision]);
- return <div className="min-h-screen bg-background pb-12"><header className="border-b bg-card"><div className="mx-auto max-w-md space-y-3 px-5 py-4"><h1 className="text-xl font-semibold">Didi Now Partner</h1><p className="text-xs text-muted-foreground">OFFLINE REVIEW · 10.0.17 / 117 · Synthetic accounts only · No real payments</p><div className="flex gap-2">{['en','hi','te'].map(lang=><Button type="button" key={lang} variant={i18n.language===lang?'default':'outline'} onClick={()=>void i18n.changeLanguage(lang)}>{({en:'English',hi:'हिन्दी',te:'తెలుగు'} as Record<string,string>)[lang]}</Button>)}</div><Select value={scenario} onValueChange={v=>{setScenario(v as ReviewScenario);setRevision(v=>v+1);}}><SelectTrigger aria-label="Review scenario"><SelectValue/></SelectTrigger><SelectContent>{reviewScenarios.map(s=><SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div></header>
- <main className="mx-auto max-w-md space-y-5 px-5 py-5"><div><h2 className="text-2xl font-semibold">{displayText('Receive your earnings')}</h2><p className="mt-2 text-sm text-muted-foreground">{displayText('Add your bank account to receive payments directly.')}</p></div>
- <BankSetupOptions key={`${scenario}:${revision}`} accountId={REVIEW_ACCOUNT} transport={transport} onSelect={mode=>{setManual(mode!=='upi');setSaved(false);}}/>
- {manual && <BankDetailsForm submitBank={async()=>({ok:true,outcome:'submitted',bank:null})} onSubmitted={()=>setSaved(true)}/>}
- {saved && <p role="status">{displayText('Bank details saved.')} · Synthetic only</p>}
+ useEffect(()=>{sessionStorage.removeItem(`bank-verification-attempt:${REVIEW_ACCOUNT}`);setApproved(null);setStep(2);},[scenario,revision]);
+ const demoForm=(mode:'scan'|'manual')=><BankDetailsForm setupMode={mode} submitBank={async()=>({ok:true,outcome:'submitted',bank:null})} onSubmitted={()=>setStep(3)}/>;
+ return <div className="min-h-screen bg-background pb-12"><header className="border-b bg-card"><div className="mx-auto max-w-md space-y-3 px-5 py-4"><h1 className="text-xl font-semibold">Didi Now Partner</h1><p className="text-xs text-muted-foreground">OFFLINE SIGNUP REVIEW · Synthetic worker session · No real payments</p><div className="flex gap-2">{['en','hi','te'].map(lang=><Button type="button" key={lang} variant={i18n.language===lang?'default':'outline'} onClick={()=>void i18n.changeLanguage(lang)}>{({en:'English',hi:'हिन्दी',te:'తెలుగు'} as Record<string,string>)[lang]}</Button>)}</div><Select value={scenario} onValueChange={v=>{setScenario(v as ReviewScenario);setRevision(v=>v+1);}}><SelectTrigger aria-label="Review scenario"><SelectValue/></SelectTrigger><SelectContent>{reviewScenarios.map(s=><SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div></header>
+ <main className="mx-auto max-w-md space-y-5 px-5 py-5">
+ <p role="note" className="rounded-lg bg-muted p-3 text-sm">{displayText('Simulation only — no money is charged and no bank account is changed.')}</p>
+ {step===2 ? <><p className="text-right text-xs text-muted-foreground">{displayText('Step 2 of 3')}</p><h2 className="text-2xl font-semibold">{displayText('Receive your earnings')}</h2>
+ <ReviewChoices key={`${scenario}:${revision}`} accountId={REVIEW_ACCOUNT} transport={transport} onLater={()=>setStep(3)} onApproved={setApproved} demoForm={demoForm}/>
+ {approved && <section className="space-y-2 rounded-xl border p-4" data-testid="approved-signup-bank"><h3 className="font-semibold">{displayText('Approved bank details')}</h3>{[approved.holder,approved.bank,approved.masked,approved.ifsc].map((v,index)=><p key={index}>{v}</p>)}<Button type="button" onClick={()=>setStep(3)}>{displayText('Continue')}</Button></section>}
+ </> : <><h2 className="text-xl font-semibold">{displayText('Step 3: Confirm & Send OTP')}</h2><p>{displayText('Simulation only — no money is charged and no bank account is changed.')}</p>{approved && <p>{approved.holder} · {approved.masked}</p>}<Button type="button" onClick={()=>setStep(4)}>{displayText('Send OTP')}</Button><Button type="button" variant="outline" onClick={()=>setRevision(v=>v+1)}>{displayText('Back')}</Button>{step===4 && <p role="status">{displayText('Simulated registration complete')}</p>}</>}
  <BankVerificationReadiness key={`readiness:${scenario}:${revision}`} accountId={REVIEW_ACCOUNT} transport={transport}/>
  </main></div>;
+}
+function ReviewChoices({demoForm,...props}:Omit<React.ComponentProps<typeof SignupBankSetup>,'scan'|'fields'> & {demoForm:(mode:'scan'|'manual')=>React.ReactNode}){
+ const [mode,setMode]=useState<'upi'|'scan'|'manual'|null>(null);
+ return <SignupBankSetup {...props} simulated onMode={setMode} scan={null} fields={mode==='scan'||mode==='manual'?demoForm(mode):null}/>;
 }
