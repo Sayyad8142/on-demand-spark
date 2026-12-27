@@ -1,3 +1,10 @@
+# P0 final build and integration preparation
+- [x] Review Admin 99cd586d against corrected Worker ecebcdc7; consolidated SQL hashes and sender/generation/quarantine/recovery compatibility confirmed in source.
+- [x] Run 81 existing focused tests in seven suites; prepare exact signing, staging-input, physical-check and safe-evidence instructions without application changes.
+- [ ] Build isolated test APK and run phone matrix — waiting on approved staging URL/publishable key/separate Firebase, verified safeguards, synthetic accounts and dedicated phones.
+- [ ] Build signed production APK/AAB and certify upgrade — waiting on original matching key, public Play certificates/enrollment, highest uploaded code and phone evidence.
+- [ ] Coordinated production release — waiting on Admin full-chain/hosted readiness and explicit owner approval; no deployment, distribution or force update.
+
 # P0 Phase 3 — Android release certification
 - [x] Review Admin 43b1f405 consolidated package; confirm native nonzero FCM expiry bypass and existing signing workflow.
 - [x] Add authenticated exact offer/booking/generation validation and conservative server-time monotonic countdown across native and foreground paths.
