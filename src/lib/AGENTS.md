@@ -85,3 +85,5 @@
 
 
 - Reminder v2 evidence keeps original observation/event/installation IDs in a bounded account queue, requires a server display verdict and always yields to booking/OTP; Admin installation contract is staged in docs/connectivity-corrections-2026-12-17. Why: Firebase acceptance, tapping and token timestamps cannot prove restored delivery.
+
+- Bank verification is Admin-owned via bankVerification.ts; staged calls require explicit isolated configuration, while bank-verification-review boots only synthetic adapters without the normal app lifecycle. Review APKs remove network permission and production Firebase initialization in a temporary build copy. Why: financial review must never reach production or authorize work/payouts.

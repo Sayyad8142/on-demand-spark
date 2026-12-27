@@ -1,0 +1,6 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS consent, no callback success, masked bank confirmation and server readiness
+PASS hi translated verification and held earnings
+PASS te translated verification and held earnings
+PASS lost response recovery without second payment
+PASS disabled endpoint keeps manual entry and scanner

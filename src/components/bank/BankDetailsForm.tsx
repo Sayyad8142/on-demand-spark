@@ -12,7 +12,7 @@ import type { PassbookFields } from "@/lib/passbookText";
 import type { IfscEntry } from "@/lib/passbookDirectory";
 
 /** Values live only in this component's state; never stored or logged. */
-export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void }) {
+export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails }) {
   useWorkerLanguage();
   const [values, setValues] = useState<BankFormValues>({ holder: initialBank?.accountHolderName ?? "", account: "", confirmation: "", ifsc: initialBank?.ifsc ?? "", bankName: initialBank?.bankName ?? "", branch: "" });
   const current = useRef(values); current.current = values;
@@ -42,7 +42,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     const invalid = validateBankInput(input);
     if (invalid) { setError(invalid); focusBankError(invalid); return; }
     setError(null); setSaving(true);
-    const res = await submitMyBankDetails(input);
+    const res = await submitBank(input);
     setSaving(false);
     if ("error" in res) {
       setError(SUBMIT_BANK_ERRORS[res.error]);

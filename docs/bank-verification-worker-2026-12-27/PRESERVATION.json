@@ -1,0 +1,67 @@
+[
+  {
+    "path": "android/app/build.gradle",
+    "unchanged": true,
+    "sha256": "f754fd083c46b3f990696d863f34916e3e8e5b8a48e918c3ff9939ffb6e8f61f"
+  },
+  {
+    "path": "android/app/src/main/AndroidManifest.xml",
+    "unchanged": true,
+    "sha256": "2c0cacbdd7cc1ee84ed7ad2c4e91095ec3658a4711b6ec612a5fe09d2d5595ca"
+  },
+  {
+    "path": "src/lib/bookingActions.ts",
+    "unchanged": true,
+    "sha256": "d743a884b1dcae24042067edf79cee781d2a0d70d077eb010e29a120435ea7a2"
+  },
+  {
+    "path": "src/lib/verifiedDisplayOffer.ts",
+    "unchanged": true,
+    "sha256": "e1d98db095f31ad77804ec0d7741c99ee50da1f660cf53e86e75c76f4753c1a7"
+  },
+  {
+    "path": "src/hooks/useActiveJob.ts",
+    "unchanged": true,
+    "sha256": "a3e3f8c5a54ec45ac74fdb7b0a2ec43500a82287390382c45e71123ec77f2356"
+  },
+  {
+    "path": "src/pages/StartBooking.tsx",
+    "unchanged": true,
+    "sha256": "37afb1f3a683891cd4534fbec4c6483cdc07cef45a41d1a49ad62a525321a17a"
+  },
+  {
+    "path": "src/pages/CompleteBooking.tsx",
+    "unchanged": true,
+    "sha256": "d789d94a71115d24c18ddf72781443f8c5acd5ac1c5666b85c7712bf6634cacb"
+  },
+  {
+    "path": "src/lib/customerCancellation.ts",
+    "unchanged": true,
+    "sha256": "5b7d8bf48f3242aa17e5e6ec22cf411c9d12476606043dbfccbb56f4095486b2"
+  },
+  {
+    "path": "src/lib/updateRuntime.ts",
+    "unchanged": true,
+    "sha256": "15883fa79722a7f2b066abec90815668f8646c2e46600391de5f57c421cf3a83"
+  },
+  {
+    "path": "src/lib/payoutV2Status.ts",
+    "unchanged": true,
+    "sha256": "89a04167dcc15032b5d4d41f2333ebca2a17f8e8e7f4a383b14019ea787480d3"
+  },
+  {
+    "path": "src/config/version.ts",
+    "unchanged": true,
+    "sha256": "7045aeabe1b6e451e708a40c8af036a19fb5c412bab2a5da642a439e6de03923"
+  },
+  {
+    "path": "src/lib/startOtp.ts",
+    "unchanged": true,
+    "sha256": "87910c119ca5eee9dd63e14fcd5ae3ba1d8fc596b39a8fc1cfb989e12844c7cd"
+  },
+  {
+    "path": "src/lib/otpCompletionFlow.ts",
+    "unchanged": true,
+    "sha256": "fc785a7e31d061b126e220dba04cb261c4566b9d6660efa57cc1ed80664eb47a"
+  }
+]

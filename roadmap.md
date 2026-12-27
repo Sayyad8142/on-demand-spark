@@ -1,3 +1,10 @@
+# RazorpayX bank verification — Admin 14726705 staging
+- [x] Integrate exact five-action contract and parameterless readiness with isolated/mock transport.
+- [x] Add three bank options to signup/editing and all three languages; preserve scanner/manual/work behavior.
+- [x] Run 345 tests/24 focused suites, English/Hindi/Telugu browser checks and clean independent review; screenshots recorded.
+- [x] Prepare debug APK 10.0.17-bank-review/117, package app.didisnow.worker; assets/signature/no-network checks passed and delivered to Files.
+- [ ] Live endpoint/device certification awaits approved private staging; no deployment/publication authorized.
+
 # Fresh Worker Google Play launch
 - [x] Continue 47ee5016 / 0f06c635, compare latest Admin 1af48bd5 and retain the exact browser adapter/native booking authority.
 - [x] Add one-time pre-auth local session/cache cleanup and pre-component native identity/queue reset; preserve current Firebase installation and language. Old APK/session compatibility is retired by owner decision.

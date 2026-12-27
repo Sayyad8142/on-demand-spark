@@ -8,6 +8,9 @@ import { useBankDetails } from "@/hooks/useBankDetails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { canSubmitBank, failureReasonText, requestSharedBankVerification, type BankDetails } from "@/lib/bankSelfService";
+import { BankSetupOptions } from "@/components/bank/BankSetupOptions";
+import { BankVerificationReadiness } from "@/components/bank/BankVerificationPanel";
+import type { PayoutReadiness as VerificationReadiness } from "@/lib/bankVerification";
 import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import { BankStatusBadge } from "@/components/bank/BankStatusBadge";
 import { useEffect, useState } from "react";
@@ -44,11 +47,12 @@ export default function AccountDetails() {
     refetchOnReconnect: true, refetchInterval: 60_000,
   });
   const [editing, setEditing] = useState(false);
+  const [verificationReadiness, setVerificationReadiness] = useState<VerificationReadiness | null>(null);
   const [params] = useSearchParams();
   const setupRequired = params.get("setup") === "required";
   useEffect(() => { if (user?.id) void queryClient.invalidateQueries({ queryKey: ["payout-v2-status", user.id] }); }, [user?.id, bank, queryClient]);
   useEffect(() => { if (params.get("edit") === "bank" && canSubmitBank(bank)) setEditing(true); }, [params, bank]);
-  useEffect(() => { setEditing(false); }, [user?.id]);
+  useEffect(() => { setEditing(false); setVerificationReadiness(null); }, [user?.id]);
   const status = bank?.status ?? null;
   const showingBankForm = canSubmitBank(bank) && !!bank && (editing || status === "none");
   const holdDisplay = payoutHoldDisplay(v2?.holdReason);
@@ -84,6 +88,8 @@ export default function AccountDetails() {
       <main className={`${showingBankForm ? "max-w-md" : "max-w-2xl"} mx-auto px-5 py-5 space-y-5`}>
         {temporaryHold && user && <TemporaryUpiHoldNotice key={`hold-${user.id}`} accountId={user.id} pending={v2?.totals.pending} held={v2?.totals.held} onUpdateBank={openBank} />}
         {params.get('upi') === 'retry' && <p role="status" className="text-sm">{displayText(UPI_CONFIRMATION_FAILED)}</p>}
+        {user && <BankVerificationReadiness key={`readiness-${user.id}`} accountId={user.id} onRead={setVerificationReadiness} />}
+        <BankSetupOptions key={`bank-options-${user?.id}`} accountId={user?.id} onChanged={() => { void refetch(); }} onSelect={mode => { if (mode !== "upi" && canSubmitBank(bank)) { setEditing(true); requestAnimationFrame(() => document.getElementById(mode === "scan" ? "bank-edit" : "bank-holder")?.scrollIntoView({block:"center"})); } }} />
         {user && <UpiDetailsEditor key={`upi-${user.id}`} accountId={user.id} />}
         {showingBankForm ? <>
           <div id="bank-edit" className="scroll-mt-20"><BankDetailsForm key={user?.id ?? "none"} initialBank={status !== "none" ? bank : undefined} onCancel={status !== "none" ? () => setEditing(false) : undefined} onSubmitted={(next) => void onSubmitted(next)} onBankChanged={(next) => { queryClient.setQueryData(["my-bank-details", user?.id ?? "none"], next); void refetch(); }} /></div>
@@ -94,8 +100,8 @@ export default function AccountDetails() {
           <Button className="w-full" onClick={() => navigate("/availability?from=signup", { replace: true })}>{displayText("Continue")}</Button>
         </div>}
         <section className="space-y-3 border-b pb-4">
-          {!v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
-          {v2 && <div className="space-y-2" data-testid="payout-v2-status">
+          {!verificationReadiness && !v2 && <p role="status" className="text-sm text-muted-foreground">{displayText("We could not check your payout status. Please try again.")}</p>}
+          {!verificationReadiness && v2 && <div className="space-y-2" data-testid="payout-v2-status">
             <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Payout mode")}</span><span className="font-medium">{displayText(!v2.bankEligible ? "On hold" : v2.payoutMode === "instant" ? "Instant payout" : v2.payoutMode === "daily" ? "Daily payout" : "On hold")}{v2.bankEligible && v2.payoutMode !== "held" && v2.transferMethod ? ` · ${displayText(v2.transferMethod)}` : ""}</span></div>
             {scheduleAllowed && v2.nextExpectedPayout && <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{displayText("Next expected payout")}</span><span className="font-medium text-right">{displayText(v2.nextExpectedPayout)}</span></div>}
             {payoutProviderText(v2.provider) && <p className="text-sm">{displayText("Payment provider")}: {payoutProviderText(v2.provider)}</p>}
@@ -122,7 +128,7 @@ export default function AccountDetails() {
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-primary/15 text-primary flex items-center justify-center"><Landmark className="h-6 w-6" /></div>
           <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap"><h2 className="font-semibold">{displayText("Bank account")}</h2>{setup && <BankStatusBadge setup={setup} eligible={bank?.payoutEligible} />}</div>
+            <div className="flex items-center gap-2 flex-wrap"><h2 className="font-semibold">{displayText("Bank account")}</h2>{setup && <BankStatusBadge setup={setup} eligible={verificationReadiness?.ready ?? bank?.payoutEligible} />}</div>
             <p className="text-sm text-muted-foreground">{displayText("Didi Now sends your payouts to this bank account.")}</p>
           </div>
         </div>
@@ -141,7 +147,7 @@ export default function AccountDetails() {
             {bank.bankName && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Bank name")}</span><span className="font-medium text-right break-words">{bank.bankName}</span></div>}
             {bank.accountNumberMasked && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("Account")}</span><span className="font-medium tracking-wider" data-testid="bank-masked">•••• {bank.accountNumberMasked.slice(-4)}</span></div>}
             {bank.ifsc && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{displayText("IFSC code")}</span><span className="font-medium">{bank.ifsc}</span></div>}
-            {setup !== "correction" && setup !== "shared" && setup !== "shared_requested" && <p className="text-sm" data-testid="bank-setup-message">{displayText(bank.payoutEligible ? "Ready for bank payouts" : "Bank registration is being checked. Your earnings are safe.")}</p>}
+            {setup !== "correction" && setup !== "shared" && setup !== "shared_requested" && <p className="text-sm" data-testid="bank-setup-message">{displayText((verificationReadiness?.ready ?? bank.payoutEligible) ? "Ready for bank payouts" : "Bank registration is being checked. Your earnings are safe.")}</p>}
 
           </Card>
         )}

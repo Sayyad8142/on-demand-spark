@@ -6,6 +6,15 @@ import { Capacitor } from '@capacitor/core';
 // CRITICAL: Initialize storage cache BEFORE importing anything that uses Supabase
 // This ensures the session is loaded into memory before Supabase client is created
 const bootstrap = async () => {
+  // Offline review boots no auth, Firebase, telemetry or production financial transport.
+  if (import.meta.env.MODE === 'bank-verification-review') {
+    window.fetch = async () => { throw new Error('Offline bank review: network disabled'); };
+    const [{ default: Review }, { QueryClient, QueryClientProvider }, { restoreWorkerLanguage }] = await Promise.all([import('./pages/BankVerificationReview'), import('@tanstack/react-query'), import('./i18n/config')]);
+    await restoreWorkerLanguage();
+    const root = document.getElementById('root');
+    if (root) createRoot(root).render(<QueryClientProvider client={new QueryClient()}><Review /></QueryClientProvider>);
+    return;
+  }
   // Isolated preview must not restore real sessions, start telemetry, warm data or sync preferences.
   if (import.meta.env.MODE === 'smart-payout-candidate') {
     const [{ default: Candidate }, { QueryClient, QueryClientProvider }] = await Promise.all([

@@ -4,6 +4,11 @@ const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsI
 
 export function getSupabaseUrl(): string {
   const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  // Explicit isolated bank staging may use a separate approved project; never fall back to production.
+  if (import.meta.env.VITE_BANK_VERIFICATION_STAGING === "approved") {
+    if (!envUrl || !/^https:\/\//.test(envUrl) || envUrl.includes("paywwbuqycovjopryele")) throw new Error("Isolated bank staging configuration required");
+    return envUrl;
+  }
   // Use env var only if it points to our project URL
   if (envUrl && envUrl.includes("paywwbuqycovjopryele")) {
     return envUrl;
@@ -12,6 +17,11 @@ export function getSupabaseUrl(): string {
 }
 
 export function getSupabaseAnonKey(): string {
+  if (import.meta.env.VITE_BANK_VERIFICATION_STAGING === "approved") {
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+    if (!key) throw new Error("Isolated staging publishable key required");
+    return key;
+  }
   return (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string) || ANON_KEY;
 }
 

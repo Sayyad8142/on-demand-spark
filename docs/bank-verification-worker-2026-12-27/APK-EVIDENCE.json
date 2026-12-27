@@ -1,0 +1,11 @@
+{
+  "package": "app.didisnow.worker",
+  "version_name": "10.0.17-bank-review",
+  "version_code": 117,
+  "sha256": "593ec0eb7a13bc12aaa64a099cee4a05c8c0ed2ad952565ee87ee6b747b87883",
+  "bytes": 56853415,
+  "signing": "Android Debug (not production upgrade)",
+  "network_permission": false,
+  "financial_transport": "synthetic only",
+  "physical_tests": "NOT RUN"
+}

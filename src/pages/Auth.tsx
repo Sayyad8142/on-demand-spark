@@ -20,6 +20,7 @@ import maidServiceIcon from "@/assets/service-maid.webp";
 import bathroomServiceIcon from "@/assets/service-bathroom.webp";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateOptionalSignupBank, type BankField } from "@/lib/bankOnboarding";
+import { BankSetupOptions } from "@/components/bank/BankSetupOptions";
 import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
 import { type PassbookFields } from "@/lib/passbookText";
 import { BankFields, BankSecurityNote, focusBankError } from "@/components/bank/BankFields";
@@ -654,6 +655,7 @@ export default function Auth() {
                     <h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2>
                     <p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>
                   </div>
+                  <BankSetupOptions disabled={loading || extractingPassbook} onSelect={mode => { if (mode !== "upi") requestAnimationFrame(() => document.getElementById(mode === "manual" ? "signup-acct-name" : "signup-bank-name")?.scrollIntoView({block:"center"})); }} />
                   <UpiRegistrationFields value={signUpUpi} onChange={setSignUpUpi} permitted={payoutOnboarding.data?.collect_worker_upi === true} disabled={loading || extractingPassbook} />
                   <PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />
                   <BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} />

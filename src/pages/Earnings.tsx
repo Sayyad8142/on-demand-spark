@@ -10,6 +10,7 @@ import { HYBRID_PAYOUT_UI_ENABLED } from "@/lib/hybridPayout";
 import { PayoutHistorySection } from "@/components/payouts/hybrid/PayoutHistorySection";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { PayoutProgrammeSummary } from "@/components/payouts/hybrid/PayoutProgrammeSummary";
+import { BankVerificationReadiness } from "@/components/bank/BankVerificationPanel";
 import { EarningsHistorySection } from "@/components/payouts/hybrid/EarningsHistorySection";
 
 /** Amounts, progress and histories are read only from Admin's own-worker RPCs. */
@@ -36,6 +37,7 @@ export default function Earnings({ historyOnly = false }: { historyOnly?: boolea
       <main className="mx-auto max-w-2xl space-y-5 p-4">
         {user ? <>
           {!historyOnly && <>
+            <BankVerificationReadiness key={`bank-readiness-${user.id}`} accountId={user.id} />
             <PayoutProgrammeSummary key={`s-${user.id}`} accountId={user.id} />
             {HYBRID_PAYOUT_UI_ENABLED && workerId && <HybridPayoutSection />}
             <EarningsHistorySection key={`e-${user.id}`} accountId={user.id} />

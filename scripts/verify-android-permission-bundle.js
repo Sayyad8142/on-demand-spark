@@ -3,7 +3,14 @@ import { join, relative } from "node:path";
 
 const assetsDir = join(process.cwd(), "android", "app", "src", "main", "assets", "public", "assets");
 
-const requiredMarkers = [
+const offlineReview = process.env.DIDI_BANK_REVIEW_BUILD === "offline";
+if (offlineReview) {
+  const manifest = readFileSync(join(process.cwd(), "android/app/src/main/AndroidManifest.xml"), "utf8");
+  if (!manifest.includes('android.permission.INTERNET" tools:node="remove"') || !manifest.includes('FirebaseInitProvider')) {
+    console.error("FAIL bank review must remove network permission and Firebase initialization"); process.exit(1);
+  }
+}
+const requiredMarkers = offlineReview ? ["Offline bank review: network disabled", "bank-verification-panel", "rpd-consent-v1", "bank-verification-readiness"] : [
   "[Permissions] Android app-launch flow",
   "opening overlay settings deferred to onboarding",
   "opening battery optimization settings deferred to onboarding",
