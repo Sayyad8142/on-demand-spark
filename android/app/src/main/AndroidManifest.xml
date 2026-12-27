@@ -19,6 +19,14 @@
          Booking alerts use SYSTEM_ALERT_WINDOW overlay + high-priority heads-up notification instead. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
 
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="phonepe" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tez" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="paytmmp" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="bhim" /></intent>
+    </queries>
+
     <application
         android:name=".FreshWorkerApplication"
         android:allowBackup="false"

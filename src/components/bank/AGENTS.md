@@ -10,3 +10,5 @@
 - Browser recognition prioritizes a neutral paper band below a coloured cover and labelled account crops, with field evidence in `passbookConfidence.ts`; exact-match public IFSC directory reads send no account/image/credentials and cannot verify ownership. External vision policy is staged under docs, OFF with no deployed transport. Why: improve speed/branch accuracy without sending bank documents or weakening review.
 
 - Signup/setup/edit use BankFields and bankFormScan: confirmation copies valid extracted digits only with high confidence; review/unavailable scores require independent entry, manual account edits clear it, and manual edits (including blanks) win during scanning/IFSC lookup. Refresh automatic bank/branch metadata on IFSC changes and retain uncertainty beside fields. Why: consistent minimal mobile entry without changing server contracts or claiming ownership verification.
+
+- Bank verification app launching uses Capacitor App Launcher v7 on exact provider-returned URIs with narrow Android scheme queries; never infer verification from launch success. Why: installed-app detection and resume must not generate or authorize payments.

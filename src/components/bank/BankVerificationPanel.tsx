@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { ShieldCheck, Loader2, QrCode } from 'lucide-react';
+import { BankSetupIllustration, UPI_APPS, UpiAppLogo } from './UpiAppVisuals';
+import { canLaunchBankUpi, launchBankUpi } from '@/lib/bankUpiLauncher';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { displayText, useWorkerLanguage, displayLocale } from '@/i18n/display';
@@ -27,38 +30,45 @@ export function BankVerificationPanel({ accountId, transport, onChanged, onUnava
  useEffect(() => { if (unavailableVerification(view.error)) onUnavailable?.(); },[view.error,onUnavailable]);
  const [intentElapsed, setIntentElapsed] = useState(false);
  useEffect(() => { const expiry = view.session?.expiresAt ? Date.parse(view.session.expiresAt) : NaN; setIntentElapsed(!Number.isFinite(expiry) || expiry <= Date.now()); if (!Number.isFinite(expiry)) return; const timer = setTimeout(() => setIntentElapsed(true), Math.min(2147483647,Math.max(0,expiry-Date.now()))); return () => clearTimeout(timer); },[view.session?.expiresAt,view.session?.id]);
+ const [availableApps,setAvailableApps] = useState<Record<string,boolean>>({});
+ const [launchError,setLaunchError] = useState(false);
+ const [showQr,setShowQr] = useState(false);
+ useEffect(() => { let alive=true; setAvailableApps({}); if (!simulated && Capacitor.isNativePlatform()) { void Promise.all(Object.entries(view.session?.links ?? {}).map(async ([key,url]) => [key,await canLaunchBankUpi(url!)] as const)).then(rows=>{if(alive) setAvailableApps(Object.fromEntries(rows));}); } return ()=>{alive=false;}; },[view.session?.links,simulated]);
  const s = view.session; const disabled = unavailableVerification(view.error); const canStart = !s && view.recovered && !view.uncertain && !disabled;
  const retry = canRetryVerification(s) && !disabled && !view.uncertain && view.error !== "retry_not_safe" && view.error !== "verification_in_progress";
- return <section className="space-y-3 rounded-xl border p-4" data-testid="bank-verification-panel" aria-label={displayText('Verify Bank Account Using UPI — Recommended')}>
-  <h3 className="text-base font-semibold">{displayText('Verify Bank Account Using UPI — Recommended')}</h3>
-  {simulated && <p role="note" className="rounded-lg bg-muted p-3 text-sm font-medium">{displayText('Simulation only — no money is charged and no bank account is changed.')}</p>}
+ return <section className="space-y-3" data-testid="bank-verification-panel" aria-label={displayText('Verify Bank Account Using UPI — Recommended')}>
+  <div className={s ? "flex items-center justify-center gap-4 rounded-xl bg-primary/5 p-3 text-center" : "space-y-2 text-center"}><BankSetupIllustration security/><div><h3 className="text-xl font-bold">{displayText('UPI Verification')}</h3><p className="text-5xl font-bold tracking-tight text-primary">₹1</p><p className="text-xs text-muted-foreground">{displayText('One-time bank verification')}</p></div></div>
+  {simulated && <p role="note" className="rounded-lg bg-primary/5 px-3 py-2 text-center text-xs font-medium text-primary">{displayText('Simulated · No real payment')}</p>}
   {(canStart || retry) && <>
-   <label className="flex items-start gap-3 text-sm leading-relaxed"><Checkbox checked={consent} onCheckedChange={v => setConsent(v === true)} disabled={view.busy} aria-label={displayText(BANK_CONSENT_TEXT)} className="mt-1 shrink-0" /><span>{displayText(BANK_CONSENT_TEXT)}</span></label>
-   <Button type="button" className="w-full min-h-11 h-auto whitespace-normal" disabled={!consent || view.busy || write.isPending} onClick={() => write.mutate(retry ? 'retry' : 'create')}>{displayText(retry ? 'Start another verification' : 'Verify with ₹1')}</Button>
+   <p className="text-center text-xs leading-relaxed text-muted-foreground">{displayText('Razorpay describes an automatic refund. We will show confirmation only when verified.')}</p>
+   <div className="rounded-xl border p-3"><label className="flex items-start gap-3 text-sm"><Checkbox checked={consent} onCheckedChange={v => setConsent(v === true)} disabled={view.busy} aria-label={displayText(BANK_CONSENT_TEXT)} className="mt-0.5 shrink-0" /><span>{displayText('I agree to the ₹1 bank verification and consent details.')}</span></label>
+   <details className="ml-7 mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer py-1 font-medium">{displayText('Full consent details')}</summary><p className="pt-2 leading-relaxed">{displayText(BANK_CONSENT_TEXT)}</p></details></div>
+   <Button type="button" className="h-12 w-full rounded-xl font-semibold" disabled={!consent || view.busy || write.isPending} onClick={() => write.mutate(retry ? 'retry' : 'create')}><ShieldCheck className="mr-2 h-4 w-4" aria-hidden/>{displayText(retry ? 'Start another verification' : 'Verify with ₹1')}</Button>
   </>}
-  {view.busy && <p role="status" className="text-sm">{displayText('Checking...')}</p>}
+  {view.busy && <p role="status" className="flex items-center justify-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" aria-hidden/>{displayText('Checking...')}</p>}
   {view.uncertain && <p role="status" className="text-sm">{displayText('Payment outcome unknown. Check the same session; do not pay again.')}</p>}
   {view.error && <p role="status" className="text-sm text-muted-foreground">{displayText(verificationErrorText(view.error))}</p>}
   {s && <>
    <p role="status" className="text-sm font-medium">{displayText(VERIFICATION_STATE_TEXT[s.state])}</p>
-   {s.masked && <dl className="space-y-2 text-sm" data-testid="verification-bank">
+   {s.masked && (canConfirmVerification(s) || s.state === "applied") && <dl className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm" data-testid="verification-bank">
     {[[displayText('Account holder name'),s.holder],[displayText('Bank name'),s.bank],[displayText('Account'),s.masked],[displayText('IFSC code'),s.ifsc]].filter(([,v]) => !!v).map(([k,v]) => <div className="flex justify-between gap-3" key={k}><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium break-words">{v}</dd></div>)}
    </dl>}
    <p className="text-xs text-muted-foreground">{displayText(s.refund === 'confirmed_refunded' ? 'Refund confirmed by server evidence' : s.refund === 'confirmed_no_payment' ? 'No payment confirmed by server evidence' : 'Refund status unknown')}</p>
-   {!intentElapsed && Object.keys(s.links).length > 0 && <div className="flex flex-wrap gap-2">{Object.entries(s.links).map(([key,url]) => <Button type="button" variant="outline" disabled={view.busy} key={key} onClick={() => { setIntended(false); window.location.assign(url!); }}>{({phonepe_url:'PhonePe',gpay_url:'Google Pay',paytm_url:'Paytm',bhim_url:'BHIM'} as Record<string,string>)[key] ?? displayText('Other UPI apps')}</Button>)}</div>}
-   {!intentElapsed && s.qr && <img src={s.qr} alt={displayText('UPI verification QR code')} className="mx-auto h-48 w-48 object-contain" />}
-   {s.state === 'pending' && <p className="text-xs text-muted-foreground">{displayText('Returning from a UPI app does not confirm verification. Check status.')}</p>}
-   {simulated && s.state === 'pending' && <div className="space-y-3">
-    <p className="text-sm">{displayText('Choose a simulated UPI app')}</p>
-    <div className="grid grid-cols-2 gap-2">{['PhonePe','Google Pay','Paytm','BHIM',displayText('Other UPI apps')].map(app=><Button key={app} type="button" variant="outline" disabled={view.busy} onClick={()=>setSimulatedApp(app)}>{app}</Button>)}</div>
-    {simulatedApp && <div className="space-y-2 rounded-lg bg-muted p-3" data-testid="simulated-upi-app"><p className="font-medium">{simulatedApp} · ₹1 · {displayText('Simulated payment')}</p><p className="text-xs">{displayText('Simulation only — no money is charged and no bank account is changed.')}</p><Button type="button" disabled={view.busy} onClick={()=>{setSimulatedApp(null);void flow.check();}}>{displayText('Complete simulated payment and return')}</Button></div>}
-   </div>}
+   {!intentElapsed && s.state === 'pending' && (simulated || Object.keys(s.links).length > 0) && <>
+    <p className="text-center text-xs text-muted-foreground">{displayText('Choose your UPI app')}</p>
+    <div className="grid grid-cols-6 gap-2">{UPI_APPS.filter(app => simulated || !!s.links[app.key]).map(app=><button type="button" key={app.key} aria-label={displayText(app.name)} disabled={view.busy || (!simulated && (!Capacitor.isNativePlatform() || availableApps[app.key] !== true))} className={`flex items-center justify-center gap-1 rounded-xl border bg-card p-2 text-xs font-medium transition-colors hover:border-primary disabled:opacity-40 ${app.key === "bhim_url" || app.key === "intent_url" ? "col-span-3 min-h-14 flex-row" : "col-span-2 min-h-20 flex-col"}`} onClick={async()=>{setIntended(false);setLaunchError(false);if(s.intentExpired || !s.expiresAt || Date.parse(s.expiresAt) <= Date.now()) {void flow.check();return;}if(simulated) setSimulatedApp(app.name);else if(!await launchBankUpi(s.links[app.key]!)) setLaunchError(true);}}><UpiAppLogo {...app}/><span>{displayText(app.name)}</span></button>)}</div>
+    {!simulated && !Capacitor.isNativePlatform() && <p className="text-center text-xs text-muted-foreground">{displayText('On a computer, scan the QR code with your UPI app when available.')}</p>}
+    {launchError && <p role="status" className="text-xs text-muted-foreground">{displayText('Could not open this UPI app. Try another supported app or QR code.')}</p>}
+   </>}
+   {!intentElapsed && s.qr && <div className="text-center"><Button type="button" variant="outline" className="h-10 rounded-xl text-xs" onClick={()=>setShowQr(v=>!v)}><QrCode className="mr-2 h-4 w-4" aria-hidden/>{displayText('Scan QR code')}</Button>{showQr && <img src={s.qr} alt={displayText('UPI verification QR code')} className="mx-auto mt-3 h-44 w-44 object-contain" />}</div>}
+   {s.state === 'pending' && <p className="text-center text-xs text-muted-foreground">{displayText('Returning from a UPI app does not confirm verification. Check status.')}</p>}
+   {simulated && s.state === 'pending' && simulatedApp && <div className="space-y-2 rounded-xl bg-primary/5 p-3 text-center" data-testid="simulated-upi-app"><p className="font-semibold">{displayText(simulatedApp)} · ₹1 · {displayText('Simulated payment')}</p><p className="text-xs text-muted-foreground">{displayText('Simulated · No real payment')}</p><Button type="button" className="w-full rounded-xl" disabled={view.busy} onClick={()=>{setSimulatedApp(null);void flow.check();}}>{displayText('Complete simulated payment and return')}</Button></div>}
    {canConfirmVerification(s) && <>
     <label className="flex items-start gap-3 text-sm"><Checkbox checked={intended} disabled={view.busy} onCheckedChange={v => setIntended(v === true)} aria-label={displayText('I confirm this is the bank account I intend to use.')} /><span>{displayText('I confirm this is the bank account I intend to use.')}</span></label>
     <Button type="button" className="w-full min-h-11 h-auto" disabled={!intended || view.busy || write.isPending} onClick={() => write.mutate('confirm')}>{displayText('Confirm bank account')}</Button>
    </>}
   </>}
-  <Button type="button" variant="outline" className="w-full min-h-11" disabled={view.busy} onClick={() => { setIntended(false); void flow.check(); void refreshPayoutReads(client); }}>{displayText('Check status')}</Button>
+  {(!!s || !!view.error || view.uncertain) && <Button type="button" variant="outline" className="w-full min-h-11 rounded-xl" disabled={view.busy} onClick={() => { setIntended(false); void flow.check(); void refreshPayoutReads(client); }}>{displayText('Check status')}</Button>}
  </section>;
 }
 export function BankVerificationReadiness({ accountId, transport, onRead }: { accountId: string; transport?: BankVerificationTransport; onRead?: (r:PayoutReadiness|null) => void }) {

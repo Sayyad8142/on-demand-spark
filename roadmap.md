@@ -1,3 +1,9 @@
+# Visual bank signup redesign
+- [x] Compact branded bank choices and verification screens; full consent and production signup restriction preserved.
+- [x] Exact Android provider-link detection/launch, resume and desktop QR tested with mocks; all five simulated UPI choices interactive.
+- [x] 231 focused tests/14 suites, 320/360px en/hi/te browser checks and offline debug APK 10.0.18-bank-review/118 verified.
+- [ ] Real signup verification requires the Admin-owned phone-verified worker-linked onboarding capability; no production activation.
+
 # Signup bank experience correction
 - [x] Separate Step 2 UPI, scan and manual screens; remove new signup UPI-ID collection; keep Verify Later and historical data.
 - [x] Interactive explicitly simulated UPI app/payment/status/confirmation and approved masked summary in isolated review.

@@ -643,16 +643,12 @@ export default function Auth() {
                     <Button type="button" variant="ghost" size="icon" onClick={() => setSignUpStep(1)} disabled={extractingPassbook || loading} className="h-11 w-11 shrink-0 -ml-2" aria-label={displayText("Back")}><ChevronLeft className="h-5 w-5" /></Button>
                     <p className="text-xs font-medium text-muted-foreground">{displayText("Step 2 of 3")}</p>
                   </div>
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-semibold tracking-tight">{displayText("Receive your earnings")}</h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>
-                  </div>
                   <SignupBankSetup disabled={loading || extractingPassbook} onMode={setSignupBankMode}
                     scan={<PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} />}
                     fields={<><BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} /><BankSecurityNote /></>}
                     onLater={() => { clearSignupUpi(); holdSignupBank(null); setSignUpAccountHolderName(""); setSignUpBankAccountNumber(""); setSignUpConfirmAccountNumber(""); setSignUpIfscCode(""); setSignUpBankName(""); setSignUpBranch(""); setScanReview([]); signupEdits.current = {}; setShowSignupBankErrors(false); setSignUpStep(3); }} />
                   <div className="space-y-2 pb-[env(safe-area-inset-bottom)] text-center">
-                    {signupBankMode !== "upi" && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
+                    {(signupBankMode === "scan" || signupBankMode === "manual") && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook} className="h-12 w-full rounded-xl text-base font-semibold">
                       {displayText(isBankInputEmpty(signupBankInput()) ? "Continue" : "Save & Continue")}
                     </Button>}
                     {bankValidationError && !bankErrorField(bankValidationError) && <p role="alert" className="text-xs text-destructive">{displayText(bankValidationError)}</p>}
@@ -728,8 +724,8 @@ export default function Auth() {
       </div>
 
       {/* Call Support Button */}
-      <a href="tel:8008180018" className="w-full mt-4">
-        <Button className="my-2 h-11 w-full rounded-full bg-success text-success-foreground text-sm font-semibold shadow-sm hover:bg-success/90">
+      <a href="tel:8008180018" className="mt-1">
+        <Button variant="ghost" className="h-9 rounded-full text-xs text-primary">
           <Phone className="w-4 h-4 mr-2" />
           {displayText("Call manager")}
         </Button>
