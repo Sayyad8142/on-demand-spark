@@ -1,3 +1,9 @@
+# Worker VerifyNow request — 27 Dec 2026
+- [x] Confirm actual Twilio/Supabase OTP/session flow and official VerifyNow contract without sending SMS.
+- [x] Run 69 existing focused login/session/onboarding/booking-auth regressions; save precise compatibility/readiness report.
+- [ ] Authentication implementation waits on an approved identity-preserving session exchange or approval for Message Now exact-code transport; no unsafe identity workaround.
+- [ ] Hosted test/activation waits on rotated secure credentials, designated worker and approved isolated scope; no SMS or APK yet.
+
 # Final cancellation integration — Admin 5af8d6ec
 - [x] Adopt staged authenticated snapshot RPCs, server started flag and account/event deduplication in web/native; no cancellation UI redesign.
 - [x] Add own-list recovery on open/resume/reconnect; null/error never clears active work as reassigned.
