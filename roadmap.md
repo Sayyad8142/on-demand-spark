@@ -1,4 +1,12 @@
-# P0 final build and integration preparation
+# Fresh Worker Google Play launch
+- [x] Continue 47ee5016 / 0f06c635, compare latest Admin 1af48bd5 and retain the exact browser adapter/native booking authority.
+- [x] Add one-time pre-auth local session/cache cleanup and pre-component native identity/queue reset; preserve current Firebase installation and language. Old APK/session compatibility is retired by owner decision.
+- [x] Run 270 focused tests in 27 suites; native Android-API compilation, four isolated native/manifest check groups, two browser checks and clean review passed. Final evidence recorded in fresh-launch readiness report.
+- [ ] Produce signed production AAB — requires authorized original upload key configuration, owning Play account certificate/enrollment evidence and highest uploaded version code. No replacement key/package change authorized.
+- [ ] Certify hosted Admin integration and genuine Android delivery — requires coordinated Admin installation/readiness and approved isolated environment/device; no repetitive old-APK testing required.
+- [ ] Publish or enable live dispatch/force update — requires separate explicit owner approval.
+
+# Previous P0 verification (retained evidence)
 - [x] Reverify final Worker 47ee5016 against latest Admin 4bfaac0b: 219 focused tests/18 suites, EN/HI/TE synthetic acceptance and update checks, typecheck and 18 preserved sources pass; no further application changes required.
 - [x] Adopt Admin 4bfaac0b browser-only JSON server-time adapter; preserve all native source and exact offer/acceptance/recovery contracts.
 - [x] Verify 78 focused tests across seven suites; exact supplied adapter parity and unchanged native/acceptance/active-job sources confirmed.

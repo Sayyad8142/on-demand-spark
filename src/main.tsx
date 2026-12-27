@@ -18,6 +18,13 @@ const bootstrap = async () => {
   console.log('🚀 Bootstrap starting...');
   console.log('📱 Platform:', Capacitor.getPlatform());
   console.log('📱 Is Native:', Capacitor.isNativePlatform());
+
+  // Fresh Android launch: discard old WebView sessions before auth is imported.
+  // Native Application has already cleared old background identity and offers.
+  if (Capacitor.isNativePlatform()) {
+    const { prepareFreshWorkerBrowser } = await import('./lib/freshWorkerLaunch');
+    await prepareFreshWorkerBrowser();
+  }
   
   // Step 1: Initialize storage cache first (loads session from Preferences into memory)
   try {
