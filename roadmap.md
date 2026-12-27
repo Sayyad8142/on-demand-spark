@@ -1,4 +1,5 @@
 # P0 final build and integration preparation
+- [x] Reverify final Worker 47ee5016 against latest Admin 4bfaac0b: 219 focused tests/18 suites, EN/HI/TE synthetic acceptance and update checks, typecheck and 18 preserved sources pass; no further application changes required.
 - [x] Adopt Admin 4bfaac0b browser-only JSON server-time adapter; preserve all native source and exact offer/acceptance/recovery contracts.
 - [x] Verify 78 focused tests across seven suites; exact supplied adapter parity and unchanged native/acceptance/active-job sources confirmed.
 - [x] Review Admin 99cd586d against corrected Worker ecebcdc7; consolidated SQL hashes and sender/generation/quarantine/recovery compatibility confirmed in source.
