@@ -910,7 +910,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                     OfferQueue.markAcceptedByMe(applicationContext, bookingId)
                                     if (newWin) Toast.makeText(
                                         this@BookingAlertActivity,
-                                        "✅ Booking accepted successfully!",
+                                        BookingAcceptText.text(this@BookingAlertActivity, "success"),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                     Log.d("BookingAlert", "✅ Booking accepted successfully")
@@ -920,10 +920,10 @@ class BookingAlertActivity : AppCompatActivity() {
                                 } else {
                                     NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                     // Explicit backend answer: somebody else won / no longer open.
-                                    val errorMsg = jsonResponse.optString(
+                                    val errorMsg = OfferAcceptRules.serverError(jsonResponse.optString("code"), jsonResponse.optString(
                                         "error",
                                         jsonResponse.optString("message", "Booking unavailable")
-                                    )
+                                    ))
                                     // Release the claim first, otherwise markTaken
                                     // is (correctly) ignored as our own acceptance.
                                     acceptInFlight = false

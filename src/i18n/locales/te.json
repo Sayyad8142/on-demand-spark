@@ -1198,7 +1198,11 @@
     "This_booking_offer_has_expired": "ఈ బుకింగ్ ఆఫర్ గడువు ముగిసింది.",
     "Another_worker_accepted_this_booking": "మరో వర్కర్ ఈ బుకింగ్‌ను అంగీకరించారు.",
     "This_offer_is_closed_Wait_for_a_new_offer": "ఈ ఆఫర్ ముగిసింది. కొత్త ఆఫర్ కోసం వేచి ఉండండి.",
-    "Couldn_t_confirm_the_booking_Please_try_again": "బుకింగ్‌ను నిర్ధారించలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి."
+    "Couldn_t_confirm_the_booking_Please_try_again": "బుకింగ్‌ను నిర్ధారించలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.",
+    "Accepting_booking": "బుకింగ్‌ను అంగీకరిస్తోంది…",
+    "Booking_accepted_successfully": "బుకింగ్ విజయవంతంగా అంగీకరించబడింది.",
+    "Connection_issue_Checking_booking_status": "కనెక్షన్ సమస్య. బుకింగ్ స్థితిని తనిఖీ చేస్తున్నాం…",
+    "Unable_to_confirm_Please_try_again": "నిర్ధారించలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి."
   },
   "cancellation": {
     "customerCancelled": "కస్టమర్ బుకింగ్‌ను రద్దు చేశారు",

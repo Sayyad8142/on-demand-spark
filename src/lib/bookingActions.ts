@@ -6,6 +6,7 @@ import { offerAcceptanceRpc, FAVORITE_V1_STATUS_ENABLED, OFFER_STATUS_RPC } from
 import { offerV2Identity, tapIsOlderGeneration, v2ClosedError, ACCEPT_V2_RPC, REJECT_V2_RPC, type OfferV2Identity } from '@/lib/offerV2';
 import { parseFavoriteOfferStatus, favoriteLocalDeadline } from '@/lib/favoriteOfferStatus';
 import { boundedRead } from '@/lib/requestTimeout';
+import { acceptanceError } from '@/lib/acceptanceResponse';
 
 type RpcError = { message: string; code?: string } | null;
 type LooseRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: RpcError }>;
@@ -68,15 +69,14 @@ export async function tryAccept(
   // Resolve from the login, never from a caller-supplied worker id.
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return { success: false, error: "Session expired. Please log in again." };
-  const { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
-    .select("id").eq("user_id", session.user.id).maybeSingle());
-  if (workerError) return { success: false, error: "Unable to check offer. Please try again." };
-  if (!worker) return { success: false, error: "not-offered" };
   // A timed-out response may have committed. Recover only an assignment read
   // from the server for THIS session's worker; never repeat effects or guess.
   const recoverAssignment = async () => {
     const { data: current } = await supabase.auth.getSession();
     if (current.session?.user.id !== session.user.id) return false;
+    const { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
+      .select("id").eq("user_id", session.user.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
+    if (workerError || !worker) return false;
     const { data: assigned, error: readError } = await boundedRequest(() => supabase.from("bookings")
       .select("id, worker_id, status").eq("id", bookingId).eq("worker_id", worker.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
     const { data: after } = await supabase.auth.getSession();
@@ -96,8 +96,9 @@ export async function tryAccept(
   let requestQuery = supabase
     .from("booking_requests")
     .select("id, status, timeout_at, offer_generation")
-    .eq("booking_id", bookingId)
-    .eq("worker_id", worker.id);
+    .eq("booking_id", bookingId);
+  // JWT-verified booking_requests RLS restricts this read to the login's own
+  // worker. Resolve the worker separately only for assignment recovery.
   if (originalRequestId) requestQuery = requestQuery.eq('id', originalRequestId);
   const { data: activeRequest, error: requestError } = await boundedRequest(() => requestQuery.maybeSingle());
   if (requestError) return { success: false, error: "Unable to check offer. Please try again." };
@@ -148,17 +149,19 @@ export async function tryAccept(
     return { success: false, error: error.message };
   }
   
-  const result = data as { success?: boolean; accepted?: boolean; error?: string; offer?: unknown; already_accepted?: unknown } | null;
+  const result = data as { success?: boolean; accepted?: boolean; error?: string; code?: string; offer?: unknown; already_accepted?: unknown } | null;
   
   if (result?.success !== true || result.accepted === false) {
     if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
     console.error("❌ Booking accept failed:", result?.error);
-    const closed = (result as { stale?: boolean } | null)?.stale === true ? v2ClosedError(result?.error) : null;
+    const serverError = acceptanceError(result);
+    if (serverError === 'acceptance-closed') return { success: false, acceptanceClosed: true, error: ACCEPTANCE_CLOSED_MESSAGE };
+    const closed = (result as { stale?: boolean } | null)?.stale === true ? v2ClosedError(serverError) : null;
     if (closed) return { success: false, error: closed };
     // favorite-v1 (additive): a server-confirmed non-actionable offer is closed, not retried.
     const offer = parseFavoriteOfferStatus(result?.offer, { bookingId, requestId: originalRequestId });
     if (offer && !offer.actionable) return { success: false, error: "offer-closed" };
-    return { success: false, error: result?.error || "Failed to accept booking" };
+    return { success: false, error: serverError };
   }
   
   console.log("✅ Booking accepted successfully");

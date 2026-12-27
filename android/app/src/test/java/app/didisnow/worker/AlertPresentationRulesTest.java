@@ -13,6 +13,9 @@ public class AlertPresentationRulesTest {
     @Test public void lastSecondIsNotExtended() {
         assertEquals(1, AlertPresentationRules.remaining(1001, 1000));
     }
+    @Test public void authorizedLongDeadlineIsNotReplacedByTenMinutes() {
+        assertEquals(1800, AlertPresentationRules.remaining(2800, 1000));
+    }
     @Test public void sleepingOrDelayedTimerDoesNotDrift() {
         assertEquals(0, AlertPresentationRules.remaining(1060, 1068));
     }

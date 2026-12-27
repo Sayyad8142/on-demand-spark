@@ -19,6 +19,7 @@ import { claimDeviceAcceptance, releaseDeviceAcceptance } from "@/lib/deviceAcce
 import { postBookingAlertFallback } from "@/lib/bookingAlertFallback";
 import { buildNativeOverlayPayload, isAlertExpired } from "@/lib/nativeOverlayPayload";
 import { acceptMessage } from "@/lib/acceptMessage";
+import { displayText } from "@/i18n/display";
 
 /**
  * Unified booking alert hook that:
@@ -156,6 +157,7 @@ export function useUnifiedBookingAlerts(
     }
 
     let outcome: ReturnType<typeof classifyAcceptResult> = "retry";
+    toast({ title: displayText('Accepting booking…') });
     let message: string | undefined;
     let alreadyAccepted = false;
     try {
@@ -173,7 +175,7 @@ export function useUnifiedBookingAlerts(
       markAcceptedByMe(bookingId);
       window.dispatchEvent(new CustomEvent("bookingAccepted", { detail: { bookingId } }));
       await releaseDeviceAcceptance(bookingId, true);
-      if (!alreadyAccepted) toast({ title: "Booking accepted" });
+      if (!alreadyAccepted) toast({ title: displayText('Booking accepted successfully.') });
       dismissAlert(bookingId);
       setPending(null);
       return;

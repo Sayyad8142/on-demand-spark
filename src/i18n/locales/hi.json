@@ -1198,7 +1198,11 @@
     "This_booking_offer_has_expired": "इस बुकिंग का समय समाप्त हो गया है।",
     "Another_worker_accepted_this_booking": "दूसरी कर्मचारी ने यह बुकिंग स्वीकार कर ली है।",
     "This_offer_is_closed_Wait_for_a_new_offer": "यह ऑफ़र बंद हो गया है। नए ऑफ़र का इंतज़ार करें।",
-    "Couldn_t_confirm_the_booking_Please_try_again": "बुकिंग की पुष्टि नहीं हो सकी। कृपया फिर कोशिश करें।"
+    "Couldn_t_confirm_the_booking_Please_try_again": "बुकिंग की पुष्टि नहीं हो सकी। कृपया फिर कोशिश करें।",
+    "Accepting_booking": "बुकिंग स्वीकार की जा रही है…",
+    "Booking_accepted_successfully": "बुकिंग सफलतापूर्वक स्वीकार हो गई।",
+    "Connection_issue_Checking_booking_status": "कनेक्शन में समस्या है। बुकिंग की स्थिति जाँच रहे हैं…",
+    "Unable_to_confirm_Please_try_again": "पुष्टि नहीं हो सकी। कृपया फिर कोशिश करें।"
   },
   "cancellation": {
     "customerCancelled": "ग्राहक ने बुकिंग रद्द कर दी",

@@ -1254,7 +1254,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                             android.util.Log.d("BookingOverlay", "📡 Broadcast sent: DIDI_BOOKING_ACCEPTED")
                         } else {
                             NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
-                            val error = json.optString("error", "Unknown error")
+                            val error = OfferAcceptRules.serverError(json.optString("code"), json.optString("error", "Unknown error"))
                             android.util.Log.d("BookingOverlay", "❌ Accept failed: $error")
                             throw IllegalStateException("Server rejected: $error")
                         }

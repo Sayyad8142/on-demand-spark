@@ -11,7 +11,7 @@ public final class AlertPresentationRules {
     }
 
     public static int remaining(long deadline, long now) {
-        return (int) Math.min(600L, Math.max(0L, deadline - now));
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, deadline - now));
     }
 
     public static boolean mayAccept(long originalDeadline, long now, boolean closed) {

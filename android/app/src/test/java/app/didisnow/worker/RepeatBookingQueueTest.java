@@ -34,6 +34,19 @@ public class RepeatBookingQueueTest {
         assertTrue(queue.isExpired(undated));
         assertFalse(queue.enqueue(ctx, undated));
     }
+    @Test public void delayedAndDuplicateOffersNeverBecomeActionableNotifications() {
+        for (int n = 0; n < 120; n++) {
+            long deadline = System.currentTimeMillis() / 1000 - (n % 2 == 0 ? 1 : 28 * 60);
+            Intent stale = new Intent().putExtra("booking_id", "late-" + n)
+                .putExtra("booking_request_id", "request-" + n).putExtra("expires_at", deadline);
+            assertFalse(queue.enqueue(ctx, queue.offerFromIntent(stale)));
+            assertFalse(BookingNotifications.post(ctx, "late-" + n, stale));
+            assertEquals(0, OfferTimer.INSTANCE.remainingSecondsFrom(stale));
+        }
+        assertNull(queue.nextValid(ctx));
+        Intent unknown = new Intent().putExtra("booking_id", "unknown");
+        assertFalse(BookingNotifications.post(ctx, "unknown", unknown));
+    }
     @Test public void closureRemovesOnlyOriginalGenerationAndAllowsLaterOffer() {
         JSONObject first = offer("same", "r", 60);
         long deadline = first.optLong("expires_at");

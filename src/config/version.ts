@@ -1,5 +1,5 @@
 // Current app version - must match android/app/build.gradle versionCode/versionName
-export const CURRENT_VERSION_CODE = 112;
-export const CURRENT_VERSION_NAME = '10.0.12';
+export const CURRENT_VERSION_CODE = 116;
+export const CURRENT_VERSION_NAME = '10.0.16-acceptance-debug';
 
-// Release candidate 112 follows source build 111; confirm the highest uploaded Play code before packaging.
+// Test build exceeds recorded release 111 and prior debug 115; Play maximum remains an owner release gate.

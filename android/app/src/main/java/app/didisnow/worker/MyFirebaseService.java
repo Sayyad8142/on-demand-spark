@@ -320,7 +320,9 @@ public class MyFirebaseService extends FirebaseMessagingService {
           // FCM runs off the UI thread. Fetch the own server row, never start a
           // new 60-second window; reconnect/app polling retries failed recovery.
           if (!OfferTimer.INSTANCE.recover(getApplicationContext(), serviceIntent)) {
-            showBookingNotification(bookingId, bookingType);
+            // An undated/expired actionable offer is not a new booking.
+            // Resume/reconnect polling recovers any still-valid server offer.
+            OfferQueue.INSTANCE.cancelNotification(getApplicationContext(), bookingId);
             return;
           }
           expiresAtSec = serviceIntent.getLongExtra("expires_at", 0L);

@@ -12,5 +12,7 @@ export function acceptMessage(error?: string): string {
   if (text.includes('expired')) return displayText('This booking offer has expired.');
   if (/already|assigned|taken/.test(text)) return displayText('Another worker accepted this booking.');
   if (/closed|not-offered|not offered|request-not-found/.test(text)) return displayText('This offer is closed. Wait for a new offer.');
+  if (/network|fetch|connection|timed out|timeout/.test(text)) return displayText('Connection issue. Checking booking status…');
+  if (text.includes('unable to confirm')) return displayText('Unable to confirm. Please try again.');
   return displayText("Couldn't confirm the booking. Please try again.");
 }

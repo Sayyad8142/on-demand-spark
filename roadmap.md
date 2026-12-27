@@ -1,3 +1,10 @@
+# P0 Phase 2 — final Worker acceptance / APK preparation
+- [x] Continue 54ad7b6d; compare Admin d6de43ce read-only; retain countdown/UI and server-owned expiry.
+- [x] Remove redundant worker lookup before valid Accept; prefer additive Admin refusal codes; suppress unknown/expired recovered FCM offers.
+- [ ] Run focused/full regression and native checks, prepare verified debug APK and final readiness report.
+- [ ] Existing-release-key upgrade, maximum Play build and physical phone acceptance — need owner signing/store evidence and approved test devices.
+- [ ] Production Admin changes/release — separately approved and Admin-owned; no Worker SQL installation.
+
 # P0 booking acceptance — 27 Dec 2026
 - [x] Read app/native handlers, current server contracts, live refusal/tap evidence and Admin snapshot without writes.
 - [x] Correct avoidable acceptance latency, confirmed-assignment recovery and worker-facing failures; keep expiry/eligibility authority.

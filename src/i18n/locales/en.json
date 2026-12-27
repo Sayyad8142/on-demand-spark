@@ -1198,7 +1198,11 @@
     "This_booking_offer_has_expired": "This booking offer has expired.",
     "Another_worker_accepted_this_booking": "Another worker accepted this booking.",
     "This_offer_is_closed_Wait_for_a_new_offer": "This offer is closed. Wait for a new offer.",
-    "Couldn_t_confirm_the_booking_Please_try_again": "Couldn't confirm the booking. Please try again."
+    "Couldn_t_confirm_the_booking_Please_try_again": "Couldn't confirm the booking. Please try again.",
+    "Accepting_booking": "Accepting booking…",
+    "Booking_accepted_successfully": "Booking accepted successfully.",
+    "Connection_issue_Checking_booking_status": "Connection issue. Checking booking status…",
+    "Unable_to_confirm_Please_try_again": "Unable to confirm. Please try again."
   },
   "cancellation": {
     "customerCancelled": "Customer cancelled the booking",

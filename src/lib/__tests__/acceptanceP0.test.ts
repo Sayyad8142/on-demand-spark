@@ -25,6 +25,7 @@ describe('P0 acceptance request and recovery', () => {
       expect(s.rpc).toHaveBeenLastCalledWith('try_accept_booking_v2', { p_booking_id: id, p_booking_request_id: request, p_offer_generation: 1 });
     }
     expect(s.rpc).toHaveBeenCalledTimes(120);
+    expect(s.reads.filter(t=>t==='workers')).toHaveLength(0);
     expect(s.reads.filter(t=>t==='bookings')).toHaveLength(0);
   });
   it('recovers a committed assignment instead of posting another Accept from a closed own row', async () => {
@@ -35,6 +36,12 @@ describe('P0 acceptance request and recovery', () => {
   it('lost response: confirmed own active assignment recovers without another mutation', async () => {
     s.rpc.mockResolvedValue({data:null,error:{message:'Failed to fetch'}}); s.assigned={id:'b',worker_id:'worker',status:'assigned'};
     expect(await tryAccept('b')).toEqual({success:true,alreadyAccepted:true}); expect(s.rpc).toHaveBeenCalledTimes(1);
+  });
+  it('prefers additive Admin codes over conflicting legacy error text', async () => {
+    s.rpc.mockResolvedValue({data:{success:false,accepted:false,code:'RETRYABLE_DATABASE_ERROR',error:'already assigned'},error:null});
+    const result=await tryAccept('b'); expect(classifyAcceptResult(result)).toBe('retry');
+    s.rpc.mockResolvedValue({data:{success:false,accepted:false,code:'OFFER_EXPIRED',error:'unknown'},error:null});
+    expect((await tryAccept('b')).error).toBe('offer-expired');
   });
   it.each(['cancelled','completed','pending'])('recovery cannot claim an inactive %s booking', async status=> {
     s.offer.status='accepted'; s.assigned={id:'b',worker_id:'worker',status}; expect((await tryAccept('b')).success).toBe(false);
