@@ -1,4 +1,6 @@
 # P0 final build and integration preparation
+- [x] Adopt Admin 4bfaac0b browser-only JSON server-time adapter; preserve all native source and exact offer/acceptance/recovery contracts.
+- [x] Verify 78 focused tests across seven suites; exact supplied adapter parity and unchanged native/acceptance/active-job sources confirmed.
 - [x] Review Admin 99cd586d against corrected Worker ecebcdc7; consolidated SQL hashes and sender/generation/quarantine/recovery compatibility confirmed in source.
 - [x] Run 81 existing focused tests in seven suites; prepare exact signing, staging-input, physical-check and safe-evidence instructions without application changes.
 - [ ] Build isolated test APK and run phone matrix — waiting on approved staging URL/publishable key/separate Firebase, verified safeguards, synthetic accounts and dedicated phones.

@@ -1,5 +1,4 @@
 import { supabase } from '@/integrations/supabase/client';
-import { getSupabaseUrl, getSupabaseAnonKey } from '@/config/env';
 import { Capacitor } from '@capacitor/core';
 
 type Hint = { bookingId: string; bookingRequestId?: string; offerGeneration?: number | string | null; diagnosticOfferGeneration?: number; committedOfferId?: string | null };
@@ -43,16 +42,15 @@ export async function verifyDisplayOffer(hint: Hint) {
         remaining: () => Math.max(0, result.remainingMillis - (performance.now() - checked)) };
     }
     const started = performance.now();
-    const params = new URLSearchParams({ select: 'id,booking_id,status,timeout_at,offer_generation,bookings!inner(id,status,worker_id,booking_type,prealert_sent)',
-      id: `eq.${hint.bookingRequestId}`, booking_id: `eq.${hint.bookingId}`, limit: '2' });
-    const response = await fetch(`${getSupabaseUrl()}/rest/v1/booking_requests?${params}`, {
-      headers: { apikey: getSupabaseAnonKey(), Authorization: `Bearer ${session.access_token}` },
-      signal: AbortSignal.timeout(8000), cache: 'no-store',
+    // JSON server time is available under the same authenticated RLS read.
+    // Android above still uses its native HTTPS/monotonic snapshot unchanged.
+    const { data: snapshot, error } = await supabase.rpc('get_my_offer_snapshot' as any, {
+      p_booking_id: hint.bookingId, p_booking_request_id: hint.bookingRequestId,
     });
-    if (!response.ok) return null;
-    const rows: unknown = await response.json();
+    if (error || !snapshot) return null;
     const checked = performance.now();
-    const result = parseDisplaySnapshot(rows, hint, Date.parse(response.headers.get('Date') ?? ''), checked - started);
+    const result = parseDisplaySnapshot((snapshot as any).rows, hint,
+      Date.parse((snapshot as any).server_at ?? ''), checked - started);
     const { data: { session: current } } = await supabase.auth.getSession();
     if (!result || current?.user.id !== session.user.id) return null;
     return { timeoutAt: result.timeoutAt, generation: result.generation, remaining: () => Math.max(0, result.remaining - (performance.now() - checked)) };
