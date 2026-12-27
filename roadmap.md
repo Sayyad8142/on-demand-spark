@@ -1,14 +1,20 @@
-# Message Now compliance investigation — 27 Dec 2026
+# Cancellation and acceptance Android packaging — Admin 06eefe4e
+- [x] Stop Message Central investigation; preserve authentication and application source from Worker 416bd9d8.
+- [x] Locate existing Gradle/CI APK workflow and verify unchanged Admin cancellation RPC/push contract at exact snapshot 06eefe4e.
+- [x] Restore Java 21; download official Android command-line tools in disposable /tmp workspace.
+- [ ] Restore SDK 36, compile latest native source and run native cancellation/acceptance tests.
+- [ ] Deliver authorized test APK — requires existing matching signing configuration, confirmed Play maximum/version plan and approved isolated staging inputs; do not substitute a debug key.
+- [ ] Physical FCM/foreground/background/locked/other-app/reconnect/Accept-race certification — requires dedicated phones and approved isolated Admin sender/fixtures.
+
+# Message Now compliance investigation — 27 Dec 2026 (stopped by owner)
 - [x] Re-read current official Message Now API, India route guidance, pricing, wallet FAQ and Supabase Send SMS Hook docs; inspect available connections/secret names without sending SMS.
 - [x] Stop implementation: documented Message Now domestic route requires DLT; provider's explicit DLT-free route names VerifyNow, not supplied-code Message Now.
-- [ ] Conditional integration waits on account-specific written confirmation of compliant DLT-free Message Now delivery of Supabase-generated codes, account entitlement and final billing/wallet terms.
-- [ ] Live testing waits on rotated secure credentials, owner-designated worker and approved isolated scope; no SMS, recharge, deployment or APK.
+- [x] Investigation stopped by owner; no integration or live testing will resume without a new explicit request. Existing authentication unchanged.
 
 # Worker VerifyNow request — 27 Dec 2026
 - [x] Confirm actual Twilio/Supabase OTP/session flow and official VerifyNow contract without sending SMS.
 - [x] Run 69 existing focused login/session/onboarding/booking-auth regressions; save precise compatibility/readiness report.
-- [ ] Superseded by approved Message Now investigation above; implementation remains held by the compliance gate, with no unsafe identity workaround.
-- [ ] Hosted test/activation waits on rotated secure credentials, designated worker and approved isolated scope; no SMS or APK yet.
+- [x] VerifyNow and Message Now work stopped by owner; no authentication changes or SMS.
 
 # Final cancellation integration — Admin 5af8d6ec
 - [x] Adopt staged authenticated snapshot RPCs, server started flag and account/event deduplication in web/native; no cancellation UI redesign.
