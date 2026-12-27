@@ -2,7 +2,7 @@
 - [x] Stop Message Central investigation; preserve authentication and application source from Worker 416bd9d8.
 - [x] Locate existing Gradle/CI APK workflow and verify unchanged Admin cancellation RPC/push contract at exact snapshot 06eefe4e.
 - [x] Restore Java 21; download official Android command-line tools in disposable /tmp workspace.
-- [ ] Restore SDK 36, compile latest native source and run native cancellation/acceptance tests.
+- [x] Restore SDK 36, compile latest native Kotlin/Java source and pass 75 native tests across 10 suites (zero failures/errors/skips); no physical-device claim.
 - [ ] Deliver authorized test APK — requires existing matching signing configuration, confirmed Play maximum/version plan and approved isolated staging inputs; do not substitute a debug key.
 - [ ] Physical FCM/foreground/background/locked/other-app/reconnect/Accept-race certification — requires dedicated phones and approved isolated Admin sender/fixtures.
 

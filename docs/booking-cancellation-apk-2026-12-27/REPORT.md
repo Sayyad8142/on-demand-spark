@@ -11,7 +11,22 @@
 
 ## Native compilation and tests
 
-Native compilation and selected native tests were started against the freshly synchronized corrected source. Final result will be recorded when the task completes. This is not a physical device test.
+**PASS: native Kotlin/Java compilation and 75 tests in 10 selected native suites, zero failures/errors/skips.** Gradle reported BUILD SUCCESSFUL in 2 minutes 37 seconds, 186 tasks executed. Results were read from the generated JUnit XML, not inferred from a compilation exit code. This is not a physical device test.
+
+| Native suite | Passed tests |
+|---|---:|
+| AlertPresentationRulesTest | 10 |
+| AuthoritativeOfferClockTest | 3 |
+| CancellationSignalRulesTest | 7 |
+| ConfirmedCancellationTest | 6 |
+| NativeAccountLifetimeTest | 1 |
+| OfferAcceptRulesTest | 5 |
+| OfferAcceptanceContractTest | 7 |
+| OfferAcceptanceDeadlineTest | 4 |
+| OwnOfferPreflightTest | 11 |
+| StartOtpAlarmTest | 21 |
+
+The Robolectric activity test exercised the existing cancellation activity and asserted three single-phrase TTS requests; this is not proof of three audible announcements on a phone. Native tests used synthetic/local evidence, not actual FCM or hosted cancellation. Compilation emitted dependency/deprecation warnings but completed successfully; no dependency changes were made. No APK assembly, signing, installation or device tests were performed.
 
 Selected native suites: ConfirmedCancellationTest, CancellationSignalRulesTest, OfferAcceptRulesTest, AuthoritativeOfferClockTest, OfferAcceptanceDeadlineTest, OfferAcceptanceContractTest, OwnOfferPreflightTest, StartOtpAlarmTest, NativeAccountLifetimeTest and AlertPresentationRulesTest.
 
