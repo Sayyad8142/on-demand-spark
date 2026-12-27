@@ -59,7 +59,7 @@ object OfferQueue {
         val expires = offer.optLong("expires_at", 0L)
         val deadline = expires
         val identity = if (req.isNotBlank()) "req:$req" else "bkg:${offer.optString("booking_id", "")}"
-        return "$identity:$deadline"
+        return "$identity:$deadline" + offer.optString("offer_generation").toIntOrNull()?.let { ":g:$it" }.orEmpty()
     }
 
     fun bookingIdOf(offer: JSONObject): String = offer.optString("booking_id", "")
@@ -71,6 +71,9 @@ object OfferQueue {
         val incomingDeadline = incoming.optLong("expires_at", 0L)
         val existingDeadline = existing.optLong("expires_at", 0L)
         if (incomingDeadline <= 0L) return false
+        val incomingGeneration = incoming.optString("offer_generation").toIntOrNull()
+        val existingGeneration = existing.optString("offer_generation").toIntOrNull()
+        if (incomingGeneration != null && existingGeneration != null && incomingGeneration != existingGeneration) return incomingGeneration > existingGeneration
         if (isExpired(existing)) return true
         return existingDeadline > 0L && incomingDeadline > existingDeadline
     }
@@ -91,6 +94,7 @@ object OfferQueue {
             OfferAcceptanceContract.uuidOrNull(intent.getStringExtra("offer_id"))?.let { put("offer_id", it) }
             OfferAcceptanceContract.generationOrNull(intent.getStringExtra("offer_generation"),
                 intent.getStringExtra("offer_id") ?: intent.getStringExtra("booking_request_id"))?.let { put("offer_generation", it) }
+            intent.getStringExtra("offer_generation")?.toIntOrNull()?.takeIf { it > 0 }?.let { put("offer_generation", it.toString()) }
             put("booking_type", intent.getStringExtra("booking_type") ?: "instant")
             put("customer_name", intent.getStringExtra("customer_name") ?: "New Customer")
             put("community", intent.getStringExtra("community") ?: "")
@@ -148,6 +152,7 @@ object OfferQueue {
         OfferAcceptanceContract.uuidOrNull(offer.opt("offer_id"))?.let { putExtra("offer_id", it) }
         OfferAcceptanceContract.generationOrNull(offer.opt("offer_generation"),
             OfferAcceptanceContract.uuidOrNull(offer.opt("offer_id")) ?: offer.optString("booking_request_id"))?.let { putExtra("offer_generation", it) }
+        offer.optString("offer_generation").toIntOrNull()?.takeIf { it > 0 }?.let { putExtra("offer_generation", it.toString()) }
         putExtra("booking_type", offer.optString("booking_type", "instant"))
         putExtra("customer_name", offer.optString("customer_name", "New Customer"))
         putExtra("community", offer.optString("community"))
@@ -174,7 +179,7 @@ object OfferQueue {
     fun isExpired(offer: JSONObject): Boolean {
         val now = System.currentTimeMillis() / 1000
         val expiresAt = offer.optLong("expires_at", 0L)
-        return expiresAt <= 0L || now >= expiresAt
+        return expiresAt <= 0L || (OfferTimer.knownRemaining(expiresAt, bookingIdOf(offer), offer.optString("booking_request_id"))?.let { it <= 0 } ?: (now >= expiresAt))
     }
 
     // ------------------------------------------------------------------- state
@@ -333,7 +338,7 @@ object OfferQueue {
             cancelNotification(ctx, bookingId)
             return EnqueueResult.REJECTED
         }
-        val items = read(ctx).filterNot { isExpired(it) }.toMutableList()
+        val items = read(ctx).filterNot { it.optLong("expires_at", 0) <= 0 || OfferTimer.knownRemaining(it.optLong("expires_at", 0), bookingIdOf(it), it.optString("booking_request_id")) == 0 }.toMutableList()
         if (items.any { keyOf(it) == key }) {
             Log.d(TAG, "↩️ duplicate offer ignored key=$key booking_id=$bookingId")
             return EnqueueResult.DUPLICATE
@@ -440,7 +445,7 @@ object OfferQueue {
                 cancelNotification(ctx, bookingIdOf(offer))
                 continue
             }
-            if (isExpired(offer)) {
+            if (offer.optLong("expires_at", 0) <= 0 || OfferTimer.knownRemaining(offer.optLong("expires_at", 0), bookingIdOf(offer), offer.optString("booking_request_id")) == 0) {
                 Log.d(TAG, "🗑️ discarding expired queued offer booking_id=${bookingIdOf(offer)}")
                 BackendSync.ackFailureAsync(
                     ctx.applicationContext,

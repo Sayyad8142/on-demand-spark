@@ -298,7 +298,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         serviceIntent.putExtra("booking_id", bookingId);
         if (bookingRequestId != null) serviceIntent.putExtra("booking_request_id", bookingRequestId);
         if (committedOfferId != null) serviceIntent.putExtra("offer_id", committedOfferId);
-        if (offerGeneration != null) serviceIntent.putExtra("offer_generation", offerGeneration);
+        if (data.get("offer_generation") != null) serviceIntent.putExtra("offer_generation", data.get("offer_generation"));
         if (ackToken != null) serviceIntent.putExtra("ack_token", ackToken);
         serviceIntent.putExtra("booking_type", bookingType != null ? bookingType : "instant");
         serviceIntent.putExtra("actionable", "true");
@@ -316,7 +316,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         serviceIntent.putExtra("ttl_seconds", ttlSeconds);
         serviceIntent.putExtra("delivery_retry", deliveryRetry);
 
-        if (expiresAtSec <= 0L) {
+        { // Every FCM offer needs an authenticated snapshot, even with a nonzero pushed expiry.
           // FCM runs off the UI thread. Fetch the own server row, never start a
           // new 60-second window; reconnect/app polling retries failed recovery.
           if (!OfferTimer.INSTANCE.recover(getApplicationContext(), serviceIntent)) {

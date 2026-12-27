@@ -17,7 +17,7 @@ import {
 import { classifyAcceptResult, canRetryAccept } from "@/lib/acceptOutcome";
 import { claimDeviceAcceptance, releaseDeviceAcceptance } from "@/lib/deviceAcceptLock";
 import { postBookingAlertFallback } from "@/lib/bookingAlertFallback";
-import { buildNativeOverlayPayload, isAlertExpired } from "@/lib/nativeOverlayPayload";
+import { buildNativeOverlayPayload } from "@/lib/nativeOverlayPayload";
 import { acceptMessage } from "@/lib/acceptMessage";
 import { displayText } from "@/i18n/display";
 
@@ -47,11 +47,9 @@ export function useUnifiedBookingAlerts(
   useEffect(() => {
     const unsub = onNewAlert((alert) => {
       console.log("🔔 [UnifiedAlerts] New alert from coordinator:", alert.bookingId);
-      // Never surface an offer whose server window already closed.
-      if (isAlertExpired(alert)) {
-        console.log("⏱️ [UnifiedAlerts] Offer already expired, not shown:", alert.bookingId);
-        return;
-      }
+      // Coordinator supplies a monotonic lease. Legacy direct listeners keep
+      // the previous expiry guard, never trusting a payload to bypass native validation.
+      if (alert.displayRemaining ? alert.displayRemaining() <= 0 : !canRetryAccept(alert.timeoutAt)) return;
       setPending(alert);
       // A listener receiving data does not prove the alert was visible.
 
@@ -63,7 +61,7 @@ export function useUnifiedBookingAlerts(
         ? (window as unknown as { Capacitor?: { Plugins?: { OverlayPlugin?: NativeOverlayTrigger } } })
             .Capacitor?.Plugins?.OverlayPlugin ?? null
         : null;
-      const bookingJson = buildNativeOverlayPayload(alert);
+      const bookingJson = buildNativeOverlayPayload(alert, 0);
       if (plugin?.showBookingOverlay && bookingJson) {
         console.log("🚀 Triggering native overlay from coordinator");
         Promise.resolve()
@@ -143,7 +141,7 @@ export function useUnifiedBookingAlerts(
 
     const bookingId = pending.bookingId;
     // Never extend an expired offer: once the server window has passed, close it.
-    if (!canRetryAccept(pending.timeoutAt)) {
+    if (!(pending.displayRemaining ? pending.displayRemaining() > 0 : canRetryAccept(pending.timeoutAt))) {
       invalidateOffer(bookingId, pending.bookingRequestId);
       dismissAlert(bookingId);
       setPending(null);
@@ -161,7 +159,7 @@ export function useUnifiedBookingAlerts(
     let message: string | undefined;
     let alreadyAccepted = false;
     try {
-      const result = await tryAccept(bookingId, workerId || undefined, pending.timeoutAt, pending.bookingRequestId);
+      const result = await tryAccept(bookingId, workerId || undefined, pending.timeoutAt, pending.bookingRequestId, pending.displayRemaining ? { remaining: pending.displayRemaining, generation: pending.diagnosticOfferGeneration } : undefined);
       outcome = classifyAcceptResult(result);
       message = result.error;
       alreadyAccepted = result.alreadyAccepted === true;
@@ -208,14 +206,14 @@ export function useUnifiedBookingAlerts(
     if (rejectingRef.current === pending.bookingId) return;
     rejectingRef.current = pending.bookingId;
     try {
-    if (!canRetryAccept(pending.timeoutAt)) {
+    if (!(pending.displayRemaining ? pending.displayRemaining() > 0 : canRetryAccept(pending.timeoutAt))) {
       retireOfferGeneration(pending.bookingId, pending.timeoutAt);
       setPending(null);
       toast({ title: "This offer has expired" });
       return;
     }
 
-    const result = await rejectBooking(pending.bookingId, undefined, pending.timeoutAt, pending.bookingRequestId);
+    const result = await rejectBooking(pending.bookingId, undefined, pending.timeoutAt, pending.bookingRequestId, pending.displayRemaining ? { remaining: pending.displayRemaining, generation: pending.diagnosticOfferGeneration } : undefined);
     if (result.success) {
       toast({ title: result.shouldNotify ? "Booking offered to next available workers" : "Booking rejected" });
     } else if (result.offerGone) {

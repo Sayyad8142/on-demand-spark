@@ -1,3 +1,4 @@
+import { verifyDisplayOffer } from "@/lib/verifiedDisplayOffer";
 import { Capacitor } from "@capacitor/core";
 
 /**
@@ -21,8 +22,9 @@ export async function postBookingAlertFallback(alert: {
   timeoutAt?: string;
 }): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
-  const expiresAt = Date.parse(alert.timeoutAt ?? '');
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
+  const checked = await verifyDisplayOffer(alert);
+  if (!checked || checked.remaining() <= 0) return false;
+  const expiresAt = Date.parse(checked.timeoutAt);
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     await LocalNotifications.schedule({

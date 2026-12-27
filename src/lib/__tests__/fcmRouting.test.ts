@@ -31,7 +31,8 @@ it('both actual FCM listeners preserve the same deadline and signed token withou
   for (const [offer] of state.process.mock.calls) expect(offer).toMatchObject({ bookingId: 'b', bookingRequestId: 'r', timeoutAt: new Date(data.expires_at).toISOString(), custName: 'Alice', priceInr: 200, ackToken: 'opaque-server-token' });
   vi.setSystemTime(new Date('2026-11-12T07:01:00Z'));
   await state.listeners.get('pushNotificationActionPerformed')?.({ notification: { data } });
-  expect(state.process).toHaveBeenCalledTimes(2);
+  // Expiry hints reach authoritative validation even when the phone clock says expired.
+  expect(state.process).toHaveBeenCalledTimes(3);
 });
 
 it('cancellation, reassignment and informational taps never enter the offer coordinator', async () => {

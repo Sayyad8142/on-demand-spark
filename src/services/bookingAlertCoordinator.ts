@@ -10,7 +10,7 @@ import { rememberOfferObservation } from "@/lib/offerObservation";
 
 import { supabase } from "@/integrations/supabase/client";
 import { offerGenerationKey } from "@/lib/offerGeneration";
-import { recoverOfferDeadline } from '@/lib/authoritativeOffer';
+import { verifyDisplayOffer } from '@/lib/verifiedDisplayOffer';
 import { wasOfferPresented, rememberOfferPresentation } from '@/lib/offerReplay';
 import {
   canShowWorkerBookingOffer,
@@ -42,6 +42,8 @@ export interface BookingAlert {
   deliveryRetry?: boolean;
   requestStatus?: string;
   timeoutAt?: string;
+  /** Memory-only server/monotonic display lease; never stored or sent to the backend. */
+  displayRemaining?: () => number;
   source: "fcm" | "realtime_bookings" | "realtime_requests" | "heartbeat" | "resume";
 }
 
@@ -178,15 +180,13 @@ export function invalidateOffer(bookingId: string, bookingRequestId?: string) {
 export async function processIncomingBooking(alert: BookingAlert): Promise<boolean> {
   const { bookingId } = alert;
   if (alert.requestStatus && !['pending', 'sent', 'queued'].includes(alert.requestStatus)) return false;
-  if (!alert.timeoutAt) {
-    const deadline = await recoverOfferDeadline(bookingId, alert.bookingRequestId);
-    if (!deadline) return false;
-    alert = { ...alert, timeoutAt: deadline };
-  }
+  const checked = await verifyDisplayOffer(alert);
+  if (!checked) return false; // No display/durable dedupe on an unknown result: polling can retry.
+  alert = { ...alert, timeoutAt: checked.timeoutAt, displayRemaining: checked.remaining, diagnosticOfferGeneration: checked.generation };
   rememberOfferObservation(alert.bookingRequestId, alert.diagnosticOfferGeneration, alert.timeoutAt);
   const generation = offerGenerationKey(alert);
   if (invalidatedBookingIds.has(bookingId) || acceptedByMeBookingIds.has(bookingId)) return false;
-  if (alert.timeoutAt && (!Number.isFinite(Date.parse(alert.timeoutAt)) || Date.parse(alert.timeoutAt) <= Date.now())) return false;
+  if (checked.remaining() <= 0) return false;
 
   // Phase 1C: remember the signed ack token so every later lifecycle ACK
   // (popup_shown / worker_seen / accept_tapped / ...) can echo it unchanged.
@@ -218,63 +218,12 @@ export async function processIncomingBooking(alert: BookingAlert): Promise<boole
     dismissAlert(bookingId);
   }
 
-  // Check staleness: verify booking is still pending and not already accepted
-  try {
-    const { data: booking } = await supabase
-      .from("bookings")
-      .select("status, worker_id, booking_type, scheduled_date, scheduled_time, prealert_sent")
-      .eq("id", bookingId)
-      .maybeSingle();
-
-    if (booking) {
-      alert.bookingType = alert.bookingType ?? booking.booking_type;
-      alert.scheduledDate = alert.scheduledDate ?? booking.scheduled_date ?? undefined;
-      alert.scheduledTime = alert.scheduledTime ?? booking.scheduled_time ?? undefined;
-      alert.prealertSent = alert.prealertSent ?? booking.prealert_sent ?? undefined;
-
-      if (!canShowWorkerBookingOffer(alert)) {
-        logScheduledOfferDecision(alert, sourceForLog[alert.source], false);
-        console.log(`🔕 [Coordinator] Scheduled offer hidden until prealert_sent=true: ${bookingId}`);
-        return false;
-      }
-
-      const hasActiveRequest = !!alert.bookingRequestId;
-      const earlyScheduledOffer = !hasActiveRequest && isBeforeScheduledDispatchWindow({
-        bookingId,
-        booking_type: alert.bookingType,
-        scheduled_date: alert.scheduledDate,
-        scheduled_time: alert.scheduledTime,
-        prealertSent: alert.prealertSent,
-        requestStatus: alert.requestStatus,
-      });
-
-      if (earlyScheduledOffer) {
-        logScheduledOfferDecision(alert, sourceForLog[alert.source], false);
-        console.log(`🔕 [Coordinator] Early scheduled offer blocked: ${bookingId}`);
-        return false;
-      }
-    }
-
-    if (booking && booking.status !== "pending") {
-      console.log(`🔕 [Coordinator] Stale: ${bookingId} status=${booking.status}`);
-      shownBookingIds.add(generation);
-      return false;
-    }
-
-    if (booking?.worker_id) {
-      console.log(`🔕 [Coordinator] Already assigned: ${bookingId}`);
-      shownBookingIds.add(generation);
-      return false;
-    }
-  } catch (e) {
-    // Network error — show anyway to avoid missing bookings
-    console.warn(`⚠️ [Coordinator] Staleness check failed, showing anyway`, e);
-  }
-
+  // The authenticated joined snapshot already checked pending booking, own
+  // request/generation, unassigned state and scheduled-open state in one read.
   // Mark as shown
   // Another receive path may have completed its checks while we awaited reads.
   if (shownBookingIds.has(generation) || currentAlert?.bookingId === bookingId || invalidatedBookingIds.has(bookingId)) return false;
-  if (alert.timeoutAt && Date.parse(alert.timeoutAt) <= Date.now()) return false;
+  if (checked.remaining() <= 0) return false;
   if (acceptingBookingIds.size > 0 && !acceptingBookingIds.has(bookingId)) return false;
   shownBookingIds.add(generation);
   rememberOfferPresentation(generation);

@@ -3,7 +3,10 @@ const recovery = vi.hoisted(() => vi.fn());
 const popup = vi.hoisted(() => vi.fn());
 const payoutReady = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/payoutBookingGate", () => ({ readPayoutReadyFromServer: payoutReady, payoutAllowsBookings: (v: unknown) => v === true }));
-vi.mock('@/lib/authoritativeOffer', () => ({ recoverOfferDeadline: recovery }));
+vi.mock('@/lib/verifiedDisplayOffer', () => ({ verifyDisplayOffer: async (a: { timeoutAt?: string; bookingId: string; bookingRequestId?: string }) => {
+  const timeoutAt = a.timeoutAt || await recovery(a.bookingId, a.bookingRequestId);
+  return timeoutAt && Date.parse(timeoutAt) > Date.now() ? { timeoutAt, remaining: () => Date.parse(timeoutAt) - Date.now() } : null;
+} }));
 vi.mock("@/integrations/supabase/client", () => {
   const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { status: "pending", worker_id: null } }) };
   return { supabase: { auth: { getUser: async () => ({ data: { user: null } }) }, from: () => q } };

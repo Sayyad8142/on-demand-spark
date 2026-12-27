@@ -34,7 +34,7 @@ class OwnOfferPreflightTest {
                     while (true) { val line=reader.readLine() ?: break; if (line.isEmpty()) break; val split=line.indexOf(':'); if(split>0)headers[line.substring(0,split).lowercase()]=line.substring(split+1).trim() }
                     calls.incrementAndGet(); assertEquals("GET",start[0]); assertEquals("Bearer synthetic-login",headers["authorization"])
                     val (code,raw) = reply(start[1]); val body=raw.toByteArray(Charsets.UTF_8)
-                    socket.getOutputStream().use { out -> out.write("HTTP/1.1 $code Test\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray()); out.write(body) }
+                    socket.getOutputStream().use { out -> out.write("HTTP/1.1 $code Test\r\nContent-Type: application/json\r\nDate: ${java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)}\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray()); out.write(body) }
                 }
             } catch (t: Throwable) { if (running.get()) failure.set(t) }
         }
@@ -46,7 +46,7 @@ class OwnOfferPreflightTest {
         serve({ path ->
             val uri=URI(path);assertEquals("/rest/v1/booking_requests",uri.path)
             assertTrue(uri.query.contains("id=eq.$request"));assertTrue(uri.query.contains("booking_id=eq.$booking"))
-            val row=JSONObject().put("id",request).put("status",status).put("timeout_at",Instant.ofEpochSecond(deadline).toString()).put("offer_generation",3)
+            val row=JSONObject().put("id",request).put("status",status).put("timeout_at",Instant.ofEpochSecond(deadline).toString()).put("offer_generation",3).put("booking_id",booking).put("bookings",JSONObject().put("id",booking).put("status","pending").put("worker_id",JSONObject.NULL).put("booking_type","instant"))
             code to "[$row]"
         },check)
     }

@@ -1,0 +1,92 @@
+[
+  {
+    "path": "src/components/WorkerUpdateScreen.tsx",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "8486288780657a0087bf048ec5469cff76e2e60dd35d2987c9636d3be363379d"
+  },
+  {
+    "path": "src/lib/updateRuntime.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "15883fa79722a7f2b066abec90815668f8646c2e46600391de5f57c421cf3a83"
+  },
+  {
+    "path": "src/App.tsx",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "9ebc7b355ed79699642720284555932dc677da76eac538fd9a23ce472ce34cf9"
+  },
+  {
+    "path": "src/lib/customerCancellation.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "5b7d8bf48f3242aa17e5e6ec22cf411c9d12476606043dbfccbb56f4095486b2"
+  },
+  {
+    "path": "android/app/src/main/AndroidManifest.xml",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "f8e09aad7d37a00580ff5fe7d25f694f728c9da51c3b2a10d73c8655a4361b6a"
+  },
+  {
+    "path": "android/app/build.gradle",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "f754fd083c46b3f990696d863f34916e3e8e5b8a48e918c3ff9939ffb6e8f61f"
+  },
+  {
+    "path": "src/config/version.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "7045aeabe1b6e451e708a40c8af036a19fb5c412bab2a5da642a439e6de03923"
+  },
+  {
+    "path": "src/lib/startOtp.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "87910c119ca5eee9dd63e14fcd5ae3ba1d8fc596b39a8fc1cfb989e12844c7cd"
+  },
+  {
+    "path": "src/lib/otpV2.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "62f24481547dc05dae3439f28631ddecc52d7122fd57b57f1cef72b13e49db74"
+  },
+  {
+    "path": "src/lib/otpCompletionFlow.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "fc785a7e31d061b126e220dba04cb261c4566b9d6660efa57cc1ed80664eb47a"
+  },
+  {
+    "path": "src/lib/payoutV2Status.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "89a04167dcc15032b5d4d41f2333ebca2a17f8e8e7f4a383b14019ea787480d3"
+  },
+  {
+    "path": "src/lib/earningSummary.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "103a6ae669920c785e92100e312b8c9d1ef2a78cce45b73142d75717dfc30e88"
+  },
+  {
+    "path": "src/lib/workerEarnedTotals.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "768d86734421f04a6cadb3a1c0b281dbab745b986f6c72016858294bf0712c50"
+  },
+  {
+    "path": "src/lib/capacitorStorage.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "d76d90d2d2c5fd3c7dec75848097a3a12b9cf75718d3136acb47c3c46a2c71a4"
+  },
+  {
+    "path": "src/contexts/AuthContext.tsx",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "3d30178726287109cd75c4c8543a043e22aa2ba83936645fb3179e225b482320"
+  },
+  {
+    "path": "src/pages/ForceUpdateScreen.tsx",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "25dbdde90d029486ad112cbff183417db968bcf26f07f414ca079c0ac63ceec1"
+  },
+  {
+    "path": "src/hooks/useUpdateDecision.ts",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "965c92ededbe12a06705512b4d2afab2a1d07a132c9be1226ea0ceaae6d08759"
+  },
+  {
+    "path": "android/app/src/main/java/app/didisnow/worker/MandatoryUpdateGate.kt",
+    "unchanged_from_ad3ed79d": true,
+    "sha256": "cfc521cc9ec32d0131e991fdbacede3110a43221e50a04503945d9277a1570d6"
+  }
+]

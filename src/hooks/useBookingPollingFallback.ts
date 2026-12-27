@@ -83,7 +83,7 @@ export function useBookingPollingFallback(workerId: string | undefined | null, i
         console.log(`[Polling] Found ${items.length} pending booking(s) via fallback`);
         for (const item of items) {
           // Never show expired or server-recovered (timed-out) offers as new.
-          if (!isFreshOffer(item)) {
+          if (item.recovered === true || !["pending", "sent", "queued"].includes(item.status)) {
             console.log("[Polling] Skipping expired/recovered offer", item.booking_id);
             continue;
           }

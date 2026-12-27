@@ -31,11 +31,7 @@ export function useBookingRequestsRealtime(
             return;
           }
 
-          // Check if already timed out
-          if (req.timeout_at && new Date(req.timeout_at) < new Date()) {
-            console.log("📡 [BookingRequests] Already timed out, skipping");
-            return;
-          }
+          // The coordinator validates expiry against server time, not this phone clock.
 
           // Fetch booking details
           const { data: booking } = await supabase

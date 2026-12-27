@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const schedule = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/verifiedDisplayOffer', () => ({ verifyDisplayOffer: async (a: { timeoutAt?: string }) => a.timeoutAt && Date.parse(a.timeoutAt) > Date.now() ? { timeoutAt: a.timeoutAt, remaining: () => Date.parse(a.timeoutAt!) - Date.now() } : null }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { schedule } }));
 import { postBookingAlertFallback } from '../bookingAlertFallback';

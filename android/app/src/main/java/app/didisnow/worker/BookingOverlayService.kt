@@ -65,6 +65,7 @@ class BookingOverlayService : Service() {
     private var currentAckToken: String? = null
     // Authoritative offer countdown (seconds) resolved from the FCM payload.
     private var offerSecondsLeft: Int = OfferTimer.DEFAULT_TTL_SECONDS
+    private var displayedOfferGeneration: Int? = null
     private var offerDeadline: Long = 0L
     
     // Track the startId so we can call stopSelfResult() with it
@@ -135,9 +136,9 @@ class BookingOverlayService : Service() {
         startIdForStop = startId
 
         val mode = intent?.getStringExtra("mode") ?: "show"
-        if (mode == "show" && intent != null) OfferQueue.preserveLiveIntent(applicationContext, intent)
+        // Persist only after authenticated validation; queued hints cannot replace server state.
 
-        if (mode == "show" && intent != null && intent.getLongExtra("expires_at", 0L) <= 0L) {
+        if (mode == "show" && intent != null && !OfferTimer.verified(intent)) {
             serviceScope.launch {
                 val recovered = withContext(Dispatchers.IO) { OfferTimer.recover(applicationContext, intent) }
                 if (recovered) onStartCommand(intent, flags, startId)
@@ -232,8 +233,9 @@ class BookingOverlayService : Service() {
                     val flatNo = intent?.getStringExtra("flat_no") ?: ""
                     val buildingName = (intent?.getStringExtra("building_name") ?: "").trim()
                     val price = intent?.getIntExtra("price_inr", 0) ?: 0
+                    displayedOfferGeneration = intent.getStringExtra("offer_generation")?.toIntOrNull()
                     offerDeadline = OfferTimer.deadlineFrom(intent)
-                    offerSecondsLeft = OfferTimer.remainingUntil(offerDeadline)
+                    offerSecondsLeft = OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId)
                     
                     // Try to get access token from Intent first (passed from web)
                     var accessToken = intent?.getStringExtra("ACCESS_TOKEN")
@@ -532,13 +534,13 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
         // Prepare countdown handler (will start after view is added)
         val countdownText = overlayView?.findViewById<TextView>(R.id.countdown)
         val countdownCircle = overlayView?.findViewById<android.widget.ProgressBar>(R.id.countdownCircle)
-        var secondsLeft = OfferTimer.remainingUntil(offerDeadline)
+        var secondsLeft = OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId)
         val totalSeconds = maxOf(secondsLeft, OfferTimer.DEFAULT_TTL_SECONDS)
         countdownCircle?.max = totalSeconds
         countdownHandler = Handler(mainLooper)
         countdownRunnable = object : Runnable {
             override fun run() {
-                secondsLeft = OfferTimer.remainingUntil(offerDeadline)
+                secondsLeft = OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId)
                 if (isShuttingDown || overlayView == null) {
                     android.util.Log.d("BookingOverlay", "🧹 Countdown cancelled - service shutting down")
                     return
@@ -585,7 +587,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 return@setOnClickListener
             }
             
-            if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
+            if ((isShuttingDown || OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId) <= 0)) {
                 finishAndStop("offer_expired_before_accept")
                 return@setOnClickListener
             }
@@ -676,7 +678,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     // Retryable failure while the offer window is still open:
                     // keep the pop-up, re-enable the buttons and resume the
                     // countdown from the real remaining time (never extended).
-                    val remaining = OfferTimer.remainingUntil(offerDeadline)
+                    val remaining = OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId)
                     if (retryable && remaining > 0 && !isShuttingDown && overlayView != null &&
                         !OfferQueue.isTaken(applicationContext, bookingId)) {
                         secondsLeft = remaining
@@ -733,7 +735,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 android.util.Log.d("BookingOverlay", "⚠️ Reject ignored - overlay view null")
                 return@setOnClickListener
             }
-            if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
+            if ((isShuttingDown || OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId) <= 0)) {
                 finishAndStop("offer_expired_before_reject")
                 return@setOnClickListener
             }
@@ -813,7 +815,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 override fun onDraw() {
                     val view = overlayView ?: return
                     if (!acked && AlertPresentationRules.mayAcknowledge(view.isAttachedToWindow,
-                            view.isShown, true, isShuttingDown, OfferTimer.remainingUntil(offerDeadline))) {
+                            view.isShown, true, isShuttingDown, OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId))) {
                         acked = true
                         view.post { if (!isShuttingDown && view.isShown) {
                             NotificationDiagnostics.record(applicationContext, "popup_displayed", bookingId, currentBookingRequestId, "visible", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
@@ -1184,10 +1186,10 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_ANON_KEY)) {
                     throw IllegalStateException(MandatoryUpdateGate.message(applicationContext))
                 }
-                if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
+                if ((isShuttingDown || OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId) <= 0)) {
                     throw IllegalStateException("Server rejected: offer-expired")
                 }
-                val checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline)
+                val checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline, displayedOfferGeneration)
                 // A read may shorten the timer, never extend the original alert.
                 offerDeadline = minOf(offerDeadline, checked.deadline)
                 val v2Id = checked.identity
@@ -1206,7 +1208,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     val jsonPayload = OfferV2.payload(bookingId, v2Id)
                     connection.outputStream.use { os ->
                         if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
-                        if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
+                        if ((isShuttingDown || OfferTimer.remainingUntil(offerDeadline, currentBookingId, currentBookingRequestId) <= 0)) {
                             throw IllegalStateException("Server rejected: offer-expired")
                         }
                         os.write(jsonPayload.toByteArray())
@@ -1350,7 +1352,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
      */
     /** POST reject_booking_offer; returns (httpCode, body). Never throws on HTTP errors. */
     private fun postRejectOffer(bookingId: String, jwt: String): Pair<Int, String> {
-        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline) }
+        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline, displayedOfferGeneration) }
             catch (e: OfferV2.OlderGeneration) { return 200 to """{"success":false,"confirmed":false,"error":"offer-closed"}""" }
         val conn = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.REJECT_RPC else "reject_booking_offer"}").openConnection() as HttpURLConnection
         return try {

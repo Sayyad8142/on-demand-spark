@@ -28,6 +28,14 @@ describe('P0 acceptance request and recovery', () => {
     expect(s.reads.filter(t=>t==='workers')).toHaveLength(0);
     expect(s.reads.filter(t=>t==='bookings')).toHaveLength(0);
   });
+  it('server-monotonic foreground lease survives a wrong phone clock but cannot accept expired or replaced generations', async () => {
+    const original = new Date(Date.now() - 5 * 60_000).toISOString();
+    s.offer.timeout_at = original;
+    expect((await tryAccept('b', undefined, original, request, { remaining: () => 20_000, generation: 1 })).success).toBe(true);
+    expect((await tryAccept('b', undefined, original, request, { remaining: () => 0, generation: 1 })).error).toBe('offer-expired');
+    expect((await tryAccept('b', undefined, original, request, { remaining: () => 20_000, generation: 2 })).error).toBe('offer-closed');
+    expect(s.rpc).toHaveBeenCalledTimes(1);
+  });
   it('recovers a committed assignment instead of posting another Accept from a closed own row', async () => {
     s.offer.status='accepted'; s.assigned={ id:'b', worker_id:'worker', status:'assigned' };
     expect(await tryAccept('b', undefined, s.offer.timeout_at, request)).toEqual({success:true,alreadyAccepted:true});

@@ -27,11 +27,11 @@ export function fcmOfferDeadline(data: Record<string, unknown>): string | undefi
 }
 
 /** Shared foreground/tap contract; other message types cannot become offers. */
-export function parseFcmOffer(data: Record<string, unknown>, now = Date.now()): BookingAlert | null {
+export function parseFcmOffer(data: Record<string, unknown>, now = Date.now(), serverValidationPending = false): BookingAlert | null {
   if (!isBookingAlertMessage(data) || String(data.actionable ?? 'true').toLowerCase() === 'false') return null;
   const bookingId = text(data.bookingId, data.booking_id);
   const timeoutAt = fcmOfferDeadline(data);
-  if (!bookingId || !timeoutAt || Date.parse(timeoutAt) <= now) return null;
+  if (!bookingId || !timeoutAt || (!serverValidationPending && Date.parse(timeoutAt) <= now)) return null;
   const rawPrice = text(data.price_inr, data.priceInr, data.price) ?? String(data.price_inr ?? data.priceInr ?? data.price ?? 0);
   const price = Number(rawPrice.replace(/[₹,\s]/g, ''));
   return {

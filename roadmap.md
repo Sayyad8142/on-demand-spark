@@ -1,3 +1,11 @@
+# P0 Phase 3 — Android release certification
+- [x] Review Admin 43b1f405 consolidated package; confirm native nonzero FCM expiry bypass and existing signing workflow.
+- [x] Add authenticated exact offer/booking/generation validation and conservative server-time monotonic countdown across native and foreground paths.
+- [ ] Complete automated Worker and native verification; document source preservation and final readiness.
+- [ ] Staging physical APK and phone acceptance — need approved staging URL/key/Firebase, synthetic accounts, safeguards and device.
+- [ ] Production signed APK/AAB and upgrade certification — need original key, Play account correction, maximum uploaded code and installed certificate.
+- [ ] Coordinated Admin production installation/release — separately approved; no Worker deployment or SQL.
+
 # P0 Phase 2 — final Worker acceptance / APK preparation
 - [x] Continue 54ad7b6d; compare Admin d6de43ce read-only; retain countdown/UI and server-owned expiry.
 - [x] Remove redundant worker lookup before valid Accept; prefer additive Admin refusal codes; suppress unknown/expired recovered FCM offers.

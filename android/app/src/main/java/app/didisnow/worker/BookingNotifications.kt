@@ -31,6 +31,13 @@ object BookingNotifications {
     }
 
     @JvmStatic fun post(ctx: Context, bookingId: String?, source: Intent?): Boolean {
+        if (source != null && !OfferTimer.verified(source)) {
+            // Tray posting may be called on main by a foreground plugin. Never block it.
+            Thread {
+                if (OfferTimer.recover(ctx.applicationContext, source)) post(ctx.applicationContext, bookingId, source)
+            }.start()
+            return false
+        }
         ensureChannel(ctx)
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         val seconds = source?.let { OfferTimer.remainingSecondsFrom(it) }

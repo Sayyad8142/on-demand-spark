@@ -80,7 +80,7 @@ export async function initFCM() {
         ackBookingDelivery({ bookingId, bookingRequestId, ackToken, clientEventAt, offerGeneration: numericOfferGeneration(data.offer_generation), timeoutAt: fcmOfferDeadline(data), event: 'push_received' })
       ).catch(() => {});
     }
-    const offer = parseFcmOffer(data);
+    const offer = parseFcmOffer(data, Date.now(), true); // Coordinator, not the phone clock, authorizes display.
     if (!offer) {
       if (bookingId && isBookingAlertMessage(data)
         && String(data.actionable ?? 'true').toLowerCase() !== 'false' && !fcmOfferDeadline(data)) {

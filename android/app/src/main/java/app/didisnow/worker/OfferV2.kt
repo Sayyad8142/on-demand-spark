@@ -25,17 +25,18 @@ object OfferV2 {
 
     /** Pure: identity from a booking_requests row, or null. Throws OlderGeneration for a stale tap. */
     @JvmStatic
-    fun fromRow(row: JSONObject?, tappedDeadlineSec: Long): Identity? {
+    fun fromRow(row: JSONObject?, tappedDeadlineSec: Long, expectedGeneration: Int? = null): Identity? {
         if (!ENABLED || row == null) return null
         val serverSec = parseSec(row.optString("timeout_at", ""))
         if (tappedDeadlineSec > 0 && serverSec > 0 && serverSec - tappedDeadlineSec > 1) throw OlderGeneration()
         val id = OfferAcceptanceContract.uuidOrNull(row.opt("id")) ?: return null
         val gen = row.opt("offer_generation")
         val g = if (gen is Int) gen else if (gen is Long && gen in 1..Int.MAX_VALUE) gen.toInt() else return null
+        if (expectedGeneration != null && expectedGeneration != g) throw OlderGeneration()
         return if (g >= 1) Identity(id, g) else null
     }
 
-    fun lookup(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String?, tappedDeadlineSec: Long): Identity? {
+    fun lookup(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String?, tappedDeadlineSec: Long, expectedGeneration: Int? = null): Identity? {
         if (!ENABLED || OfferAcceptanceContract.uuidOrNull(bookingId) == null) return null
         val enc = { v: String -> URLEncoder.encode(v, "UTF-8") }
         var q = "booking_id=eq.${enc(bookingId)}&select=id,timeout_at,offer_generation&order=created_at.desc&limit=1"
@@ -52,7 +53,9 @@ object OfferV2 {
             } finally { c.disconnect() }
         } catch (e: Exception) { return null }
         val row = try { JSONArray(body).optJSONObject(0) } catch (e: Exception) { null }
-        return fromRow(row, tappedDeadlineSec)
+        val identity = fromRow(row, tappedDeadlineSec)
+        if (expectedGeneration != null && identity?.generation != expectedGeneration) throw OlderGeneration()
+        return identity
     }
 
     @JvmStatic

@@ -1,0 +1,278 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+
+> Configure project :capacitor-cordova-android-plugins
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+
+> Task :app:verifyWorkerWebAssets
+[verify-android-permission-bundle] OK: notification/approval/OTP markers present and Android matches the current production dist.
+
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :capacitor-android:preBuild UP-TO-DATE
+> Task :capacitor-android:preDebugBuild UP-TO-DATE
+> Task :capacitor-android:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-app:preBuild UP-TO-DATE
+> Task :capacitor-app:preDebugBuild UP-TO-DATE
+> Task :capacitor-app:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-community-text-to-speech:preBuild UP-TO-DATE
+> Task :capacitor-community-text-to-speech:preDebugBuild UP-TO-DATE
+> Task :capacitor-community-text-to-speech:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-device:preBuild UP-TO-DATE
+> Task :capacitor-device:preDebugBuild UP-TO-DATE
+> Task :capacitor-device:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-filesystem:preBuild UP-TO-DATE
+> Task :capacitor-filesystem:preDebugBuild UP-TO-DATE
+> Task :capacitor-filesystem:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-geolocation:preBuild UP-TO-DATE
+> Task :capacitor-geolocation:preDebugBuild UP-TO-DATE
+> Task :capacitor-geolocation:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-local-notifications:preBuild UP-TO-DATE
+> Task :capacitor-local-notifications:preDebugBuild UP-TO-DATE
+> Task :capacitor-local-notifications:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-preferences:preBuild UP-TO-DATE
+> Task :capacitor-preferences:preDebugBuild UP-TO-DATE
+> Task :capacitor-preferences:writeDebugAarMetadata UP-TO-DATE
+> Task :capacitor-push-notifications:preBuild UP-TO-DATE
+> Task :capacitor-push-notifications:preDebugBuild UP-TO-DATE
+> Task :capacitor-push-notifications:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :capacitor-android:generateDebugResValues UP-TO-DATE
+> Task :capacitor-android:generateDebugResources UP-TO-DATE
+> Task :capacitor-android:packageDebugResources UP-TO-DATE
+> Task :capacitor-app:generateDebugResValues UP-TO-DATE
+> Task :capacitor-app:generateDebugResources UP-TO-DATE
+> Task :capacitor-app:packageDebugResources UP-TO-DATE
+> Task :capacitor-community-text-to-speech:generateDebugResValues UP-TO-DATE
+> Task :capacitor-community-text-to-speech:generateDebugResources UP-TO-DATE
+> Task :capacitor-community-text-to-speech:packageDebugResources UP-TO-DATE
+> Task :capacitor-device:generateDebugResValues UP-TO-DATE
+> Task :capacitor-device:generateDebugResources UP-TO-DATE
+> Task :capacitor-device:packageDebugResources UP-TO-DATE
+> Task :capacitor-filesystem:generateDebugResValues UP-TO-DATE
+> Task :capacitor-filesystem:generateDebugResources UP-TO-DATE
+> Task :capacitor-filesystem:packageDebugResources UP-TO-DATE
+> Task :capacitor-geolocation:generateDebugResValues UP-TO-DATE
+> Task :capacitor-geolocation:generateDebugResources UP-TO-DATE
+> Task :capacitor-geolocation:packageDebugResources UP-TO-DATE
+> Task :capacitor-local-notifications:generateDebugResValues UP-TO-DATE
+> Task :capacitor-local-notifications:generateDebugResources UP-TO-DATE
+> Task :capacitor-local-notifications:packageDebugResources UP-TO-DATE
+> Task :capacitor-preferences:generateDebugResValues UP-TO-DATE
+> Task :capacitor-preferences:generateDebugResources UP-TO-DATE
+> Task :capacitor-preferences:packageDebugResources UP-TO-DATE
+> Task :capacitor-push-notifications:generateDebugResValues UP-TO-DATE
+> Task :capacitor-push-notifications:generateDebugResources UP-TO-DATE
+> Task :capacitor-push-notifications:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-android:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-android:processDebugManifest UP-TO-DATE
+> Task :capacitor-app:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-app:processDebugManifest UP-TO-DATE
+> Task :capacitor-community-text-to-speech:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-community-text-to-speech:processDebugManifest UP-TO-DATE
+> Task :capacitor-device:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-device:processDebugManifest UP-TO-DATE
+> Task :capacitor-filesystem:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-filesystem:processDebugManifest UP-TO-DATE
+> Task :capacitor-geolocation:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-geolocation:processDebugManifest UP-TO-DATE
+> Task :capacitor-local-notifications:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-local-notifications:processDebugManifest UP-TO-DATE
+> Task :capacitor-preferences:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-preferences:processDebugManifest UP-TO-DATE
+> Task :capacitor-push-notifications:extractDeepLinksDebug UP-TO-DATE
+> Task :capacitor-push-notifications:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :capacitor-android:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-android:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-android:generateDebugRFile UP-TO-DATE
+> Task :capacitor-app:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-app:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-app:generateDebugRFile UP-TO-DATE
+> Task :capacitor-community-text-to-speech:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-community-text-to-speech:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-community-text-to-speech:generateDebugRFile UP-TO-DATE
+> Task :capacitor-device:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-device:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-device:generateDebugRFile UP-TO-DATE
+> Task :capacitor-filesystem:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-filesystem:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-filesystem:generateDebugRFile UP-TO-DATE
+> Task :capacitor-geolocation:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-geolocation:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-geolocation:generateDebugRFile UP-TO-DATE
+> Task :capacitor-local-notifications:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-local-notifications:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-local-notifications:generateDebugRFile UP-TO-DATE
+> Task :capacitor-preferences:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-preferences:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-preferences:generateDebugRFile UP-TO-DATE
+> Task :capacitor-push-notifications:compileDebugLibraryResources UP-TO-DATE
+> Task :capacitor-push-notifications:parseDebugLocalResources UP-TO-DATE
+> Task :capacitor-push-notifications:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :capacitor-android:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-android:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-android:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-app:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-app:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-community-text-to-speech:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-community-text-to-speech:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-community-text-to-speech:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-device:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-device:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-device:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-filesystem:checkKotlinGradlePluginConfigurationErrors
+> Task :capacitor-filesystem:compileDebugKotlin UP-TO-DATE
+> Task :capacitor-filesystem:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-filesystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :capacitor-filesystem:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-geolocation:checkKotlinGradlePluginConfigurationErrors
+> Task :capacitor-geolocation:compileDebugKotlin UP-TO-DATE
+> Task :capacitor-geolocation:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-geolocation:compileDebugJavaWithJavac NO-SOURCE
+> Task :capacitor-geolocation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-local-notifications:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-local-notifications:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-local-notifications:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-preferences:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-preferences:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-preferences:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :capacitor-push-notifications:javaPreCompileDebug UP-TO-DATE
+> Task :capacitor-push-notifications:compileDebugJavaWithJavac UP-TO-DATE
+> Task :capacitor-push-notifications:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:preDebugUnitTestBuild
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :capacitor-android:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-android:compileDebugShaders NO-SOURCE
+> Task :capacitor-android:generateDebugAssets UP-TO-DATE
+> Task :capacitor-android:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-app:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-app:compileDebugShaders NO-SOURCE
+> Task :capacitor-app:generateDebugAssets UP-TO-DATE
+> Task :capacitor-app:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-community-text-to-speech:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-community-text-to-speech:compileDebugShaders NO-SOURCE
+> Task :capacitor-community-text-to-speech:generateDebugAssets UP-TO-DATE
+> Task :capacitor-community-text-to-speech:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-device:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-device:compileDebugShaders NO-SOURCE
+> Task :capacitor-device:generateDebugAssets UP-TO-DATE
+> Task :capacitor-device:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-filesystem:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-filesystem:compileDebugShaders NO-SOURCE
+> Task :capacitor-filesystem:generateDebugAssets UP-TO-DATE
+> Task :capacitor-filesystem:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-geolocation:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-geolocation:compileDebugShaders NO-SOURCE
+> Task :capacitor-geolocation:generateDebugAssets UP-TO-DATE
+> Task :capacitor-geolocation:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-local-notifications:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-local-notifications:compileDebugShaders NO-SOURCE
+> Task :capacitor-local-notifications:generateDebugAssets UP-TO-DATE
+> Task :capacitor-local-notifications:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-preferences:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-preferences:compileDebugShaders NO-SOURCE
+> Task :capacitor-preferences:generateDebugAssets UP-TO-DATE
+> Task :capacitor-preferences:mergeDebugAssets UP-TO-DATE
+> Task :capacitor-push-notifications:mergeDebugShaders UP-TO-DATE
+> Task :capacitor-push-notifications:compileDebugShaders NO-SOURCE
+> Task :capacitor-push-notifications:generateDebugAssets UP-TO-DATE
+> Task :capacitor-push-notifications:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :capacitor-android:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-android:processDebugJavaRes NO-SOURCE
+> Task :capacitor-app:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-app:processDebugJavaRes NO-SOURCE
+> Task :capacitor-community-text-to-speech:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-community-text-to-speech:processDebugJavaRes NO-SOURCE
+> Task :capacitor-device:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-device:processDebugJavaRes NO-SOURCE
+> Task :capacitor-filesystem:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-filesystem:processDebugJavaRes UP-TO-DATE
+> Task :capacitor-geolocation:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-geolocation:processDebugJavaRes UP-TO-DATE
+> Task :capacitor-local-notifications:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-local-notifications:processDebugJavaRes NO-SOURCE
+> Task :capacitor-preferences:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-preferences:processDebugJavaRes NO-SOURCE
+> Task :capacitor-push-notifications:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :capacitor-push-notifications:processDebugJavaRes NO-SOURCE
+
+> Task :app:compileDebugKotlin
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:87:48 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:156:40 'FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:157:40 'FLAG_TURN_SCREEN_ON: Int' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:158:40 'FLAG_DISMISS_KEYGUARD: Int' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:376:30 The corresponding parameter in the supertype 'AppCompatActivity' is named 'intent'. This may cause problems when calling this function with named arguments.
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:519:48 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt:585:49 'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:26:47 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:87:9 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:226:45 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:227:45 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:228:46 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:229:47 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:230:42 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:231:43 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:232:45 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:233:40 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:234:47 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:235:39 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:241:45 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:302:31 Unnecessary safe call on a non-null receiver of type Intent?
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:480:48 'FLAG_TURN_SCREEN_ON: Int' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:481:48 'FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:675:21 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:796:21 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:1255:29 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:1285:25 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:1463:13 'stopForeground(Boolean): Unit' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:1555:49 'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt:1633:9 'LocalBroadcastManager' is deprecated. Deprecated in Java
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/OfferTimer.kt:63:51 Parameter 'sentAtEpochSec' is never used
+w: file:///tmp/p0-phase2-android-stage/android/app/src/main/java/app/didisnow/worker/OfferTimer.kt:63:73 Parameter 'ttlSeconds' is never used
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+[Incubating] Problems report is available at: file:///tmp/p0-phase2-android-stage/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 33s
+171 actionable tasks: 11 executed, 160 up-to-date

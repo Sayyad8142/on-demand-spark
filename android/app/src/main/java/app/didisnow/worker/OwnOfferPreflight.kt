@@ -37,10 +37,12 @@ object OwnOfferPreflight {
         return snapshot(base, apiKey, jwt, bookingId, requestId).deadline
     }
 
-    data class Snapshot(val deadline: Long, val identity: OfferV2.Identity?)
+    data class Snapshot(val deadline: Long, val identity: OfferV2.Identity?, val remainingMillis: Long = 0, val checkedElapsed: Long = android.os.SystemClock.elapsedRealtime())
 
     /** One JWT-authenticated, RLS-scoped read: the same row supplies expiry and generation. */
-    fun snapshot(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String? = null, tappedDeadline: Long = 0): Snapshot {
+    fun snapshot(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String? = null, tappedDeadline: Long = 0, expectedGeneration: Int? = null): Snapshot {
+        val started = android.os.SystemClock.elapsedRealtime()
+        var serverMillis = 0L
         fun read(path: String): String {
             val connection = URL("$base$path").openConnection() as HttpURLConnection
             try {
@@ -52,6 +54,7 @@ object OwnOfferPreflight {
                 val code = connection.responseCode
                 if (code == 401 || code == 403) throw IllegalStateException("Session expired. Please log in again.")
                 if (code !in 200..299) throw IllegalStateException("Network problem checking offer")
+                serverMillis = connection.getHeaderFieldDate("Date", 0L)
                 return connection.inputStream.bufferedReader().use { it.readText() }
             } finally { connection.disconnect() }
         }
@@ -60,15 +63,26 @@ object OwnOfferPreflight {
         // restricts rows to workers.user_id=auth.uid(). No supplied worker ID.
         if (OfferAcceptanceContract.FAVORITE_V1_STATUS_ENABLED) return Snapshot(favoriteV1(base, apiKey, jwt, bookingId, requestId), null)
         val requestFilter = requestId?.takeIf { it.isNotBlank() }?.let { "&id=eq.${encoded(it)}" } ?: ""
-        val offers = JSONArray(read("/rest/v1/booking_requests?select=id,status,timeout_at,offer_generation&booking_id=eq.${encoded(bookingId)}$requestFilter&limit=2"))
+        val offers = JSONArray(read("/rest/v1/booking_requests?select=id,booking_id,status,timeout_at,offer_generation,bookings!inner(id,status,worker_id,booking_type,prealert_sent)&booking_id=eq.${encoded(bookingId)}$requestFilter&limit=2"))
         if (offers.length() != 1) throw IllegalStateException("not-offered")
         val offer = offers.getJSONObject(0)
         val status = offer.optString("status")
         if (status !in setOf("pending", "sent", "queued")) throw IllegalStateException("not-offered")
         val at = try { Instant.parse(offer.optString("timeout_at")).epochSecond }
             catch (_: Exception) { throw IllegalStateException("Unable to check offer. Please retry.") }
-        if (!OfferAcceptRules.active(status, at, System.currentTimeMillis() / 1000)) throw IllegalStateException("offer-expired")
-        return Snapshot(at, OfferV2.fromRow(offer, tappedDeadline))
+        val booking = offer.optJSONObject("bookings") ?: throw IllegalStateException("not-offered")
+        if (offer.optString("booking_id") != bookingId || booking.optString("id") != bookingId) throw IllegalStateException("not-offered")
+        if (booking.optString("status") != "pending" || !booking.isNull("worker_id")) throw IllegalStateException("offer-closed")
+        if (booking.optString("booking_type") == "scheduled" && !booking.optBoolean("prealert_sent", false)) throw IllegalStateException("Scheduled booking is not open for acceptance yet.")
+        val identity = OfferV2.fromRow(offer, tappedDeadline) ?: throw IllegalStateException("not-offered")
+        if (expectedGeneration != null && expectedGeneration != identity.generation) throw OfferV2.OlderGeneration()
+        if (requestId != null && identity.requestId != requestId) throw IllegalStateException("not-offered")
+        val checked = android.os.SystemClock.elapsedRealtime()
+        // HTTPS response Date is server time, not a push timestamp. Subtract the
+        // entire request duration and Date's second precision: never extend expiry.
+        val remaining = AuthoritativeOfferClock.remaining(at * 1000, serverMillis, started, checked)
+        if (remaining <= 0) throw IllegalStateException("offer-expired")
+        return Snapshot(at, identity, remaining, checked)
     }
 
     /** favorite-v1 status read: only the booking id is sent; identity comes from the JWT. No legacy fallback. */

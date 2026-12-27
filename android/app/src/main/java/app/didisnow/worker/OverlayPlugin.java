@@ -227,6 +227,32 @@ public class OverlayPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void verifyBookingOffer(PluginCall call) {
+        final Context ctx = getContext().getApplicationContext();
+        final long epoch = NativeAccountLifetime.capture();
+        new Thread(() -> {
+            try {
+                Intent offer = new Intent().putExtra("booking_id", call.getString("bookingId", ""))
+                    .putExtra("booking_request_id", call.getString("bookingRequestId", ""));
+                String generation = call.getString("generation", "");
+                if (!generation.isEmpty()) offer.putExtra("offer_generation", generation);
+                String offerId = call.getString("offerId", "");
+                if (!offerId.isEmpty()) offer.putExtra("offer_id", offerId);
+                boolean valid = OfferTimer.INSTANCE.recover(ctx, offer) && NativeAccountLifetime.current(epoch);
+                JSObject result = new JSObject().put("valid", valid);
+                if (valid) {
+                    result.put("expiresAt", offer.getLongExtra("expires_at", 0L));
+                    result.put("generation", offer.getStringExtra("offer_generation"));
+                    result.put("remainingMillis", OfferTimer.INSTANCE.remainingSecondsFrom(offer) * 1000L);
+                }
+                call.resolve(result);
+            } catch (Exception ignored) {
+                call.resolve(new JSObject().put("valid", false));
+            }
+        }).start();
+    }
+
+    @PluginMethod
     public void showBookingOverlay(PluginCall call) {
         try {
             String bookingJson = call.getString("booking", "{}");
@@ -254,6 +280,8 @@ public class OverlayPlugin extends Plugin {
             String generation = OfferAcceptanceContract.generationOrNull(b.opt("offer_generation"), committedId != null ? committedId : reqId);
             if (committedId != null) intent.putExtra("offer_id", committedId);
             if (generation != null) intent.putExtra("offer_generation", generation);
+            String numericGeneration = b.optString("diagnostic_offer_generation", "");
+            if (numericGeneration.matches("[1-9][0-9]*")) intent.putExtra("offer_generation", numericGeneration);
             long expiresAt = b.optLong("expires_at", 0L);
             if (expiresAt > 0L) intent.putExtra("expires_at", expiresAt);
             String ackToken = b.optString("ack_token", "");

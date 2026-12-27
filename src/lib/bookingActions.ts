@@ -53,6 +53,7 @@ export async function tryAccept(
   _workerId?: string,
   originalTimeoutAt?: string,
   originalRequestId?: string,
+  displayLease?: { remaining: () => number; generation?: number },
 ): Promise<{ success: boolean; error?: string; acceptanceClosed?: boolean; alreadyAccepted?: boolean }> {
   const clientEventAt = new Date().toISOString();
   // Capture intent at entry, before asynchronous checks; it is never a confirmed response.
@@ -110,8 +111,9 @@ export async function tryAccept(
   const originalDeadline = originalTimeoutAt ? Date.parse(originalTimeoutAt) : serverDeadline;
   deadline = Math.min(serverDeadline, originalDeadline);
   v2 = offerV2Identity(activeRequest);
+  if (displayLease?.generation != null && v2?.generation !== displayLease.generation) return { success: false, error: "offer-closed" };
   if (!Number.isFinite(deadline)) return { success: false, error: "Unable to check offer. Please try again." };
-  if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
+  if (displayLease ? displayLease.remaining() <= 0 || serverDeadline < originalDeadline : deadline <= Date.now()) return { success: false, error: "offer-expired" };
   if (tapIsOlderGeneration(originalTimeoutAt, activeRequest.timeout_at)) return { success: false, error: "offer-closed" };
   }
 
@@ -121,7 +123,7 @@ export async function tryAccept(
 
 
   // Recheck after asynchronous preflight; the server remains the final authority.
-  if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
+  if (displayLease ? displayLease.remaining() <= 0 : deadline <= Date.now()) return { success: false, error: "offer-expired" };
   const { data: beforeSend } = await supabase.auth.getSession();
   if (beforeSend.session?.user.id !== session.user.id) return { success: false, error: "Session changed. Please log in again." };
   const send = () => boundedRequest(() => v2
@@ -134,7 +136,7 @@ export async function tryAccept(
   if (error && /jwt|401|token.*expired/i.test(error.message)) {
     const { error: refreshError } = await supabase.auth.refreshSession();
     const { data: refreshed } = await supabase.auth.getSession();
-    if (!refreshError && refreshed.session?.user.id === session.user.id && deadline > Date.now()) ({ data, error } = await send());
+    if (!refreshError && refreshed.session?.user.id === session.user.id && (displayLease ? displayLease.remaining() > 0 : deadline > Date.now())) ({ data, error } = await send());
   }
   const { data: afterSend } = await supabase.auth.getSession();
   if (afterSend.session?.user.id !== session.user.id) return { success: false, error: "Session changed. Please log in again." };
@@ -182,7 +184,7 @@ export type RejectResult = {
  * The worker is resolved server-side from the signed-in session
  * (reject_booking_offer), never from a client-supplied id.
  */
-export async function rejectBooking(bookingId: string, _workerId?: string, originalTimeoutAt?: string, originalRequestId?: string): Promise<RejectResult> {
+export async function rejectBooking(bookingId: string, _workerId?: string, originalTimeoutAt?: string, originalRequestId?: string, displayLease?: { remaining: () => number; generation?: number }): Promise<RejectResult> {
   // Record the tap first — independent of whether the rejection is confirmed.
   ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "worker_seen" }).catch(() => {});
   ackBookingDelivery({ bookingId, bookingRequestId: originalRequestId, timeoutAt: originalTimeoutAt, event: "reject_tapped" }).catch(() => {});
@@ -190,7 +192,7 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
   // A tap from an expired notification must never act on a newer reopened
   // offer for the same booking (reject_booking_offer is keyed by booking only).
   const tappedDeadline = originalTimeoutAt ? Date.parse(originalTimeoutAt) : NaN;
-  if (Number.isFinite(tappedDeadline) && tappedDeadline <= Date.now()) {
+  if (displayLease ? displayLease.remaining() <= 0 : Number.isFinite(tappedDeadline) && tappedDeadline <= Date.now()) {
     return { success: false, shouldNotify: false, offerGone: true, error: "offer-expired" };
   }
 
@@ -211,6 +213,7 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
       return { success: false, shouldNotify: false, offerGone: true, error: "offer-closed" };
     }
     v2 = offerV2Identity(row);
+    if (displayLease?.generation != null && v2?.generation !== displayLease.generation) return { success: false, shouldNotify: false, offerGone: true, error: "offer-closed" };
   }
   const call = () => v2
     ? callRpc(REJECT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })

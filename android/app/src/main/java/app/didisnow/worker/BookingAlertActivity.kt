@@ -87,14 +87,26 @@ class BookingAlertActivity : AppCompatActivity() {
         androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this)
             .registerReceiver(endedReceiver, android.content.IntentFilter("DIDI_BOOKING_ENDED").apply { addAction("DIDI_OFFER_RETIRED") })
 
-        OfferQueue.preserveLiveIntent(applicationContext, intent)
-        if (intent.getLongExtra("expires_at", 0L) <= 0L) {
+        // Validate even tray/queue/reopen intents before presenting controls.
+        if (!OfferTimer.verified(intent)) {
             lifecycleScope.launch {
                 val recovered = withContext(Dispatchers.IO) { OfferTimer.recover(applicationContext, intent) }
                 if (isFinishing || isDestroyed) return@launch
                 if (recovered) presentOffer() else finish()
             }
         } else presentOffer()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (offerDeadline <= 0 || acceptInFlight) return
+        findViewById<Button>(R.id.btnAccept)?.isEnabled = false
+        findViewById<Button>(R.id.btnReject)?.isEnabled = false
+        lifecycleScope.launch {
+            val valid = withContext(Dispatchers.IO) { OfferTimer.recover(applicationContext, intent) }
+            if (isFinishing || isDestroyed || acceptInFlight) return@launch
+            if (valid) resumeValidOffer(ackBookingId ?: "") else finish()
+        }
     }
 
     private fun presentOffer() {
@@ -215,13 +227,13 @@ class BookingAlertActivity : AppCompatActivity() {
         // Countdown derived from the authoritative backend offer expiry
         // The recovered/relayed server expiry is the only deadline.
         offerDeadline = OfferTimer.deadlineFrom(intent)
-        secondsLeft = OfferTimer.remainingUntil(offerDeadline)
+        secondsLeft = OfferTimer.remainingUntil(offerDeadline, ackBookingId, ackRequestId)
         totalSeconds = maxOf(secondsLeft, OfferTimer.DEFAULT_TTL_SECONDS)
         countdownCircle.max = totalSeconds
         countdownHandler = Handler(Looper.getMainLooper())
         countdownRunnable = object : Runnable {
             override fun run() {
-                secondsLeft = OfferTimer.remainingUntil(offerDeadline)
+                secondsLeft = OfferTimer.remainingUntil(offerDeadline, ackBookingId, ackRequestId)
                 if (secondsLeft > 0) {
                     countdownText.text = "${secondsLeft}s"
                     countdownCircle.progress = secondsLeft
@@ -353,7 +365,7 @@ class BookingAlertActivity : AppCompatActivity() {
         view.post {
             if (!popupAcked && !ackBookingId.isNullOrBlank() &&
                 AlertPresentationRules.mayAcknowledge(view.isAttachedToWindow, view.isShown,
-                    hasWindowFocus(), isFinishing || isDestroyed, OfferTimer.remainingUntil(offerDeadline))) {
+                    hasWindowFocus(), isFinishing || isDestroyed, OfferTimer.remainingUntil(offerDeadline, ackBookingId, ackRequestId))) {
                 popupAcked = true
                 NotificationDiagnostics.record(applicationContext, "popup_displayed", ackBookingId, ackRequestId, "visible", observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                 BackendSync.ackDeliveryAsync(applicationContext, ackBookingId, "popup_shown", ackRequestId, ackToken)
@@ -363,6 +375,13 @@ class BookingAlertActivity : AppCompatActivity() {
 
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
+        if (!OfferTimer.verified(newIntent)) {
+            lifecycleScope.launch {
+                val valid = withContext(Dispatchers.IO) { OfferTimer.recover(applicationContext, newIntent) }
+                if (valid && !isFinishing && !isDestroyed) onNewIntent(newIntent)
+            }
+            return
+        }
         val next = OfferQueue.offerFromIntent(newIntent) ?: return
         val nextBookingId = OfferQueue.bookingIdOf(next)
         if (BookingOfferLifecycle.matches(ackBookingId, nextBookingId)) {
@@ -732,7 +751,7 @@ class BookingAlertActivity : AppCompatActivity() {
     
     /** POST reject_booking_offer; returns (httpCode, body). */
     private fun postRejectOffer(bookingId: String, jwt: String): Pair<Int, String> {
-        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline) }
+        val v2Id = try { OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline, intent.getStringExtra("offer_generation")?.toIntOrNull()) }
             catch (e: OfferV2.OlderGeneration) { return 200 to """{"success":false,"confirmed":false,"error":"offer-closed"}""" }
         val conn = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.REJECT_RPC else "reject_booking_offer"}").openConnection() as HttpURLConnection
         return try {
@@ -753,10 +772,8 @@ class BookingAlertActivity : AppCompatActivity() {
         }
     }
 
-    private fun offerMayAccept(): Boolean = AlertPresentationRules.mayAccept(
-        offerDeadline, System.currentTimeMillis() / 1000,
-        offerRetired || isFinishing || isDestroyed || OfferQueue.isTaken(applicationContext, ackBookingId)
-    )
+    private fun offerMayAccept(): Boolean = OfferTimer.remainingUntil(offerDeadline, ackBookingId, ackRequestId) > 0 &&
+        !(offerRetired || isFinishing || isDestroyed || OfferQueue.isTaken(applicationContext, ackBookingId))
 
     private fun closeExpiredOffer() {
         acceptInFlight = false
@@ -767,7 +784,7 @@ class BookingAlertActivity : AppCompatActivity() {
 
     private fun resumeValidOffer(bookingId: String) {
         if (!offerMayAccept()) { closeExpiredOffer(); return }
-        secondsLeft = OfferTimer.remainingUntil(offerDeadline)
+        secondsLeft = OfferTimer.remainingUntil(offerDeadline, ackBookingId, ackRequestId)
         findViewById<Button>(R.id.btnAccept)?.isEnabled = true
         findViewById<Button>(R.id.btnAccept)?.text = BookingAcceptText.text(this, "accept")
         findViewById<Button>(R.id.btnReject)?.isEnabled = true
@@ -834,7 +851,7 @@ class BookingAlertActivity : AppCompatActivity() {
                     }
                     var checked: OwnOfferPreflight.Snapshot
                     try {
-                        checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline)
+                        checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline, intent.getStringExtra("offer_generation")?.toIntOrNull())
                         offerDeadline = minOf(offerDeadline, checked.deadline)
                     } catch (e: Exception) {
                         if (NativeAccountLifetime.current(accountEpoch) && OwnOfferPreflight.assigned(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId)
