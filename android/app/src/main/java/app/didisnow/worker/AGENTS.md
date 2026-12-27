@@ -10,6 +10,6 @@
 - `WorkerStorePlugin.availability` only queries Play; `MandatoryUpdateGate` is a nonblocking compatibility shim. Why: update recommendations must never delay or refuse native booking acceptance.
 
 - `ReconnectReminderNotifier.handle` returns at once; identity, dedupe and server verdict run on a worker thread, and the final decision re-checks account epoch, booking yields, accepted-booking lock, Start/Closing OTP and expiry on the main thread. Why: reminder network calls must never delay booking messages or appear after a booking/OTP alert started.
-- Native cancellation hints use `ConfirmedCancellation` to verify login, own worker and exact cancelled row before cancelling alarms, posting notices or reusing the red activity; account-bound presentation is marked only when the activity consumes its grant. Why: restore background cancellation without trusting pushes, replaying speech or suppressing an unshown screen.
+- Native cancellation uses authenticated Admin snapshot/list RPCs, current JWT/account epoch and immutable-event grants; only actual activity consumption marks shown. Why: push receipt or a cleared active assignment must not authorize, erase or replay an alert.
 
 - No step sensors or health foreground service; retain authenticated WorkManager/push/boot/resume heartbeat paths and OTP media playback. Why: physical movement is not reachability or service authorization.

@@ -288,6 +288,7 @@ function AppInner() {
   const [cancellationAlert, setCancellationAlert] = useState<CancellationDetail | null>(null);
   const [otpReminderAlert, setOtpReminderAlert] = useState<{ bookingId: string; count: number } | null>(null);
   const cancellationBookingRef = useRef<string | null>(null);
+  const cancellationQueueRef = useRef<CancellationDetail[]>([]);
   const cancellationAudioRef = useRef<HTMLAudioElement | null>(null);
   const cancellationTimeoutRef = useRef<number | null>(null);
   const notificationWarningShownRef = useRef(false);
@@ -547,8 +548,10 @@ function AppInner() {
       cancellationTimeoutRef.current = null;
     }
     stopCancellationVoice();
-    cancellationBookingRef.current = null;
-    setCancellationAlert(null);
+    const next = cancellationQueueRef.current.shift() ?? null;
+    cancellationBookingRef.current = next?.bookingId ?? null;
+    setCancellationAlert(next);
+    if (next) startCancellationVoice();
   }, []);
 
   const forceStopCancellationAlert = useCallback(() => {
@@ -562,16 +565,21 @@ function AppInner() {
       cancellationAudioRef.current = null;
     }
     stopCancellationVoice();
+    cancellationQueueRef.current = [];
     cancellationBookingRef.current = null;
     setCancellationAlert(null);
   }, []);
 
   const showCancellationAlert = useCallback(async (detail: CancellationDetail) => {
     // Only suppress web presentation when the verified native presenter handles this booking.
-    cancellationBookingRef.current = detail.bookingId;
     const scope = captureStartupScope(session?.user?.id);
     const handled = await presentNativeCancellation(detail.bookingId);
     if (!scope.current() || handled) return;
+    if (cancellationBookingRef.current) {
+      if (cancellationBookingRef.current !== detail.bookingId && !cancellationQueueRef.current.some(item => item.cancellationEventId === detail.cancellationEventId)) cancellationQueueRef.current.push(detail);
+      return;
+    }
+    cancellationBookingRef.current = detail.bookingId;
     setCancellationAlert((prev) => (prev && prev.bookingId === detail.bookingId ? prev : detail));
     if (cancellationTimeoutRef.current) window.clearTimeout(cancellationTimeoutRef.current);
     startCancellationVoice();

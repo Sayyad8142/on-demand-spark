@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ACTIVE_WORK_STATUSES, isActiveWorkStatus } from "@/lib/workSafety";
 import { endedBookingIdFromRefetch, endedBookingIdFromUpdate, releaseNativeBookingLock } from "@/lib/bookingEndRelease";
 import { BOOKING_DISPLAY_REFRESH, ongoingBookingIds, selectActiveBooking } from "@/lib/activeBookingSelection";
-import { announceConfirmedCancellation, handleCancellationSignal, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
+import { handleCancellationSignal, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
 import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCache";
 import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
 import { LIVE_READ_RETRY, assertOnline, timeoutSignal } from "@/lib/requestTimeout";
@@ -49,7 +49,7 @@ function startActiveJobListeners(client: QueryClient, userId: string, workerId: 
       if (!incoming) { void refetch(); return; }
       const endedId = endedBookingIdFromUpdate(incoming, workerId);
       releaseNativeBookingLock(endedId);
-      if (incoming.status === "cancelled") announceConfirmedCancellation(incoming, workerId, "realtime");
+      if (incoming.status === "cancelled") handleCancellationSignal(incoming.id, "realtime");
       // Cancel an older HTTP read before writing the newer server event.
       void client.cancelQueries({ queryKey }).then(() => {
         if (!current()) return;

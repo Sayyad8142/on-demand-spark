@@ -6,7 +6,7 @@
  * anyway), but the active booking, Start OTP alarms, busy lock and the
  * "Customer cancelled" message change only after this worker's own booking row
  * is re-read from the server and shows `cancelled`. The confirmed result is
- * announced once per booking as "bookingCancellationConfirmed".
+ * announced once per account/cancellation event as "bookingCancellationConfirmed".
  *
  * Never writes bookings, availability, earnings or payouts.
  */
@@ -30,8 +30,9 @@ export interface CancellationRow {
   id?: string | null; status?: string | null; worker_id?: string | null;
   started_at?: string | null; otp_verified_at?: string | null; cancel_source?: string | null;
   scheduled_date?: string | null; scheduled_time?: string | null;
+  started?: boolean; cancellation_event_id?: string; cancelled_at?: string; ownership_source?: string;
 }
-export interface CancellationDetail { bookingId: string; kind: CancellationKind; byCustomer: boolean; source: string; scheduledDate?: string | null; scheduledTime?: string | null }
+export interface CancellationDetail { bookingId: string; kind: CancellationKind; byCustomer: boolean; source: string; scheduledDate?: string | null; scheduledTime?: string | null; cancellationEventId?: string; accountId?: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
@@ -48,7 +49,7 @@ export function classifyCancellation(row: CancellationRow | null | undefined, my
   if (row.worker_id !== myWorkerId) return { kind: "reassigned" };
   if (row.status === "completed") return { kind: "completed" };
   if (row.status === "cancelled") {
-    const started = !!(row.started_at || row.otp_verified_at);
+    const started = typeof row.started === "boolean" ? row.started : !!(row.started_at || row.otp_verified_at);
     return { kind: started ? "after_start" : "before_start", byCustomer: CONFIRMED_CUSTOMER_CANCEL_SOURCES.has((row.cancel_source ?? "").toLowerCase()) };
   }
   if (isActiveWorkStatus(row.status)) return { kind: "active" };
@@ -62,21 +63,21 @@ function readAnnounced(): Record<string, number> {
     return Object.fromEntries(Object.entries(raw).filter(([, at]) => typeof at === "number" && now - at < TTL_MS));
   } catch { return {}; }
 }
-export function wasAnnounced(bookingId: string): boolean { return bookingId in readAnnounced(); }
+export function wasAnnounced(eventKey: string): boolean { return eventKey in readAnnounced(); }
 function markAnnounced(bookingId: string) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...readAnnounced(), [bookingId]: Date.now() })); } catch { /* memory dedupe still applies */ }
 }
 
 const announcedNow = new Set<string>();
 /** Announce a server-confirmed cancellation once per booking (survives restarts for 7 days). */
-export function announceConfirmedCancellation(row: CancellationRow, myWorkerId: string, source: string): boolean {
+export function announceConfirmedCancellation(row: CancellationRow, myWorkerId: string, source: string, accountId = myWorkerId): boolean {
   const verdict = classifyCancellation(row, myWorkerId);
-  if (!row.id || (verdict.kind !== "before_start" && verdict.kind !== "after_start")) return false;
+  if (!row.id || !row.cancellation_event_id || row.ownership_source !== "cancellation_snapshot" || (verdict.kind !== "before_start" && verdict.kind !== "after_start")) return false;
   releaseNativeBookingLock(row.id);
-  if (announcedNow.has(row.id) || wasAnnounced(row.id)) return false;
-  announcedNow.add(row.id);
-  markAnnounced(row.id);
-  const detail: CancellationDetail = { bookingId: row.id, kind: verdict.kind, byCustomer: verdict.byCustomer, source, scheduledDate: row.scheduled_date, scheduledTime: row.scheduled_time };
+  const key = `${accountId}:${row.cancellation_event_id}`;
+  if (announcedNow.has(key) || wasAnnounced(key)) return false;
+  announcedNow.add(key);
+  const detail: CancellationDetail = { bookingId: row.id, kind: verdict.kind, byCustomer: verdict.byCustomer, source, scheduledDate: row.scheduled_date, scheduledTime: row.scheduled_time, cancellationEventId: row.cancellation_event_id, accountId };
   window.dispatchEvent(new CustomEvent(CANCELLATION_CONFIRMED_EVENT, { detail }));
   return true;
 }
@@ -88,16 +89,49 @@ async function myWorkerId(): Promise<string | null> {
   const own = await supabase.from("workers").select("id").eq("user_id", uid).maybeSingle();
   if (own.error) throw own.error;
   if (own.data) return own.data.id;
-  const legacy = await supabase.from("workers").select("id").eq("id", uid).maybeSingle();
-  if (legacy.error) throw legacy.error;
-  return legacy.data?.id ?? null;
+  return null;
 }
 
+/** Only the authenticated Admin snapshot authorizes cancellation, never active table visibility. */
 async function readBooking(bookingId: string): Promise<CancellationRow | null> {
-  const { data, error } = await supabase.from("bookings")
-    .select("id,status,worker_id,started_at,otp_verified_at,cancel_source,scheduled_date,scheduled_time").eq("id", bookingId).maybeSingle();
+  const { data, error } = await supabase.rpc("get_my_booking_cancellation" as never, { p_booking_id: bookingId } as never);
   if (error) throw error;
-  return data;
+  return parseCancellationSnapshot(data, bookingId);
+}
+export function parseCancellationSnapshot(data: unknown, bookingId?: string): CancellationRow | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const row = data as CancellationRow;
+  if (!row.id || !UUID.test(row.id) || (bookingId && row.id !== bookingId) || row.status !== "cancelled" ||
+      !row.worker_id || !UUID.test(row.worker_id) || !row.cancellation_event_id || !UUID.test(row.cancellation_event_id) ||
+      row.ownership_source !== "cancellation_snapshot" || typeof row.started !== "boolean" ||
+      !row.cancelled_at || !Number.isFinite(Date.parse(row.cancelled_at))) return null;
+  return row;
+}
+/** Persist only after the web screen mounted. Native marks its own consumed grant. */
+export function markCancellationDisplayed(detail: CancellationDetail) {
+  if (detail.accountId && detail.cancellationEventId) markAnnounced(`${detail.accountId}:${detail.cancellationEventId}`);
+}
+let recovering = false;
+export async function recoverCancellations(): Promise<void> {
+  if (recovering) return;
+  recovering = true;
+  try {
+    const { data: auth } = await supabase.auth.getSession();
+    const uid = auth.session?.user?.id;
+    if (!uid) return;
+    const scope = captureStartupScope(uid);
+    const worker = await boundedRead(() => myWorkerId());
+    const { data, error } = await boundedRead(() => supabase.rpc("get_my_booking_cancellations" as never,
+      { p_since: new Date(Date.now() - TTL_MS).toISOString(), p_limit: 50 } as never));
+    const { data: latest } = await supabase.auth.getSession();
+    if (error || !worker || !scope.current() || latest.session?.user?.id !== uid || !Array.isArray(data as unknown)) return;
+    // Oldest first: presentation must not silently replace a newer cancellation with an older one.
+    for (const value of [...(data as unknown as unknown[])].reverse()) {
+      const row = parseCancellationSnapshot(value);
+      if (row) announceConfirmedCancellation(row, worker, "recovery", uid);
+    }
+  } catch { /* No confirmation: keep work unchanged and retry on the next genuine resume. */ }
+  finally { recovering = false; }
 }
 
 const pending = new Map<string, string>();
@@ -120,17 +154,7 @@ export async function verifyCancellationSignal(bookingId: string, source: string
     const verdict = classifyCancellation(row, workerId);
     if (verdict.kind === "before_start" || verdict.kind === "after_start") {
       pending.delete(bookingId);
-      announceConfirmedCancellation(row as CancellationRow, workerId as string, source);
-    } else if (verdict.kind === "reassigned" && workerId) {
-      pending.delete(bookingId);
-      releaseNativeBookingLock(bookingId);
-      window.dispatchEvent(new CustomEvent("bookingReassigned", { detail: { bookingId, source: `${source}:verified` } }));
-    } else if (verdict.kind === "unknown" && !row && workerId) {
-      // Not visible to this worker any more: no longer assigned to us. Silent clear.
-      pending.delete(bookingId);
-      window.dispatchEvent(new CustomEvent("bookingReassigned", { detail: { bookingId, source: `${source}:verified` } }));
-    } else if (verdict.kind === "completed") {
-      pending.delete(bookingId);
+      announceConfirmedCancellation(row as CancellationRow, workerId as string, source, uid);
     } else {
       // Push can race the committed row. Retain the hint, never clear active work.
       pending.set(bookingId, source);
@@ -152,7 +176,6 @@ export async function verifyCancellationSignal(bookingId: string, source: string
 export function handleCancellationSignal(bookingId: unknown, source: string): void {
   if (typeof bookingId !== "string" || !UUID.test(bookingId)) return;
   try { dismissAlert(bookingId); } catch { /* offer UI only */ }
-  if (announcedNow.has(bookingId) || wasAnnounced(bookingId)) return;
   void verifyCancellationSignal(bookingId, source);
 }
 
@@ -165,12 +188,13 @@ export function installCancellationHandling(): () => void {
     const d = (e as CustomEvent<{ bookingId?: unknown; booking_id?: unknown; source?: string }>).detail;
     handleCancellationSignal(d?.bookingId ?? d?.booking_id, d?.source ?? "signal");
   };
-  const retry = () => { for (const [id, src] of pending) void verifyCancellationSignal(id, `${src}:retry`); };
+  const retry = () => { for (const [id, src] of pending) void verifyCancellationSignal(id, `${src}:retry`); void recoverCancellations(); };
   const visible = () => { if (document.visibilityState === "visible") retry(); };
   window.addEventListener(CANCELLATION_SIGNAL_EVENT, onSignal);
   window.addEventListener("online", retry);
   document.addEventListener("visibilitychange", visible);
   const resume = CapApp.addListener("resume", retry);
+  retry();
   return () => {
     installed = false;
     void resume.then(h => h.remove()).catch(() => {});

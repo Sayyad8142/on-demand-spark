@@ -117,6 +117,7 @@ class MainActivity : BridgeActivity() {
         // Handle intent if launched from overlay
         handleNavigationIntent(intent)
         deliverPendingCancellationAlert()
+        ConfirmedCancellation.recover(this)
         deliverPendingReassignedAlert()
 
         // Google Play In-App Updates trigger DISABLED: the Admin Panel minimum

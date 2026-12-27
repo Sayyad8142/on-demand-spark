@@ -1,3 +1,10 @@
+# Final cancellation integration — Admin 5af8d6ec
+- [x] Adopt staged authenticated snapshot RPCs, server started flag and account/event deduplication in web/native; no cancellation UI redesign.
+- [x] Add own-list recovery on open/resume/reconnect; null/error never clears active work as reassigned.
+- [x] Verify 148 focused cancellation/acceptance/OTP/active-booking tests in 16 suites and isolated EN/HI/TE screen/synthetic speech checks; report attached.
+- [ ] Authorized APK requires existing release key setup and confirmed highest Play version code; no replacement/debug key substituted.
+- [ ] Hosted snapshot/sender installation and genuine FCM/physical matrix require approved isolated Admin staging and a dedicated Android phone. Current live RPCs absent; no send-fcm cancellation logs.
+
 # Cancellation alert restoration — 27 Dec 2026
 - [x] Trace confirmed app/native suppression regression dated 9 Dec and installed cancellation trigger without writes.
 - [x] Restore verified red presentation, exactly-three speech, native notification fallback and reconnect recovery; preserve acceptance and finances.

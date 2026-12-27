@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { markCancellationDisplayed } from "@/lib/customerCancellation";
 import { Link } from "react-router-dom";
 import { displayText, useWorkerLanguage } from "@/i18n/display";
 import i18n from "@/i18n/config";
@@ -13,6 +15,7 @@ export default function CancellationAlert({ detail, onClose }: { detail: Cancell
     }
   }
   useWorkerLanguage();
+  useEffect(() => { markCancellationDisplayed(detail); }, [detail]);
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="cancellation-title" className="fixed inset-0 z-[120] flex items-center justify-center bg-red-600 p-5 text-white">
       <div className="w-full max-w-sm text-center">

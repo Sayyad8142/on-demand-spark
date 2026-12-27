@@ -1,0 +1,21 @@
+$ vitest run src/hooks/__tests__/useActiveJob.test.tsx src/hooks/__tests__/useActiveJobSnapshot.test.tsx src/lib/__tests__/bookingReassign.test.ts src/lib/__tests__/activeBookingSelection.test.ts src/lib/__tests__/startOtpCompat.test.ts "--maxWorkers=2"
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/hooks/__tests__/useActiveJob.test.tsx (8 tests) 825ms
+ ✓ src/hooks/__tests__/useActiveJobSnapshot.test.tsx (13 tests) 994ms
+ ✓ src/lib/__tests__/activeBookingSelection.test.ts (10 tests) 4ms
+ ✓ src/lib/__tests__/startOtpCompat.test.ts (5 tests) 3ms
+stdout | src/lib/__tests__/bookingReassign.test.ts > reassignment push > never clears the booking itself; it asks the server first
+[BOOKING_REASSIGNED_RECEIVED] { bookingId: [32m'11111111-2222-4333-8444-555555555555'[39m, source: [32m'fcm'[39m }
+
+stdout | src/lib/__tests__/bookingReassign.test.ts > reassignment push > shows the message only after the server confirms the reassignment
+[BOOKING_REASSIGNED_RECEIVED] { bookingId: [32m'22222222-2222-4333-8444-555555555555'[39m, source: [32m'native'[39m }
+
+ ✓ src/lib/__tests__/bookingReassign.test.ts (2 tests) 105ms
+
+ Test Files  5 passed (5)
+      Tests  38 passed (38)
+   Start at  19:10:05
+   Duration  2.82s (transform 234ms, setup 803ms, collect 385ms, tests 1.93s, environment 1.08s, prepare 250ms)
+

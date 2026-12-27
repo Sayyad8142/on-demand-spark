@@ -36,11 +36,18 @@ public class ConfirmedCancellationTest {
     jwt = "synthetic." + Base64.encodeToString(payload.getBytes(), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING) + ".not-a-real-signature";
     ctx.getSharedPreferences("CapacitorStorage",0).edit().clear().putString("didi_session", "{\"access_token\":\"" + jwt + "\"}").commit();
   }
-  private ConfirmedCancellation.Verified verified() { return new ConfirmedCancellation.Verified(id,"own","2026-12-27 17:30:00",false,NativeAccountLifetime.capture(),jwt); }
+  private ConfirmedCancellation.Verified verified() { return new ConfirmedCancellation.Verified(id,"own","2026-12-27 17:30:00",false,NativeAccountLifetime.capture(),jwt,"22222222-2222-4222-8222-222222222222"); }
+
+  @Test public void authenticatedSnapshotUsesServerStartedAndImmutableEvent() throws Exception {
+    org.json.JSONObject row = new org.json.JSONObject("{\"id\":\""+id+"\",\"status\":\"cancelled\",\"worker_id\":\"33333333-3333-4333-8333-333333333333\",\"cancellation_event_id\":\"22222222-2222-4222-8222-222222222222\",\"cancelled_at\":\"2026-12-27T17:30:00Z\",\"ownership_source\":\"cancellation_snapshot\",\"started\":true}");
+    ConfirmedCancellation.Verified v = ConfirmedCancellation.parseSnapshot(row,id,NativeAccountLifetime.capture(),jwt);
+    assertNotNull(v); assertTrue(v.getStarted());
+    row.remove("cancellation_event_id"); assertNull(ConfirmedCancellation.parseSnapshot(row,id,NativeAccountLifetime.capture(),jwt));
+  }
   @Test public void arbitraryIntentCannotOpenCancellation() { assertNull(ConfirmedCancellation.consume(ctx,id)); assertNull(ConfirmedCancellation.consume(ctx,null)); }
   @Test public void onlyActualActivityConsumptionMarksSeenAndDedupes() throws Exception {
     ConfirmedCancellation.Verified v = verified(); grants().put(id,v);
-    assertFalse(ctx.getSharedPreferences("confirmed_cancellations_v1",0).getBoolean("shown:own:"+id,false));
+    assertFalse(ctx.getSharedPreferences("confirmed_cancellations_v1",0).getBoolean("shown:own:22222222-2222-4222-8222-222222222222",false));
     assertNotNull(ConfirmedCancellation.consume(ctx,id));
     grants().put(id,v); assertNull(ConfirmedCancellation.consume(ctx,id));
   }
