@@ -1,7 +1,7 @@
 # P0 Phase 2 — final Worker acceptance / APK preparation
 - [x] Continue 54ad7b6d; compare Admin d6de43ce read-only; retain countdown/UI and server-owned expiry.
 - [x] Remove redundant worker lookup before valid Accept; prefer additive Admin refusal codes; suppress unknown/expired recovered FCM offers.
-- [ ] Run focused/full regression and native checks, prepare verified debug APK and final readiness report.
+- [x] 2,770 Worker tests/235 suites; 181 native tests/24 suites; EN/HI/TE retry/slow-response/update browser checks; verified debug116 APK, source/payload/signature and readiness report delivered.
 - [ ] Existing-release-key upgrade, maximum Play build and physical phone acceptance — need owner signing/store evidence and approved test devices.
 - [ ] Production Admin changes/release — separately approved and Admin-owned; no Worker SQL installation.
 

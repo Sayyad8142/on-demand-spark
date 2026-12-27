@@ -1,0 +1,50 @@
+{
+  "worker_full": {
+    "suites": 235,
+    "tests": 2770,
+    "failed": 0,
+    "duration_seconds": 193.92
+  },
+  "focused_initial": {
+    "suites": 4,
+    "tests": 49,
+    "failed": 0
+  },
+  "focused_corrected": {
+    "suites": 8,
+    "tests": 84,
+    "failed": 0
+  },
+  "worker_mocked_acceptance_attempts": 120,
+  "isolated_database_acceptance_attempts": 120,
+  "prior_phase_local_concurrent_attempts": 62,
+  "native_loopback_reads": 120,
+  "new_native_delayed_notification_cases": 120,
+  "browser_languages": [
+    "en",
+    "hi",
+    "te"
+  ],
+  "browser_checks": [
+    "network_retry",
+    "slow_processing_no_premature_success",
+    "exact_payload_retry",
+    "active_booking_refresh",
+    "native_navigation_refresh",
+    "confirmed_reject",
+    "three_second_countdown",
+    "dismissal",
+    "fresh_reopen"
+  ],
+  "physical_android": "NOT RUN",
+  "independent_security_review": {
+    "critical": 0,
+    "high": 0
+  },
+  "native_final": {
+    "suites": 24,
+    "tests": 181,
+    "failed": 0,
+    "skipped": 0
+  }
+}
