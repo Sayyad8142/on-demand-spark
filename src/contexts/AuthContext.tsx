@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
+import { useEffect, useState, useCallback, useRef, type ReactNode } from "react";
+import { AuthContext } from "./authContextValue";
+export { useAuth } from "./authContextValue";
 import { clearAccountBrowserData, ACCOUNT_STORAGE_KEYS } from "@/lib/accountDataCleanup";
 import { useQueryClient } from "@tanstack/react-query";
 import { User, Session } from "@supabase/supabase-js";
@@ -20,17 +22,6 @@ const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 // Global mutex to prevent concurrent refresh attempts
 let isRefreshing = false;
 let refreshPromise: Promise<Session | null> | null = null;
-
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  signOut: () => Promise<void>;
-  clearRejectedLoginSession: () => Promise<void>;
-  refreshSession: () => Promise<Session | null>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -372,12 +363,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }
