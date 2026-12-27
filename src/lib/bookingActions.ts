@@ -1,15 +1,21 @@
 import { mandatoryAcceptanceBlocked } from "@/lib/updateRuntime";
 import { supabase } from "@/integrations/supabase/client";
-import { canShowWorkerBookingOffer, logScheduledOfferDecision } from "@/lib/scheduledBookingGuards";
 import { ackBookingDelivery } from "@/lib/bookingAck";
 import { isAcceptanceClosedError, ACCEPTANCE_CLOSED_MESSAGE } from "@/lib/acceptanceClosed";
 import { offerAcceptanceRpc, FAVORITE_V1_STATUS_ENABLED, OFFER_STATUS_RPC } from '@/lib/offerAcceptanceContract';
 import { offerV2Identity, tapIsOlderGeneration, v2ClosedError, ACCEPT_V2_RPC, REJECT_V2_RPC, type OfferV2Identity } from '@/lib/offerV2';
 import { parseFavoriteOfferStatus, favoriteLocalDeadline } from '@/lib/favoriteOfferStatus';
+import { boundedRead } from '@/lib/requestTimeout';
 
 type RpcError = { message: string; code?: string } | null;
 type LooseRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: RpcError }>;
 const callRpc = supabase.rpc.bind(supabase) as unknown as LooseRpc;
+function boundedRequest<T>(start: () => PromiseLike<T>, ms = 6_000): Promise<T> {
+  return boundedRead(signal => {
+    const request = start() as PromiseLike<T> & { abortSignal?: (signal: AbortSignal) => PromiseLike<T> };
+    return request.abortSignal ? request.abortSignal(signal) : request;
+  }, undefined, ms);
+}
 
 // Helper to ensure session is valid before making API calls
 async function ensureValidSession(): Promise<boolean> {
@@ -57,24 +63,27 @@ export async function tryAccept(
     return { success: false, error: "Session expired. Please log in again." };
   }
 
-  const { data: booking } = await supabase
-    .from("bookings")
-    .select("id, booking_type, scheduled_date, scheduled_time, prealert_sent")
-    .eq("id", bookingId)
-    .maybeSingle();
-
-  if (booking && !canShowWorkerBookingOffer(booking)) {
-    logScheduledOfferDecision(booking, "query", false);
-    return { success: false, error: "Scheduled booking is not open for acceptance yet." };
-  }
-
+  // A targeted, unexpired server offer is the admission authority. Re-reading
+  // scheduled dates here added latency and interpreted IST using the phone zone.
   // Resolve from the login, never from a caller-supplied worker id.
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return { success: false, error: "Session expired. Please log in again." };
-  const { data: worker, error: workerError } = await supabase.from("workers")
-    .select("id").eq("user_id", session.user.id).maybeSingle();
+  const { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
+    .select("id").eq("user_id", session.user.id).maybeSingle());
   if (workerError) return { success: false, error: "Unable to check offer. Please try again." };
   if (!worker) return { success: false, error: "not-offered" };
+  // A timed-out response may have committed. Recover only an assignment read
+  // from the server for THIS session's worker; never repeat effects or guess.
+  const recoverAssignment = async () => {
+    const { data: current } = await supabase.auth.getSession();
+    if (current.session?.user.id !== session.user.id) return false;
+    const { data: assigned, error: readError } = await boundedRequest(() => supabase.from("bookings")
+      .select("id, worker_id, status").eq("id", bookingId).eq("worker_id", worker.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
+    const { data: after } = await supabase.auth.getSession();
+    return !readError && after.session?.user.id === session.user.id && assigned?.id === bookingId
+      && assigned.worker_id === worker.id
+      && ["assigned", "accepted", "on_the_way", "started", "confirmed", "in_progress"].includes(assigned.status);
+  };
   let deadline: number;
   let v2: OfferV2Identity | null = null;
   if (FAVORITE_V1_STATUS_ENABLED) {
@@ -90,9 +99,12 @@ export async function tryAccept(
     .eq("booking_id", bookingId)
     .eq("worker_id", worker.id);
   if (originalRequestId) requestQuery = requestQuery.eq('id', originalRequestId);
-  const { data: activeRequest, error: requestError } = await requestQuery.maybeSingle();
+  const { data: activeRequest, error: requestError } = await boundedRequest(() => requestQuery.maybeSingle());
   if (requestError) return { success: false, error: "Unable to check offer. Please try again." };
-  if (!activeRequest || !["pending", "sent", "queued"].includes(activeRequest.status)) return { success: false, error: "not-offered" };
+  if (!activeRequest || !["pending", "sent", "queued"].includes(activeRequest.status)) {
+    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
+    return { success: false, error: activeRequest?.status === "lost" ? "booking-already-accepted" : "not-offered" };
+  }
   const serverDeadline = Date.parse(activeRequest.timeout_at ?? "");
   const originalDeadline = originalTimeoutAt ? Date.parse(originalTimeoutAt) : serverDeadline;
   deadline = Math.min(serverDeadline, originalDeadline);
@@ -109,22 +121,37 @@ export async function tryAccept(
 
   // Recheck after asynchronous preflight; the server remains the final authority.
   if (deadline <= Date.now()) return { success: false, error: "offer-expired" };
-  const { data, error } = v2
-    ? await callRpc(ACCEPT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })
-    : await callRpc(offerAcceptanceRpc(), { p_booking_id: bookingId });
+  const { data: beforeSend } = await supabase.auth.getSession();
+  if (beforeSend.session?.user.id !== session.user.id) return { success: false, error: "Session changed. Please log in again." };
+  const send = () => boundedRequest(() => v2
+    ? callRpc(ACCEPT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })
+    : callRpc(offerAcceptanceRpc(), { p_booking_id: bookingId }), 10_000)
+    .catch(() => ({ data: null, error: { message: "Couldn't confirm the booking. Please try again." } }));
+  let { data, error } = await send();
+  // One token-race retry, same endpoint and exact offer identity, never an
+  // acceptance fallback. The original offer deadline still applies.
+  if (error && /jwt|401|token.*expired/i.test(error.message)) {
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    const { data: refreshed } = await supabase.auth.getSession();
+    if (!refreshError && refreshed.session?.user.id === session.user.id && deadline > Date.now()) ({ data, error } = await send());
+  }
+  const { data: afterSend } = await supabase.auth.getSession();
+  if (afterSend.session?.user.id !== session.user.id) return { success: false, error: "Session changed. Please log in again." };
   
   if (error) {
     if (isAcceptanceClosedError(error)) {
       // Outside operating hours — final answer, never retried.
       return { success: false, acceptanceClosed: true, error: ACCEPTANCE_CLOSED_MESSAGE };
     }
+    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
     console.error("❌ RPC error accepting booking:", error);
     return { success: false, error: error.message };
   }
   
-  const result = data as { success?: boolean; error?: string; offer?: unknown; already_accepted?: unknown } | null;
+  const result = data as { success?: boolean; accepted?: boolean; error?: string; offer?: unknown; already_accepted?: unknown } | null;
   
-  if (!result?.success) {
+  if (result?.success !== true || result.accepted === false) {
+    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
     console.error("❌ Booking accept failed:", result?.error);
     const closed = (result as { stale?: boolean } | null)?.stale === true ? v2ClosedError(result?.error) : null;
     if (closed) return { success: false, error: closed };

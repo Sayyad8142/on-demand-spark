@@ -1,0 +1,22 @@
+{
+  "baseline_files": 772,
+  "changed": [
+    "src/App.tsx",
+    "src/hooks/useActiveJob.ts",
+    "src/hooks/useUnifiedBookingAlerts.ts",
+    "src/lib/acceptOutcome.ts",
+    "src/lib/bookingActions.ts",
+    "src/lib/offerV2.ts",
+    "src/i18n/locales/en.json",
+    "src/i18n/locales/hi.json",
+    "src/i18n/locales/te.json",
+    "src/hooks/__tests__/useActiveJob.test.tsx",
+    "src/hooks/__tests__/useUnifiedBookingAlerts.test.tsx",
+    "android/app/src/main/java/app/didisnow/worker/BookingAlertActivity.kt",
+    "android/app/src/main/java/app/didisnow/worker/BookingOverlayService.kt",
+    "android/app/src/main/java/app/didisnow/worker/OfferAcceptRules.java",
+    "android/app/src/main/java/app/didisnow/worker/OfferQueue.kt",
+    "android/app/src/main/java/app/didisnow/worker/OwnOfferPreflight.kt"
+  ],
+  "unchanged": 756
+}

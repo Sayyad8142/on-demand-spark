@@ -1,0 +1,4 @@
+PASS: en network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
+PASS: hi network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
+PASS: te network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
+Synthetic fixture using real served hooks; external HTTP requests intercepted; no live worker or booking.

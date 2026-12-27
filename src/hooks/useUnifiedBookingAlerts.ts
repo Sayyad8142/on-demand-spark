@@ -18,6 +18,7 @@ import { classifyAcceptResult, canRetryAccept } from "@/lib/acceptOutcome";
 import { claimDeviceAcceptance, releaseDeviceAcceptance } from "@/lib/deviceAcceptLock";
 import { postBookingAlertFallback } from "@/lib/bookingAlertFallback";
 import { buildNativeOverlayPayload, isAlertExpired } from "@/lib/nativeOverlayPayload";
+import { acceptMessage } from "@/lib/acceptMessage";
 
 /**
  * Unified booking alert hook that:
@@ -170,6 +171,7 @@ export function useUnifiedBookingAlerts(
       // Backend confirmed we won — protects against the assigned-listener
       // and the native poller closing our own booking as "taken".
       markAcceptedByMe(bookingId);
+      window.dispatchEvent(new CustomEvent("bookingAccepted", { detail: { bookingId } }));
       await releaseDeviceAcceptance(bookingId, true);
       if (!alreadyAccepted) toast({ title: "Booking accepted" });
       dismissAlert(bookingId);
@@ -181,7 +183,7 @@ export function useUnifiedBookingAlerts(
 
     if (outcome === "retry") {
       // Temporary problem — keep the still-valid offer so she can tap again.
-      toast({ title: "Network problem. Please try again.", variant: "destructive" });
+      toast({ title: acceptMessage(message), variant: "destructive" });
       return;
     }
 
@@ -191,7 +193,7 @@ export function useUnifiedBookingAlerts(
       window.dispatchEvent(new CustomEvent("bookingAcceptanceClosed", { detail: { bookingId } }));
       toast({ title: message, variant: "destructive" });
     } else {
-      toast({ title: message || "Booking already taken", variant: "destructive" });
+      toast({ title: acceptMessage(message), variant: "destructive" });
     }
     dismissAlert(bookingId);
     setPending(null);

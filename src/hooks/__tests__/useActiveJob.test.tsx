@@ -25,6 +25,16 @@ const setup = () => {
   return { client, wrapper };
 };
 describe("shared Home booking cache", () => {
+  it("native:navigate refreshes an already mounted Home after overlay acceptance", async () => {
+    h.read.mockResolvedValue({ data: null, error: null });
+    const { client, wrapper } = setup();
+    const hook = renderHook(() => useActiveJob("u1"), { wrapper });
+    await waitFor(() => expect(hook.result.current.checked).toBe(true));
+    h.read.mockResolvedValue({ data: booking, error: null });
+    await act(async () => { window.dispatchEvent(new CustomEvent("native:navigate", { detail: { screen: "home", bookingId: "b1" } })); });
+    await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b1"));
+    hook.unmount(); client.clear();
+  });
   it("returning Home instantly renders cached booking while a refresh is pending", async () => {
     h.read.mockResolvedValueOnce({ data: booking, error: null });
     const { client, wrapper } = setup();

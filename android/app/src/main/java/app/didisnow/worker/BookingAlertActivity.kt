@@ -320,6 +320,7 @@ class BookingAlertActivity : AppCompatActivity() {
             // Disable buttons to prevent double-click
             btnAccept.isEnabled = false
             btnReject.isEnabled = false
+            btnAccept.text = BookingAcceptText.text(this, "processing")
             
             // Call the API to accept the booking
             updateBooking(bookingId, "accepted")
@@ -768,6 +769,7 @@ class BookingAlertActivity : AppCompatActivity() {
         if (!offerMayAccept()) { closeExpiredOffer(); return }
         secondsLeft = OfferTimer.remainingUntil(offerDeadline)
         findViewById<Button>(R.id.btnAccept)?.isEnabled = true
+        findViewById<Button>(R.id.btnAccept)?.text = BookingAcceptText.text(this, "accept")
         findViewById<Button>(R.id.btnReject)?.isEnabled = true
         countdownHandler?.removeCallbacks(countdownRunnable)
         countdownHandler?.post(countdownRunnable)
@@ -775,16 +777,17 @@ class BookingAlertActivity : AppCompatActivity() {
     }
 
     private fun updateBooking(bookingId: String, action: String) {
+        val accountEpoch = NativeAccountLifetime.capture()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 Log.d("BookingAlert", "📤 Updating booking $bookingId with action: $action")
                 
                 // First, try to get JWT from worker_prefs
-                var jwt = getSharedPreferences("worker_prefs", MODE_PRIVATE)
+                var jwt = if (action == "accepted") BackendSync.freshSessionJwt(applicationContext) else getSharedPreferences("worker_prefs", MODE_PRIVATE)
                     .getString("supabase_jwt", null)
                 
                 // If not found, try CapacitorStorage
-                if (jwt.isNullOrEmpty()) {
+                if (action != "accepted" && jwt.isNullOrEmpty()) {
                     val sessionJson = getSharedPreferences("CapacitorStorage", MODE_PRIVATE)
                         .getString("didi_session", null)
                     if (!sessionJson.isNullOrEmpty()) {
@@ -801,7 +804,7 @@ class BookingAlertActivity : AppCompatActivity() {
                 
                 // Always try to refresh the token first - it might be expired
                 Log.d("BookingAlert", "🔄 Proactively refreshing token...")
-                val refreshedToken = refreshAccessToken()
+                val refreshedToken = if (action == "accepted") null else refreshAccessToken()
                 if (!refreshedToken.isNullOrEmpty()) {
                     jwt = refreshedToken
                     Log.d("BookingAlert", "✅ Using refreshed token")
@@ -829,19 +832,26 @@ class BookingAlertActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) { closeExpiredOffer() }
                         return@launch
                     }
+                    var checked: OwnOfferPreflight.Snapshot
                     try {
-                        offerDeadline = minOf(offerDeadline, OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId))
+                        checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline)
+                        offerDeadline = minOf(offerDeadline, checked.deadline)
                     } catch (e: Exception) {
+                        if (NativeAccountLifetime.current(accountEpoch) && OwnOfferPreflight.assigned(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId)
+                            && NativeAccountLifetime.current(accountEpoch)) {
+                            withContext(Dispatchers.Main) { showConfirmedBooking(bookingId) }
+                            return@launch
+                        }
                         withContext(Dispatchers.Main) {
                             acceptInFlight = false
                             OfferQueue.endAcceptance(applicationContext, bookingId)
-                            Toast.makeText(this@BookingAlertActivity, e.message ?: "Couldn't check offer. Please retry.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@BookingAlertActivity, BookingAcceptText.text(this@BookingAlertActivity, OfferAcceptRules.messageKey(e.message)), Toast.LENGTH_LONG).show()
                             if (OfferAcceptRules.outcome(e.message) == "retry") resumeValidOffer(bookingId)
                             else { retireOffer(accepted = false); finish() }
                         }
                         return@launch
                     }
-                    val v2Id = OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, ackRequestId, offerDeadline)
+                    val v2Id = checked.identity
                 val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.ACCEPT_RPC else OfferAcceptanceContract.rpc()}")
                     val connection = rpcUrl.openConnection() as HttpURLConnection
                     
@@ -856,6 +866,7 @@ class BookingAlertActivity : AppCompatActivity() {
                     val jsonPayload = OfferV2.payload(bookingId, v2Id)
                     try {
                         connection.outputStream.use { os ->
+                            if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
                             if (!offerMayAccept()) throw IllegalStateException("Offer expired")
                             os.write(jsonPayload.toByteArray())
                         }
@@ -864,10 +875,10 @@ class BookingAlertActivity : AppCompatActivity() {
                         throw e
                     }
 
-                    val responseCode = connection.responseCode
+                    var responseCode = connection.responseCode
                     Log.d("BookingAlert", "📡 RPC Response Code: $responseCode")
                     
-                    val responseBody = if (responseCode in 200..299) {
+                    var responseBody = if (responseCode in 200..299) {
                         connection.inputStream.bufferedReader().use { it.readText() }
                     } else {
                         connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "No error details"
@@ -875,13 +886,21 @@ class BookingAlertActivity : AppCompatActivity() {
                     connection.disconnect()
 
                     Log.d("BookingAlert", "📄 Accept response received (body not logged)")
+                    if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
+                    val answer = try { JSONObject(responseBody) } catch (_: Exception) { null }
+                    val confirmed = responseCode in 200..299 && answer?.opt("success") == true && answer.opt("accepted") != false
+                    if (!confirmed && OwnOfferPreflight.assigned(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId)) {
+                        if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
+                        responseCode = 200
+                        responseBody = JSONObject().put("success", true).put("accepted", true).put("already_accepted", true).toString()
+                    }
 
                     withContext(Dispatchers.Main) {
                         var keepScreenOpen = false
                         if (responseCode in 200..299) {
                             try {
                                 val jsonResponse = JSONObject(responseBody)
-                                val success = jsonResponse.optBoolean("success", false)
+                                val success = jsonResponse.opt("success") == true && jsonResponse.opt("accepted") != false
 
                                 if (success) {
                                     NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "accepted", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
@@ -897,6 +916,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                     Log.d("BookingAlert", "✅ Booking accepted successfully")
                                     // Backend confirmed — worker is busy: drop every queued offer.
                                     retireOffer(accepted = true)
+                                    showConfirmedBooking(bookingId)
                                 } else {
                                     NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, ackRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, ackRequestId, ackToken))
                                     // Explicit backend answer: somebody else won / no longer open.
@@ -917,7 +937,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                     }
                                     Toast.makeText(
                                         this@BookingAlertActivity,
-                                        "⚠️ $errorMsg",
+                                        BookingAcceptText.text(this@BookingAlertActivity, OfferAcceptRules.messageKey(errorMsg)),
                                         Toast.LENGTH_LONG
                                     ).show()
                                     Log.w("BookingAlert", "⚠️ Accept failed: $errorMsg")
@@ -928,7 +948,7 @@ class BookingAlertActivity : AppCompatActivity() {
                                 Log.e("BookingAlert", "❌ Error parsing response", e)
                                 Toast.makeText(
                                     this@BookingAlertActivity,
-                                    "Couldn't confirm. Please check your bookings.",
+                                    BookingAcceptText.text(this@BookingAlertActivity, "retry"),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -961,7 +981,7 @@ class BookingAlertActivity : AppCompatActivity() {
                             }
                             Toast.makeText(
                                 this@BookingAlertActivity,
-                                "Network problem. Please try again.",
+                                BookingAcceptText.text(this@BookingAlertActivity, OfferAcceptRules.messageKey(errorText)),
                                 Toast.LENGTH_LONG
                             ).show()
                             Log.e("BookingAlert", "❌ HTTP Error: $responseCode (body not logged)")
@@ -1022,6 +1042,12 @@ class BookingAlertActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
+                val recoveryJwt = if (action == "accepted" && NativeAccountLifetime.current(accountEpoch)) BackendSync.sessionJwt(applicationContext) else null
+                if (recoveryJwt != null && OwnOfferPreflight.assigned(SUPABASE_URL, SUPABASE_ANON_KEY, recoveryJwt, bookingId)
+                    && NativeAccountLifetime.current(accountEpoch)) {
+                    withContext(Dispatchers.Main) { showConfirmedBooking(bookingId) }
+                    return@launch
+                }
                 Log.e("BookingAlert", "❌ Error updating booking", e)
                 // Network failure is NOT "another worker accepted" — release the
                 // claim so she can try again, and keep the offer open.
@@ -1041,5 +1067,18 @@ class BookingAlertActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** Called only after the server confirms this worker's assignment. */
+    private fun showConfirmedBooking(bookingId: String) {
+        OfferQueue.markAcceptedByMe(applicationContext, bookingId)
+        OfferQueue.endAcceptance(applicationContext, bookingId)
+        acceptInFlight = false
+        retireOffer(accepted = true)
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra("navigate_to", "home"); putExtra("booking_id", bookingId)
+        })
+        finish()
     }
 }

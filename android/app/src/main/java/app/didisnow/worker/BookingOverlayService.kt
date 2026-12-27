@@ -605,6 +605,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             val acceptBtn = overlayView?.findViewById<Button>(R.id.btnAccept)
             val rejectBtn = overlayView?.findViewById<Button>(R.id.btnReject)
             acceptBtn?.isEnabled = false
+            acceptBtn?.text = BookingAcceptText.text(this, "processing")
             rejectBtn?.isEnabled = false
             
             stopAlertSound()
@@ -637,12 +638,11 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                 // and acceptance-closed are final and close it.
                 var retryable = false
                 try {
-                    val finished = withTimeoutOrNull(12_000) {
-                        updateBooking(bookingId, "accepted")
-                        true
-                    }
-                    outcome = if (finished == true) "accept_success" else "accept_timeout"
-                    if (finished != true) retryable = true
+                    // Each HTTP operation is bounded. A coroutine watchdog cannot
+                    // cancel blocking HttpURLConnection; it could label a committed
+                    // assignment as a timeout and release the claim prematurely.
+                    updateBooking(bookingId, "accepted")
+                    outcome = "accept_success"
                 } catch (t: Throwable) {
                     android.util.Log.e("BookingOverlay", "❌ Accept flow crashed", t)
                     outcome = "accept_exception"
@@ -655,8 +655,8 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                         OfferQueue.clearAll(applicationContext, "acceptance_closed")
                     }
                     if (!retryable) {
-                        val reason = t.message?.takeIf { it.isNotBlank() } ?: "Accept failed"
-                        ui { Toast.makeText(this@BookingOverlayService, "⚠️ $reason", Toast.LENGTH_LONG).show() }
+                        val reason = BookingAcceptText.text(this@BookingOverlayService, OfferAcceptRules.messageKey(t.message))
+                        ui { Toast.makeText(this@BookingOverlayService, reason, Toast.LENGTH_LONG).show() }
                     }
                 } finally {
                     // Always close overlay and stop service
@@ -683,7 +683,8 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                         ui {
                             overlayView?.findViewById<Button>(R.id.btnAccept)?.isEnabled = true
                             overlayView?.findViewById<Button>(R.id.btnReject)?.isEnabled = true
-                            Toast.makeText(this@BookingOverlayService, "Network problem. Tap Accept again.", Toast.LENGTH_LONG).show()
+                            overlayView?.findViewById<Button>(R.id.btnAccept)?.text = BookingAcceptText.text(this@BookingOverlayService, "accept")
+                            Toast.makeText(this@BookingOverlayService, BookingAcceptText.text(this@BookingOverlayService, "retry"), Toast.LENGTH_LONG).show()
                         }
                         countdownRunnable?.let { r -> countdownHandler?.post(r) }
                         startBookingStatusPolling(bookingId)
@@ -1136,12 +1137,13 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
     
     private suspend fun updateBooking(bookingId: String, action: String) {
         withContext(Dispatchers.IO) {
+            val accountEpoch = NativeAccountLifetime.capture()
             android.util.Log.d("BookingOverlay", "📤 Updating booking $bookingId with action: $action")
             
             // Get access token - try multiple sources
-            var jwt = currentAccessToken
+            var jwt = if (action == "accepted") BackendSync.freshSessionJwt(applicationContext) else currentAccessToken
             
-            if (jwt.isNullOrEmpty()) {
+            if (action != "accepted" && jwt.isNullOrEmpty()) {
                 android.util.Log.d("BookingOverlay", "🔍 No cached token, checking SharedPreferences...")
                 val sessionJson = getSharedPreferences("CapacitorStorage", MODE_PRIVATE)
                     .getString("didi_session", null)
@@ -1158,10 +1160,10 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             }
             
             // If no token or token might be expired, try refreshing first
-            if (jwt.isNullOrEmpty()) {
+            if (action != "accepted" && jwt.isNullOrEmpty()) {
                 android.util.Log.d("BookingOverlay", "🔄 No token found, attempting refresh...")
                 jwt = refreshAccessToken()
-            } else {
+            } else if (action != "accepted") {
                 // Proactively refresh if we have a session - token may be expired
                 android.util.Log.d("BookingOverlay", "🔄 Proactively refreshing token to ensure it's valid...")
                 val refreshedToken = refreshAccessToken()
@@ -1178,16 +1180,17 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
             android.util.Log.d("BookingOverlay", "✅ Using token: present=${!jwt.isNullOrEmpty()}")
             
             if (action == "accepted") {
+                try {
                 if (MandatoryUpdateGate.required(applicationContext, SUPABASE_URL, SUPABASE_ANON_KEY)) {
                     throw IllegalStateException(MandatoryUpdateGate.message(applicationContext))
                 }
                 if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
                     throw IllegalStateException("Server rejected: offer-expired")
                 }
-                val authoritativeDeadline = OwnOfferPreflight.deadline(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId)
+                val checked = OwnOfferPreflight.snapshot(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline)
                 // A read may shorten the timer, never extend the original alert.
-                offerDeadline = minOf(offerDeadline, authoritativeDeadline)
-                val v2Id = OfferV2.lookup(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId, currentBookingRequestId, offerDeadline)
+                offerDeadline = minOf(offerDeadline, checked.deadline)
+                val v2Id = checked.identity
                 val rpcUrl = URL("$SUPABASE_URL/rest/v1/rpc/${if (v2Id != null) OfferV2.ACCEPT_RPC else OfferAcceptanceContract.rpc()}")
                 val connection = rpcUrl.openConnection() as HttpURLConnection
                 
@@ -1202,6 +1205,7 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
 
                     val jsonPayload = OfferV2.payload(bookingId, v2Id)
                     connection.outputStream.use { os ->
+                        if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
                         if (!AlertPresentationRules.mayAccept(offerDeadline, System.currentTimeMillis() / 1000, isShuttingDown)) {
                             throw IllegalStateException("Server rejected: offer-expired")
                         }
@@ -1218,11 +1222,12 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     }
 
                     android.util.Log.d("BookingOverlay", "📄 Accept response received (body not logged)")
+                    if (!NativeAccountLifetime.current(accountEpoch)) throw IllegalStateException("Session changed")
                     
                     if (responseCode in 200..299) {
                         // Response is the JSONB object directly, not in an array
                         val json = JSONObject(responseBody.ifEmpty { "{}" })
-                        val success = json.optBoolean("success", false)
+                        val success = json.opt("success") == true && json.opt("accepted") != false
                         
                         if (success) {
                             NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "accepted", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
@@ -1239,13 +1244,14 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                                     ).show()
                                 }
                             }
-                            // Send local broadcast to React UI
+                            }
+                            // Always refresh after server confirmation, including
+                            // an idempotent repeated winner (without success audio).
                             val intent = Intent("DIDI_BOOKING_ACCEPTED").apply {
                                 putExtra("booking_id", bookingId)
                             }
                             LocalBroadcastManager.getInstance(applicationContext).sendBroadcast(intent)
                             android.util.Log.d("BookingOverlay", "📡 Broadcast sent: DIDI_BOOKING_ACCEPTED")
-                            }
                         } else {
                             NotificationDiagnostics.record(applicationContext, "server_acceptance_result", bookingId, currentBookingRequestId, "refused", responseCode, observedOfferGeneration = NotificationDiagnostics.offerGeneration(applicationContext, currentBookingRequestId, currentAckToken))
                             val error = json.optString("error", "Unknown error")
@@ -1270,6 +1276,13 @@ BackendSync.ackFailureAsync(applicationContext, bookingId, "session_missing", cu
                     }
                 } finally {
                     connection.disconnect()
+                }
+                } catch (e: Exception) {
+                    if (NativeAccountLifetime.current(accountEpoch) && OwnOfferPreflight.assigned(SUPABASE_URL, SUPABASE_ANON_KEY, jwt, bookingId)
+                        && NativeAccountLifetime.current(accountEpoch)) {
+                        LocalBroadcastManager.getInstance(applicationContext).sendBroadcast(
+                            Intent("DIDI_BOOKING_ACCEPTED").putExtra("booking_id", bookingId))
+                    } else throw e
                 }
             } else {
                 // Reject via reject_booking_offer: the backend resolves the worker from

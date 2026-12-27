@@ -36,5 +36,5 @@ const GONE = new Set(["stale-offer-generation", "offer-closed", "offer-expired",
 /** Maps a v2 refusal to the app's existing error vocabulary; null when not a closed-offer refusal. */
 export function v2ClosedError(error: unknown): string | null {
   if (typeof error !== "string" || !GONE.has(error)) return null;
-  return error === "offer-expired" ? "offer-expired" : "offer-closed";
+  return error === "stale-offer-generation" ? "offer-closed" : error;
 }

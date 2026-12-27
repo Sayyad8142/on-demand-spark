@@ -1,0 +1,22 @@
+{
+  "src/components/WorkerUpdateScreen.tsx": {
+    "sha256": "8486288780657a0087bf048ec5469cff76e2e60dd35d2987c9636d3be363379d",
+    "matches_base": true
+  },
+  "src/pages/ForceUpdateScreen.tsx": {
+    "sha256": "25dbdde90d029486ad112cbff183417db968bcf26f07f414ca079c0ac63ceec1",
+    "matches_base": true
+  },
+  "src/hooks/useUpdateDecision.ts": {
+    "sha256": "965c92ededbe12a06705512b4d2afab2a1d07a132c9be1226ea0ceaae6d08759",
+    "matches_base": true
+  },
+  "src/lib/updateRuntime.ts": {
+    "sha256": "15883fa79722a7f2b066abec90815668f8646c2e46600391de5f57c421cf3a83",
+    "matches_base": true
+  },
+  "android/app/src/main/java/app/didisnow/worker/MandatoryUpdateGate.kt": {
+    "sha256": "cfc521cc9ec32d0131e991fdbacede3110a43221e50a04503945d9277a1570d6",
+    "matches_base": true
+  }
+}

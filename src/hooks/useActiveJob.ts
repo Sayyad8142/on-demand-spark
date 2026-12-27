@@ -76,14 +76,14 @@ function startActiveJobListeners(client: QueryClient, userId: string, workerId: 
       });
     };
     window.addEventListener("bookingAccepted", accepted);
-    for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation"]) window.addEventListener(name, refreshSoon);
+    for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation", "native:navigate"]) window.addEventListener(name, refreshSoon);
     for (const name of ["bookingCompleted", "bookingReassigned", CANCELLATION_CONFIRMED_EVENT]) window.addEventListener(name, ended);
     return () => {
       stopped = true;
       void supabase.removeChannel(channel);
       timers.forEach(clearTimeout);
       window.removeEventListener("bookingAccepted", accepted);
-      for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation"]) window.removeEventListener(name, refreshSoon);
+      for (const name of ["bookingStarted", "bookingAcceptanceClosed", "nativeNavigation", "native:navigate"]) window.removeEventListener(name, refreshSoon);
       for (const name of ["bookingCompleted", "bookingReassigned", CANCELLATION_CONFIRMED_EVENT]) window.removeEventListener(name, ended);
     };
 }

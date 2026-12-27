@@ -38,7 +38,8 @@ object OfferQueue {
     private const val KEY_RETIRED = "retired_offers_v1"
 
     /** How long one acceptance attempt may hold the single-flight claim. */
-    private const val ACCEPT_CLAIM_TTL_MS = 20_000L
+    // Covers bounded refresh + preflight + acceptance + read-only recovery.
+    private const val ACCEPT_CLAIM_TTL_MS = 90_000L
 
     /** How long a booking stays remembered as "taken by another worker". */
     private const val TAKEN_TTL_MS = 30 * 60 * 1000L

@@ -1188,7 +1188,17 @@
     "Battery_saver_may_delay_booking_alerts": "Battery saver may delay booking alerts.",
     "Allow_unrestricted_battery": "Allow unrestricted battery",
     "Recent_booking_alerts_did_not_reach_this_phone": "Recent booking alerts did not reach this phone.",
-    "Refresh_booking_alerts": "Refresh booking alerts"
+    "Refresh_booking_alerts": "Refresh booking alerts",
+    "Please_open_the_app_and_log_in_again": "Please open the app and log in again.",
+    "The_server_requires_a_newer_app_version_Contact_support": "The server requires a newer app version. Contact support.",
+    "Complete_your_current_booking_first": "Complete your current booking first.",
+    "Your_account_cannot_accept_this_booking_right_now_Contact_support": "Your account cannot accept this booking right now. Contact support.",
+    "You_are_currently_offline_Check_your_availability": "You are currently offline. Check your availability.",
+    "This_booking_was_cancelled": "This booking was cancelled.",
+    "This_booking_offer_has_expired": "This booking offer has expired.",
+    "Another_worker_accepted_this_booking": "Another worker accepted this booking.",
+    "This_offer_is_closed_Wait_for_a_new_offer": "This offer is closed. Wait for a new offer.",
+    "Couldn_t_confirm_the_booking_Please_try_again": "Couldn't confirm the booking. Please try again."
   },
   "cancellation": {
     "customerCancelled": "Customer cancelled the booking",

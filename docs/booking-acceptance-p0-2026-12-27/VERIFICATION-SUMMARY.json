@@ -1,0 +1,215 @@
+{
+  "before_after": {
+    "repeated_exact_offer_before": "success then offer-closed",
+    "repeated_exact_offer_after": "success then already_accepted true, one accepted event",
+    "same_worker_concurrent_before": "two independent clients, two assignments",
+    "same_worker_concurrent_after": "one assignment per concurrent pair"
+  },
+  "synthetic_attempts": {
+    "worker_action_mocked": 120,
+    "isolated_postgresql_sequential": 120,
+    "isolated_postgresql_concurrent": 62,
+    "native_loopback_offer_reads_not_acceptance_writes": 120
+  },
+  "focused_worker": {
+    "suites": 9,
+    "tests": 121,
+    "failed": 0
+  },
+  "native": {
+    "suites": 24,
+    "tests": 178,
+    "failures": 0,
+    "errors": 0,
+    "results": [
+      {
+        "name": "app.didisnow.worker.StartOtpAlarmTest",
+        "tests": "21",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PassbookOcrRulesTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PracticeNotificationPermissionTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.CancellationSignalRulesTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.NativeEventScriptTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.OfferAcceptRulesTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PracticeSessionSafetyTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.OfferAcceptanceDeadlineTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PayoutSuccessRulesTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.SmsRetrieverPluginTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.OwnOfferPreflightTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.RepeatBookingQueueTest",
+        "tests": "25",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.NativeAccountLifetimeTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.OfferAcceptanceContractTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.NotificationAckReliabilityTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.StartOtpAlarmRulesTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.getcapacitor.community.tts.AvailabilityTtsTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.ReconnectReminderRulesTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.BookingOfferLifecycleTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PayoutEventRulesTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.PracticeTextTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.AlertPresentationRulesTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.BankRegisteredRulesTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "app.didisnow.worker.UpdateGateRulesTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "physical_android": "NOT RUN",
+    "apk_built": false
+  },
+  "review": {
+    "critical": 0,
+    "high": 0
+  },
+  "physical_android": "NOT RUN",
+  "reported_no_more_incident_root_cause": "unconfirmed; needs affected booking/worker/build/original response",
+  "production_changes": false,
+  "apk_built": false,
+  "native_runtime_source_files_match": 467,
+  "live_duplicate_booking_worker_offer_groups": 0,
+  "live_workers_multiple_current_active_bookings": 0,
+  "full_worker_regression": {
+    "suites": 234,
+    "tests": 2759,
+    "failed": 0,
+    "exit": 0,
+    "duration_seconds": 202.68
+  }
+}

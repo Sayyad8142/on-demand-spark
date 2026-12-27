@@ -1,0 +1,160 @@
+{
+  "baseline_two_assignments_reproduced": true,
+  "concurrent_pairs": 31,
+  "concurrent_attempts": 62,
+  "after_pairs_all_single_assignment": true,
+  "exact_retry_idempotent": true,
+  "engine": "PostgreSQL 18, separate client processes, loopback socket",
+  "results": [
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "same-worker/different-bookings",
+      "successes": 1,
+      "assignments": 1
+    },
+    {
+      "scenario": "different-workers/same-booking",
+      "successes": 1,
+      "assignments": 1
+    }
+  ]
+}

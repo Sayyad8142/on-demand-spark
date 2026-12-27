@@ -32,7 +32,7 @@ const GONE_PATTERNS: RegExp[] = [
   /closed/i,
   /not eligible/i,
   /not offered/i,
-  /duplicate/i,
+  /duplicate offer/i,
 ];
 
 const RETRY_FIRST_PATTERNS: RegExp[] = [

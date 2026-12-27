@@ -516,9 +516,8 @@ function AppInner() {
                 console.warn('Booking accept failed (retryable):', result.error);
               } else {
                 markAcceptedByMe(bookingId);
-                if (!('alreadyAccepted' in result && result.alreadyAccepted === true)) {
-                  window.dispatchEvent(new CustomEvent('bookingAccepted', { detail: { bookingId } }));
-                }
+                // Recovery of a previously committed win must refresh Home too.
+                window.dispatchEvent(new CustomEvent('bookingAccepted', { detail: { bookingId } }));
               }
             }
           }

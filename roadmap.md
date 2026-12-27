@@ -1,3 +1,11 @@
+# P0 booking acceptance — 27 Dec 2026
+- [x] Read app/native handlers, current server contracts, live refusal/tap evidence and Admin snapshot without writes.
+- [x] Correct avoidable acceptance latency, confirmed-assignment recovery and worker-facing failures; keep expiry/eligibility authority.
+- [x] Run 240 isolated Worker/database attempts, 62 genuine concurrent attempts, 121 focused tests, 178 native tests and EN/HI/TE browser checks; prepare report and inactive Admin handoff.
+- [x] Full Worker regressions: 234 suites / 2,759 tests pass; Android compilation/native and synthetic browser checks pass; final report prepared.
+- [ ] Reported “No more” incident attribution — wait on affected booking/worker/version and original response evidence.
+- [ ] Production server application, phone acceptance and APK release — require Admin coordination and separate owner approval.
+
 # Worker Message Now SMS — 26 Dec 2026
 - [x] Hold User migration; inspect public Auth provider and shared phone-account scope read-only.
 - [x] Prepare OFF isolated signed hook, exact-code sender and test-number-only offline fixtures; no deploy entry.

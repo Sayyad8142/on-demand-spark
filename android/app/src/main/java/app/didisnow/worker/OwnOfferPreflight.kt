@@ -9,7 +9,38 @@ import java.time.Instant
 
 /** Read-only, using the worker JWT throughout. Never trusts a phone-supplied worker id. */
 object OwnOfferPreflight {
+    /** Read-only recovery after an unknown result. The JWT is verified by Auth,
+     * and the assignment must belong to its worker. No assignment is created. */
+    fun assigned(base: String, apiKey: String, jwt: String, bookingId: String): Boolean = try {
+        fun read(path: String): String {
+            val c = URL("$base$path").openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 3000; c.readTimeout = 3000
+                c.setRequestProperty("apikey", apiKey); c.setRequestProperty("Authorization", "Bearer $jwt")
+                if (c.responseCode !in 200..299) throw IllegalStateException("Recovery read failed")
+                return c.inputStream.bufferedReader().use { it.readText() }
+            } finally { c.disconnect() }
+        }
+        fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
+        val uid = JSONObject(read("/auth/v1/user")).getString("id")
+        val workers = JSONArray(read("/rest/v1/workers?select=id&user_id=eq.${enc(uid)}&limit=2"))
+        if (workers.length() != 1) false else {
+            val worker = workers.getJSONObject(0).getString("id")
+            val rows = JSONArray(read("/rest/v1/bookings?select=id,worker_id,status&id=eq.${enc(bookingId)}&worker_id=eq.${enc(worker)}&limit=2"))
+            val b = rows.optJSONObject(0)
+            rows.length() == 1 && b != null && b.optString("id") == bookingId && b.optString("worker_id") == worker
+                && b.optString("status") in setOf("assigned", "accepted", "on_the_way", "started", "confirmed", "in_progress")
+        }
+    } catch (_: Exception) { false }
+
     fun deadline(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String? = null): Long {
+        return snapshot(base, apiKey, jwt, bookingId, requestId).deadline
+    }
+
+    data class Snapshot(val deadline: Long, val identity: OfferV2.Identity?)
+
+    /** One JWT-authenticated, RLS-scoped read: the same row supplies expiry and generation. */
+    fun snapshot(base: String, apiKey: String, jwt: String, bookingId: String, requestId: String? = null, tappedDeadline: Long = 0): Snapshot {
         fun read(path: String): String {
             val connection = URL("$base$path").openConnection() as HttpURLConnection
             try {
@@ -25,16 +56,11 @@ object OwnOfferPreflight {
             } finally { connection.disconnect() }
         }
         fun encoded(value: String) = URLEncoder.encode(value, "UTF-8")
-        // Auth server verifies the JWT; no decode-only identity or cached-worker fallback.
-        val userId = JSONObject(read("/auth/v1/user")).optString("id")
-        if (userId.isBlank()) throw IllegalStateException("Session unavailable")
-        if (OfferAcceptanceContract.FAVORITE_V1_STATUS_ENABLED) return favoriteV1(base, apiKey, jwt, bookingId, requestId)
-        val workers = JSONArray(read("/rest/v1/workers?select=id&user_id=eq.${encoded(userId)}&limit=2"))
-        if (workers.length() != 1) throw IllegalStateException("not-offered")
-        val workerId = workers.getJSONObject(0).optString("id")
-        if (workerId.isBlank()) throw IllegalStateException("not-offered")
+        // PostgREST verifies the JWT; deployed booking_requests SELECT RLS
+        // restricts rows to workers.user_id=auth.uid(). No supplied worker ID.
+        if (OfferAcceptanceContract.FAVORITE_V1_STATUS_ENABLED) return Snapshot(favoriteV1(base, apiKey, jwt, bookingId, requestId), null)
         val requestFilter = requestId?.takeIf { it.isNotBlank() }?.let { "&id=eq.${encoded(it)}" } ?: ""
-        val offers = JSONArray(read("/rest/v1/booking_requests?select=status,timeout_at&booking_id=eq.${encoded(bookingId)}&worker_id=eq.${encoded(workerId)}$requestFilter&limit=2"))
+        val offers = JSONArray(read("/rest/v1/booking_requests?select=id,status,timeout_at,offer_generation&booking_id=eq.${encoded(bookingId)}$requestFilter&limit=2"))
         if (offers.length() != 1) throw IllegalStateException("not-offered")
         val offer = offers.getJSONObject(0)
         val status = offer.optString("status")
@@ -42,7 +68,7 @@ object OwnOfferPreflight {
         val at = try { Instant.parse(offer.optString("timeout_at")).epochSecond }
             catch (_: Exception) { throw IllegalStateException("Unable to check offer. Please retry.") }
         if (!OfferAcceptRules.active(status, at, System.currentTimeMillis() / 1000)) throw IllegalStateException("offer-expired")
-        return at
+        return Snapshot(at, OfferV2.fromRow(offer, tappedDeadline))
     }
 
     /** favorite-v1 status read: only the booking id is sent; identity comes from the JWT. No legacy fallback. */
