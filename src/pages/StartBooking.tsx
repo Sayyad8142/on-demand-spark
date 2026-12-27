@@ -84,6 +84,7 @@ export default function StartBooking() {
         .maybeSingle();
       if (cancelled) return;
       const row = data as { status?: string; start_otp_required?: boolean } | null;
+      if (row?.status === "cancelled") { navigate("/home", { replace: true }); return; }
       if (row?.start_otp_required === true) {
         if (mustStartFirst(true, row.status)) setStartRequired(true);
         else if (row.status === "started") navigate(`/complete-booking/${bookingId}`, { replace: true });
@@ -93,6 +94,14 @@ export default function StartBooking() {
       if (!isOtpV2ClientEnabled()) navigate(`/complete-booking/${bookingId}`, { replace: true });
     })();
     return () => { cancelled = true; };
+  }, [bookingId, navigate]);
+
+  useEffect(() => {
+    const ended = (event: Event) => {
+      if ((event as CustomEvent<{ bookingId?: string }>).detail?.bookingId === bookingId) navigate("/home", { replace: true });
+    };
+    window.addEventListener("bookingCancellationConfirmed", ended);
+    return () => window.removeEventListener("bookingCancellationConfirmed", ended);
   }, [bookingId, navigate]);
 
   // Auto-focus first OTP slot so the numeric keyboard opens

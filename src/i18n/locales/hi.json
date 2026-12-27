@@ -1205,6 +1205,7 @@
     "Unable_to_confirm_Please_try_again": "पुष्टि नहीं हो सकी। कृपया फिर कोशिश करें।"
   },
   "cancellation": {
+    "understood": "ठीक है, समझ गया",
     "customerCancelled": "ग्राहक ने बुकिंग रद्द कर दी",
     "bookingCancelled": "बुकिंग रद्द हो गई",
     "doNotGo": "फ्लैट पर न जाएं",

@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ACTIVE_WORK_STATUSES, isActiveWorkStatus } from "@/lib/workSafety";
 import { endedBookingIdFromRefetch, endedBookingIdFromUpdate, releaseNativeBookingLock } from "@/lib/bookingEndRelease";
 import { BOOKING_DISPLAY_REFRESH, ongoingBookingIds, selectActiveBooking } from "@/lib/activeBookingSelection";
-import { announceConfirmedCancellation, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
+import { announceConfirmedCancellation, handleCancellationSignal, CANCELLATION_CONFIRMED_EVENT } from "@/lib/customerCancellation";
 import { mergeActiveBooking, workerVisibleBooking } from "@/lib/activeBookingCache";
 import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
 import { LIVE_READ_RETRY, assertOnline, timeoutSignal } from "@/lib/requestTimeout";
@@ -163,6 +163,8 @@ export function useActiveJob(userId: string | undefined) {
       if (signal.aborted) throw new Error("Cancelled booking refresh");
       client.setQueryData(["ongoing-booking-ids", userId, workerId], ongoingBookingIds(candidates, workerId ?? ""));
       const previous = client.getQueryData<Booking | null>(key);
+      // Active-only snapshots omit cancelled rows; verify the lost own booking before forgetting it.
+      if (previous?.id && !candidates.some(b => b.id === previous.id)) handleCancellationSignal(previous.id, "active-refetch");
       // A display-hidden future assignment is still active server work, not proof of an end.
       releaseNativeBookingLock(endedBookingIdFromRefetch(previous?.id ?? null, candidates[0] ?? null, true));
       const data = result.data as Booking | null;

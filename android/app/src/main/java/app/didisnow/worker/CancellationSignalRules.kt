@@ -6,6 +6,10 @@ package app.didisnow.worker
  * Start OTP alarms or claims a cancellation. The notice wording stays neutral.
  */
 object CancellationSignalRules {
+    @JvmStatic fun isConfirmed(status: String?, assigned: String?, own: String?): Boolean =
+        status == "cancelled" && !own.isNullOrBlank() && assigned == own
+    @JvmStatic fun shouldSpeak(completed: Int): Boolean = completed >= 0 && completed < 3
+
     /** Kept long enough for a killed app opened later to verify the hint with the server. */
     const val PENDING_SIGNAL_TTL_MS = 24L * 60 * 60 * 1000
     const val NOTICE_TITLE = "Booking update"

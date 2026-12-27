@@ -14,6 +14,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { dismissAlert } from "@/services/bookingAlertCoordinator";
 import { releaseNativeBookingLock } from "@/lib/bookingEndRelease";
 import { isActiveWorkStatus } from "@/lib/workSafety";
+import { captureStartupScope } from "@/lib/startupSession";
+import { boundedRead } from "@/lib/requestTimeout";
+import { App as CapApp } from "@capacitor/app";
 
 export const CANCELLATION_SIGNAL_EVENT = "bookingCancelledAlert";
 export const CANCELLATION_CONFIRMED_EVENT = "bookingCancellationConfirmed";
@@ -26,8 +29,9 @@ export type CancellationVerdict =
 export interface CancellationRow {
   id?: string | null; status?: string | null; worker_id?: string | null;
   started_at?: string | null; otp_verified_at?: string | null; cancel_source?: string | null;
+  scheduled_date?: string | null; scheduled_time?: string | null;
 }
-export interface CancellationDetail { bookingId: string; kind: CancellationKind; byCustomer: boolean; source: string }
+export interface CancellationDetail { bookingId: string; kind: CancellationKind; byCustomer: boolean; source: string; scheduledDate?: string | null; scheduledTime?: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
@@ -72,7 +76,7 @@ export function announceConfirmedCancellation(row: CancellationRow, myWorkerId: 
   if (announcedNow.has(row.id) || wasAnnounced(row.id)) return false;
   announcedNow.add(row.id);
   markAnnounced(row.id);
-  const detail: CancellationDetail = { bookingId: row.id, kind: verdict.kind, byCustomer: verdict.byCustomer, source };
+  const detail: CancellationDetail = { bookingId: row.id, kind: verdict.kind, byCustomer: verdict.byCustomer, source, scheduledDate: row.scheduled_date, scheduledTime: row.scheduled_time };
   window.dispatchEvent(new CustomEvent(CANCELLATION_CONFIRMED_EVENT, { detail }));
   return true;
 }
@@ -91,7 +95,7 @@ async function myWorkerId(): Promise<string | null> {
 
 async function readBooking(bookingId: string): Promise<CancellationRow | null> {
   const { data, error } = await supabase.from("bookings")
-    .select("id,status,worker_id,started_at,otp_verified_at,cancel_source").eq("id", bookingId).maybeSingle();
+    .select("id,status,worker_id,started_at,otp_verified_at,cancel_source,scheduled_date,scheduled_time").eq("id", bookingId).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -105,8 +109,14 @@ export async function verifyCancellationSignal(bookingId: string, source: string
   if (inFlight.has(bookingId)) return { kind: "unknown" };
   inFlight.add(bookingId);
   try {
-    const workerId = await myWorkerId();
-    const row = await readBooking(bookingId);
+    const { data: auth } = await supabase.auth.getSession();
+    const uid = auth.session?.user?.id;
+    if (!uid) { pending.delete(bookingId); return { kind: "unknown" }; }
+    const scope = captureStartupScope(uid);
+    const workerId = await boundedRead(() => myWorkerId());
+    const row = await boundedRead(() => readBooking(bookingId));
+    const { data: latest } = await supabase.auth.getSession();
+    if (!scope.current() || latest.session?.user?.id !== uid) { pending.delete(bookingId); return { kind: "unknown" }; }
     const verdict = classifyCancellation(row, workerId);
     if (verdict.kind === "before_start" || verdict.kind === "after_start") {
       pending.delete(bookingId);
@@ -119,9 +129,13 @@ export async function verifyCancellationSignal(bookingId: string, source: string
       // Not visible to this worker any more: no longer assigned to us. Silent clear.
       pending.delete(bookingId);
       window.dispatchEvent(new CustomEvent("bookingReassigned", { detail: { bookingId, source: `${source}:verified` } }));
-    } else {
-      // completed / still active: keep the booking and its earnings untouched.
+    } else if (verdict.kind === "completed") {
       pending.delete(bookingId);
+    } else {
+      // Push can race the committed row. Retain the hint, never clear active work.
+      pending.set(bookingId, source);
+      const delay = RETRY_MS[attempt];
+      if (delay !== undefined) setTimeout(() => { void verifyCancellationSignal(bookingId, source, attempt + 1); }, delay);
     }
     return verdict;
   } catch {
@@ -156,8 +170,10 @@ export function installCancellationHandling(): () => void {
   window.addEventListener(CANCELLATION_SIGNAL_EVENT, onSignal);
   window.addEventListener("online", retry);
   document.addEventListener("visibilitychange", visible);
+  const resume = CapApp.addListener("resume", retry);
   return () => {
     installed = false;
+    void resume.then(h => h.remove()).catch(() => {});
     window.removeEventListener(CANCELLATION_SIGNAL_EVENT, onSignal);
     window.removeEventListener("online", retry);
     document.removeEventListener("visibilitychange", visible);

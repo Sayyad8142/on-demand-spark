@@ -1205,6 +1205,7 @@
     "Unable_to_confirm_Please_try_again": "Unable to confirm. Please try again."
   },
   "cancellation": {
+    "understood": "OK, Understood",
     "customerCancelled": "Customer cancelled the booking",
     "bookingCancelled": "Booking cancelled",
     "doNotGo": "Do not go to the flat",

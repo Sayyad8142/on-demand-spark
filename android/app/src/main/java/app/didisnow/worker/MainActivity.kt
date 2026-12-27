@@ -228,7 +228,8 @@ class MainActivity : BridgeActivity() {
             return
         }
         dispatchCancellationAlertToWebView(bookingId)
-        prefs.edit().remove("pending_cancelled_booking_id").remove("pending_cancelled_booking_at").apply()
+        ConfirmedCancellation.receive(this, bookingId)
+        // Retain the bounded hint until JS/native has verified it; page listeners may not be ready yet.
     }
 
     private fun dispatchReassignedAlertToWebView(bookingId: String) {

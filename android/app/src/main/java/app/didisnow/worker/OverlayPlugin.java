@@ -364,6 +364,19 @@ public class OverlayPlugin extends Plugin {
      * the assignment or dispatch eligibility.
      */
     @PluginMethod
+    public void showConfirmedCancellation(PluginCall call) {
+        final String id = NativeEventScript.safeId(call.getString("bookingId"));
+        if (id.isEmpty()) { call.reject("Invalid booking"); return; }
+        new Thread(() -> {
+            ConfirmedCancellation.Verified verified = ConfirmedCancellation.verify(getContext(), id);
+            new android.os.Handler(Looper.getMainLooper()).post(() -> {
+                boolean handled = verified != null && ConfirmedCancellation.present(getActivity() != null ? getActivity() : getContext(), verified);
+                JSObject reply = new JSObject(); reply.put("handled", handled); call.resolve(reply);
+            });
+        }).start();
+    }
+
+    @PluginMethod
     public void releaseEndedBooking(PluginCall call) {
         String bookingId = call.getString("bookingId", "");
         if (bookingId != null && !bookingId.isEmpty()) {

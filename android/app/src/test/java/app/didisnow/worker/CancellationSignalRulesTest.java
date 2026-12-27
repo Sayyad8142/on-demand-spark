@@ -5,6 +5,20 @@ import org.junit.Test;
 import java.nio.file.*;
 
 public class CancellationSignalRulesTest {
+  @Test public void onlyOwnConfirmedCancellationCanInterruptWork() {
+    assertTrue(CancellationSignalRules.isConfirmed("cancelled", "own", "own"));
+    for (String status : new String[]{"accepted", "started", "completed", null}) assertFalse(CancellationSignalRules.isConfirmed(status, "own", "own"));
+    assertFalse(CancellationSignalRules.isConfirmed("cancelled", "other", "own"));
+    assertFalse(CancellationSignalRules.isConfirmed("cancelled", null, "own"));
+    assertFalse(CancellationSignalRules.isConfirmed("cancelled", "", ""));
+  }
+  @Test public void voiceStopsAfterExactlyThreeCompletedUtterances() {
+    int completed = 0;
+    while (CancellationSignalRules.shouldSpeak(completed)) completed++;
+    assertEquals(3, completed);
+    assertFalse(CancellationSignalRules.shouldSpeak(-1));
+    assertFalse(CancellationSignalRules.shouldSpeak(4));
+  }
   @Test public void pendingSignalSurvivesKilledAppButExpires() {
     long t = 1_000_000_000L;
     assertTrue(CancellationSignalRules.isPendingSignalFresh(t, t + 10 * 60_000L));

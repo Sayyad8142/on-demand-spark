@@ -22,7 +22,6 @@ import java.util.Map;
 public class MyFirebaseService extends FirebaseMessagingService {
   private static final String TAG = "MyFirebaseService";
   private static final String CHANNEL_ID = "booking_alerts";
-  private static final String CANCELLATION_CHANNEL_ID = "booking_cancellations_urgent";
   private static final int NOTIFICATION_ID = 12345;
 
   @Override
@@ -31,7 +30,6 @@ public class MyFirebaseService extends FirebaseMessagingService {
     // Fix 2: Pre-create notification channel early so fallback notifications
     // never fail silently on Android 8+ due to missing channel.
     createNotificationChannel();
-    createCancellationNotificationChannel();
   }
 
   @Override
@@ -137,7 +135,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         if (bookingId.isEmpty()) return;
         try { OfferQueue.INSTANCE.remove(getApplicationContext(), bookingId, null); } catch (Exception e) { Log.e(TAG, "offer drop failed", e); }
         broadcastCancellationToWebView(bookingId);
-        showCancellationNotification(bookingId);
+        ConfirmedCancellation.receive(getApplicationContext(), bookingId);
         return;
       }
 
@@ -613,33 +611,6 @@ public class MyFirebaseService extends FirebaseMessagingService {
     BookingNotifications.ensureChannel(this);
   }
 
-  private void createCancellationNotificationChannel() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      Uri soundUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.booking_cancellation_voice);
-      AudioAttributes audioAttributes = new AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ALARM)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-        .build();
-      NotificationChannel channel = new NotificationChannel(
-        CANCELLATION_CHANNEL_ID,
-        "Urgent booking cancellations",
-        NotificationManager.IMPORTANCE_HIGH
-      );
-      channel.setDescription("Loud cancellation alerts for assigned workers");
-      channel.setSound(soundUri, audioAttributes);
-      channel.enableVibration(true);
-      channel.setVibrationPattern(new long[]{0, 700, 200, 700, 200, 1000});
-      channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
-      channel.setBypassDnd(true);
-
-      NotificationManager notificationManager = getSystemService(NotificationManager.class);
-      if (notificationManager != null) {
-        notificationManager.createNotificationChannel(channel);
-        Log.d(TAG, "✅ Cancellation notification channel created");
-      }
-    }
-  }
-
   private void broadcastCancellationToWebView(String bookingId) {
     try {
       getSharedPreferences("worker_prefs", MODE_PRIVATE)
@@ -686,51 +657,4 @@ public class MyFirebaseService extends FirebaseMessagingService {
     return BookingNotifications.post(this, bookingId, offerSource);
   }
 
-  private void showCancellationNotification(String bookingId) {
-    createCancellationNotificationChannel();
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-      Log.w(TAG, "🔕 Cancellation notification not shown: POST_NOTIFICATIONS denied. booking_id=" + bookingId);
-      return;
-    }
-
-    Intent intent = new Intent(this, MainActivity.class);
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    intent.putExtra("navigate_to", "home");
-    intent.putExtra("booking_id", bookingId);
-    intent.putExtra("alert_type", "BOOKING_CANCELLED");
-
-    PendingIntent pendingIntent = PendingIntent.getActivity(
-      this,
-      bookingId != null ? bookingId.hashCode() : NOTIFICATION_ID + 2,
-      intent,
-      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-    );
-
-    Uri soundUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.booking_cancellation_voice);
-    String lang = null;
-    try { lang = getSharedPreferences("CapacitorStorage", MODE_PRIVATE).getString("worker_language", null); } catch (Exception ignored) { }
-    NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CANCELLATION_CHANNEL_ID)
-      .setSmallIcon(R.drawable.ic_notification)
-      .setContentTitle(CancellationSignalRules.noticeTitle(lang))
-      .setContentText(CancellationSignalRules.noticeText(lang))
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
-      .setCategory(NotificationCompat.CATEGORY_REMINDER)
-      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setVibrate(new long[]{0, 700, 200, 700, 200, 1000})
-      .setSound(soundUri)
-      .setAutoCancel(true)
-      .setContentIntent(pendingIntent);
-
-    NotificationManager notificationManager = getSystemService(NotificationManager.class);
-    if (notificationManager != null) {
-      try {
-        notificationManager.notify(bookingId != null ? bookingId.hashCode() : NOTIFICATION_ID + 2, builder.build());
-        Log.d(TAG, "✅ Cancellation notification shown. booking_id=" + bookingId);
-      } catch (SecurityException e) {
-        Log.w(TAG, "🔕 Cancellation notification blocked by Android permission. booking_id=" + bookingId, e);
-      }
-    }
-  }
 }

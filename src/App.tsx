@@ -48,6 +48,9 @@ import { getWorkState, setWorkState } from "@/lib/workStateStore";
 import { holdConfirmedAcceptance, resolveConfirmedAcceptance } from "@/lib/criticalOperations";
 import { logAppHealth } from "@/lib/appHealthLog";
 import { CANCELLATION_CONFIRMED_EVENT, handleCancellationSignal, installCancellationHandling, type CancellationDetail } from "@/lib/customerCancellation";
+import { captureStartupScope } from "@/lib/startupSession";
+import CancellationAlert from "@/components/CancellationAlert";
+import { presentNativeCancellation } from "@/lib/nativeCancellation";
 import { startCancellationVoice, stopCancellationVoice } from "@/lib/cancellationVoice";
 import { startOtpReminderVoice, stopOtpReminderVoice } from "@/lib/otpReminderVoice";
 import { useOtpReminderEscalation, logOtpReminderEvent } from "@/hooks/useOtpReminderEscalation";
@@ -284,6 +287,7 @@ function AppInner() {
   const [permissionCheckLoading, setPermissionCheckLoading] = useState(false);
   const [cancellationAlert, setCancellationAlert] = useState<CancellationDetail | null>(null);
   const [otpReminderAlert, setOtpReminderAlert] = useState<{ bookingId: string; count: number } | null>(null);
+  const cancellationBookingRef = useRef<string | null>(null);
   const cancellationAudioRef = useRef<HTMLAudioElement | null>(null);
   const cancellationTimeoutRef = useRef<number | null>(null);
   const notificationWarningShownRef = useRef(false);
@@ -543,6 +547,7 @@ function AppInner() {
       cancellationTimeoutRef.current = null;
     }
     stopCancellationVoice();
+    cancellationBookingRef.current = null;
     setCancellationAlert(null);
   }, []);
 
@@ -557,27 +562,31 @@ function AppInner() {
       cancellationAudioRef.current = null;
     }
     stopCancellationVoice();
+    cancellationBookingRef.current = null;
     setCancellationAlert(null);
   }, []);
 
-  const showCancellationAlert = useCallback((detail: CancellationDetail) => {
-    // Android pre-start: the native red cancellation screen already covers it.
-    // After Start OTP the web popup still shows, because it points to support.
-    if (detail.kind === "before_start" && Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") return;
+  const showCancellationAlert = useCallback(async (detail: CancellationDetail) => {
+    // Only suppress web presentation when the verified native presenter handles this booking.
+    cancellationBookingRef.current = detail.bookingId;
+    const scope = captureStartupScope(session?.user?.id);
+    const handled = await presentNativeCancellation(detail.bookingId);
+    if (!scope.current() || handled) return;
     setCancellationAlert((prev) => (prev && prev.bookingId === detail.bookingId ? prev : detail));
     if (cancellationTimeoutRef.current) window.clearTimeout(cancellationTimeoutRef.current);
     startCancellationVoice();
-    cancellationTimeoutRef.current = window.setTimeout(closeCancellationPopup, 45000);
-  }, [closeCancellationPopup]);
+    // Keep visible until the worker acknowledges it.
+  }, [closeCancellationPopup, session?.user?.id]);
 
   useEffect(() => {
     const onBookingCancelled = (event: Event) => {
       const detail = (event as CustomEvent<CancellationDetail>).detail;
       if (detail?.bookingId) showCancellationAlert(detail);
     };
-    const onBookingAccepted = () => {
-      // A new booking was accepted — silence cancellation voice + close popup.
-      forceStopCancellationAlert();
+    const onBookingAccepted = (event: Event) => {
+      const id = (event as CustomEvent<{ bookingId?: string }>).detail?.bookingId;
+      // A delayed Accept confirmation for the cancelled booking must not hide its cancellation.
+      if (id && id !== cancellationBookingRef.current) forceStopCancellationAlert();
     };
     const uninstall = installCancellationHandling();
     window.addEventListener(CANCELLATION_CONFIRMED_EVENT, onBookingCancelled);
@@ -725,38 +734,7 @@ function AppInner() {
           />
         </div>
       )}
-      {cancellationAlert && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 p-5 animate-fade-in">
-          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-8 text-center shadow-2xl">
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-bold text-foreground">{cancellationAlert.byCustomer ? t("cancellation.customerCancelled") : t("cancellation.bookingCancelled")}</h2>
-            {cancellationAlert.kind === "before_start" ? (
-              <>
-                <p className="mt-3 text-lg font-semibold text-foreground">{t("cancellation.doNotGo")}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{t("cancellation.noAction")}</p>
-              </>
-            ) : (
-              <>
-                <p className="mt-3 text-lg font-semibold text-foreground">{t("cancellation.afterStart")}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{t("cancellation.contactSupportHint")}</p>
-                <Link to="/contact-support" onClick={closeCancellationPopup} className="mt-6 block w-full rounded-xl border border-primary py-4 text-lg font-bold text-primary">{t("cancellation.contactSupport")}</Link>
-              </>
-            )}
-            <button
-              className="mt-8 w-full rounded-xl bg-primary py-4 text-lg font-bold text-primary-foreground active:scale-[0.98] transition-transform"
-              onClick={closeCancellationPopup}
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      )}
+      {cancellationAlert && <CancellationAlert detail={cancellationAlert} onClose={closeCancellationPopup} />}
       {otpReminderAlert && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-background/95 p-5 animate-fade-in">
           <div className="w-full max-w-sm rounded-xl border border-border bg-card p-7 text-center shadow-2xl">

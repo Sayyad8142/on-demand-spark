@@ -75,6 +75,12 @@ export default function Bookings() {
 
 
 
+  useEffect(() => {
+    const cancelled = () => { setRefreshKey(k => k + 1); };
+    window.addEventListener("bookingCancellationConfirmed", cancelled);
+    return () => window.removeEventListener("bookingCancellationConfirmed", cancelled);
+  }, []);
+
   // Resolve worker id once
   useEffect(() => {
     if (isGuestMode) {

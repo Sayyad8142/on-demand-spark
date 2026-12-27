@@ -47,7 +47,7 @@ public class CancellationVoicePlugin extends Plugin {
     private int previousAlarmVolume = -1; // -1 = not changed / nothing to restore
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private String phrase = "Booking cancelled. Booking cancelled.";
+    private String phrase = "Booking Cancelled";
     private static final long REPEAT_GAP_MS = 600L;
 
     @Override
@@ -83,6 +83,7 @@ public class CancellationVoicePlugin extends Plugin {
                             Log.d(TAG, "[CANCEL_ALERT] completed_all_repeats");
                             Log.d(TAG, "[CANCEL_ALERT] speech_completed");
                             speaking = false;
+                            if ("Booking Cancelled".equals(phrase)) notifyListeners("cancellationVoiceFinished", new JSObject());
                             handler.post(() -> { restoreAlarmVolume(); releaseWakeLock(); });
                         }
                     }
@@ -183,6 +184,8 @@ public class CancellationVoicePlugin extends Plugin {
     }
 
     private void playFallbackLoop() {
+        // The historical recording repeats an unknown number of phrases; do not use it for cancellation.
+        if ("Booking Cancelled".equals(phrase)) { stopInternal(); notifyListeners("cancellationVoiceFinished", new JSObject()); return; }
         Log.d(TAG, "[CANCEL_ALERT] fallback_audio_used");
         playFallbackOnce();
     }

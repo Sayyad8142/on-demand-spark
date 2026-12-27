@@ -1,3 +1,10 @@
+# Cancellation alert restoration — 27 Dec 2026
+- [x] Trace confirmed app/native suppression regression dated 9 Dec and installed cancellation trigger without writes.
+- [x] Restore verified red presentation, exactly-three speech, native notification fallback and reconnect recovery; preserve acceptance and finances.
+- [x] 148 frontend tests, 41 native tests, actual-app en/hi/te synthetic browser checks and clean review; report recorded.
+- [ ] Hosted delivery/cleared-worker cancellation recovery requires Admin evidence; physical certification requires approved staging and a connected Android phone.
+- [ ] New authorized Android release, publication/activation remain separately approval-gated.
+
 # Final signup bank integration — Admin 43d991d5
 - [x] Connect OTP, secure draft prepare/current/complete and confirmed bank selection without changing the approved design.
 - [x] Verify 264 focused tests/18 suites, mobile en/hi/te browser journeys, recovery/consent/completion/manual/scanner/Skip and UPI launch/resume/QR; clean independent review.

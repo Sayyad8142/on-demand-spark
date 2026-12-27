@@ -157,6 +157,14 @@ export default function CompleteBooking() {
     }
   })();
 
+  useEffect(() => {
+    const ended = (event: Event) => {
+      if ((event as CustomEvent<{ bookingId?: string }>).detail?.bookingId === bookingId) navigate("/home", { replace: true });
+    };
+    window.addEventListener("bookingCancellationConfirmed", ended);
+    return () => window.removeEventListener("bookingCancellationConfirmed", ended);
+  }, [bookingId, navigate]);
+
   // Fetch booking meta (flat / service / phone) for header chips + Call button
   useEffect(() => {
     if (!bookingId) return;
@@ -168,6 +176,7 @@ export default function CompleteBooking() {
         .eq("id", bookingId)
         .maybeSingle();
       if (cancelled || !data) return;
+      if (data.status === "cancelled") { navigate("/home", { replace: true }); return; }
       // Start OTP bookings must be started first (server also refuses).
       if (mustStartFirst(data.start_otp_required, data.status)) {
         navigate(`/start-booking/${bookingId}`, { replace: true });
