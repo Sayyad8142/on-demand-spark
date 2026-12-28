@@ -1,0 +1,14 @@
+$ vitest run "--maxWorkers=2" src/components/bank/SignupBankOnboarding.test.tsx src/lib/__tests__/workerBankOnboarding.test.ts "src/test/security/workerAdmin76Integration.test.ts"
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/lib/__tests__/workerBankOnboarding.test.ts (17 tests) 12ms
+ ✓ src/test/security/workerAdmin76Integration.test.ts (10 tests) 97ms
+ ✓ src/components/bank/SignupBankOnboarding.test.tsx (13 tests) 1585ms
+   ✓ authenticated signup completion > consent, masked confirmation, deferred application and exact session complete  500ms
+
+ Test Files  3 passed (3)
+      Tests  40 passed (40)
+   Start at  06:42:32
+   Duration  2.64s (transform 393ms, setup 540ms, collect 1.64s, tests 1.69s, environment 415ms, prepare 145ms)
+

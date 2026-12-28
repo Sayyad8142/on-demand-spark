@@ -1,0 +1,12 @@
+$ vitest run "--maxWorkers=2" "src/test/security/workerAdmin76Integration.test.ts" src/lib/__tests__/workerBankOnboarding.test.ts
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/lib/__tests__/workerBankOnboarding.test.ts (17 tests) 12ms
+ ✓ src/test/security/workerAdmin76Integration.test.ts (12 tests) 36ms
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  06:43:17
+   Duration  782ms (transform 200ms, setup 286ms, collect 500ms, tests 48ms, environment 209ms, prepare 103ms)
+
