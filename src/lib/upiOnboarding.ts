@@ -14,11 +14,20 @@ export const validOptionalUpi = (value: string) => !normalizeUpi(value) || /^[a-
 export function parsePayoutOnboardingConfig(raw: unknown): PayoutOnboardingConfig | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
+  if (o.simulated === true || o.sandbox === true || o.sandbox_bank_not_registrable === true) return null;
   if (typeof o.collect_worker_upi !== 'boolean' || o.bank_required !== false || o.execution_enabled !== false || o.message !== 'RazorpayX service renewal pending') return null;
   return { collect_worker_upi: o.collect_worker_upi, bank_required: false, execution_enabled: false, message: o.message };
 }
 export async function readPayoutOnboardingConfig(call: PayoutRpc = payoutRpc) {
   try { const { data, error } = await boundedRead(() => call('get_worker_payout_onboarding_config')); return error ? null : parsePayoutOnboardingConfig(data); } catch { return null; }
+}
+/** Registration consumes only bank policy, never provider activation, execution or display messages. */
+export async function readRegistrationBankPolicy(call:PayoutRpc=payoutRpc):Promise<{bankRequired:boolean}|null>{
+ try {
+  const {data,error}=await boundedRead(()=>call('get_worker_payout_onboarding_config'));
+  const o=data && typeof data==='object'&&!Array.isArray(data)?data as Record<string,unknown>:null;
+  return !error && o && o.simulated!==true && o.sandbox!==true && o.sandbox_bank_not_registrable!==true && typeof o.bank_required==='boolean'?{bankRequired:o.bank_required}:null;
+ }catch{return null;}
 }
 export type SessionIdentity = { id: string; phone?: string } | null;
 export type ReadSessionIdentity = () => Promise<SessionIdentity>;

@@ -16,8 +16,7 @@ import { errorMessage } from "@/lib/errorMessage";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
-import { peekSignupUpi, clearSignupUpi, readPayoutOnboardingConfig, saveOwnPayoutUpi, samePayoutSession, missingSignupPayoutInput, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
-import {bankOnboardingEnabled} from '@/lib/bankVerification';
+import { peekSignupUpi, clearSignupUpi, readPayoutOnboardingConfig, readRegistrationBankPolicy, saveOwnPayoutUpi, samePayoutSession, missingSignupPayoutInput, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
 import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -239,13 +238,18 @@ export default function OtpVerify() {
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
       if (state.mode === 'onboarding') {
-        if (!bankOnboardingEnabled() || !state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
+        if (!state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingUser.current=data.user.id;
         const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
         saveApplicant(data.user.id,applicant);
         const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
         if (!await samePayoutSession(data.user.id)) return;
-        if (result.error || !['draft','completed'].includes(result.state ?? '')) throw new Error(ONBOARDING_UNAVAILABLE);
+        if (result.error || !['draft','completed'].includes(result.state ?? '')) {
+          // A bank-optional policy permits the explicit normal-registration choice,
+          // not a silent fallback or a successful draft claim.
+          const policy=await readRegistrationBankPolicy();
+          if (!policy || policy.bankRequired || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
+        }
         if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) await AuthBridge.saveToken({token:data.session.access_token});
         signupConsumedRef.current=true;
         try {sessionStorage.removeItem(OTP_STATE_KEY);} catch { /* unavailable */ }

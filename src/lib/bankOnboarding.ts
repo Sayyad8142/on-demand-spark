@@ -1,7 +1,7 @@
 import { readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeUpi, validOptionalUpi, readPayoutOnboardingConfig, samePayoutSession, readSessionIdentity, type ReadSessionIdentity } from './upiOnboarding';
+import { normalizeUpi, validOptionalUpi, readPayoutOnboardingConfig, readRegistrationBankPolicy, samePayoutSession, readSessionIdentity, type ReadSessionIdentity } from './upiOnboarding';
 
 /**
  * Bank-first worker registration through the Admin-owned `register_worker_v2`
@@ -85,6 +85,7 @@ export function toE164India(phone: string): string {
 export function parseRegistrationResponse(data: unknown): RegistrationResult {
   if (!data || typeof data !== "object" || Array.isArray(data)) return { ok: false, error: "unknown" };
   const o = data as Record<string, unknown>;
+  if (o.simulated === true || o.sandbox === true || o.sandbox_bank_not_registrable === true) return { ok: false, error: 'unknown' };
   if (o.ok === true && typeof o.worker_id === "string" && o.worker_id) {
     return { ok: true, workerId: o.worker_id, approvalStatus: typeof o.approval_status === "string" ? o.approval_status : "pending_approval", bankDetailsProvided: o.bank_details_provided === true, payoutReadiness: o.payout_readiness ?? null };
   }
@@ -92,8 +93,8 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
   return { ok: false, error: (REGISTRATION_ERRORS as readonly string[]).includes(code) ? (code as RegistrationError) : "unknown" };
 }
 
-async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity): Promise<RegistrationResult> {
-  if (validateRequiredSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
+async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity, bankOptional = false): Promise<RegistrationResult> {
+  if (!(bankOptional && input.bank === null) && validateRequiredSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
   const upi = normalizeUpi(input.upiId ?? '');
   if (!validOptionalUpi(upi)) return { ok: false, error: 'invalid_upi_id' };
   if (upi) {
@@ -170,4 +171,22 @@ export async function requestOwnBeneficiary(workerId: string, invoke: InvokeFn =
 
 export function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity): Promise<RegistrationResult> {
   return duringCriticalOperation(() => registerWorkerV2Internal(input, call, read));
+}
+
+/** Explicit bank-free registration only under the existing server policy. No financial calls. */
+export function registerWorkerWithoutBank(input: Omit<RegistrationInput,'bank'|'upiId'> & {accountId:string}, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity): Promise<RegistrationResult> {
+  return duringCriticalOperation(async()=>{
+    const identity=await read();
+    if (!identity || identity.id!==input.accountId) return {ok:false,error:'not_signed_in'};
+    if (toE164India(identity.phone??'')!==toE164India(input.phone)) return {ok:false,error:'verified_phone_mismatch'};
+    const policy=await readRegistrationBankPolicy(call);
+    if (!policy || policy.bankRequired || !await samePayoutSession(input.accountId,read)) return {ok:false,error:'unknown'};
+    const eligibility=await call('get_my_login_eligibility');
+    if (eligibility.error || (eligibility.data as {contract_version?:unknown}|null)?.contract_version!==1 || (eligibility.data as {status?:unknown}|null)?.status!=='not_registered') return {ok:false,error:'login_already_linked'};
+    if (!await samePayoutSession(input.accountId,read)) return {ok:false,error:'not_signed_in'};
+    const result=await registerWorkerV2Internal({...input,bank:null},call,read,true);
+    if (!await samePayoutSession(input.accountId,read)) return {ok:false,error:'not_signed_in'};
+    if (result.ok && (result.bankDetailsProvided || result.approvalStatus!=='pending_approval' || (result.payoutReadiness as {ready?:unknown}|null)?.ready!==false)) return {ok:false,error:'unknown'};
+    return result;
+  });
 }

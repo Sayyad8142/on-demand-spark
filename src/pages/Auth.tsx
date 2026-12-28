@@ -22,7 +22,6 @@ import { CommunityPicker } from "@/components/CommunityPicker";
 import { holdSignupBank } from "@/lib/bankOnboarding";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 import { clearSignupUpi } from '@/lib/upiOnboarding';
-import {bankOnboardingEnabled} from '@/lib/bankVerification';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin;
@@ -185,10 +184,7 @@ export default function Auth() {
     if (!canContinueSignup) {
       toast({title:displayText('Please fill all required fields'),variant:'destructive'});return;
     }
-    // Never fall back to unsigned bank setup or the legacy registration lifecycle.
-    if (!bankOnboardingEnabled()) {
-      toast({title:displayText('Secure registration is temporarily unavailable. Please try again later.'),variant:'destructive'});return;
-    }
+    // Phone authentication is independent of provider/release availability.
     otpSendInFlightRef.current=true;setLoading(true);
     try {
       const {error}=await supabase.auth.signInWithOtp({phone:normalizePhone(signUpPhone)});

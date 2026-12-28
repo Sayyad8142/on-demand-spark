@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { validateRequiredSignupBank, type BankInput } from './bankValidation';
-import { bankOnboardingEnabled, boundedBankRead, isVerificationId } from './bankVerification';
+import { boundedBankRead, isVerificationId } from './bankVerification';
+import {readRegistrationBankPolicy,samePayoutSession} from './upiOnboarding';
 
 /** Admin 76f90eb1: authenticated drafts and server-owned encrypted manual candidates. */
 export type OnboardingBank = BankInput & { bankName: string };
@@ -21,7 +22,6 @@ export function parseOnboardingReply(raw: unknown): OnboardingReply {
 }
 export function makeOnboardingTransport(accountId: string): OnboardingTransport {
  return { async invoke(body) {
-  if (!bankOnboardingEnabled()) return {error:{code:'onboarding_disabled'}};
   const start = await supabase.auth.getSession();
   if (start.data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
   const result = await supabase.functions.invoke('worker-bank-onboarding',{body,headers:{Authorization:`Bearer ${start.data.session.access_token}`}});
@@ -37,13 +37,20 @@ export function makeOnboardingTransport(accountId: string): OnboardingTransport 
 /** Single-flight completion. On uncertainty replay the same complete; never register_worker_v2. */
 export class WorkerBankOnboarding {
  private inFlight: Promise<OnboardingReply> | null = null;
- constructor(private api: OnboardingTransport) {}
+ constructor(private api: OnboardingTransport, private bankOptional = false) {}
  call(body: OnboardingAction): Promise<OnboardingReply> {
-  if (body.action === 'complete' && (!!body.session_id===!!body.manual_candidate_id || (body.session_id && !isVerificationId(body.session_id)) || (body.manual_candidate_id && !isVerificationId(body.manual_candidate_id)))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
+  if (body.action === 'complete' && ((!!body.session_id===!!body.manual_candidate_id && !(this.bankOptional && !body.session_id && !body.manual_candidate_id)) || (body.session_id && !isVerificationId(body.session_id)) || (body.manual_candidate_id && !isVerificationId(body.manual_candidate_id)))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
   if (this.inFlight) return this.inFlight;
   this.inFlight = (async()=>{try{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && !parsed.error && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;}catch{return {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply;}})().finally(()=>{this.inFlight=null;});
   return this.inFlight;
  }
+}
+/** An existing draft must complete atomically, never call the insertion RPC. */
+export async function completeBankFreeDraft(accountId:string,applicant:ApplicantDetails,api:OnboardingTransport):Promise<OnboardingReply>{
+ const policy=await readRegistrationBankPolicy();
+ if(!policy || policy.bankRequired || !await samePayoutSession(accountId)) return {state:null,workerId:null,error:'onboarding_unavailable'};
+ const result=await new WorkerBankOnboarding(api,true).call({action:'complete',service_types:applicant.services,community:applicant.community,session_id:null});
+ return await samePayoutSession(accountId)?result:{state:null,workerId:null,error:'unauthorized'};
 }
 /** Resume metadata contains no tokens, raw bank values or verification verdicts. */
 export function saveApplicant(accountId: string, details: ApplicantDetails) {

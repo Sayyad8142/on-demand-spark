@@ -1,3 +1,9 @@
+# Priority registration blocker
+- [x] Trace OTP, readiness, server policy and recovery.
+- [x] Separate registration from provider gates, preserving authorized manual operations and policy-controlled bank-free registration.
+- [x] 125 affected registration/login/OTP/manual checks and desktop/360px simulated journeys; exact Admin prompt/report prepared.
+- [ ] Admin manual/draft installation and bank-optional atomic completion, genuine hosted/device acceptance and deployment remain approval-gated.
+
 # Preferred Cashfree Reverse Penny Drop — current request
 - [x] Match Admin81 hosted-success handoff without repeated connectivity tests.
 - [x] Restore two primary bank choices, separate evidence, name review and stable retry recovery.

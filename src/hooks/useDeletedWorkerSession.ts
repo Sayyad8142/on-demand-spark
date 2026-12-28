@@ -4,21 +4,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmedMissingWorker } from "@/lib/accountDataCleanup";
+import {useLocation} from 'react-router-dom';
+import {readApplicant} from '@/lib/workerBankOnboarding';
+import {revalidateSignInEligibility} from '@/lib/loginEligibility';
 
 /** Missing own worker on two successful reads, never a network/RLS error. */
 export function useDeletedWorkerSession() {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
+  const {pathname}=useLocation();
+  const accountId=user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!accountId) return;
     let cancelled = false;
     const check = async (initial = false) => {
-      const read = () => supabase.from("workers").select("id").or(`user_id.eq.${user.id},id.eq.${user.id}`).maybeSingle();
+      const read = () => supabase.from("workers").select("id").or(`user_id.eq.${accountId},id.eq.${accountId}`).maybeSingle();
       try {
         // At start-up the profile/booking reads already prove the worker exists; only a missing answer is re-checked.
-        if (initial && await ownWorkerId(user.id)) return;
+        if (initial && await ownWorkerId(accountId)) return;
         // On resume the own-row status read that is already in the air proves the worker still exists.
-        const knownId = initial ? null : peekOwnWorkerId(user.id);
+        const knownId = initial ? null : peekOwnWorkerId(accountId);
         if (knownId && (await readOwnWorkerStatus(knownId)).data) return;
         if (cancelled) return;
         const first = await read();
@@ -26,7 +31,11 @@ export function useDeletedWorkerSession() {
         const second = await read();
         if (cancelled || !confirmedMissingWorker(first, second)) return;
         const { data } = await supabase.auth.getSession();
-        if (cancelled || data.session?.user.id !== user.id) return;
+        if (cancelled || data.session?.user.id !== accountId) return;
+        // A verified new applicant legitimately has no worker row yet.
+        // Local resume metadata alone cannot suppress deleted-account cleanup.
+        if(pathname==='/bank-onboarding' && readApplicant(accountId) && await revalidateSignInEligibility()==='not_registered') return;
+        if(cancelled || (await supabase.auth.getSession()).data.session?.user.id!==accountId)return;
         await signOut();
         queryClient.clear();
       } catch { /* No logout on connectivity failure. */ }
@@ -37,5 +46,5 @@ export function useDeletedWorkerSession() {
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVisible); };
-  }, [user?.id, signOut, queryClient]);
+  }, [accountId, signOut, queryClient,pathname]);
 }
