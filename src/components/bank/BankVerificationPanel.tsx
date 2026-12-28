@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, useRef } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -14,28 +14,35 @@ import { refreshPayoutReads } from '@/lib/payoutRefresh';
 export function BankVerificationPanel({ accountId, transport, onChanged, onUnavailable, simulated = false, onboarding = false, onApproved }: { accountId: string; transport?: BankVerificationTransport; onChanged?: () => void; onUnavailable?: () => void; simulated?: boolean; onboarding?: boolean; onApproved?: (bank: import('@/lib/bankVerification').VerificationSession) => void }) {
  useWorkerLanguage();
  const api = useMemo(() => transport ?? makeAuthenticatedBankTransport(accountId), [transport, accountId]);
- const flow = useMemo(() => new BankVerificationFlow(accountId, api, typeof sessionStorage === 'undefined' ? undefined : sessionStorage), [accountId,api]);
+ const flow = useMemo(() => new BankVerificationFlow(accountId, api, typeof sessionStorage === 'undefined' ? undefined : sessionStorage, 12000, onboarding), [accountId,api,onboarding]);
  const view = useSyncExternalStore(flow.subscribe, flow.snapshot);
  const [consent, setConsent] = useState(false); const [intended, setIntended] = useState(false);
  const [simulatedApp, setSimulatedApp] = useState<string|null>(null);
  const client = useQueryClient();
+ const [appActive,setAppActive]=useState(true);
+ const pollCount=useRef(0);useEffect(()=>{pollCount.current=0;},[view.session?.id]);
  useQuery({ queryKey: ['bank-verification-session',accountId,api], queryFn: async () => { await flow.recover(); return true; }, gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false });
  const write = useMutation({ mutationFn: async (action: 'create'|'retry'|'confirm') => { if (action === 'confirm') await flow.confirm(intended); else await flow.start(consent,action === 'retry'); }, onSettled: async () => { setIntended(false); setConsent(false); await refreshPayoutReads(client); onChanged?.(); } });
  useEffect(() => { const refresh = () => { setIntended(false); void flow.check(); void refreshPayoutReads(client); }; const visible = () => { if (document.visibilityState === 'visible') refresh(); }; window.addEventListener('focus',refresh); window.addEventListener('online',refresh); document.addEventListener('visibilitychange',visible);
-  const native = Capacitor.isNativePlatform() ? NativeApp.addListener('appStateChange',({isActive}) => { if (isActive) refresh(); }) : null;
+  const native = Capacitor.isNativePlatform() ? NativeApp.addListener('appStateChange',({isActive}) => { setAppActive(isActive); if (isActive) refresh(); }) : null;
   return () => { window.removeEventListener('focus',refresh); window.removeEventListener('online',refresh); document.removeEventListener('visibilitychange',visible); void native?.then(h => h.remove()); flow.dispose(); };
  },[flow,client]);
  useEffect(() => { setIntended(false); },[view.session?.id,view.session?.state]);
  useEffect(() => { if (!view.error && view.session && (view.session.state === 'applied' || (view.session.state === 'confirmed' && (onboarding || view.session.pendingRegistration)))) onApproved?.(view.session); },[view.session,view.error,onApproved,onboarding]);
  useEffect(() => { if (unavailableVerification(view.error)) onUnavailable?.(); },[view.error,onUnavailable]);
+ // Bounded foreground reconciliation retrieves QR/app results without creating another payment.
+ useQuery({queryKey:['bank-verification-progress',accountId,api,view.session?.id],queryFn:async()=>{pollCount.current+=1;await flow.check();return true;},
+  enabled:onboarding && !simulated && appActive && !!view.session && ['reserved','creating','pending','unknown'].includes(view.session.state),
+  initialData:true,staleTime:Infinity,gcTime:0,retry:false,refetchOnMount:false,refetchOnWindowFocus:false,
+  refetchInterval:()=>pollCount.current<60?5000:false,refetchIntervalInBackground:false});
  const [intentElapsed, setIntentElapsed] = useState(false);
  useEffect(() => { const expiry = view.session?.expiresAt ? Date.parse(view.session.expiresAt) : NaN; setIntentElapsed(!Number.isFinite(expiry) || expiry <= Date.now()); if (!Number.isFinite(expiry)) return; const timer = setTimeout(() => setIntentElapsed(true), Math.min(2147483647,Math.max(0,expiry-Date.now()))); return () => clearTimeout(timer); },[view.session?.expiresAt,view.session?.id]);
  const [availableApps,setAvailableApps] = useState<Record<string,boolean>>({});
  const [launchError,setLaunchError] = useState(false);
  const [showQr,setShowQr] = useState(false);
  useEffect(() => { let alive=true; setAvailableApps({}); if (!simulated && Capacitor.isNativePlatform()) { void Promise.all(Object.entries(view.session?.links ?? {}).map(async ([key,url]) => [key,await canLaunchBankUpi(url!)] as const)).then(rows=>{if(alive) setAvailableApps(Object.fromEntries(rows));}); } return ()=>{alive=false;}; },[view.session?.links,simulated]);
- const s = view.session; const disabled = unavailableVerification(view.error); const canStart = !s && view.recovered && !view.uncertain && !disabled;
- const retry = canRetryVerification(s) && !disabled && !view.uncertain && view.error !== "retry_not_safe" && view.error !== "verification_in_progress";
+ const s = view.session; const disabled = unavailableVerification(view.error); const canStart = !s && view.recovered && !view.uncertain && !view.error && view.serviceReady && !disabled;
+ const retry = view.serviceReady && canRetryVerification(s) && !disabled && !view.uncertain && view.error !== "retry_not_safe" && view.error !== "verification_in_progress";
  return <section className="space-y-3" data-testid="bank-verification-panel" aria-label={displayText('Verify Bank Account Using UPI — Recommended')}>
   <div className={s ? "flex items-center justify-center gap-4 rounded-xl bg-primary/5 p-3 text-center" : "space-y-2 text-center"}><BankSetupIllustration security/><div><h3 className="text-xl font-bold">{displayText('UPI Verification')}</h3><p className="text-5xl font-bold tracking-tight text-primary">₹1</p><p className="text-xs text-muted-foreground">{displayText('One-time bank verification')}</p></div></div>
   {simulated && <p role="note" className="rounded-lg bg-primary/5 px-3 py-2 text-center text-xs font-medium text-primary">{displayText('Simulated · No real payment')}</p>}
@@ -45,11 +52,12 @@ export function BankVerificationPanel({ accountId, transport, onChanged, onUnava
    <details className="ml-7 mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer py-1 font-medium">{displayText('Full consent details')}</summary><p className="pt-2 leading-relaxed">{displayText(BANK_CONSENT_TEXT)}</p></details></div>
    <Button type="button" className="h-12 w-full rounded-xl font-semibold" disabled={!consent || view.busy || write.isPending} onClick={() => write.mutate(retry ? 'retry' : 'create')}><ShieldCheck className="mr-2 h-4 w-4" aria-hidden/>{displayText(retry ? 'Start another verification' : 'Verify with ₹1')}</Button>
   </>}
+  {onboarding && view.recovered && !view.serviceReady && <p role="status" className="text-sm text-muted-foreground">{displayText('UPI bank verification is temporarily unavailable. Please add your bank account manually.')}</p>}
   {view.busy && <p role="status" className="flex items-center justify-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" aria-hidden/>{displayText('Checking...')}</p>}
   {view.uncertain && <p role="status" className="text-sm">{displayText('Payment outcome unknown. Check the same session; do not pay again.')}</p>}
-  {view.error && <p role="status" className="text-sm text-muted-foreground">{displayText(verificationErrorText(view.error))}</p>}
+  {view.error && <p role="status" className="text-sm text-muted-foreground">{displayText(onboarding && unavailableVerification(view.error) ? 'UPI bank verification is temporarily unavailable. Please add your bank account manually.' : verificationErrorText(view.error))}</p>}
   {s && <>
-   <p role="status" className="text-sm font-medium">{displayText(VERIFICATION_STATE_TEXT[s.state])}</p>
+   <p role="status" className="text-sm font-medium">{displayText(onboarding && s.state === 'confirmed' ? 'Bank account confirmed for registration.' : s.state === 'pending' && (s.intentExpired || intentElapsed) ? 'Verification link expired. Check status before trying again.' : VERIFICATION_STATE_TEXT[s.state])}</p>
    {s.masked && (canConfirmVerification(s) || s.state === "applied") && <dl className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm" data-testid="verification-bank">
     {[[displayText('Account holder name'),s.holder],[displayText('Bank name'),s.bank],[displayText('Account'),s.masked],[displayText('IFSC code'),s.ifsc]].filter(([,v]) => !!v).map(([k,v]) => <div className="flex justify-between gap-3" key={k}><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium break-words">{v}</dd></div>)}
    </dl>}
@@ -68,7 +76,7 @@ export function BankVerificationPanel({ accountId, transport, onChanged, onUnava
     <Button type="button" className="w-full min-h-11 h-auto" disabled={!intended || view.busy || write.isPending} onClick={() => write.mutate('confirm')}>{displayText('Confirm bank account')}</Button>
    </>}
   </>}
-  {(!!s || !!view.error || view.uncertain) && <Button type="button" variant="outline" className="w-full min-h-11 rounded-xl" disabled={view.busy} onClick={() => { setIntended(false); void flow.check(); void refreshPayoutReads(client); }}>{displayText('Check status')}</Button>}
+  {(!!s || !!view.error || view.uncertain || (onboarding && view.recovered && !view.serviceReady)) && <Button type="button" variant="outline" className="w-full min-h-11 rounded-xl" disabled={view.busy} onClick={() => { setIntended(false); void flow.check(); void refreshPayoutReads(client); }}>{displayText('Check status')}</Button>}
  </section>;
 }
 export function BankVerificationReadiness({ accountId, transport, onRead }: { accountId: string; transport?: BankVerificationTransport; onRead?: (r:PayoutReadiness|null) => void }) {

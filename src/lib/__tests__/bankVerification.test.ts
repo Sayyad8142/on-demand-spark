@@ -5,6 +5,14 @@ const session=(state='pending',extra={})=>({...syntheticBankSession(state),...ex
 const api=(invoke:BankVerificationTransport['invoke']):BankVerificationTransport=>({invoke,readiness:async()=>null});
 afterEach(()=>{vi.unstubAllEnvs();vi.useRealTimers();sessionStorage.clear();});
 describe('Admin bank verification contract',()=>{
+ it.each([{}, {verification_ready:false,verification_contract:'rpd-onboarding-ready-v1'}, {verification_ready:'true',verification_contract:'rpd-onboarding-ready-v1'}, {verification_ready:true,verification_contract:'other'}])('onboarding missing or wrong readiness never creates payment %j',async capability=>{
+  const invoke=vi.fn(async()=>({session:null,...capability}));const f=new BankVerificationFlow(REVIEW_ACCOUNT,api(invoke),undefined,12000,true);
+  await f.recover();await f.start(true);expect(f.snapshot().serviceReady).toBe(false);expect(invoke).toHaveBeenCalledTimes(1);
+ });
+ it('only authenticated explicit supported capability permits onboarding create after consent',async()=>{
+  const invoke=vi.fn(async b=>b.action==='current'?{session:null,verification_ready:true,verification_contract:'rpd-onboarding-ready-v1'}:session());const f=new BankVerificationFlow(REVIEW_ACCOUNT,api(invoke),undefined,12000,true);
+  await f.recover();await f.start(false);expect(invoke).toHaveBeenCalledTimes(1);await f.start(true);expect(invoke).toHaveBeenCalledTimes(2);expect(invoke.mock.calls[1][0]).toMatchObject({action:'create',consent:true});
+ });
  it('requires affirmative consent and recovered current before one create',async()=>{
   const calls:any[]=[];const f=new BankVerificationFlow(REVIEW_ACCOUNT,makeBankReviewTransport('pending',calls));
   await f.start(true);await f.recover();await f.start(false);expect(calls).toEqual([{action:'current'}]);
@@ -50,6 +58,15 @@ describe('Admin bank verification contract',()=>{
  it('disposing account drops details and ignores late result',async()=>{let resolve!:(v:any)=>void;const f=new BankVerificationFlow(REVIEW_ACCOUNT,api(()=>new Promise(r=>{resolve=r;})));const p=f.recover();f.dispose();resolve({session:null});await p;expect(f.snapshot().session).toBeNull();expect(f.snapshot().recovered).toBe(false);});
 });
 describe('safe banking display',()=>{
+ it.each(['cancelled','expired'])('reports server terminal %s without allowing payment, retry or confirmation',state=>{
+  const reply=parseVerificationReply(session(state,{upi_intent:{intent_url:'upi://pay?synthetic=1'},refund_status:'unknown'}));
+  expect(reply.session?.state).toBe(state);expect(reply.session?.links).toEqual({});expect(canRetryVerification(reply.session)).toBe(false);expect(canConfirmVerification(reply.session)).toBe(false);
+ });
+ it('generic current failure cannot authorize a payment after recovery',async()=>{
+  let failure=false;const invoke=vi.fn(async()=>failure?{error:{code:'verification_unavailable'}}:{session:null});
+  const f=new BankVerificationFlow(REVIEW_ACCOUNT,api(invoke));await f.recover();failure=true;await f.check();await f.start(true);
+  expect(invoke).toHaveBeenCalledTimes(2);expect(f.snapshot().recovered).toBe(false);
+ });
  it('drops raw account/provider fields even in malicious response',()=>{const r=parseVerificationReply(session('awaiting_confirmation',{account_number:'123456789012',ciphertext:'private',raw_response:'private',account_number_masked:'123456789012'}));expect(r.session?.masked).toBeNull();expect(JSON.stringify(r)).not.toMatch(/123456789012|private/);expect(canConfirmVerification(r.session)).toBe(false);});
  it.each(['intent_url','phonepe_url','gpay_url','paytm_url','bhim_url'])('keeps exact provider-returned %s without building payment data',key=>{
   const schemes:any={intent_url:'upi',phonepe_url:'phonepe',gpay_url:'tez',paytm_url:'paytmmp',bhim_url:'bhim'};const url=`${schemes[key]}://pay?synthetic=1`;expect(parseVerificationReply(session('pending',{upi_intent:{[key]:url}})).session?.links[key]).toBe(url);

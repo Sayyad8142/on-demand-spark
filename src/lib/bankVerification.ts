@@ -2,7 +2,7 @@
 export const BANK_CONSENT_VERSION = 'rpd-consent-v1' as const;
 export const BANK_CONSENT_TEXT = 'I consent to Didi Now and RazorpayX retrieving and verifying bank details from the bank account I select in my UPI app. I will pay ₹1 for verification; Razorpay describes automatic refund, but Didi Now will not claim the refund is complete without evidence. This is bank verification, not a payout. My existing approved account remains unchanged until the replacement is verified, reviewed where required, and confirmed.';
 export type VerificationAction = { action: 'current' } | { action: 'create'; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true } | { action: 'status'; session_id: string } | { action: 'confirm'; session_id: string; confirm: true } | { action: 'retry'; previous_session_id: string; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true };
-export const VERIFICATION_STATES = ['reserved', 'creating', 'pending', 'unknown', 'review_required', 'awaiting_confirmation', 'confirmed', 'applied', 'failed', 'rejected'] as const;
+export const VERIFICATION_STATES = ['reserved', 'creating', 'pending', 'unknown', 'review_required', 'awaiting_confirmation', 'confirmed', 'applied', 'failed', 'rejected', 'cancelled', 'expired'] as const;
 export type VerificationState = typeof VERIFICATION_STATES[number];
 export type VerificationSession = { id: string; state: VerificationState; holder: string | null; bank: string | null; masked: string | null; ifsc: string | null; refund: string; payment: string; intentExpired: boolean; expiresAt: string | null; links: Partial<Record<'intent_url' | 'phonepe_url' | 'gpay_url' | 'paytm_url' | 'bhim_url', string>>; qr: string | null; pendingRegistration?: boolean };
 export type VerificationReply = { session: VerificationSession | null; error: string | null };
@@ -50,7 +50,7 @@ export const READINESS_REASON_TEXT: Record<string,string> = {
  missing_bank: 'Add your bank account', verification_pending: 'Bank verification pending', holder_review_required: 'Account holder review required', worker_or_bank_approval_required: 'Admin review required', razorpayx_beneficiary_pending: 'Beneficiary registration pending', bank_arrangement_unconfirmed: 'Bank registration pending', hdfc_activation_pending: 'Bank registration pending', reconciliation_hold: 'Previous payment is being checked', original_attempt_reconciliation_required: 'Previous payment is being checked', owner_settled_protection: 'Previous payment is being checked', razorpayx_execution_disabled: 'Payout service is not active yet', provider_configuration_not_ready: 'Payout service is not active yet',
 };
 export const readinessReasonText = (reason: string) => READINESS_REASON_TEXT[reason] ?? 'Didi Now is checking your payout readiness';
-export const VERIFICATION_STATE_TEXT: Record<VerificationState,string> = { reserved: 'Preparing verification', creating: 'Preparing verification', pending: 'Verification pending', unknown: 'Payment outcome unknown. Check the same session; do not pay again.', review_required: 'Admin review required', awaiting_confirmation: 'Confirm your intended bank account', confirmed: 'Account confirmed. Bank update is pending.', applied: 'Bank account updated. Payout readiness is checked separately.', failed: 'Bank verification failed', rejected: 'Bank verification was not approved' };
+export const VERIFICATION_STATE_TEXT: Record<VerificationState,string> = { reserved: 'Preparing verification', creating: 'Preparing verification', pending: 'Verification pending', unknown: 'Payment outcome unknown. Check the same session; do not pay again.', review_required: 'Admin review required', awaiting_confirmation: 'Confirm your intended bank account', confirmed: 'Account confirmed. Bank update is pending.', applied: 'Bank account updated. Payout readiness is checked separately.', failed: 'Bank verification failed', rejected: 'Bank verification was not approved', cancelled: 'Bank verification cancelled', expired: 'Bank verification expired' };
 export const verificationErrorText = (code: string | null) => code === 'bank_apply_disabled' ? 'Confirmation recorded. Your existing bank account is unchanged.' : code === 'unauthorized' ? 'Sign in to verify your bank account' : ['approval_required','replacement_review_required','not_confirmable','bank_or_identity_changed','existing_transfer_needs_review'].includes(code ?? '') ? 'Admin review required' : code === 'retry_not_safe' || code === 'verification_in_progress' ? 'Payment outcome unknown. Check the same session; do not pay again.' : unavailableVerification(code) ? 'UPI bank verification is temporarily unavailable. You can use the existing bank options.' : 'Could not check verification. Check status before making another payment.';
 export function bankVerificationStagingEnabled() { return import.meta.env.VITE_BANK_VERIFICATION_STAGING === 'approved' && /^https:\/\//.test(import.meta.env.VITE_SUPABASE_URL ?? '') && !String(import.meta.env.VITE_SUPABASE_URL).includes('paywwbuqycovjopryele'); }
 export async function boundedBankRead<T>(read: Promise<T>, ms = 12000): Promise<T | null> {
@@ -64,7 +64,7 @@ export function makeAuthenticatedBankTransport(accountId: string): BankVerificat
   const { supabase } = await import('@/integrations/supabase/client');
   const start = await supabase.auth.getSession();
   if (start.data.session?.user.id !== accountId) return { error: { code: 'unauthorized' } };
-  const result = body ? await supabase.functions.invoke('worker-bank-verification', { body, headers: { Authorization: `Bearer ${start.data.session.access_token}` } }) : await (supabase.rpc as Function)('get_my_payout_readiness');
+  const result = body ? await supabase.functions.invoke('worker-bank-verification', { body, headers: { Authorization: `Bearer ${start.data.session.access_token}` } }) : await (supabase.rpc as unknown as (name:string)=>PromiseLike<{data:unknown;error:{context?:unknown}|null}>)('get_my_payout_readiness');
   if ((await supabase.auth.getSession()).data.session?.user.id !== accountId) return { error: { code: 'unauthorized' } };
   if (result.error) {
    // Supabase FunctionsHttpError holds the documented JSON error in its Response.
@@ -76,18 +76,18 @@ export function makeAuthenticatedBankTransport(accountId: string): BankVerificat
  };
  return { invoke: body => call(body), readiness: () => call() };
 }
-export type VerificationView = { session: VerificationSession | null; error: string | null; busy: boolean; recovered: boolean; uncertain: boolean };
+export type VerificationView = { session: VerificationSession | null; error: string | null; busy: boolean; recovered: boolean; uncertain: boolean; serviceReady: boolean };
 export class BankVerificationFlow {
  private view: VerificationView; private listeners = new Set<() => void>(); private alive = true;
  private key: string;
- constructor(readonly accountId: string, private transport: BankVerificationTransport, private storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>, private timeoutMs = 12000) {
+ constructor(readonly accountId: string, private transport: BankVerificationTransport, private storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>, private timeoutMs = 12000, private requireOnboardingReadiness = false) {
   this.key = `bank-verification-attempt:${accountId}`;
   let pending = false; try { pending = isVerificationId(storage?.getItem(this.key)); } catch { /* memory-only fallback */ }
-  this.view = { session: null, error: null, busy: false, recovered: false, uncertain: pending };
+  this.view = { session: null, error: null, busy: false, recovered: false, uncertain: pending, serviceReady: !requireOnboardingReadiness };
  }
  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
  snapshot = () => this.view;
- dispose = () => { this.alive = false; this.listeners.clear(); this.view = { session: null, error: null, busy: false, recovered: false, uncertain: false }; };
+ dispose = () => { this.alive = false; this.listeners.clear(); this.view = { session: null, error: null, busy: false, recovered: false, uncertain: false, serviceReady: false }; };
  private update(p: Partial<VerificationView>) { if (this.alive) { this.view = { ...this.view, ...p }; this.listeners.forEach(f => f()); } }
  private async request(body: VerificationAction): Promise<VerificationReply> {
   let timer: ReturnType<typeof setTimeout>;
@@ -99,10 +99,13 @@ export class BankVerificationFlow {
  async recover() {
   if (this.view.busy || !this.alive) return;
   this.update({ busy: true });
-  let reply = await this.request({ action: 'current' });
+  const raw = await boundedBankRead(this.transport.invoke({action:'current'}),this.timeoutMs);
+  const capability = object(raw);
+  const serviceReady = !this.requireOnboardingReadiness || (capability?.verification_ready === true && capability?.verification_contract === 'rpd-onboarding-ready-v1');
+  let reply = parseVerificationReply(raw);
   if (reply.session) { const current = reply.session; const status = await this.request({ action: 'status', session_id: current.id }); reply = {session:status.session ?? current,error:status.error}; }
   if (reply.session) { this.clearAttempt(); this.update({ uncertain: false }); }
-  this.update({ session: reply.session ?? this.view.session, error: reply.error, recovered: !reply.error, busy: false });
+  this.update({ session: reply.session ?? this.view.session, error: reply.error, recovered: !reply.error, busy: false, serviceReady });
  }
  async check() {
   if (!this.view.session || this.view.uncertain) return this.recover();
@@ -111,7 +114,7 @@ export class BankVerificationFlow {
   this.update({ session: reply.session ?? this.view.session, error: reply.error, busy: false });
  }
  async start(consent: boolean, retry = false) {
-  if (!consent || this.view.busy || !this.view.recovered || this.view.uncertain || !this.alive || unavailableVerification(this.view.error)) return;
+  if (!consent || this.view.busy || !this.view.recovered || this.view.uncertain || !this.alive || !!this.view.error || !this.view.serviceReady) return;
   if (retry ? !canRetryVerification(this.view.session) : !!this.view.session) return;
   const id = crypto.randomUUID(); try { this.storage?.setItem(this.key, id); } catch { /* in-memory lock remains */ }
   const previous = this.view.session;

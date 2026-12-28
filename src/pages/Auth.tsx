@@ -19,21 +19,12 @@ import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import maidServiceIcon from "@/assets/service-maid.webp";
 import bathroomServiceIcon from "@/assets/service-bathroom.webp";
 import { CommunityPicker } from "@/components/CommunityPicker";
-import { SECURE_BANK_ONBOARDING_ENABLED, bankErrorField, holdSignupBank, isBankInputEmpty, validateRequiredSignupBank, type BankField } from "@/lib/bankOnboarding";
-import { SignupBankSetup } from "@/components/bank/SignupBankSetup";
-import { PassbookScanCard } from "@/components/bank/PassbookScanCard";
-import { type PassbookFields } from "@/lib/passbookText";
-import { BankFields, BankSecurityNote, focusBankError } from "@/components/bank/BankFields";
-import { mergeBankScan, type BankFormKey, type BankManualEdits } from "@/lib/bankFormScan";
-import type { PassbookKey } from "@/lib/passbookConfidence";
-import type { IfscEntry } from "@/lib/passbookDirectory";
+import { holdSignupBank } from "@/lib/bankOnboarding";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 import { clearSignupUpi } from '@/lib/upiOnboarding';
 import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
 
-// @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
-// @ts-ignore - SMS Retriever bridge
 const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin;
 const SERVICES = [{
   value: "maid",
@@ -117,23 +108,10 @@ export default function Auth() {
   const [signUpFullName, setSignUpFullName] = useState("");
   const [signUpPhone, setSignUpPhone] = useState("");
   useEffect(() => { clearSignupUpi(); holdSignupBank(null); }, [user?.id, signUpPhone]);
-  const [signupBankMode, setSignupBankMode] = useState<'upi'|'scan'|'manual'|null>(null);
   const [signUpCommunity, setSignUpCommunity] = useState("");
   const [signUpServices, setSignUpServices] = useState<string[]>([]);
-  // Bank account details (optional during signup)
-  const [signUpAccountHolderName, setSignUpAccountHolderName] = useState("");
-  const [signUpBankAccountNumber, setSignUpBankAccountNumber] = useState("");
-  const [signUpConfirmAccountNumber, setSignUpConfirmAccountNumber] = useState("");
-  const [signUpIfscCode, setSignUpIfscCode] = useState("");
-  const [signUpBankName, setSignUpBankName] = useState("");
-  const [signUpBranch, setSignUpBranch] = useState("");
-  const [showSignupBankErrors, setShowSignupBankErrors] = useState(false);
-  const [signUpPassbookFile, setSignUpPassbookFile] = useState<File | null>(null);
-  const [extractingPassbook, setExtractingPassbook] = useState(false);
   const [signUpStep, setSignUpStep] = useState(1);
-  const [showBankDetails, setShowBankDetails] = useState(true);
   const [draftRestored, setDraftRestored] = useState(false);
-  const passbookInputRef = useRef<HTMLInputElement>(null);
 
   // Auto OTP detection moved to OtpVerify page
   // Community list is loaded and cached by <CommunityPicker/>; it reports
@@ -201,73 +179,23 @@ export default function Auth() {
     return cleaned.startsWith('91') ? `+${cleaned}` : `+91${cleaned}`;
   };
 
-  const selectedCommunityName = communities.find(community => community.value === signUpCommunity)?.name || "Not selected";
-  const selectedServiceLabels = signUpServices.map(serviceValue => {
-    const service = SERVICES.find(item => item.value === serviceValue);
-    return service ? t(service.label) : serviceValue;
-  });
-  const canContinueSignup = !!signUpFullName && !!signUpPhone && !!signUpCommunity && signUpServices.length > 0;
-
-  const signupBankInput = () => ({ holder: signUpAccountHolderName, account: signUpBankAccountNumber, confirmation: signUpConfirmAccountNumber, ifsc: signUpIfscCode, bankName: signUpBankName });
-  const signupBankError = () => validateRequiredSignupBank(signupBankInput());
-  const [scanReview, setScanReview] = useState<PassbookKey[]>([]);
-  const signupEdits = useRef<BankManualEdits>({});
-  const signupValues = { ...signupBankInput(), bankName: signUpBankName, branch: signUpBranch };
-  const signupCurrent = useRef(signupValues); signupCurrent.current = signupValues;
-  const changeSignupBank = (key: BankFormKey, value: string) => {
-    signupEdits.current[key] = true;
-    const setters = { holder: setSignUpAccountHolderName, account: setSignUpBankAccountNumber, confirmation: setSignUpConfirmAccountNumber, ifsc: setSignUpIfscCode, bankName: setSignUpBankName, branch: setSignUpBranch };
-    setters[key](value);
-    if (key === "ifsc") { if (!signupEdits.current.bankName) setSignUpBankName(""); if (!signupEdits.current.branch) setSignUpBranch(""); }
-    setShowSignupBankErrors(false);
-  };
-  const signupDirectory = useCallback((entry: IfscEntry) => {
-    if (signupCurrent.current.ifsc !== entry.ifsc) return;
-    if (!signupEdits.current.bankName) setSignUpBankName(entry.bank);
-    if (!signupEdits.current.branch) setSignUpBranch(entry.branch);
-    setScanReview(prev => prev.filter(key => (key !== "bankName" && key !== "branch") || signupEdits.current[key]));
-  }, []);
-  const applySignupScan = (fields: PassbookFields) => {
-    const next = mergeBankScan(signupCurrent.current, fields, signupEdits.current);
-    setSignUpAccountHolderName(next.values.holder); setSignUpBankAccountNumber(next.values.account);
-    setSignUpConfirmAccountNumber(next.values.confirmation); setSignUpIfscCode(next.values.ifsc);
-    setSignUpBankName(next.values.bankName); setSignUpBranch(next.values.branch);
-    setScanReview(prev => [...new Set([...next.review, ...prev.filter(key => signupEdits.current[key])])]); setShowSignupBankErrors(false);
-    return next.values;
-  };
-  const goToSignupStepThree = () => {
-    if (extractingPassbook || loading) return;
-    const error = signupBankError();
-    if (error) {
-      setShowSignupBankErrors(true);
-      if (bankErrorField(error)) { setShowBankDetails(true); focusBankError(error, true); }
-      return;
-    }
-    setShowSignupBankErrors(false);
-    setSignUpStep(3);
-  };
-
+  const canContinueSignup = nameSchema.safeParse(signUpFullName).success && phoneSchema.safeParse(signUpPhone).success && !!signUpCommunity && signUpServices.length > 0;
   const goToSignupStepTwo = async () => {
+    if (loading || otpSendInFlightRef.current) return;
     if (!canContinueSignup) {
-      toast({
-        title: displayText("Please fill basic details"),
-        description: signUpServices.length === 0 ? "Select at least one service type" : "Name, phone, community, and service are required",
-        variant: "destructive"
-      });
-      return;
+      toast({title:displayText('Please fill all required fields'),variant:'destructive'});return;
     }
-    if (bankVerificationStagingEnabled()) {
-      if (loading || otpSendInFlightRef.current) return;
-      otpSendInFlightRef.current = true; setLoading(true);
-      try {
-        const {error}=await supabase.auth.signInWithOtp({phone:normalizePhone(signUpPhone)});
-        if(error) throw error;
-        navigate('/otp-verify',{state:{phone:signUpPhone,mode:'onboarding',signUpData:{fullName:signUpFullName.trim(),community:signUpCommunity,services:signUpServices,cuisineTags:[]}}});
-      } catch {toast({title:displayText('Could not reach Didi Now. Please try again.'),variant:'destructive'});}
-      finally {otpSendInFlightRef.current=false;setLoading(false);}
-      return;
+    // Never fall back to unsigned bank setup or the legacy registration lifecycle.
+    if (!bankVerificationStagingEnabled()) {
+      toast({title:displayText('Secure registration is temporarily unavailable. Please try again later.'),variant:'destructive'});return;
     }
-    setSignUpStep(2);
+    otpSendInFlightRef.current=true;setLoading(true);
+    try {
+      const {error}=await supabase.auth.signInWithOtp({phone:normalizePhone(signUpPhone)});
+      if(error) throw error;
+      navigate('/otp-verify',{state:{phone:signUpPhone,mode:'onboarding',signUpData:{fullName:signUpFullName.trim(),community:signUpCommunity,services:signUpServices,cuisineTags:[]}}});
+    } catch {toast({title:displayText('Could not reach Didi Now. Please try again.'),variant:'destructive'});}
+    finally {otpSendInFlightRef.current=false;setLoading(false);}
   };
 
   const handleSignInSendOtpInternal = async () => {
@@ -410,48 +338,7 @@ export default function Auth() {
       }
     }
   };
-  const handleSignUpSendOtpInternal = async () => {
-    if (extractingPassbook || loading) return;
-    if (!canContinueSignup || !nameSchema.safeParse(signUpFullName).success || !phoneSchema.safeParse(signUpPhone).success) {
-      toast({ title: displayText("Please fill all required fields"), variant: "destructive" }); return;
-    }
-    if (signupBankError()) { setSignUpStep(2); setShowSignupBankErrors(true); return; }
-    try {
-      setLoading(true);
-      const phone = normalizePhone(signUpPhone);
-      // Already-registered numbers are refused by register_worker_v2 after the code
-      // is verified (phone_already_registered); no signed-out number lookup.
-      const validSignupServices = signUpServices.filter(service => SERVICES.some(item => item.value === service));
-      const { error } = await supabase.auth.signInWithOtp({ phone });
-      if (error) throw error;
-      // Bank details stay in memory only; register_worker_v2 runs after OTP.
-      { const bank = signupBankInput(); if (isBankInputEmpty(bank)) holdSignupBank(null); else holdSignupBank(bank, signUpPhone); }
-      clearSignupUpi();
-      localStorage.removeItem(AUTH_DRAFT_KEY);
-      navigate("/otp-verify", {
-        state: {
-          phone: signUpPhone,
-          mode: 'signup',
-          signUpData: {
-            fullName: signUpFullName.trim(),
-            community: signUpCommunity,
-            services: validSignupServices,
-            cuisineTags: [],
-            upiRequested: false,
-            bankRequested: !isBankInputEmpty(signupBankInput()),
-          }
-        }
-      });
-      toast({ title: displayText("OTP sent!"), description: displayText("Check your phone for the verification code") });
-    } catch (caught: unknown) {
-        const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
-      toast({ title: displayText("Error"), description: displayText(error?.message ?? "Error"), variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
   const handleSignInSendOtp = () => duringCriticalOperation(handleSignInSendOtpInternal);
-  const handleSignUpSendOtp = () => duringCriticalOperation(handleSignUpSendOtpInternal);
   // Each step starts at its heading instead of retaining the previous step's scroll position.
   useEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -485,7 +372,7 @@ export default function Auth() {
           
         </CardHeader>
         <CardContent className={activeTab === "signup" && signUpStep === 2 ? "p-0" : undefined}>
-            <Tabs value={activeTab} onValueChange={(value) => { if (!extractingPassbook) { setSignInIssue(null); if (value !== "signin") cancelSignInAttempt(); setActiveTab(value); } }} className="w-full">
+            <Tabs value={activeTab} onValueChange={(value) => { setSignInIssue(null); if (value !== "signin") cancelSignInAttempt(); setActiveTab(value); }} className="w-full">
             <TabsList className={activeTab === "signup" && signUpStep === 2 ? "hidden" : "grid w-full grid-cols-2"}>
               <TabsTrigger value="signin">{t('auth.signIn')}</TabsTrigger>
               <TabsTrigger value="signup">{t('auth.signUp')}</TabsTrigger>
@@ -527,12 +414,7 @@ export default function Auth() {
                       <button
                         key={label}
                         type="button"
-                        onClick={() => {
-                          if (extractingPassbook || loading) return;
-                          if (stepNumber === 1) setSignUpStep(1);
-                          if (stepNumber === 2) goToSignupStepTwo();
-                          if (stepNumber === 3 && canContinueSignup) goToSignupStepThree();
-                        }}
+                        disabled={stepNumber !== 1}
                         className={`rounded-lg px-1.5 ${signUpStep === 2 ? "py-1" : "py-2"} transition-all ${
                           active || complete ? "bg-background text-primary shadow-sm" : "text-muted-foreground"
                         }`}
@@ -550,7 +432,7 @@ export default function Auth() {
               {signUpStep === 1 && (
                 <div className="space-y-5 rounded-3xl border bg-card p-4 shadow-sm">
                   <div>
-                    <p className="text-lg font-bold">{displayText("Step 1: Basic Details")}</p>
+                    <p className="text-lg font-bold">{displayText("Step 1: Verify your phone")}</p>
                     <p className="text-sm text-muted-foreground">{displayText("Tell us where you work and what service you provide.")}</p>
                   </div>
 
@@ -641,63 +523,12 @@ export default function Auth() {
                     </div>
                   </div>
 
-                  <Button onClick={goToSignupStepTwo} disabled={loading} className="h-12 w-full rounded-2xl text-base font-semibold">
-                    {displayText("Continue")}
+                  <Button onClick={() => void duringCriticalOperation(goToSignupStepTwo)} disabled={loading || !canContinueSignup} className="h-12 w-full rounded-2xl text-base font-semibold">
+                    {displayText(loading ? "Checking..." : "Verify phone & continue")}
                   </Button>
                 </div>
               )}
 
-              {signUpStep === 2 && (() => {
-                const bankValidationError = showSignupBankErrors ? signupBankError() : null;
-                return <div className="min-w-0 space-y-3 pb-24">
-                  <div className="flex items-center justify-between gap-3">
-                    <Button type="button" variant="ghost" size="icon" onClick={() => setSignUpStep(1)} disabled={extractingPassbook || loading} className="h-11 w-11 shrink-0 -ml-2" aria-label={displayText("Back")}><ChevronLeft className="h-5 w-5" /></Button>
-                    <p className="text-xs font-medium text-muted-foreground">{displayText("Step 2 of 3")}</p>
-                  </div>
-                  <SignupBankSetup disabled={loading || extractingPassbook} onMode={setSignupBankMode}
-                    scan={<><h3 className="text-xl font-bold">{displayText("Add Bank Account")}</h3><PassbookScanCard onDetected={applySignupScan} onScanningChange={setExtractingPassbook} disabled={loading} /></>}
-                    fields={<><BankFields signup values={signupValues} onChange={changeSignupBank} review={scanReview} error={bankValidationError} onDirectory={signupDirectory} /><BankSecurityNote /></>}
-                    />
-                  <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
-                    {(signupBankMode === "scan" || signupBankMode === "manual") && <Button type="button" onClick={goToSignupStepThree} disabled={loading || extractingPassbook || !!signupBankError()} className="mx-auto h-12 w-full max-w-md rounded-xl text-base font-semibold">
-                      {displayText("Save & Continue")}
-                    </Button>}
-                    {bankValidationError && !bankErrorField(bankValidationError) && <p role="alert" className="text-xs text-destructive">{displayText(bankValidationError)}</p>}
-                  </div>
-                </div>;
-              })()}
-
-              {signUpStep === 3 && (
-                <div className="space-y-5 rounded-3xl border bg-card p-4 shadow-sm">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                      <ShieldCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-lg font-bold">{displayText("Step 3: Confirm & Send OTP")}</p>
-                      <p className="text-sm text-muted-foreground">{displayText("Check your details before verification.")}</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 rounded-2xl bg-muted/60 p-4 text-sm">
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Name")}</span><span className="text-right font-semibold">{signUpFullName || displayText("Not entered")}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Phone")}</span><span className="text-right font-semibold">{signUpPhone || displayText("Not entered")}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Community")}</span><span className="text-right font-semibold">{selectedCommunityName}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Service")}</span><span className="text-right font-semibold">{selectedServiceLabels.length ? selectedServiceLabels.join(", ") : displayText("Not selected")}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">{displayText("Payout")}</span><span className="text-right font-semibold">{signUpBankAccountNumber.length >= 4 ? `${displayText("Bank account")} ••••${signUpBankAccountNumber.slice(-4)}` : displayText("Bank account not added")}</span></div>
-                    {isBankInputEmpty(signupBankInput()) && <p className="text-xs text-muted-foreground">{displayText("Your earnings are safe. Add your bank account to receive your earnings.")}</p>}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button type="button" variant="outline" onClick={() => setSignUpStep(2)} className="h-12 rounded-2xl">
-                      <ChevronLeft className="mr-1 h-4 w-4" /> {displayText("Back")}
-                    </Button>
-                    <Button onClick={handleSignUpSendOtp} disabled={loading || !SECURE_BANK_ONBOARDING_ENABLED || !canContinueSignup} className="h-12 rounded-2xl font-semibold">
-                      {loading ? t('auth.sending') : extractingPassbook ? displayText("Reading image...") : t('auth.sendOtp')}
-                    </Button>
-                  </div>
-                </div>
-              )}
             </TabsContent>
           </Tabs>
         </CardContent>

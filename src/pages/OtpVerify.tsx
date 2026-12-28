@@ -69,6 +69,7 @@ export default function OtpVerify() {
   const otpMountedRef = useRef(true);
   const verifyInFlightRef = useRef(false);
   const signupConsumedRef = useRef(false);
+  const verifiedOnboardingUser = useRef<string|null>(null);
   const cancelPendingResend = useCallback(() => {
     resendAttemptRef.current += 1;
     resendAbortRef.current?.abort();
@@ -220,28 +221,31 @@ export default function OtpVerify() {
   }, [navigate, clearRejectedLoginSession]);
 
   const handleVerifyOtp = useCallback(async () => {
-    if (!state?.phone || otp.length !== 6 || verifyInFlightRef.current || signupConsumedRef.current) return;
+    if (!state?.phone || (otp.length !== 6 && !(state.mode === 'onboarding' && verifiedOnboardingUser.current)) || verifyInFlightRef.current || signupConsumedRef.current) return;
     verifyInFlightRef.current = true;
 
     try {
       setLoading(true);
       const phone = normalizePhone(state.phone);
 
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone,
-        token: otp,
-        type: 'sms'
-      });
+      // A failed draft prepare can be retried without reusing an already-consumed SMS code.
+      const existing = state.mode === 'onboarding' && verifiedOnboardingUser.current
+        ? await supabase.auth.getSession() : null;
+      if (existing && existing.data.session?.user.id !== verifiedOnboardingUser.current) throw new Error(ONBOARDING_UNAVAILABLE);
+      const { data, error } = existing
+        ? {data:{user:existing.data.session?.user,session:existing.data.session},error:existing.error}
+        : await supabase.auth.verifyOtp({phone,token:otp,type:'sms'});
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
       if (state.mode === 'onboarding') {
         if (!bankVerificationStagingEnabled() || !state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
+        verifiedOnboardingUser.current=data.user.id;
         const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
         saveApplicant(data.user.id,applicant);
         const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
         if (!await samePayoutSession(data.user.id)) return;
-        if (result.error) throw new Error(ONBOARDING_UNAVAILABLE);
+        if (result.error || !['draft','completed'].includes(result.state ?? '')) throw new Error(ONBOARDING_UNAVAILABLE);
         if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) await AuthBridge.saveToken({token:data.session.access_token});
         signupConsumedRef.current=true;
         try {sessionStorage.removeItem(OTP_STATE_KEY);} catch { /* unavailable */ }
@@ -493,10 +497,10 @@ export default function OtpVerify() {
             {/* Verify Button */}
             <Button
               onClick={handleVerifyOtp}
-              disabled={loading || otp.length !== 6}
+              disabled={loading || (otp.length !== 6 && !(state?.mode === 'onboarding' && verifiedOnboardingUser.current))}
               className="w-full h-12 text-base font-semibold"
             >
-              {loading ? t('auth.verifying', 'Verifying...') : t('auth.verifyOtp', 'Verify OTP')}
+              {loading ? t('auth.verifying', 'Verifying...') : state?.mode === 'onboarding' && verifiedOnboardingUser.current ? displayText('Retry secure setup') : t('auth.verifyOtp', 'Verify OTP')}
             </Button>
 
             {/* Resend OTP */}

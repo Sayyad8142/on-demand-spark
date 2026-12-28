@@ -40,7 +40,7 @@ beforeEach(() => {
   h.otp.mockResolvedValue({ error: null });
   h.lookup.mockResolvedValue(null);
 });
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.unstubAllEnvs();});
 
 describe("sign-in validates account before OTP", () => {
   it("checks first, then sends once and opens the existing OTP screen", async () => {
@@ -171,6 +171,7 @@ describe("sign-in validates account before OTP", () => {
   });
 
   it("signup still requests OTP without the sign-in eligibility check", async () => {
+    vi.stubEnv("VITE_BANK_VERIFICATION_STAGING","approved");vi.stubEnv("VITE_SUPABASE_URL","https://isolated.example.test");
     const page = view();
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Create new account/ }), { button: 0, ctrlKey: false });
     const input = (id: string) => page.container.querySelector<HTMLInputElement>(`#${id}`)!;
@@ -179,11 +180,7 @@ describe("sign-in validates account before OTP", () => {
     fireEvent.change(input("signup-phone"), { target: { value: "9876543210" } });
     fireEvent.change(screen.getByLabelText("Community"), { target: { value: "phf" } });
     fireEvent.click(screen.getByRole("button", { name: /Maid/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Add Bank Account/ }));
-    for (const [id,value] of [["signup-acct-name","Asha Rao"],["signup-acct-no","001234567890"],["signup-acct-no-confirm","001234567890"],["signup-ifsc","TEST0000001"],["signup-bank-name","Synthetic Bank"]]) fireEvent.change(input(id),{target:{value}});
-    fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify phone & continue" }));
     await waitFor(() => expect(h.otp).toHaveBeenCalledOnce());
     expect(h.request).not.toHaveBeenCalled();
   });

@@ -1,3 +1,10 @@
+# OTP-first mandatory bank onboarding — current request
+- [x] Connect Step 1 OTP and authenticated draft; remove unsigned signup dead-end.
+- [x] Harden genuine readiness, recovered candidate handling and truthful statuses/QR.
+- [x] Isolated focused tests and multilingual mobile/UPI browser checks passed; screenshots and Admin report prepared.
+- [x] Final full regressions: 256 suites / 3,030 tests passed; build, browser journeys and independent review passed; final report saved.
+- [ ] Hosted private Admin contract/provider/device certification awaits approved staging; no deployment, transactions or APK.
+
 # Mandatory bank signup — current request
 - [x] Two-choice signup and compact combined Add Bank Account screen with real-time validation.
 - [x] Safe scanning autofill, paste/copy, manual-confirmation preservation and submission recovery.

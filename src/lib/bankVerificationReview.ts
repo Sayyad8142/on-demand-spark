@@ -16,7 +16,7 @@ export function makeBankReviewTransport(scenario: ReviewScenario, audit: Verific
   async invoke(body) {
    audit.push(body);
    if(scenario==='disabled') return {error:{code:'feature_disabled'}};
-   if(body.action==='current') return session ?? {session:null};
+   if(body.action==='current') return {...(session ?? {session:null}),verification_ready:true,verification_contract:'rpd-onboarding-ready-v1'};
    if(body.action==='create' || body.action==='retry') {
     session=syntheticBankSession('pending');
     if(scenario==='lost_response') throw new Error('synthetic_lost_response');

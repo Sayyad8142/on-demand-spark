@@ -1,5 +1,13 @@
 import { BANK_CONSENT_TEXT } from '@/lib/bankVerification';
 const rows: [string,string,string][] = [
+ ['Retry secure setup','सुरक्षित रजिस्ट्रेशन फिर कोशिश करें','సురక్షిత ఏర్పాటును మళ్లీ ప్రయత్నించండి'],
+ ['Step 1: Verify your phone','चरण 1: अपना फ़ोन सत्यापित करें','దశ 1: మీ ఫోన్‌ను ధృవీకరించండి'],
+ ['Verify phone & continue','फ़ोन सत्यापित करके आगे बढ़ें','ఫోన్ ధృవీకరించి కొనసాగించండి'],
+ ['Secure registration is temporarily unavailable. Please try again later.','सुरक्षित रजिस्ट्रेशन अभी उपलब्ध नहीं है। कृपया कुछ देर बाद फिर कोशिश करें।','సురక్షిత నమోదు ప్రస్తుతం అందుబాటులో లేదు. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.'],
+ ['Bank account confirmed for registration.','रजिस्ट्रेशन के लिए बैंक खाते की पुष्टि हुई।','నమోదు కోసం బ్యాంక్ ఖాతా నిర్ధారించబడింది.'],
+ ['Bank verification cancelled','बैंक सत्यापन रद्द हुआ','బ్యాంక్ ధృవీకరణ రద్దయింది'],
+ ['Bank verification expired','बैंक सत्यापन की समय सीमा समाप्त हुई','బ్యాంక్ ధృవీకరణ గడువు ముగిసింది'],
+ ['Verification link expired. Check status before trying again.','सत्यापन लिंक की समय सीमा समाप्त हुई। फिर कोशिश करने से पहले स्थिति जाँचें।','ధృవీకరణ లింక్ గడువు ముగిసింది. మళ్లీ ప్రయత్నించే ముందు స్థితిని తనిఖీ చేయండి.'],
  ['Complete registration','रजिस्ट्रेशन पूरा करें','నమోదు పూర్తి చేయండి'],
  ['Bank Account Setup','बैंक खाता जोड़ें','బ్యాంక్ ఖాతా ఏర్పాటు'],
  ['Recommended','सुझाया गया','సిఫార్సు'],
