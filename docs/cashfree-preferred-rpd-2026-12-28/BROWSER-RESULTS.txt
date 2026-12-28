@@ -1,0 +1,9 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+check 1 ok: Cashfree consent, provider QR, separate evidence and registration denial
+check 2 ok: en Cashfree message and masked bank at 360px
+check 2 ok: hi Cashfree message and masked bank at 360px
+check 2 ok: te Cashfree message and masked bank at 360px
+check 3 ok: Cashfree unavailable → valid manual candidate → simulated registration; leading zeros preserved
+check 4 ok: en two primary choices, separate statuses, masked name mismatch at 360px
+check 4 ok: hi two primary choices, separate statuses, masked name mismatch at 360px
+check 4 ok: te two primary choices, separate statuses, masked name mismatch at 360px

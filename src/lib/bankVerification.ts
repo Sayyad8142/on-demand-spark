@@ -7,7 +7,7 @@ export type VerificationProvider = 'razorpayx' | typeof CASHFREE_SANDBOX_PROVIDE
 export type VerificationAction = ({ action: 'current' } | { action: 'create'; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true } | { action: 'status'; session_id: string } | { action: 'confirm'; session_id: string; confirm: true } | { action: 'retry'; previous_session_id: string; request_id: string; consent_version: typeof BANK_CONSENT_VERSION; consent: true }) & {provider?:typeof CASHFREE_SANDBOX_PROVIDER};
 export const VERIFICATION_STATES = ['reserved', 'creating', 'pending', 'unknown', 'review_required', 'awaiting_confirmation', 'confirmed', 'applied', 'failed', 'rejected', 'cancelled', 'expired'] as const;
 export type VerificationState = typeof VERIFICATION_STATES[number];
-export type VerificationSession = { id: string; state: VerificationState; holder: string | null; bank: string | null; masked: string | null; ifsc: string | null; refund: string; payment: string; intentExpired: boolean; expiresAt: string | null; links: Partial<Record<'intent_url' | 'phonepe_url' | 'gpay_url' | 'paytm_url' | 'bhim_url', string>>; qr: string | null; webUrl?:string|null; provider?:VerificationProvider; sandbox?:boolean; notRegistrable?:boolean; pendingRegistration?: boolean };
+export type VerificationSession = { id: string; state: VerificationState; holder: string | null; bank: string | null; masked: string | null; ifsc: string | null; refund: string; payment: string; intentExpired: boolean; expiresAt: string | null; links: Partial<Record<'intent_url' | 'phonepe_url' | 'gpay_url' | 'paytm_url' | 'bhim_url', string>>; qr: string | null; webUrl?:string|null; provider?:VerificationProvider; sandbox?:boolean; notRegistrable?:boolean; pendingRegistration?: boolean; nameMatch?:string|null; reviewedByAdmin?:boolean };
 export type VerificationReply = { session: VerificationSession | null; error: string | null };
 export type BankVerificationTransport = { invoke(body: VerificationAction): Promise<unknown>; readiness(): Promise<unknown> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -33,7 +33,8 @@ export function parseVerificationReply(raw: unknown): VerificationReply {
   const v = intents[key]; if (typeof v !== 'string' || v.length >= 4096 || /[\r\n]/.test(v)) continue;
   try { if (new URL(v).protocol === scheme) links[key] = v; } catch { /* refuse untrusted links */ }
  }
- const encoded = intents?.encoded_qr_code;
+ // Admin's hosted-success handoff permits line-wrapped provider Base64, not arbitrary data.
+ const encoded = typeof intents?.encoded_qr_code === 'string' && intents.encoded_qr_code.length < 500000 ? intents.encoded_qr_code.replace(/\s/g,'') : null;
  // Only image bytes returned by the provider, never SVG/remote images or generated payee data.
  let qr: string | null = null;
  if (o.state === 'pending' && !intentExpired && typeof encoded === 'string' && encoded.length < 500000 && /^[A-Za-z0-9+/=]+$/.test(encoded)) {
@@ -42,7 +43,13 @@ export function parseVerificationReply(raw: unknown): VerificationReply {
  }
  let webUrl:string|null=null;
  if(provider===CASHFREE_SANDBOX_PROVIDER && o.state==='pending' && !intentExpired && typeof intents?.web_url==='string' && intents.web_url.length<4096 && !/[\r\n]/.test(intents.web_url))try{const u=new URL(intents.web_url);if(u.origin==='https://verification-test.cashfree.com' && !u.username && !u.password)webUrl=intents.web_url;}catch{/* no arbitrary payment pages */}
- return { error: null, session: { id: o.session_id, state: o.state as VerificationState, holder: text(o.account_holder_name), bank: text(o.bank_name), masked: typeof o.account_number_masked === 'string' && /^XXXX\d{4}$/.test(o.account_number_masked) ? o.account_number_masked : null, ifsc: typeof o.ifsc === 'string' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.ifsc) ? o.ifsc : null, refund: ['unknown','confirmed_refunded','confirmed_no_payment'].includes(String(o.refund_status)) ? String(o.refund_status) : 'unknown', payment: o.payment_status === 'observed' ? 'observed' : 'unknown', intentExpired, expiresAt: typeof o.intent_expires_at === "string" && Number.isFinite(Date.parse(o.intent_expires_at)) ? o.intent_expires_at : null, links, qr, webUrl, provider, sandbox, notRegistrable:sandbox || o.sandbox_bank_not_registrable===true, pendingRegistration: !sandbox && o.onboarding_state === 'draft' && o.bank_application_pending_registration === true } };
+ return { error: null, session: { id: o.session_id, state: o.state as VerificationState, holder: text(o.account_holder_name), bank: text(o.bank_name), masked: typeof o.account_number_masked === 'string' && /^XXXX\d{4}$/.test(o.account_number_masked) ? o.account_number_masked : null, ifsc: typeof o.ifsc === 'string' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.ifsc) ? o.ifsc : null, refund: ['unknown','confirmed_refunded','confirmed_no_payment'].includes(String(o.refund_status)) ? String(o.refund_status) : 'unknown', payment: o.payment_status === 'observed' ? 'observed' : 'unknown', intentExpired, expiresAt: typeof o.intent_expires_at === "string" && Number.isFinite(Date.parse(o.intent_expires_at)) ? o.intent_expires_at : null, links, qr, webUrl, provider, sandbox, notRegistrable:sandbox || o.sandbox_bank_not_registrable===true, pendingRegistration: !sandbox && o.onboarding_state === 'draft' && o.bank_application_pending_registration === true, nameMatch:['exact','mismatch','review_required'].includes(String(o.name_match))?String(o.name_match):null, reviewedByAdmin:o.reviewed_by_admin===true } };
+}
+/** Display-only warning; correction never overwrites provider bank evidence. Admin owns approval. */
+export function verificationNameMismatch(s:VerificationSession|null,registeredName='') {
+ if(!s?.holder)return false;
+ const normalize=(name:string)=>name.normalize('NFKC').toLocaleLowerCase('en-IN').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ return s.nameMatch==='mismatch' || s.nameMatch==='review_required' || (!!registeredName && normalize(registeredName)!==normalize(s.holder));
 }
 export const canConfirmVerification = (s: VerificationSession | null) => !!s && ['awaiting_confirmation','review_required','confirmed'].includes(s.state) && !!s.holder && !!s.bank && !!s.masked && !!s.ifsc;
 /** v1 has no retry_allowed field. Only explicit server payment-resolution evidence exposes retry; retry handler remains authoritative. */
@@ -116,9 +123,10 @@ export type VerificationView = { session: VerificationSession | null; error: str
 export class BankVerificationFlow {
  private view: VerificationView; private listeners = new Set<() => void>(); private alive = true;
  private key: string;
+ private attemptId: string | null = null;
  constructor(readonly accountId: string, private transport: BankVerificationTransport, private storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>, private timeoutMs = 12000, private requireOnboardingReadiness = false) {
   this.key = `bank-verification-attempt:${accountId}`;
-  let pending = false; try { pending = isVerificationId(storage?.getItem(this.key)); } catch { /* memory-only fallback */ }
+  let pending = false; try { const saved=storage?.getItem(this.key); pending = isVerificationId(saved); if(pending)this.attemptId=saved!; } catch { /* memory-only fallback */ }
   this.view = { session: null, error: null, busy: false, recovered: false, uncertain: pending, serviceReady: !requireOnboardingReadiness };
  }
  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
@@ -136,7 +144,7 @@ export class BankVerificationFlow {
   catch { return { session: null, error: 'verification_unavailable' }; }
   finally { clearTimeout(timer!); }
  }
- private clearAttempt() { try { this.storage?.removeItem(this.key); } catch { /* safe to retain marker */ } }
+ private clearAttempt() { this.attemptId=null; try { this.storage?.removeItem(this.key); } catch { /* safe to retain marker */ } }
  async recover() {
   if (this.view.busy || !this.alive) return;
   this.update({ busy: true });
@@ -162,7 +170,7 @@ export class BankVerificationFlow {
  async start(consent: boolean, retry = false) {
   if (!consent || this.view.busy || !this.view.recovered || this.view.uncertain || !this.alive || !!this.view.error || !this.view.serviceReady) return;
   if (retry ? !canRetryVerification(this.view.session) : !!this.view.session) return;
-  const id = crypto.randomUUID(); try { this.storage?.setItem(this.key, id); } catch { /* in-memory lock remains */ }
+  const id = crypto.randomUUID(); this.attemptId=id; try { this.storage?.setItem(this.key, id); } catch { /* in-memory lock remains */ }
   const previous = this.view.session;
   this.update({ busy: true, uncertain: true, error: null });
   const reply = await this.request(retry ? { action: 'retry', previous_session_id: previous!.id, request_id: id, consent_version: BANK_CONSENT_VERSION, consent: true } : { action: 'create', request_id: id, consent_version: BANK_CONSENT_VERSION, consent: true });
@@ -173,5 +181,13 @@ export class BankVerificationFlow {
   if (!intended || this.view.busy || !canConfirmVerification(this.view.session) || !this.alive) return;
   this.update({ busy: true }); const reply = await this.request({ action: 'confirm', session_id: this.view.session!.id, confirm: true });
   this.update({ session: reply.session ?? this.view.session, error: reply.error, busy: false });
+ }
+ /** Explicit retry of a lost Cashfree create, never a new charge or an automatic resume action. */
+ async replayCreation(consent:boolean) {
+  if(!consent || !this.alive || this.view.busy || !this.view.uncertain || !this.view.recovered || !this.view.serviceReady || this.view.session || this.view.error || this.view.provider!==CASHFREE_SANDBOX_PROVIDER || !this.attemptId)return;
+  this.update({busy:true});
+  const reply=await this.request({action:'create',request_id:this.attemptId,consent_version:BANK_CONSENT_VERSION,consent:true});
+  if(reply.session){this.clearAttempt();this.update({uncertain:false});}
+  this.update({session:reply.session,error:reply.error,busy:false});
  }
 }

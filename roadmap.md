@@ -1,3 +1,9 @@
+# Preferred Cashfree Reverse Penny Drop — current request
+- [x] Match Admin81 hosted-success handoff without repeated connectivity tests.
+- [x] Restore two primary bank choices, separate evidence, name review and stable retry recovery.
+- [x] 221 affected tests and small-screen en/hi/te checks passed; Android matrix and consolidated report prepared.
+- [ ] Production security/activation, installation and physical-device certification remain separately approval-gated; no deployment, APK or payments.
+
 # Cashfree UPI Penny Drop — Admin 454f887a
 - [x] Three bank options (UPI QR, UPI ID, bank account) with local QR reading, live validation, consent, masked confirmation and name-mismatch flag in en/hi/te.
 - [x] Exact Admin handler integration, affected tests (237) and running-app checks passed; review finding fixed.

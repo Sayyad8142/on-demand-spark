@@ -6,7 +6,7 @@ import {BankDetailsForm,type BankFormDraft} from './BankDetailsForm';
 import {Button} from '@/components/ui/button';
 import {displayText,useWorkerLanguage} from '@/i18n/display';
 import {WorkerBankOnboarding,ONBOARDING_UNAVAILABLE,type ApplicantDetails,type OnboardingTransport,ManualBankOnboarding,type ManualBankCandidate,completeVerifiedBank} from '@/lib/workerBankOnboarding';
-import {boundedBankRead,parseVerificationReply,type BankVerificationTransport,type VerificationSession} from '@/lib/bankVerification';
+import {boundedBankRead,parseVerificationReply,verificationNameMismatch,type BankVerificationTransport,type VerificationSession} from '@/lib/bankVerification';
 import type {BankInput} from '@/lib/bankOnboarding';
 import {type SubmitBankOutcome} from '@/lib/bankSelfService';
 
@@ -40,7 +40,7 @@ export function SignupBankOnboarding({accountId,applicant,onboardingApi,verifica
   // Re-read the exact own session before sending any candidate to complete.
   if (approved) {
    const checked=parseVerificationReply(await boundedBankRead(verificationApi.invoke({action:'status',session_id:approved.id})));
-   if (checked.error || !completeVerifiedBank(checked.session) || checked.session?.id!==approved.id || checked.session?.provider!==approved.provider) {setMessage(ONBOARDING_UNAVAILABLE);return;}
+   if (checked.error || !completeVerifiedBank(checked.session) || checked.session?.id!==approved.id || checked.session?.provider!==approved.provider || (verificationNameMismatch(checked.session,applicant.fullName) && !checked.session?.reviewedByAdmin)) {setMessage(ONBOARDING_UNAVAILABLE);return;}
   }
   const result=await flow.call({action:'complete',service_types:applicant.services,community:applicant.community,session_id:approved?.id??null,...(manual?{manual_candidate_id:manual.id}:{})});
   if(!alive.current) return;
@@ -48,7 +48,7 @@ export function SignupBankOnboarding({accountId,applicant,onboardingApi,verifica
   if(alive.current){setStep(4);onCompleted();}
   } finally {finishLock.current=false;}
  }});
- const approve=useCallback((bank:VerificationSession)=>{if(completeVerifiedBank(bank)){setApproved(bank);setManual(null);}},[]);
+ const approve=useCallback((bank:VerificationSession)=>{if(completeVerifiedBank(bank) && (!verificationNameMismatch(bank,applicant.fullName) || bank.reviewedByAdmin)){setApproved(bank);setManual(null);}},[applicant.fullName]);
  const captureManual=async(bank:BankInput & {bankName:string}):Promise<SubmitBankOutcome>=>{
   // Legacy injected submitters cannot authorize the real onboarding contract.
   if(submitManual){const result=await submitManual(bank);if(!result.ok)return result;}

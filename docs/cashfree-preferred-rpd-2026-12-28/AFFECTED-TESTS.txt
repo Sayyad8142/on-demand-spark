@@ -1,0 +1,118 @@
+$ vitest run src/lib/__tests__/cashfreePreferredRpd.test.ts src/components/bank/CashfreePreferredRpd.test.tsx src/lib/__tests__/cashfreeBankVerification.test.ts src/lib/__tests__/bankVerification.test.ts src/lib/__tests__/bankVerificationTransport.test.ts src/lib/__tests__/bankUpiLauncher.test.ts src/components/bank/CashfreeBankVerification.test.tsx src/components/bank/BankVerificationPanel.test.tsx src/components/bank/BankVerificationLaunch.test.tsx src/components/bank/SignupBankSetup.test.tsx src/components/bank/SignupBankOnboarding.test.tsx src/components/bank/MandatoryBankForm.test.tsx src/pages/BankOnboardingOtp.test.tsx "src/test/security/cashfreeAdmin81Integration.test.ts" "--maxWorkers=2"
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/lib/__tests__/bankVerification.test.ts (56 tests) 32ms
+ ✓ src/components/bank/BankVerificationPanel.test.tsx (20 tests) 832ms
+ ✓ src/components/bank/SignupBankOnboarding.test.tsx (13 tests) 1721ms
+   ✓ authenticated signup completion > consent, masked confirmation, deferred application and exact session complete  505ms
+ ✓ src/lib/__tests__/cashfreeBankVerification.test.ts (29 tests) 20ms
+stdout | src/components/bank/MandatoryBankForm.test.tsx > mandatory signup bank entry rules > Take Photo auto-fills both account fields without independent verification
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mtrue[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/components/bank/MandatoryBankForm.test.tsx > mandatory signup bank entry rules > Upload from Gallery auto-fills both account fields without independent verification
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mtrue[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/components/bank/MandatoryBankForm.test.tsx > mandatory signup bank entry rules > partial unreadable digits remain missing and cannot continue
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mfalse[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mfalse[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > retries draft creation using the same verified session, never the consumed OTP
+📱 SMS Retriever not available (not native or plugin missing)
+
+stderr | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > retries draft creation using the same verified session, never the consumed OTP
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stdout | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > account switch after failed prepare cannot reuse the prior verified applicant
+📱 SMS Retriever not available (not native or plugin missing)
+
+ ✓ src/components/bank/MandatoryBankForm.test.tsx (12 tests) 974ms
+   ✓ mandatory signup bank entry rules > failed atomic completion keeps details and allows back navigation  373ms
+stdout | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > OTP success prepares own draft and routes to bank setup without register RPC
+📱 SMS Retriever not available (not native or plugin missing)
+
+stdout | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > incorrect OTP cannot prepare a worker or verification payment
+📱 SMS Retriever not available (not native or plugin missing)
+
+stdout | src/pages/BankOnboardingOtp.test.tsx > phone authentication before bank verification > unavailable prepare retains account-bound resume metadata without registering
+📱 SMS Retriever not available (not native or plugin missing)
+
+ ✓ src/pages/BankOnboardingOtp.test.tsx (7 tests) 805ms
+   ✓ phone authentication before bank verification > unapproved registration never falls back to unsigned bank setup or sends OTP  461ms
+ ✓ src/lib/__tests__/cashfreePreferredRpd.test.ts (14 tests) 10ms
+ ✓ src/lib/__tests__/bankVerificationTransport.test.ts (9 tests) 10ms
+ ✓ src/components/bank/SignupBankSetup.test.tsx (12 tests) 1074ms
+   ✓ signup bank choices > simulated PhonePe return checks backend state before masked approval  350ms
+ ✓ src/components/bank/CashfreeBankVerification.test.tsx (7 tests) 353ms
+ ✓ src/lib/__tests__/bankUpiLauncher.test.ts (13 tests) 7ms
+ ✓ src/components/bank/BankVerificationLaunch.test.tsx (5 tests) 208ms
+ ✓ src/test/security/cashfreeAdmin81Integration.test.ts (11 tests) 42ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/bank/CashfreePreferredRpd.test.tsx [ src/components/bank/CashfreePreferredRpd.test.tsx ]
+Error: [vitest] No "registerPlugin" export is defined on the "@capacitor/core" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+vi[33m.[39m[34mmock[39m([35mimport[39m([32m"@capacitor/core"[39m)[33m,[39m [35masync[39m (importOriginal) [33m=>[39m {
+  [35mconst[39m actual [33m=[39m [35mawait[39m [34mimportOriginal[39m()
+  [35mreturn[39m {
+    [33m...[39mactual[33m,[39m
+    [90m// your mocked methods[39m
+  }
+})
+
+ ❯ src/lib/passbookScan.ts:11:23
+      9| export type PassbookSource = "camera" | "gallery";
+     10| type NativeReading = { text: string; lines?: Array<{ text: string; con…
+     11| const nativeScanner = registerPlugin<{ scan(options: { source: Passboo…
+       |                       ^
+     12| export const hasNativePassbookScanner = () => Capacitor.getPlatform() …
+     13| 
+ ❯ src/components/bank/PassbookScanCard.tsx:5:1
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 13 passed (14)
+      Tests  208 passed (208)
+   Start at  12:36:50
+   Duration  10.14s (transform 1.15s, setup 3.55s, collect 2.85s, tests 6.09s, environment 3.91s, prepare 767ms)
+
+error: script "test" exited with code 1

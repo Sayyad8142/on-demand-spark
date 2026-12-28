@@ -1,0 +1,11 @@
+$ vitest run src/components/bank/CashfreePreferredRpd.test.tsx "--maxWorkers=2"
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/components/bank/CashfreePreferredRpd.test.tsx (13 tests) 406ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  12:38:06
+   Duration  1.43s (transform 284ms, setup 262ms, collect 348ms, tests 406ms, environment 200ms, prepare 50ms)
+
