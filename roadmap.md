@@ -1,3 +1,9 @@
+# Worker 80eff259 / Admin 76f90eb1 compatibility
+- [x] Align manual candidate save/confirmation/completion and recovery; preserve completed UI.
+- [x] 83 affected/new tests, exact Admin handler/encryption, readiness SQL and desktop/360px manual fallback checks passed.
+- [x] Record exact readiness-only extension and Admin handoff; original candidate and unrelated source preserved.
+- [ ] Admin adoption/installation, hosted integration and physical/provider certification await explicit approval; no deployment or APK.
+
 # OTP-first mandatory bank onboarding — current request
 - [x] Connect Step 1 OTP and authenticated draft; remove unsigned signup dead-end.
 - [x] Harden genuine readiness, recovered candidate handling and truthful statuses/QR.

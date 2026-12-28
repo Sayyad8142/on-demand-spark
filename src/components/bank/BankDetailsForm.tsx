@@ -14,7 +14,7 @@ import type { IfscEntry } from "@/lib/passbookDirectory";
 export type BankFormDraft = { values: BankFormValues; edited: BankManualEdits; review: PassbookKey[] };
 
 /** Values live only in this component's state; never stored or logged. */
-export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails, setupMode, draftRef, scanDocument, onBusyChange }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails; setupMode?: "scan"|"manual"; draftRef?: MutableRefObject<BankFormDraft | null>; scanDocument?: typeof import("@/lib/passbookScan").scanPassbook; onBusyChange?: (busy:boolean)=>void }) {
+export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCancel, submitBank = submitMyBankDetails, setupMode, draftRef, scanDocument, onBusyChange, onScanDetected }: { onSubmitted: (bank: BankDetails | null) => void; onBankChanged?: (bank: BankDetails) => void; initialBank?: BankDetails; onCancel?: () => void; submitBank?: typeof submitMyBankDetails; setupMode?: "scan"|"manual"; draftRef?: MutableRefObject<BankFormDraft | null>; scanDocument?: typeof import("@/lib/passbookScan").scanPassbook; onBusyChange?: (busy:boolean)=>void; onScanDetected?:()=>void }) {
   useWorkerLanguage();
   const [values, setValues] = useState<BankFormValues>(draftRef?.current?.values ?? { holder: initialBank?.accountHolderName ?? "", account: "", confirmation: "", ifsc: initialBank?.ifsc ?? "", bankName: initialBank?.bankName ?? "", branch: "" });
   const current = useRef(values); current.current = values;
@@ -40,6 +40,7 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     setReview(prev => prev.filter(key => (key !== "bankName" && key !== "branch") || edited.current[key]));
   }, []);
   const applyScan = (fields: PassbookFields) => {
+    onScanDetected?.();
     const next = mergeBankScan(current.current, fields, edited.current);
     setValues(next.values); setReview(prev => [...new Set([...next.review, ...prev.filter(key => edited.current[key])])]); setError(null);
     return next.values;

@@ -1,5 +1,4 @@
 import type { BankVerificationTransport, VerificationAction } from './bankVerification';
-import {validateRequiredSignupBank} from './bankValidation';
 import type {OnboardingTransport,OnboardingAction} from './workerBankOnboarding';
 /** Synthetic Admin-compatible replies only. No real payment, bank registration, auth or device token. */
 export const REVIEW_ACCOUNT = '00000000-0000-4000-8000-000000000001';
@@ -31,10 +30,14 @@ export function makeBankReviewTransport(scenario: ReviewScenario, audit: Verific
 }
 /** Only used by the network-disabled review entrypoint. Never injectable by URL into real signup. */
 export function makeOnboardingReviewTransport(audit:OnboardingAction[]=[],scenario?:ReviewScenario):OnboardingTransport {
- let state='registered';
+ let state='registered';let manual:Record<string,unknown>|null=null;
  return {async invoke(body){audit.push(body);if(body.action==='prepare'){if(state==='registered')state='draft';return {worker_id:REVIEW_ACCOUNT,onboarding_state:state,restricts_work:state==='draft'};}
- if(body.action==='validate_bank' && scenario==='validation_failed')throw new Error('synthetic_network_failure');
- if(body.action==='validate_bank')return validateRequiredSignupBank(body.bank_details)?{error:{code:'invalid_bank'}}:{ok:true,bank_details_valid:true,contract:'mandatory-bank-v1'};
- if(body.action==='complete'){if(scenario==='submission_failed')throw new Error('synthetic_network_failure');if((!body.session_id && validateRequiredSignupBank(body.bank_details)) || (body.session_id && body.bank_details))return {error:{code:'bank_details_required'}};state='completed';return {ok:true,worker_id:REVIEW_ACCOUNT,onboarding_state:state,approval_status:'pending_approval',bank_details_provided:!!body.session_id||!!body.bank_details};}
- return state==='registered'?{onboarding_state:state}:{worker_id:REVIEW_ACCOUNT,onboarding_state:state,restricts_work:state==='draft'};}};
+ if(body.action==='save_manual'){
+  if(scenario==='validation_failed')throw new Error('synthetic_network_failure');
+  if(!/^\d{9,18}$/.test(body.account_number)||body.account_number!==body.confirm_account_number)return {error:{code:'invalid_bank_details'}};
+  manual={candidate_id:body.request_id,method:body.source,account_number_masked:`XXXX${body.account_number.slice(-4)}`,ifsc:body.ifsc,account_holder_name:body.holder_name,bank_name:body.bank_name,confirmed:false,bank_verified:false,applied:false};return manual;
+ }
+ if(body.action==='confirm_manual'){if(manual?.candidate_id!==body.candidate_id)return {error:{code:'not_found'}};manual={...manual,confirmed:true};return manual;}
+ if(body.action==='complete'){if(scenario==='submission_failed')throw new Error('synthetic_network_failure');if(!!body.session_id===!!body.manual_candidate_id || (body.manual_candidate_id && (manual?.candidate_id!==body.manual_candidate_id || manual?.confirmed!==true)))return {error:{code:'bank_details_required'}};state='completed';return {ok:true,worker_id:REVIEW_ACCOUNT,onboarding_state:state,approval_status:'pending_approval',bank_details_provided:true};}
+ return state==='registered'?{onboarding_state:state}:{worker_id:REVIEW_ACCOUNT,onboarding_state:state,restricts_work:state==='draft',manual_bank:manual};}};
 }

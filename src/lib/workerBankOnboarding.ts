@@ -2,11 +2,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { validateRequiredSignupBank, type BankInput } from './bankValidation';
 import { bankVerificationStagingEnabled, boundedBankRead, isVerificationId } from './bankVerification';
 
-/** Admin 43d991d5 plus staged mandatory-bank-v1: authenticated drafts, no client worker identity. */
+/** Admin 76f90eb1: authenticated drafts and server-owned encrypted manual candidates. */
 export type OnboardingBank = BankInput & { bankName: string };
-/** Additive mandatory-bank candidate; Admin must install before hosted manual signup. */
-export type OnboardingAction = { action: 'prepare'; full_name: string } | { action: 'current' } | { action: 'validate_bank'; bank_details: OnboardingBank } | { action: 'complete'; service_types: string[]; community: string; session_id: string | null; bank_details?: OnboardingBank };
-export type OnboardingReply = { state: 'draft'|'completed'|'registered'; workerId: string | null; error: null } | { state: null; workerId: null; error: string };
+export type ManualBankCandidate = {id:string; source:'manual'|'passbook_scan'; holder:string; bank:string; masked:string; ifsc:string; confirmed:boolean; applied:boolean};
+export type OnboardingAction = { action: 'prepare'; full_name: string } | { action: 'current' } | {action:'save_manual'; request_id:string; source:'manual'|'passbook_scan'; account_number:string; confirm_account_number:string; ifsc:string; holder_name:string; bank_name:string} | {action:'confirm_manual'; candidate_id:string; confirm:true} | { action: 'complete'; service_types: string[]; community: string; session_id: string | null; manual_candidate_id?:string|null };
+export type OnboardingReply = { state: 'draft'|'completed'|'registered'; workerId: string | null; error: null; manualBank?:ManualBankCandidate|null } | { state: null; workerId: null; error: string; manualBank?:null };
 export type OnboardingTransport = { invoke(body: OnboardingAction): Promise<unknown> };
 export type ApplicantDetails = { fullName: string; services: string[]; community: string };
 export const ONBOARDING_UNAVAILABLE = 'Could not reach Didi Now. Please try again.';
@@ -17,7 +17,7 @@ export function parseOnboardingReply(raw: unknown): OnboardingReply {
  if (typeof err === 'string') return {state:null,workerId:null,error:err};
  if (o.onboarding_state === 'registered' && o.worker_id === undefined) return {state:'registered',workerId:null,error:null};
  if (!isVerificationId(o.worker_id) || !['draft','completed'].includes(String(o.onboarding_state)) || (o.onboarding_state === 'draft' && o.restricts_work !== true) || (o.onboarding_state === 'completed' && o.ok !== true && o.restricts_work !== false)) return {state:null,workerId:null,error:'onboarding_unavailable'};
- return {state:o.onboarding_state as 'draft'|'completed',workerId:o.worker_id,error:null};
+ return {state:o.onboarding_state as 'draft'|'completed',workerId:o.worker_id,error:null,manualBank:parseManualBankCandidate(o.manual_bank)};
 }
 export function makeOnboardingTransport(accountId: string): OnboardingTransport {
  return { async invoke(body) {
@@ -39,9 +39,9 @@ export class WorkerBankOnboarding {
  private inFlight: Promise<OnboardingReply> | null = null;
  constructor(private api: OnboardingTransport) {}
  call(body: OnboardingAction): Promise<OnboardingReply> {
-  if (body.action === 'complete' && ((!body.session_id && validateRequiredSignupBank(body.bank_details)) || (body.session_id && body.bank_details))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
+  if (body.action === 'complete' && (!!body.session_id===!!body.manual_candidate_id || (body.session_id && !isVerificationId(body.session_id)) || (body.manual_candidate_id && !isVerificationId(body.manual_candidate_id)))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
   if (this.inFlight) return this.inFlight;
-  this.inFlight = (async()=>{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;})().finally(()=>{this.inFlight=null;});
+  this.inFlight = (async()=>{try{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && !parsed.error && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;}catch{return {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply;}})().finally(()=>{this.inFlight=null;});
   return this.inFlight;
  }
 }
@@ -55,12 +55,31 @@ export function readApplicant(accountId: string): ApplicantDetails | null {
  } catch { return null; }
 }
 export function clearApplicant(accountId: string) { try {sessionStorage.removeItem(`bank-applicant:${accountId}`);} catch { /* no storage */ } }
-/** Validation acknowledges formatting only, never bank ownership, beneficiary readiness or a payout. */
-export async function validateOnboardingBank(api: OnboardingTransport, bank: OnboardingBank): Promise<import('./bankSelfService').SubmitBankOutcome> {
- if (validateRequiredSignupBank(bank)) return {ok:false,error:'invalid_account'};
- const raw=await boundedBankRead(api.invoke({action:'validate_bank',bank_details:bank}));
+/** Allowlisted masked metadata only; manual confirmation is never bank verification. */
+export function parseManualBankCandidate(raw:unknown):ManualBankCandidate|null {
  const o=raw && typeof raw==='object' ? raw as Record<string,unknown> : {};
- return o.ok===true && o.bank_details_valid===true && o.contract==='mandatory-bank-v1' && o.simulated!==true ? {ok:true,outcome:'submitted',bank:null} : {ok:false,error:'unavailable'};
+ if(o.simulated===true || !isVerificationId(o.candidate_id) || !['manual','passbook_scan'].includes(String(o.method)) || o.bank_verified!==false || typeof o.confirmed!=='boolean' || typeof o.applied!=='boolean' || typeof o.account_holder_name!=='string' || o.account_holder_name.trim().length<2 || typeof o.bank_name!=='string' || o.bank_name.trim().length<2 || !/^XXXX\d{4}$/.test(String(o.account_number_masked)) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(o.ifsc)))return null;
+ return {id:o.candidate_id,source:o.method as ManualBankCandidate['source'],holder:o.account_holder_name,bank:o.bank_name,masked:String(o.account_number_masked),ifsc:String(o.ifsc),confirmed:o.confirmed,applied:o.applied};
+}
+/** Save/replay one exact request, then confirm the worker-reviewed fields. Memory only. */
+export class ManualBankOnboarding {
+ private request:Extract<OnboardingAction,{action:'save_manual'}>|null=null;
+ private inFlight:Promise<ManualBankCandidate|null>|null=null;
+ constructor(private api:OnboardingTransport){}
+ submit(bank:OnboardingBank,source:ManualBankCandidate['source']):Promise<ManualBankCandidate|null>{
+  if(validateRequiredSignupBank(bank) || bank.holder.trim().length>100 || bank.bankName.trim().length>100)return Promise.resolve(null);
+  if(this.inFlight)return this.inFlight;
+  const fields={source,account_number:bank.account.trim(),confirm_account_number:bank.confirmation.trim(),ifsc:bank.ifsc.trim().toUpperCase(),holder_name:bank.holder.trim(),bank_name:bank.bankName.trim()};
+  if(!this.request || Object.entries(fields).some(([key,value])=>this.request?.[key as keyof typeof fields]!==value))this.request={action:'save_manual',request_id:crypto.randomUUID(),...fields};
+  const request=this.request;
+  this.inFlight=(async()=>{try{
+   const saved=parseManualBankCandidate(await boundedBankRead(this.api.invoke(request)));
+   if(!saved || saved.id!==request.request_id || saved.source!==source || saved.holder!==fields.holder_name || saved.bank!==fields.bank_name || saved.ifsc!==fields.ifsc || saved.masked!==`XXXX${fields.account_number.slice(-4)}`)return null;
+   const confirmed=parseManualBankCandidate(await boundedBankRead(this.api.invoke({action:'confirm_manual',candidate_id:saved.id,confirm:true})));
+   return confirmed?.confirmed && confirmed.id===saved.id && confirmed.source===saved.source && confirmed.holder===saved.holder && confirmed.bank===saved.bank && confirmed.ifsc===saved.ifsc && confirmed.masked===saved.masked ? confirmed : null;
+  }catch{return null;}})().finally(()=>{this.inFlight=null;});
+  return this.inFlight;
+ }
 }
 export function completeVerifiedBank(bank: import('./bankVerification').VerificationSession | null): boolean {
  return !!bank && ['confirmed','applied'].includes(bank.state) && !!bank.holder?.trim() && !!bank.bank?.trim() && /^XXXX\d{4}$/.test(bank.masked??'') && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc??'');
