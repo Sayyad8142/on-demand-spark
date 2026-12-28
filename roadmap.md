@@ -1,3 +1,9 @@
+# Cashfree Worker onboarding — Admin 81b11aed
+- [ ] Hosted installation, real-provider contract/consent and device certification remain approval-gated; exact Admin81 is sandbox-only.
+- [x] Match exact Admin81 sources, provider routing and sandbox evidence without redesigning onboarding.
+- [x] Add affected provider/status/registration integration checks and isolated multilingual browser verification.
+- [x] Deliver contract alignment report with genuine remaining installation/provider/device blockers; no deployment, APK or payments.
+
 # Phase 1 manual-bank release
 - [x] Confirm latest Admin 45e48dac and Worker 567f7f39/evidence b78b6f80 compatibility; no repeated regressions.
 - [x] Prepare manual-only release guard and recovery correction; 16 new payment-free checks, build/lint passed.

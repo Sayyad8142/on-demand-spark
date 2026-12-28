@@ -3,12 +3,22 @@ import type {OnboardingTransport,OnboardingAction} from './workerBankOnboarding'
 /** Synthetic Admin-compatible replies only. No real payment, bank registration, auth or device token. */
 export const REVIEW_ACCOUNT = '00000000-0000-4000-8000-000000000001';
 export const REVIEW_SESSION = '00000000-0000-4000-8000-000000000002';
-export const reviewScenarios = ['pending','awaiting_confirmation','review_required','unknown','failed','retry_safe','applied','disabled','lost_response','ready','validation_failed','submission_failed'] as const;
+export const reviewScenarios = ['pending','awaiting_confirmation','review_required','unknown','failed','retry_safe','applied','disabled','lost_response','ready','validation_failed','submission_failed','cashfree_pending','cashfree_confirmed','cashfree_expired','cashfree_failed','cashfree_refunded','cashfree_disabled'] as const;
 export type ReviewScenario = typeof reviewScenarios[number];
 export function syntheticBankSession(state = 'pending') {
  return { session_id: REVIEW_SESSION, worker_id: REVIEW_ACCOUNT, method:'razorpayx_reverse_penny_drop', state, restricts_work:false, account_number_masked: 'XXXX7890', account_holder_name:'Synthetic Worker', bank_name:'Synthetic Bank', ifsc:'TEST0000001', refund_status:'unknown', payment_status:'unknown', intent_expires_at:new Date(Date.now()+600000).toISOString(), intent_expired:false, upi_intent:null };
 }
 export function makeBankReviewTransport(scenario: ReviewScenario, audit: VerificationAction[] = [], onboarding = false): BankVerificationTransport {
+ if(scenario.startsWith('cashfree_')){
+  let session:Record<string,unknown>|null=scenario==='cashfree_pending'||scenario==='cashfree_disabled'?null:{...syntheticBankSession(scenario==='cashfree_expired'?'expired':scenario==='cashfree_failed'?'failed':scenario==='cashfree_confirmed'?'confirmed':'awaiting_confirmation'),provider:'cashfree_secure_id_sandbox',sandbox:true,sandbox_bank_not_registrable:true,bank_name:'IFSC TEST',refund_status:scenario==='cashfree_refunded'?'confirmed_refunded':'unknown'};
+  return {async invoke(body){audit.push(body);if(scenario==='cashfree_disabled')return {session:null,provider:'cashfree_secure_id_sandbox',sandbox:true,verification_ready:false,verification_contract:'rpd-onboarding-ready-v1'};
+   if(body.action==='current')return {...(session??{session:null}),provider:'cashfree_secure_id_sandbox',sandbox:true,verification_ready:true,verification_contract:'rpd-onboarding-ready-v1'};
+   if(body.action==='create'){session={...syntheticBankSession(),provider:'cashfree_secure_id_sandbox',sandbox:true,bank_name:'IFSC TEST',upi_intent:{phonepe_url:'phonepe://pay?synthetic=1',gpay_url:'tez://pay?synthetic=1',paytm_url:'paytmmp://pay?synthetic=1',encoded_qr_code:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}};return session;}
+   if(body.action==='status'){if(session?.state==='pending')session={...session,state:'awaiting_confirmation',payment_status:'observed'};return session;}
+   if(body.action==='confirm'){session={...session,state:'confirmed',bank_application_pending_registration:false,sandbox_bank_not_registrable:true};return session;}
+   return {error:{code:'invalid_request'}};
+  },readiness:async()=>null};
+ }
  let session: Record<string,unknown> | null = ['pending','disabled','lost_response','validation_failed','submission_failed'].includes(scenario) ? null : syntheticBankSession(scenario==='retry_safe' ? 'failed' : scenario==='ready' ? 'applied' : scenario);
  if (scenario==='retry_safe') session!.refund_status='confirmed_no_payment';
  return {

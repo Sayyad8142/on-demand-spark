@@ -12,7 +12,7 @@ export type ApplicantDetails = { fullName: string; services: string[]; community
 export const ONBOARDING_UNAVAILABLE = 'Could not reach Didi Now. Please try again.';
 export function parseOnboardingReply(raw: unknown): OnboardingReply {
  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
- if(o.simulated===true) return {state:null,workerId:null,error:'onboarding_unavailable'};
+ if(o.simulated===true || o.sandbox===true || o.sandbox_bank_not_registrable===true) return {state:null,workerId:null,error:'onboarding_unavailable'};
  const err = o.error && typeof o.error === 'object' ? (o.error as Record<string, unknown>).code : null;
  if (typeof err === 'string') return {state:null,workerId:null,error:err};
  if (o.onboarding_state === 'registered' && o.worker_id === undefined) return {state:'registered',workerId:null,error:null};
@@ -82,5 +82,5 @@ export class ManualBankOnboarding {
  }
 }
 export function completeVerifiedBank(bank: import('./bankVerification').VerificationSession | null): boolean {
- return !!bank && ['confirmed','applied'].includes(bank.state) && !!bank.holder?.trim() && !!bank.bank?.trim() && /^XXXX\d{4}$/.test(bank.masked??'') && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc??'');
+ return !!bank && !bank.sandbox && !bank.notRegistrable && bank.provider!=='cashfree_secure_id_sandbox' && ['confirmed','applied'].includes(bank.state) && !!bank.holder?.trim() && !!bank.bank?.trim() && /^XXXX\d{4}$/.test(bank.masked??'') && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc??'');
 }

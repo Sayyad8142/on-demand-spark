@@ -1,5 +1,14 @@
-import { BANK_CONSENT_TEXT } from '@/lib/bankVerification';
+import { BANK_CONSENT_TEXT, CASHFREE_CONSENT_TEXT } from '@/lib/bankVerification';
 const rows: [string,string,string][] = [
+ [CASHFREE_CONSENT_TEXT,'मैं इस सैंडबॉक्स परीक्षण के लिए अपने UPI ऐप में चुने गए बैंक खाते के विवरण प्राप्त करने और जाँचने के लिए Didi Now और Cashfree Secure ID को सहमति देता/देती हूँ। यह वास्तविक बैंक सत्यापन या भुगतान नहीं है। सैंडबॉक्स खाते से असली रजिस्ट्रेशन पूरा नहीं हो सकता। भुगतान और वापसी की पुष्टि केवल सर्वर के प्रमाण से दिखाई जाएगी।','ఈ సాండ్‌బాక్స్ పరీక్షలో నా UPI యాప్‌లో ఎంచుకున్న బ్యాంక్ వివరాలను పొందడానికి, తనిఖీ చేయడానికి Didi Now మరియు Cashfree Secure IDకు సమ్మతిస్తున్నాను. ఇది నిజమైన బ్యాంక్ ధృవీకరణ లేదా చెల్లింపు కాదు. సాండ్‌బాక్స్ ఖాతాతో నిజమైన నమోదు పూర్తి చేయలేరు. చెల్లింపు, రీఫండ్ నిర్ధారణలు సర్వర్ ఆధారాలతో మాత్రమే చూపబడతాయి.'],
+ ['Cashfree Secure ID · Sandbox test only','Cashfree Secure ID · केवल सैंडबॉक्स परीक्षण','Cashfree Secure ID · సాండ్‌బాక్స్ పరీక్ష మాత్రమే'],
+ ['Sandbox bank details cannot complete real registration. Add your bank account manually to register.','सैंडबॉक्स बैंक विवरण से असली रजिस्ट्रेशन पूरा नहीं हो सकता। रजिस्ट्रेशन के लिए अपने बैंक खाते का विवरण स्वयं दर्ज करें।','సాండ్‌బాక్స్ బ్యాంక్ వివరాలతో నిజమైన నమోదు పూర్తి చేయలేరు. నమోదు కోసం మీ బ్యాంక్ వివరాలను స్వయంగా నమోదు చేయండి.'],
+ ['Sandbox bank account confirmed — not valid for registration.','सैंडबॉक्स बैंक खाते की पुष्टि हुई — रजिस्ट्रेशन के लिए मान्य नहीं।','సాండ్‌బాక్స్ బ్యాంక్ ఖాతా నిర్ధారించబడింది — నమోదుకు చెల్లదు.'],
+ ['Refund confirmation is shown only from server evidence.','वापसी की पुष्टि केवल सर्वर के प्रमाण से दिखाई जाती है।','రీఫండ్ నిర్ధారణ సర్వర్ ఆధారాలతో మాత్రమే చూపబడుతుంది.'],
+ ['Payment observed by server evidence','सर्वर के प्रमाण से भुगतान दर्ज हुआ','సర్వర్ ఆధారంతో చెల్లింపు నమోదైంది'],
+ ['Payment status unknown','भुगतान की स्थिति अज्ञात है','చెల్లింపు స్థితి తెలియదు'],
+ ['This bank label is an IFSC descriptor, not a verified bank name.','यह बैंक लेबल IFSC का विवरण है, सत्यापित बैंक का नाम नहीं।','ఈ బ్యాంక్ లేబుల్ IFSC వివరణ మాత్రమే, ధృవీకరించిన బ్యాంక్ పేరు కాదు.'],
+ ['Open Cashfree sandbox verification','Cashfree सैंडबॉक्स सत्यापन खोलें','Cashfree సాండ్‌బాక్స్ ధృవీకరణను తెరవండి'],
  ['Retry secure setup','सुरक्षित रजिस्ट्रेशन फिर कोशिश करें','సురక్షిత ఏర్పాటును మళ్లీ ప్రయత్నించండి'],
  ['Step 1: Verify your phone','चरण 1: अपना फ़ोन सत्यापित करें','దశ 1: మీ ఫోన్‌ను ధృవీకరించండి'],
  ['Verify phone & continue','फ़ोन सत्यापित करके आगे बढ़ें','ఫోన్ ధృవీకరించి కొనసాగించండి'],

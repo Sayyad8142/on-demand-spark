@@ -25,7 +25,7 @@ describe('worker verification interaction',()=>{
  });
  it('an empty old current response never enables onboarding payment',async()=>{
   show(<BankVerificationPanel accountId={REVIEW_ACCOUNT} transport={{invoke:async()=>({session:null}),readiness:async()=>null}} onboarding/>);
-  await screen.findByText('UPI bank verification is temporarily unavailable. Please add your bank account manually.',{exact:true});expect(screen.queryByRole('button',{name:'Verify with ₹1'})).not.toBeInTheDocument();
+  await screen.findByText('UPI bank verification is temporarily unavailable. Please add your bank account manually.',{exact:true});expect(screen.getByRole('button',{name:'Verify with ₹1'})).toBeDisabled();
  });
  it('web shows only provider QR without requiring an Android app or deriving a payee',async()=>{
   const qr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';const invoke=vi.fn(async()=>({...syntheticBankSession('pending'),upi_intent:{encoded_qr_code:qr,intent_url:'upi://pay?synthetic=1'}}));

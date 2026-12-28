@@ -37,7 +37,7 @@ export function SignupBankOnboarding({accountId,applicant,onboardingApi,verifica
   // Re-read the exact own session before sending any candidate to complete.
   if (approved) {
    const checked=parseVerificationReply(await boundedBankRead(verificationApi.invoke({action:'status',session_id:approved.id})));
-   if (checked.error || !completeVerifiedBank(checked.session) || checked.session?.id!==approved.id) {setMessage(ONBOARDING_UNAVAILABLE);return;}
+   if (checked.error || !completeVerifiedBank(checked.session) || checked.session?.id!==approved.id || checked.session?.provider!==approved.provider) {setMessage(ONBOARDING_UNAVAILABLE);return;}
   }
   const result=await flow.call({action:'complete',service_types:applicant.services,community:applicant.community,session_id:approved?.id??null,...(manual?{manual_candidate_id:manual.id}:{})});
   if(!alive.current) return;
