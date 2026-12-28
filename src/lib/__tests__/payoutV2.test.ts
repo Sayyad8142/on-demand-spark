@@ -107,12 +107,12 @@ describe("server-controlled payout progress and schedule", () => {
 
 describe("payment states and history", () => {
   it("permits bank corrections only when the server allows them", () => {
-    const parsed = parseBankDetails({ status: "verification_failed", bank_setup_status: "needs_correction", can_edit: true, failure_reason: "incomplete_or_invalid_details" });
+    const parsed = parseBankDetails({ status: "verification_failed", bank_setup_status: "needs_correction", can_edit: true, bank_submission_contract:"worker-bank-submission-v1",beneficiary_creation_on_save:false,ownership_verification_on_save:false,failure_reason: "incomplete_or_invalid_details" });
     expect(parsed?.setup).toBe("correction"); expect(canSubmitBank(parsed)).toBe(true);
   });
   it("uses server can_edit rather than a client verification lock", () => {
     expect(canSubmitBank(parseBankDetails({ status: "pending", bank_setup_status: "registered", can_edit: false }))).toBe(false);
-    expect(canSubmitBank(parseBankDetails({ status: "verified", bank_setup_status: "registered", can_edit: true }))).toBe(true);
+    expect(canSubmitBank(parseBankDetails({ status: "verified", bank_setup_status: "registered", can_edit: true,bank_submission_contract:"worker-bank-submission-v1",beneficiary_creation_on_save:false,ownership_verification_on_save:false }))).toBe(true);
   });
   it("distinguishes registration in progress from bank verification", () => { expect(parseBankDetails({ status: "pending", bank_setup_status: "registering", can_edit: true })?.setup).toBe("saved"); });
   it("deployed daily history is consolidated, never mislabeled legacy", () => {

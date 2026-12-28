@@ -59,10 +59,10 @@ export function BankFields({ values, onChange, review, error, signup = false, on
           <Input id={id} disabled={disabled} data-scan-review={uncertain || undefined} type={numeric && !visible[key] ? "password" : "text"}
             className={`h-11 min-w-0 rounded-xl bg-muted/25 px-3 text-base shadow-none scroll-mt-24 ${numeric ? "pr-12" : ""} ${key === "ifsc" ? "uppercase" : ""} ${invalid ? "border-destructive focus-visible:ring-destructive" : "border-border/70"}`}
             value={values[key]} inputMode={numeric ? "numeric" : "text"} pattern={numeric ? "[0-9]*" : undefined}
-            maxLength={numeric ? 18 : key === "ifsc" ? 11 : key === "bankName" ? 60 : 100} autoComplete="off" spellCheck={false}
+            maxLength={numeric ? 36 : key === "ifsc" ? 11 : key === "bankName" ? 60 : 100} autoComplete="off" spellCheck={false}
             aria-invalid={invalid} aria-describedby={[fieldError ? `${id}-error` : "", uncertain ? `${id}-review` : "", key === "confirmation" && matched ? `${id}-match` : ""].filter(Boolean).join(" ") || undefined}
             onBlur={() => setTouched(prev => ({ ...prev, [key]: true }))}
-            onChange={e => onChange(key, numeric ? e.target.value.replace(/\D/g, "") : key === "ifsc" ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") : e.target.value)} />
+            onChange={e => onChange(key, numeric ? e.target.value.replace(/\s/g, "") : key === "ifsc" ? e.target.value.toUpperCase().replace(/\s/g, "") : e.target.value)} />
           {numeric && <button type="button" disabled={disabled} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground" aria-label={displayText(visible[key] ? "Hide account number" : "Show account number")} onClick={() => setVisible(prev => ({ ...prev, [key]: !prev[key] }))}>{visible[key] ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}</button>}
         </div>
         {fieldError && <p id={`${id}-error`} role="alert" className="text-xs text-destructive">{displayText(fieldError)}</p>}

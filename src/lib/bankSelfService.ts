@@ -21,6 +21,8 @@ export interface BankDetails {
   status: BankStatus;
   setup: BankSetup;
   canEdit: boolean;
+  /** Explicit Admin contract: private storage, no verification or beneficiary on save. */
+  submissionSafe?: boolean;
   failureReason: string | null;
   accountHolderName: string | null;
   accountNumberMasked: string | null;
@@ -49,7 +51,9 @@ const text = (v: unknown, max = 100) => typeof v === "string" && v.trim() ? v.tr
 export function parseBankDetails(raw: unknown): BankDetails | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const status = typeof o.status === "string" ? STATUS[o.status] : undefined;
+  if(o.simulated===true || o.sandbox===true)return null;
+  const newStatuses:Record<string,BankStatus>={not_added:'none',submitted_unverified:'pending',invalid_details:'failed',payout_restricted:'pending'};
+  const status = typeof o.bank_submission_status==='string'?newStatuses[o.bank_submission_status]:typeof o.status === "string" ? STATUS[o.status] : undefined;
   if (!status || typeof o.can_edit !== "boolean") return null;
   let setup: BankSetup | undefined;
   if (o.bank_setup_status === undefined || o.bank_setup_status === null) setup = legacySetup(status, o.payout_registration);
@@ -60,6 +64,7 @@ export function parseBankDetails(raw: unknown): BankDetails | null {
     status,
     setup,
     canEdit: o.can_edit,
+    submissionSafe:o.bank_submission_contract==='worker-bank-submission-v1' && o.beneficiary_creation_on_save===false && o.ownership_verification_on_save===false,
     failureReason: text(o.failure_reason, 300),
     accountHolderName: text(o.account_holder_name),
     accountNumberMasked: masked,
@@ -85,7 +90,7 @@ export function bankAccountState(setup: BankSetup, eligible = false): BankAccoun
 }
 
 /** Only the authenticated backend can decide whether the current account is editable. */
-export const canSubmitBank = (d: BankDetails | null) => d?.canEdit === true;
+export const canSubmitBank = (d: BankDetails | null) => d?.canEdit === true && d.submissionSafe === true;
 
 /** Provider transfer failures can require correction even after beneficiary registration. */
 export const isBankCorrectionRequired = (reason: string | null | undefined) =>
@@ -132,6 +137,7 @@ export function parseSubmitBankResponse(data: unknown, error: { message?: string
   }
   const o = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const bank = parseBankDetails(o?.bank);
+  if(o?.simulated===true || o?.sandbox===true)return {ok:false,error:"unknown"};
   if (o?.success === true) {
     const outcome = o.outcome === "submitted" || o.outcome === "corrected" || o.outcome === "unchanged" ? o.outcome : null;
     return outcome ? { ok: true, outcome, bank } : { ok: false, error: "unknown" };
@@ -165,6 +171,8 @@ export function submitMyBankDetails(bank: BankInput & { bankName: string }, call
   if (inFlight) return inFlight;
   inFlight = duringCriticalOperation(async () => {
     try {
+      const current=await readMyBankDetails(call);
+      if(!canSubmitBank(current))return {ok:false as const,error:'unavailable' as const};
       const { data, error } = await call("submit_my_bank_details", {
         p_account_holder_name: bank.holder.trim(),
         p_account_number: bank.account.trim(),

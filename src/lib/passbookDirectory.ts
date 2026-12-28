@@ -4,22 +4,10 @@ export interface IfscEntry { ifsc: string; bank: string; branch: string }
 /** Public RBI-derived directory. Sends only a public branch code, no bank document or account. */
 export async function lookupIfsc(ifsc: string, signal?: AbortSignal): Promise<IfscEntry | null> {
   if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return null;
-  const controller = new AbortController();
-  const cancel = () => controller.abort();
-  signal?.addEventListener("abort", cancel, { once: true });
-  const timer = setTimeout(cancel, 2000);
-  try {
-    if (signal?.aborted) return null;
-    const response = await fetch(`https://ifsc.razorpay.com/${encodeURIComponent(ifsc)}`, {
-      signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
-    });
-    if (!response.ok) return null;
-    const value = await response.json();
-    if (value.IFSC !== ifsc || typeof value.BANK !== "string" || typeof value.BRANCH !== "string"
-      || !value.BANK.trim() || !value.BRANCH.trim() || value.BANK.length > 60 || value.BRANCH.length > 100) return null;
-    return { ifsc, bank: value.BANK.trim(), branch: value.BRANCH.trim() };
-  } catch { return null; }
-  finally { clearTimeout(timer); signal?.removeEventListener("abort", cancel); }
+  // No configured provider-independent directory is installed. Manual bank-name
+  // entry remains available; do not introduce a Razorpay dependency or guess a bank.
+  void signal;
+  return null;
 }
 
 export function applyIfscDirectory(fields: PassbookFields, entry: IfscEntry | null): PassbookFields {

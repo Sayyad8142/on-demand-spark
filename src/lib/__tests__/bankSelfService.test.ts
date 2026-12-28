@@ -3,7 +3,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn() } })
 import { bankStatusFor, canSubmitBank, parseBankDetails, parseSubmitBankResponse, submitMyBankDetails, readMyBankDetails } from "../bankSelfService";
 import { supabase } from "@/integrations/supabase/client";
 
-const raw = { status: "not_submitted", can_edit: true, restricts_work: false };
+const raw = { status: "not_submitted", can_edit: true, restricts_work: false, bank_submission_contract:"worker-bank-submission-v1",beneficiary_creation_on_save:false,ownership_verification_on_save:false };
 const bank = { holder: "Asha", account: "123456789", confirmation: "123456789", ifsc: "hdfc0001234", bankName: "HDFC" };
 describe("deployed Admin bank contract", () => {
   it("not submitted allows manual entry", () => {
@@ -38,10 +38,10 @@ describe("deployed Admin bank contract", () => {
     expect(await readMyBankDetails(call)).toEqual(parseBankDetails(raw)); expect(call).toHaveBeenCalledWith("get_my_bank_details");
   });
   it("double taps send once with the exact deployed submit parameter names", async () => {
-    const call = vi.fn().mockResolvedValue({ data: { success: true, outcome: "submitted", bank: raw }, error: null });
+    const call = vi.fn().mockResolvedValueOnce({data:raw,error:null}).mockResolvedValue({ data: { success: true, outcome: "submitted", bank: raw }, error: null });
     const [a, b] = await Promise.all([submitMyBankDetails(bank, call), submitMyBankDetails(bank, call)]);
     expect(a).toEqual({ ok: true, outcome: "submitted", bank: parseBankDetails(raw) }); expect(b).toEqual(a);
-    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenCalledTimes(2);
     expect(call).toHaveBeenCalledWith("submit_my_bank_details", { p_account_holder_name: "Asha", p_account_number: "123456789", p_account_number_confirm: "123456789", p_ifsc: "HDFC0001234", p_bank_name: "HDFC" });
   });
   it("unchanged duplicate is a server-confirmed success without inventing verification", () => {
@@ -51,8 +51,8 @@ describe("deployed Admin bank contract", () => {
     expect(parseSubmitBankResponse({ error }, null)).toMatchObject({ ok: false, error });
   });
   it("five-per-24-hour server limit never retries or marks submitted", async () => {
-    const call = vi.fn().mockResolvedValue({ data: { error: "too_many_attempts" }, error: null });
-    expect(await submitMyBankDetails(bank, call)).toMatchObject({ ok: false, error: "too_many_attempts" }); expect(call).toHaveBeenCalledOnce();
+    const call = vi.fn().mockResolvedValueOnce({data:raw,error:null}).mockResolvedValue({ data: { error: "too_many_attempts" }, error: null });
+    expect(await submitMyBankDetails(bank, call)).toMatchObject({ ok: false, error: "too_many_attempts" }); expect(call).toHaveBeenCalledTimes(2);
   });
   it("legacy ok answer and unknown outcome cannot authorize success", () => {
     expect(parseSubmitBankResponse({ ok: true }, null)).toMatchObject({ ok: false });
@@ -60,8 +60,15 @@ describe("deployed Admin bank contract", () => {
   });
   it("keeps the Supabase receiver", async () => {
     (supabase.rpc as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function (this: unknown) {
-      expect(this).toBe(supabase); return Promise.resolve({ data: { success: true, outcome: "submitted", bank: raw }, error: null }) as never;
+      expect(this).toBe(supabase); return Promise.resolve({ data: raw, error: null }) as never;
     });
+    (supabase.rpc as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({data:{success:true,outcome:"submitted",bank:raw},error:null});
     expect(await submitMyBankDetails(bank)).toMatchObject({ ok: true });
   });
+});
+
+describe('final no-verification bank submission capability',()=>{
+ it.each([{bank_submission_contract:undefined},{beneficiary_creation_on_save:true},{ownership_verification_on_save:true}])('never submits to an unsafe or legacy operation %j',async change=>{const call=vi.fn(async()=>({data:{...raw,...change},error:null}));expect(await submitMyBankDetails(bank,call)).toMatchObject({ok:false,error:'unavailable'});expect(call).toHaveBeenCalledTimes(1);expect(call).toHaveBeenCalledWith('get_my_bank_details');});
+ it('supports new unverified status without inventing ownership verification',()=>{expect(parseBankDetails({...raw,bank_submission_status:'submitted_unverified',status:'verified'})?.status).toBe('pending');});
+ it('synthetic bank replies never become a successful save',()=>{expect(parseBankDetails({...raw,simulated:true})).toBeNull();expect(parseSubmitBankResponse({success:true,outcome:'submitted',simulated:true,bank:raw},null)).toMatchObject({ok:false});});
 });

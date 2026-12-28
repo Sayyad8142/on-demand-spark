@@ -1,5 +1,5 @@
 // Current app version - must match android/app/build.gradle versionCode/versionName
-export const CURRENT_VERSION_CODE = 116;
-export const CURRENT_VERSION_NAME = '10.0.16';
+export const CURRENT_VERSION_CODE = 120;
+export const CURRENT_VERSION_NAME = '10.0.20';
 
-// Test build exceeds recorded release 111 and prior debug 115; Play maximum remains an owner release gate.
+// Final optional-bank/NEFT candidate. Signed release still requires the actual Play maximum and matching upload key.

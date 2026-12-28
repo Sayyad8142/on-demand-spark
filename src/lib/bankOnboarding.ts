@@ -95,16 +95,8 @@ export function parseRegistrationResponse(data: unknown): RegistrationResult {
 
 async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity, bankOptional = false): Promise<RegistrationResult> {
   if (!(bankOptional && input.bank === null) && validateRequiredSignupBank(input.bank)) return { ok: false, error: "bank_details_missing" };
-  const upi = normalizeUpi(input.upiId ?? '');
-  if (!validOptionalUpi(upi)) return { ok: false, error: 'invalid_upi_id' };
-  if (upi) {
-    if (!input.accountId || !await samePayoutSession(input.accountId, read)) return { ok: false, error: 'not_signed_in' };
-    const identity = await read();
-    if (identity?.id !== input.accountId || toE164India(identity?.phone ?? '') !== toE164India(input.phone)) return { ok: false, error: 'verified_phone_mismatch' };
-    const config = await readPayoutOnboardingConfig(call);
-    if (!config?.collect_worker_upi) return { ok: false, error: config ? 'upi_collection_disabled' : 'upi_permission_unavailable' };
-    if (!await samePayoutSession(input.accountId, read)) return { ok: false, error: 'not_signed_in' };
-  }
+  // Obsolete clients must not collect UPI payout IDs under the final policy.
+  if(input.upiId?.trim())return {ok:false,error:'upi_collection_disabled'};
   const bank = isBankInputEmpty(input.bank) ? null : input.bank;
   const field = (v: string | undefined) => (bank && v !== undefined ? v.trim() : null);
   try {
@@ -118,7 +110,7 @@ async function registerWorkerV2Internal(input: RegistrationInput, call: LooseRpc
       p_bank_name: field(bank?.bankName),
       p_service_types: input.services,
       p_community: input.community,
-      p_upi_id: upi || null,
+      p_upi_id: null,
     });
     if (error) {
       const m = `${error.message ?? ""} ${error.code ?? ""}`;
@@ -154,19 +146,10 @@ export function classifyBeneficiaryResponse(data: unknown, status: number | null
  * afterwards. Never logs or stores the response body.
  */
 export async function requestOwnBeneficiary(workerId: string, invoke: InvokeFn = (n, o) => supabase.functions.invoke(n, o), readStatus: () => Promise<PayoutV2Status | null> = readMyPayoutV2Status): Promise<BeneficiaryOutcome> {
-  if (!workerId) return "not_found";
-  try {
-    // Keep the current legacy registration call only for a confirmed Cashfree bank rail.
-    // Future providers use Admin's canonical bank-submission workflow, never a Worker registrar.
-    const status = await readStatus();
-    if (status?.provider !== "cashfree") return "unavailable";
-    const { data, error } = await invoke("create-cashfree-beneficiary", { body: { worker_id: workerId, force_repair: false } });
-    if (error) {
-      const status = (error as { context?: { status?: unknown } })?.context?.status;
-      return classifyBeneficiaryResponse(null, typeof status === "number" ? status : 0);
-    }
-    return classifyBeneficiaryResponse(data, null);
-  } catch { return "unavailable"; }
+  // Retired compatibility export: beneficiary work belongs solely to the
+  // Admin payout orchestrator when an eligible earning needs execution.
+  void workerId; void invoke; void readStatus;
+  return "unavailable";
 }
 
 export function registerWorkerV2(input: RegistrationInput, call: LooseRpc = rpc(), read: ReadSessionIdentity = readSessionIdentity): Promise<RegistrationResult> {

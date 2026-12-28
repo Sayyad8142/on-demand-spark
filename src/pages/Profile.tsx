@@ -573,7 +573,7 @@ export default function Profile() {
 
                   <button type="button" className="w-full rounded-2xl bg-card p-4 shadow-sm flex items-center gap-3 text-left min-h-[64px]" onClick={() => { setEditDialogOpen(false); navigate('/account-details'); }} data-testid="edit-bank-row">
                     <span className="h-10 w-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0"><CreditCard className="w-5 h-5" /></span>
-                    <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{displayText("Payment Details")}</span>{bankSetup === "none" && <span className="block text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</span>}</span>
+                    <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{displayText("Bank Account Details")}</span>{bankSetup === "none" && <span className="block text-xs text-muted-foreground">{displayText("Add your bank account so Didi Now can pay you.")}</span>}</span>
                     {bankSetup && <BankStatusBadge setup={bankSetup} eligible={bankDetails?.payoutEligible} />}
                     <ChevronRight className="w-5 h-5 text-muted-foreground" />
                   </button>

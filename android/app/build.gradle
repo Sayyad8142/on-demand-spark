@@ -38,9 +38,9 @@ android {
         applicationId "app.didisnow.worker"
         minSdk 24
         targetSdk 36
-        // Test build exceeds recorded release 111 and prior debug 115; Play maximum is an owner release gate.
-        versionCode 116
-        versionName "10.0.16"
+        // Final optional-bank/NEFT candidate; confirm Play maximum before a signed release.
+        versionCode 120
+        versionName "10.0.20"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

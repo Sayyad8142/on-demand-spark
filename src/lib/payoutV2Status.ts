@@ -4,6 +4,7 @@
  * Own-worker reads use the signed-in session; no worker id, payout calculation,
  * transfer execution or client-side eligibility decision is made here.
  */
+import {parseCashfreeNeftPolicy,type CashfreeNeftPolicy} from "./cashfreeNeftPolicy";
 import { supabase } from "@/integrations/supabase/client";
 import { bankProviderFrom, type BankPayoutProvider } from "@/lib/payoutProvider";
 import { transferMethodFrom, type TransferMethodLabel } from "@/lib/payoutTransferMethod";
@@ -13,6 +14,7 @@ const rpc = (): LooseRpc => supabase.rpc.bind(supabase) as unknown as LooseRpc;
 
 export type PayoutV2Mode = "instant" | "daily" | "held";
 export interface PayoutV2Status {
+  finalPolicy?: CashfreeNeftPolicy | null;
   maskedBankAccount: string | null;
   bankEligible: boolean;
   bankVerified: boolean;
@@ -44,6 +46,18 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 export function parsePayoutV2Status(raw: unknown): PayoutV2Status | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
+  if ('payout_policy' in o) {
+    if(o.simulated===true || o.sandbox===true)return null;
+    const p=parseCashfreeNeftPolicy(o.payout_policy);if(!p)return null;
+    const b=p.balances_inr;
+    return {finalPolicy:p,maskedBankAccount:p.masked_account_number,bankEligible:p.execution_ready,bankVerified:false,
+      successfulInstantCount:0,instantBookingsUsed:p.first_five_completed,instantLimit:5,reservedCount:0,
+      remainingAllowance:p.remaining_first_five_opportunities,availableInstantSlots:p.remaining_first_five_opportunities,
+      instantRail:'cashfree_neft',provider:'cashfree',executionEnabled:p.active,transferMethod:'NEFT',
+      payoutMode:p.next_booking_payout_classification==='immediate'?'instant':p.next_booking_payout_classification==='daily'?'daily':'held',
+      nextScheduledPayoutAt:p.next_eligible_payout_cycle??'',nextExpectedPayout:'',holdReason:p.restriction_reason,cashfreeExecutionEnabled:p.active,
+      totals:{paid:b.paid,processing:b.processing,held:b.on_hold,pending:b.pending_immediate+b.pending_daily,failed:b.failed_unpaid,unpaid:b.total_unpaid}};
+  }
   const t = (o.totals_inr ?? o.totals) as Record<string, unknown> | undefined;
   const mode = o.payout_mode;
   if (mode !== "instant" && mode !== "daily" && mode !== "held") return null;

@@ -1,0 +1,40 @@
+const en={
+ Bank_Account_Details:'Bank Account Details',Bank_details_are_optional:'Bank details are optional.',
+ Scan_Bank_Passbook:'Scan Bank Passbook',Enter_Bank_Details_Manually:'Enter Bank Details Manually',Skip_for_Now:'Skip for Now',
+ Take_a_photo_or_choose_an_image_Review_before_saving:'Take a photo or choose an image. Review before saving.',
+ Enter_your_account_number_and_IFSC_code:'Enter your account number and IFSC code.',
+ Don_t_have_your_bank_details_now_You_can_start_working_after_approval_Your_earnings_will_be_held_safely_until_you_add_your_bank_account:"Don't have your bank details now? You can start working after approval. Your earnings will be held safely until you add your bank account.",
+ Skip_without_saving_these_bank_details_Your_entered_details_will_not_be_submitted:'Skip without saving these bank details? Your entered details will not be submitted.',
+ Add_your_bank_account_to_receive_your_earnings:'Add your bank account to receive your earnings.',
+ Your_bank_details_have_been_added_Your_eligible_pending_earnings_will_be_included_in_the_next_daily_payout:'Your bank details have been added. Your eligible pending earnings will be included in the next daily payout.',
+ Not_Added:'Not Added',Details_Submitted_Unverified:'Details Submitted — Unverified',Invalid_Details:'Invalid Details',Payout_Restricted:'Payout Restricted',
+ Submitting_bank_details_does_not_verify_account_ownership_or_start_a_payout:'Submitting bank details does not verify account ownership or start a payout.',
+ count_of_5_instant_payout_bookings_completed:'{{count}} of 5 instant payout bookings completed.',
+ Your_first_5_completed_bookings_are_eligible_for_immediate_payout_initiation_After_that_payouts_are_processed_daily_at_8_PM:'Your first 5 completed bookings are eligible for immediate payout initiation. After that, payouts are processed daily at 8 PM.',
+ Daily_payouts_at_8_PM:'Daily payouts at 8 PM.',Completed_eligible_bookings:'Completed eligible bookings',
+ Your_earnings_stay_On_Hold_until_you_add_your_bank_account:'Your earnings stay On Hold until you add your bank account.',
+ Total_unpaid_earnings:'Total unpaid earnings',On_Hold:'On Hold',Pending_Payout:'Pending Payout',Processing:'Processing',Paid:'Paid',Failed:'Failed',
+ Payout_initiation_is_not_a_guarantee_of_bank_credit_Paid_means_confirmed_by_the_payment_provider:'Payout initiation is not a guarantee of bank credit. Paid means confirmed by the payment provider.',
+ Your_payout_plan_will_appear_when_Didi_Now_confirms_the_updated_policy:'Your payout plan will appear when Didi Now confirms the updated policy.',
+};
+const hi:Record<keyof typeof en,string>={
+ Bank_Account_Details:'बैंक खाते का विवरण',Bank_details_are_optional:'बैंक विवरण देना वैकल्पिक है।',Scan_Bank_Passbook:'बैंक पासबुक स्कैन करें',Enter_Bank_Details_Manually:'बैंक विवरण खुद भरें',Skip_for_Now:'अभी छोड़ें',
+ Take_a_photo_or_choose_an_image_Review_before_saving:'फोटो लें या तस्वीर चुनें। सहेजने से पहले जाँचें।',Enter_your_account_number_and_IFSC_code:'अपना खाता नंबर और IFSC कोड भरें।',
+ Don_t_have_your_bank_details_now_You_can_start_working_after_approval_Your_earnings_will_be_held_safely_until_you_add_your_bank_account:'अभी बैंक विवरण नहीं हैं? मंज़ूरी के बाद काम शुरू कर सकते हैं। बैंक खाता जोड़ने तक आपकी कमाई सुरक्षित रखी जाएगी।',
+ Skip_without_saving_these_bank_details_Your_entered_details_will_not_be_submitted:'बिना बैंक विवरण सहेजे आगे बढ़ें? भरे हुए विवरण जमा नहीं होंगे।',
+ Add_your_bank_account_to_receive_your_earnings:'अपनी कमाई पाने के लिए बैंक खाता जोड़ें।',Your_bank_details_have_been_added_Your_eligible_pending_earnings_will_be_included_in_the_next_daily_payout:'आपके बैंक विवरण जुड़ गए हैं। आपकी योग्य बकाया कमाई अगले दैनिक भुगतान में शामिल होगी।',
+ Not_Added:'नहीं जोड़ा गया',Details_Submitted_Unverified:'विवरण जमा — सत्यापित नहीं',Invalid_Details:'गलत विवरण',Payout_Restricted:'भुगतान पर रोक',Submitting_bank_details_does_not_verify_account_ownership_or_start_a_payout:'विवरण जमा करने से खाते का मालिकाना सत्यापित नहीं होता और भुगतान शुरू नहीं होता।',
+ count_of_5_instant_payout_bookings_completed:'तुरंत भुगतान वाली 5 बुकिंग में से {{count}} पूरी हुईं।',Your_first_5_completed_bookings_are_eligible_for_immediate_payout_initiation_After_that_payouts_are_processed_daily_at_8_PM:'पहली 5 पूरी बुकिंग का भुगतान तुरंत शुरू किया जा सकता है। उसके बाद भुगतान रोज़ रात 8 बजे होता है।',Daily_payouts_at_8_PM:'रोज़ रात 8 बजे भुगतान।',Completed_eligible_bookings:'पूरी हुई योग्य बुकिंग',Your_earnings_stay_On_Hold_until_you_add_your_bank_account:'बैंक खाता जोड़ने तक आपकी कमाई सुरक्षित रखी जाएगी।',
+ Total_unpaid_earnings:'कुल बकाया कमाई',On_Hold:'रोक पर',Pending_Payout:'भुगतान बाकी',Processing:'भेजा जा रहा है',Paid:'भुगतान हो गया',Failed:'असफल',Payout_initiation_is_not_a_guarantee_of_bank_credit_Paid_means_confirmed_by_the_payment_provider:'भुगतान शुरू होने का मतलब बैंक में पैसे पहुँचना नहीं है। भुगतान होने की पुष्टि भुगतान सेवा से होती है।',Your_payout_plan_will_appear_when_Didi_Now_confirms_the_updated_policy:'Didi Now की पुष्टि के बाद नई भुगतान योजना दिखेगी।',
+};
+const te:Record<keyof typeof en,string>={
+ Bank_Account_Details:'బ్యాంక్ ఖాతా వివరాలు',Bank_details_are_optional:'బ్యాంక్ వివరాలు ఇవ్వడం ఐచ్ఛికం.',Scan_Bank_Passbook:'బ్యాంక్ పాస్‌బుక్ స్కాన్ చేయండి',Enter_Bank_Details_Manually:'బ్యాంక్ వివరాలు మీరే నమోదు చేయండి',Skip_for_Now:'ప్రస్తుతానికి దాటవేయండి',
+ Take_a_photo_or_choose_an_image_Review_before_saving:'ఫోటో తీయండి లేదా చిత్రం ఎంచుకోండి. సేవ్ చేసే ముందు చూసుకోండి.',Enter_your_account_number_and_IFSC_code:'మీ ఖాతా నంబర్ మరియు IFSC కోడ్ నమోదు చేయండి.',
+ Don_t_have_your_bank_details_now_You_can_start_working_after_approval_Your_earnings_will_be_held_safely_until_you_add_your_bank_account:'ప్రస్తుతం బ్యాంక్ వివరాలు లేవా? ఆమోదం తర్వాత పని ప్రారంభించవచ్చు. బ్యాంక్ ఖాతా జోడించే వరకు మీ సంపాదన సురక్షితంగా నిలిపి ఉంచబడుతుంది.',
+ Skip_without_saving_these_bank_details_Your_entered_details_will_not_be_submitted:'బ్యాంక్ వివరాలు సేవ్ చేయకుండా దాటవేయాలా? మీరు నమోదు చేసిన వివరాలు సమర్పించబడవు.',
+ Add_your_bank_account_to_receive_your_earnings:'మీ సంపాదన పొందడానికి బ్యాంక్ ఖాతా జోడించండి.',Your_bank_details_have_been_added_Your_eligible_pending_earnings_will_be_included_in_the_next_daily_payout:'మీ బ్యాంక్ వివరాలు జోడించబడ్డాయి. అర్హమైన పెండింగ్ సంపాదన తదుపరి రోజువారీ చెల్లింపులో చేరుతుంది.',
+ Not_Added:'జోడించలేదు',Details_Submitted_Unverified:'వివరాలు సమర్పించారు — ధృవీకరించలేదు',Invalid_Details:'చెల్లని వివరాలు',Payout_Restricted:'చెల్లింపు పరిమితం',Submitting_bank_details_does_not_verify_account_ownership_or_start_a_payout:'వివరాలు సమర్పించడం ఖాతా యాజమాన్యాన్ని ధృవీకరించదు లేదా చెల్లింపు ప్రారంభించదు.',
+ count_of_5_instant_payout_bookings_completed:'తక్షణ చెల్లింపుల 5 బుకింగ్‌లలో {{count}} పూర్తయ్యాయి.',Your_first_5_completed_bookings_are_eligible_for_immediate_payout_initiation_After_that_payouts_are_processed_daily_at_8_PM:'మీ మొదటి 5 పూర్తయిన బుకింగ్‌ల చెల్లింపు వెంటనే ప్రారంభించడానికి అర్హమైనవి. ఆ తర్వాత ప్రతిరోజూ రాత్రి 8 గంటలకు చెల్లింపులు ప్రాసెస్ అవుతాయి.',Daily_payouts_at_8_PM:'ప్రతిరోజూ రాత్రి 8 గంటలకు చెల్లింపులు.',Completed_eligible_bookings:'పూర్తయిన అర్హమైన బుకింగ్‌లు',Your_earnings_stay_On_Hold_until_you_add_your_bank_account:'బ్యాంక్ ఖాతా జోడించే వరకు మీ సంపాదన నిలిపి ఉంచబడుతుంది.',
+ Total_unpaid_earnings:'మొత్తం చెల్లించని సంపాదన',On_Hold:'నిలిపి ఉంచారు',Pending_Payout:'చెల్లింపు పెండింగ్',Processing:'ప్రాసెస్ అవుతోంది',Paid:'చెల్లించారు',Failed:'విఫలమైంది',Payout_initiation_is_not_a_guarantee_of_bank_credit_Paid_means_confirmed_by_the_payment_provider:'చెల్లింపు ప్రారంభం అంటే బ్యాంకులో జమ అయిందని కాదు. చెల్లింపు సేవ నిర్ధారించినప్పుడే చెల్లించినట్లు చూపిస్తాం.',Your_payout_plan_will_appear_when_Didi_Now_confirms_the_updated_policy:'Didi Now కొత్త విధానాన్ని నిర్ధారించిన తర్వాత మీ చెల్లింపు ప్రణాళిక కనిపిస్తుంది.',
+};
+export const finalPayoutMessages={en,hi,te};

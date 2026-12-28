@@ -8,10 +8,10 @@ export function BankStatusBadge({ setup, eligible = false }: { setup: BankSetup;
   const state = bankAccountState(setup, eligible);
   const map = {
     none: { icon: Landmark, label: "Not Added", cls: "bg-muted text-muted-foreground" },
-    registering: { icon: Clock3, label: setup === "shared_requested" ? "Verification in progress" : "Registering", cls: "bg-warning/15 text-warning" },
-    ready: { icon: CheckCircle2, label: "Ready for bank payouts", cls: "bg-success/15 text-success" },
-    correction: { icon: XCircle, label: "Correction Required", cls: "bg-destructive/15 text-destructive" },
-    shared: { icon: Users, label: "Shared account verification required", cls: "bg-warning/15 text-warning" },
+    registering: { icon: Clock3, label: "Details Submitted — Unverified", cls: "bg-warning/15 text-warning" },
+    ready: { icon: CheckCircle2, label: "Details Submitted — Unverified", cls: "bg-success/15 text-success" },
+    correction: { icon: XCircle, label: "Invalid Details", cls: "bg-destructive/15 text-destructive" },
+    shared: { icon: Users, label: "Payout Restricted", cls: "bg-warning/15 text-warning" },
   }[state];
   const Icon = map.icon;
   return <span data-testid="bank-status-badge" data-setup={setup} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${map.cls}`}><Icon className="h-3.5 w-3.5" />{displayText(map.label)}</span>;
