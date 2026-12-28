@@ -1,0 +1,12 @@
+$ vitest run "--maxWorkers=2" "src/lib/__tests__/phase1ManualRelease.test.ts" "src/test/security/phase1Admin45Integration.test.ts"
+
+ RUN  v3.2.7 /dev-server
+
+ ✓ src/lib/__tests__/phase1ManualRelease.test.ts (9 tests) 12ms
+ ✓ src/test/security/phase1Admin45Integration.test.ts (3 tests) 24ms
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  06:52:26
+   Duration  870ms (transform 205ms, setup 288ms, collect 562ms, tests 36ms, environment 266ms, prepare 110ms)
+

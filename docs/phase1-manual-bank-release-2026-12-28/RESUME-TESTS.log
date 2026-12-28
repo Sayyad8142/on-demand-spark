@@ -1,0 +1,18 @@
+$ vitest run "--maxWorkers=2" "src/test/phase1ResumeGate.test.tsx"
+
+ RUN  v3.2.7 /dev-server
+
+stderr | src/test/phase1ResumeGate.test.tsx > Phase 1 actual App resume gates > authenticated applicant resumes / at bank onboarding with staging OFF
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stdout | src/test/phase1ResumeGate.test.tsx > Phase 1 actual App resume gates > registered or other account at /auth is not redirected into bank setup
+[AUTH_ROUTE_REDIRECT] /auth → /home (already authenticated)
+
+ ✓ src/test/phase1ResumeGate.test.tsx (4 tests) 40ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  06:55:57
+   Duration  1.66s (transform 188ms, setup 344ms, collect 408ms, tests 40ms, environment 325ms, prepare 79ms)
+

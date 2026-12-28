@@ -1,0 +1,217 @@
+[
+  {
+    "signature": "_bank_registered_notify()",
+    "fingerprint": "44510b717ec53e1b71dea122114d78e8",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_beneficiary_sync_on_booking_complete()",
+    "fingerprint": "42ff0c68ae769e3dcbc68a0a0e52e5bb",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_capture_payout_destination()",
+    "fingerprint": "a6a172c6c814eb1a8c3ee09bc6d1e79c",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_cashfree_bank_eligible(uuid)",
+    "fingerprint": "87e81e367d478dd7c0394d6aab3e09fa",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_historical_prepare_recovery(uuid)",
+    "fingerprint": "4ec8e356274a6fc4418281aa5246febc",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_upi_change_needs_registration()",
+    "fingerprint": "c5c5a5d63284d80b27bddbcbf8ee822c",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_upi_daily_failed_release()",
+    "fingerprint": "fbc555fa3e51bb54c526f6c7bd1704bb",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_v2_reassess_worker(uuid)",
+    "fingerprint": "4a8e9fed55a689a1ea64b1a01908f846",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "_worker_reset_one(uuid,text)",
+    "fingerprint": "01d888b5059be57e91445f025ebe9f04",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_approve_beneficiary_ownership(uuid,text,text,text,boolean,text)",
+    "fingerprint": "7f190d492e7c5419a7ccb60d14d5ec37",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_audit_inactive_worker(uuid)",
+    "fingerprint": "1e0a622edb860fa5b575e3cc8508a9bd",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_find_worker_duplicates(uuid)",
+    "fingerprint": "c40eef35be15d7a2de7f719d4b3eb6e0",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_imps_test_candidates(integer)",
+    "fingerprint": "33a695911c1ccf06bbb0747621008ba3",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_list_inactive_workers()",
+    "fingerprint": "366f4e04af4741f8a4787d1bf0f18c6a",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_mark_worker_payout_ready(uuid)",
+    "fingerprint": "58c445c645dcad2c3162db21b94c532d",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_pending_cash_settlements()",
+    "fingerprint": "3c8fb37d2eaf0cb8def4dd2becdb6084",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.admin_get_worker_bank_status(uuid)",
+    "fingerprint": "e4fedd1efdddf3433b8ed10ac3c1b9d0",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.admin_retry_worker_beneficiary(uuid)",
+    "fingerprint": "c54c3a40c03fb8916a50b3380bbbf4b8",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.controlled_preview_body(uuid)",
+    "fingerprint": "d3c2c9876b3b9810b5251e35cf658cf4",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.internal_test_prepare_body(text)",
+    "fingerprint": "bb3f7b9458179be4e8879107e0e10b1c",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.internal_test_preview_body()",
+    "fingerprint": "d7b883d3207933d4c1ecdf5c5a4e1444",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.payout_overview_body()",
+    "fingerprint": "46a31145083cbb5722d9810e68654c4a",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.payout_rows()",
+    "fingerprint": "ea39a9522b3deb8fc39f43f7ad059102",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.payout_v2_status(uuid)",
+    "fingerprint": "76240f066d98ddc96736ae20777c951e",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.submit_my_bank_details(text,text,text,text,text)",
+    "fingerprint": "6a5f272c2e3043dbebe326b3ddc04b9a",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.upi_hold_rows()",
+    "fingerprint": "eacddeea7900a943c088e4e39bc8bb33",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_private.worker_bank_status_core(uuid)",
+    "fingerprint": "f1ddc9ecf220a1cf90aa9f2f010128dc",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_save_worker_payout_details(uuid,text,text,text,text,text,boolean)",
+    "fingerprint": "e9c86e2ad2b5b1993d8548aca6f62e4e",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "admin_soft_delete_worker(uuid,text)",
+    "fingerprint": "38cba91e39e3e26e63b9e135a7032633",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "beneficiary_sync_candidates(integer)",
+    "fingerprint": "1e040c0d195ffdca2b2c09261ece7ee7",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "cashfree_partner_recovery_proof(uuid)",
+    "fingerprint": "c7247ee920d9b9882019ea081c32fcaf",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "confirm_cashfree_bank_beneficiary(uuid,text,text,text,text,text,text)",
+    "fingerprint": "306cebc83b38ef2b321792182e0d044e",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "get_my_payout_info_v1(integer)",
+    "fingerprint": "7ef4b3cf40bf3270ac06c9c0e939e8ad",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "get_shared_bank_workers(uuid)",
+    "fingerprint": "66a8328452bd6a8b2e5f04f5c3909261",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "guard_worker_bank_client_write()",
+    "fingerprint": "c96786cd365d7c9f57aa28741fb4b86d",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "historical_settlement_preflight(uuid)",
+    "fingerprint": "07771d32895ff41582b4d24ee147b1e0",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "register_worker_v2(text,text,text,text,text,text,text,text[",
+    "fingerprint": "11dfa664a1fe9cee159fed9deb775f0e",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "reset_beneficiary_state_on_bank_change()",
+    "fingerprint": "d58ab0e0a6ad55fc5e7c524b7690ccf3",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "set_cashfree_beneficiary_instrument()",
+    "fingerprint": "7cc88e3643e6778c42b5aa80b72706a6",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "set_worker_payout_ready()",
+    "fingerprint": "1a154fdda19017a27061615ea37ccf41",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "trigger_cashfree_beneficiary_sync()",
+    "fingerprint": "86d60b7d9397a9b33d9e245d8734da09",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "worker_has_valid_payout_details(text,text,text)",
+    "fingerprint": "e5804cb368e383fe41d5a17d387aa324",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  },
+  {
+    "signature": "worker_payout_readiness_core(uuid)",
+    "fingerprint": "80dd72e67594799c32f6c24de381058a",
+    "status": "requires exact consumer/return/writer cutover certification; not auto-rewritten"
+  }
+]

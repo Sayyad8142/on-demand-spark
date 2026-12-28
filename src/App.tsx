@@ -59,7 +59,7 @@ import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { lazyPage } from "@/lib/lazyPage";
 import Auth from "./pages/Auth";
 import BankOnboarding from './pages/BankOnboarding';
-import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
+import {bankOnboardingEnabled} from '@/lib/bankVerification';
 import {readApplicant} from '@/lib/workerBankOnboarding';
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
@@ -162,7 +162,7 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
     return <StartupSplash label="Restoring session..." />;
   }
   if (user || session || isGuestMode) {
-    if (bankVerificationStagingEnabled() && readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
+    if (bankOnboardingEnabled() && readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
     console.log('[AUTH_ROUTE_REDIRECT] /auth → /home (already authenticated)');
     return <Navigate to="/home" replace />;
   }
@@ -178,7 +178,7 @@ function RootRedirect() {
     return <StartupSplash label="Starting..." />;
   }
   if (user || session || isGuestMode) {
-    if (bankVerificationStagingEnabled() && readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
+    if (bankOnboardingEnabled() && readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
     return <Navigate to="/home" replace />;
   }
   return <Navigate to="/auth" replace />;

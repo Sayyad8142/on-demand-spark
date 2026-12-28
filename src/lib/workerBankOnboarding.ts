@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { validateRequiredSignupBank, type BankInput } from './bankValidation';
-import { bankVerificationStagingEnabled, boundedBankRead, isVerificationId } from './bankVerification';
+import { bankOnboardingEnabled, boundedBankRead, isVerificationId } from './bankVerification';
 
 /** Admin 76f90eb1: authenticated drafts and server-owned encrypted manual candidates. */
 export type OnboardingBank = BankInput & { bankName: string };
@@ -21,7 +21,7 @@ export function parseOnboardingReply(raw: unknown): OnboardingReply {
 }
 export function makeOnboardingTransport(accountId: string): OnboardingTransport {
  return { async invoke(body) {
-  if (!bankVerificationStagingEnabled()) return {error:{code:'onboarding_disabled'}};
+  if (!bankOnboardingEnabled()) return {error:{code:'onboarding_disabled'}};
   const start = await supabase.auth.getSession();
   if (start.data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
   const result = await supabase.functions.invoke('worker-bank-onboarding',{body,headers:{Authorization:`Bearer ${start.data.session.access_token}`}});

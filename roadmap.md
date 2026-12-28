@@ -1,3 +1,9 @@
+# Phase 1 manual-bank release
+- [x] Confirm latest Admin 45e48dac and Worker 567f7f39/evidence b78b6f80 compatibility; no repeated regressions.
+- [x] Prepare manual-only release guard and recovery correction; 16 new payment-free checks, build/lint passed.
+- [x] Consolidate exact source package, 43 function/70 source-reference cutover gates, installation/rollback and owner actions.
+- [ ] Legacy bank security consumer cutover and hosted certification remain engineering gates, not merchant gates.
+
 # Worker 80eff259 / Admin 76f90eb1 compatibility
 - [x] Align manual candidate save/confirmation/completion and recovery; preserve completed UI.
 - [x] 83 affected/new tests, exact Admin handler/encryption, readiness SQL and desktop/360px manual fallback checks passed.

@@ -1,0 +1,37 @@
+{
+  "admin_candidate": "45e48dac",
+  "worker_candidate": "567f7f39",
+  "worker_evidence": "b78b6f80",
+  "phase": "1-manual-only",
+  "production_installed": false,
+  "rpd_execution": "OFF",
+  "legacy_cutover_complete": false,
+  "sources": {
+    "Admin/sql/000_preflight.sql": "23b00cbe942299810aeda344cfd65b87d91baa0bf879ad32a6166df527504c5e",
+    "Admin/sql/001_sessions.sql": "3ce4394b7ce7352c071fcfbe7a0b09de7c7d7b485dadd51a804daebeac637449",
+    "Admin/sql/003_onboarding.sql": "96199d260b06e41a992213ebf23dc0a9df72f06eb7db391dac377ea4cf1e3c49",
+    "Admin/sql/004_mandatory_bank.sql": "f81fd21da79ddb1b43495a6e6ed1c38ab7de7d618476c1e49d9e6ab72785ab7b",
+    "Admin/sql/006_worker_alignment.sql": "1a31b7163277862efc3723622ac4ee056a4d7a6fd0b047254f744cc0fbdcb932",
+    "Admin/sql/007_hosted_readiness_guard.sql": "99f879d86f40c36c9bb7ca735b398a6978f4580bab03e449822109307684440f",
+    "Admin/sql/008_alignment_rollback.sql": "ab45959c73c50b2a77bdf3a90e4deef02309c036490fcd625f9720325c7f5d4d",
+    "Admin/sql/005_mandatory_rollback.sql": "ecc390eff3ba038bcd7ae23c28ec01eb213abdde3370825fe0d1d4a25346ff20",
+    "Admin/functions/worker-bank-onboarding/index.ts": "baeff604ce174bc5d465f9d58e2c95af7e16c4d6c06061da95af0f8ea9fd728d",
+    "Admin/functions/_shared/rpd-domain.ts": "39d5b34ffdfecabcb43c18979ea20d656d44b3b41d84e9eac2924aea5ce8e35e",
+    "Admin/functions/_shared/rpd-runtime.ts": "882dc088e73c6a7262876d951de57893c7bd5844fb68f78de5b6c851a3ba933f",
+    "Admin/functions/_shared/rpd-provider.ts": "9e88609e1dae061c055e2a59c383e36ac4d5e8745a5ab6375da9c52e227cb827"
+  },
+  "worker_followup_files": {
+    "src/lib/bankVerification.ts": "31b06045b67937d9e1ba559dea6f2a88c13e4cbe04d7651e6bfdc91c88254738",
+    "src/lib/workerBankOnboarding.ts": "b1babf25cda86a7a2c5eb771ddfe9d44dbd2112e251da3a5d590d8a3d45cf4f3",
+    "src/pages/Auth.tsx": "946d94f7e51b2700be7f6da898cc310bd410bb1c64785d96bc621a5534e6f99d",
+    "src/pages/OtpVerify.tsx": "d00434394d0fa6d6553c195c4b340a73a9abb7fd11968aede636e43e2b129c54",
+    "src/pages/BankOnboarding.tsx": "04c48ace876bee83672f85f5e232cece87ea87628c701807dd2aa60655ed28c3",
+    "src/App.tsx": "fa054b98b674444e876def244a901b0d1e7016dc16ac3716f2a08087533860b1"
+  },
+  "new_checks": {
+    "payment_free_integration": 3,
+    "manual_release_guard": 9,
+    "actual_app_resume_gates": 4
+  },
+  "status": "SOURCE_PACKAGE_PREPARED_SECURITY_CUTOVER_NOT_COMPLETE"
+}

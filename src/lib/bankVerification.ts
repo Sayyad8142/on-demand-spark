@@ -53,6 +53,12 @@ export const readinessReasonText = (reason: string) => READINESS_REASON_TEXT[rea
 export const VERIFICATION_STATE_TEXT: Record<VerificationState,string> = { reserved: 'Preparing verification', creating: 'Preparing verification', pending: 'Verification pending', unknown: 'Payment outcome unknown. Check the same session; do not pay again.', review_required: 'Admin review required', awaiting_confirmation: 'Confirm your intended bank account', confirmed: 'Account confirmed. Bank update is pending.', applied: 'Bank account updated. Payout readiness is checked separately.', failed: 'Bank verification failed', rejected: 'Bank verification was not approved', cancelled: 'Bank verification cancelled', expired: 'Bank verification expired' };
 export const verificationErrorText = (code: string | null) => code === 'bank_apply_disabled' ? 'Confirmation recorded. Your existing bank account is unchanged.' : code === 'unauthorized' ? 'Sign in to verify your bank account' : ['approval_required','replacement_review_required','not_confirmable','bank_or_identity_changed','existing_transfer_needs_review'].includes(code ?? '') ? 'Admin review required' : code === 'retry_not_safe' || code === 'verification_in_progress' ? 'Payment outcome unknown. Check the same session; do not pay again.' : unavailableVerification(code) ? 'UPI bank verification is temporarily unavailable. You can use the existing bank options.' : 'Could not check verification. Check status before making another payment.';
 export function bankVerificationStagingEnabled() { return import.meta.env.VITE_BANK_VERIFICATION_STAGING === 'approved' && /^https:\/\//.test(import.meta.env.VITE_SUPABASE_URL ?? '') && !String(import.meta.env.VITE_SUPABASE_URL).includes('paywwbuqycovjopryele'); }
+/** Phase 1 release opt-in targets only the existing backend; it is not server authorization. */
+export function manualBankReleaseEnabled() {
+ if(import.meta.env.VITE_MANUAL_BANK_ONBOARDING!=='approved')return false;
+ try {const url=new URL(import.meta.env.VITE_SUPABASE_URL??'');return url.origin==='https://paywwbuqycovjopryele.supabase.co' && !url.username && !url.password && url.pathname==='/';}catch{return false;}
+}
+export function bankOnboardingEnabled(){return manualBankReleaseEnabled() || bankVerificationStagingEnabled();}
 export async function boundedBankRead<T>(read: Promise<T>, ms = 12000): Promise<T | null> {
  let timer: ReturnType<typeof setTimeout>;
  try { return await Promise.race([read, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); })]); }
@@ -60,7 +66,7 @@ export async function boundedBankRead<T>(read: Promise<T>, ms = 12000): Promise<
 }
 export function makeAuthenticatedBankTransport(accountId: string): BankVerificationTransport {
  const call = async (body?: VerificationAction) => {
-  if (!bankVerificationStagingEnabled()) return { error: { code: 'feature_disabled' } };
+  if (manualBankReleaseEnabled() || !bankVerificationStagingEnabled()) return { error: { code: 'feature_disabled' } };
   const { supabase } = await import('@/integrations/supabase/client');
   const start = await supabase.auth.getSession();
   if (start.data.session?.user.id !== accountId) return { error: { code: 'unauthorized' } };

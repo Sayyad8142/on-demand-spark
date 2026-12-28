@@ -22,7 +22,7 @@ import { CommunityPicker } from "@/components/CommunityPicker";
 import { holdSignupBank } from "@/lib/bankOnboarding";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 import { clearSignupUpi } from '@/lib/upiOnboarding';
-import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
+import {bankOnboardingEnabled} from '@/lib/bankVerification';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin;
@@ -186,7 +186,7 @@ export default function Auth() {
       toast({title:displayText('Please fill all required fields'),variant:'destructive'});return;
     }
     // Never fall back to unsigned bank setup or the legacy registration lifecycle.
-    if (!bankVerificationStagingEnabled()) {
+    if (!bankOnboardingEnabled()) {
       toast({title:displayText('Secure registration is temporarily unavailable. Please try again later.'),variant:'destructive'});return;
     }
     otpSendInFlightRef.current=true;setLoading(true);

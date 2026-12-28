@@ -17,7 +17,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
 import { peekSignupUpi, clearSignupUpi, readPayoutOnboardingConfig, saveOwnPayoutUpi, samePayoutSession, missingSignupPayoutInput, UPI_CONFIRMATION_FAILED } from '@/lib/upiOnboarding';
-import {bankVerificationStagingEnabled} from '@/lib/bankVerification';
+import {bankOnboardingEnabled} from '@/lib/bankVerification';
 import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -239,7 +239,7 @@ export default function OtpVerify() {
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
       if (state.mode === 'onboarding') {
-        if (!bankVerificationStagingEnabled() || !state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
+        if (!bankOnboardingEnabled() || !state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingUser.current=data.user.id;
         const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
         saveApplicant(data.user.id,applicant);
