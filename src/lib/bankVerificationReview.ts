@@ -1,9 +1,10 @@
 import type { BankVerificationTransport, VerificationAction } from './bankVerification';
 import type {OnboardingTransport,OnboardingAction} from './workerBankOnboarding';
+import type {UpdAction,UpdTransport} from './upiPennyDrop';
 /** Synthetic Admin-compatible replies only. No real payment, bank registration, auth or device token. */
 export const REVIEW_ACCOUNT = '00000000-0000-4000-8000-000000000001';
 export const REVIEW_SESSION = '00000000-0000-4000-8000-000000000002';
-export const reviewScenarios = ['pending','awaiting_confirmation','review_required','unknown','failed','retry_safe','applied','disabled','lost_response','ready','validation_failed','submission_failed','cashfree_pending','cashfree_confirmed','cashfree_expired','cashfree_failed','cashfree_refunded','cashfree_disabled'] as const;
+export const reviewScenarios = ['pending','awaiting_confirmation','review_required','unknown','failed','retry_safe','applied','disabled','lost_response','ready','validation_failed','submission_failed','cashfree_pending','cashfree_confirmed','cashfree_expired','cashfree_failed','cashfree_refunded','cashfree_disabled','upd_ready','upd_mismatch','upd_invalid','upd_unknown','upd_disabled'] as const;
 export type ReviewScenario = typeof reviewScenarios[number];
 export function syntheticBankSession(state = 'pending') {
  return { session_id: REVIEW_SESSION, worker_id: REVIEW_ACCOUNT, method:'razorpayx_reverse_penny_drop', state, restricts_work:false, account_number_masked: 'XXXX7890', account_holder_name:'Synthetic Worker', bank_name:'Synthetic Bank', ifsc:'TEST0000001', refund_status:'unknown', payment_status:'unknown', intent_expires_at:new Date(Date.now()+600000).toISOString(), intent_expired:false, upi_intent:null };
@@ -19,7 +20,7 @@ export function makeBankReviewTransport(scenario: ReviewScenario, audit: Verific
    return {error:{code:'invalid_request'}};
   },readiness:async()=>null};
  }
- let session: Record<string,unknown> | null = ['pending','disabled','lost_response','validation_failed','submission_failed'].includes(scenario) ? null : syntheticBankSession(scenario==='retry_safe' ? 'failed' : scenario==='ready' ? 'applied' : scenario);
+ let session: Record<string,unknown> | null = scenario.startsWith('upd_') || ['pending','disabled','lost_response','validation_failed','submission_failed'].includes(scenario) ? null : syntheticBankSession(scenario==='retry_safe' ? 'failed' : scenario==='ready' ? 'applied' : scenario);
  if (scenario==='retry_safe') session!.refund_status='confirmed_no_payment';
  return {
   async invoke(body) {
@@ -50,4 +51,27 @@ export function makeOnboardingReviewTransport(audit:OnboardingAction[]=[],scenar
  if(body.action==='confirm_manual'){if(manual?.candidate_id!==body.candidate_id)return {error:{code:'not_found'}};manual={...manual,confirmed:true};return manual;}
  if(body.action==='complete'){if(scenario==='submission_failed')throw new Error('synthetic_network_failure');if(!!body.session_id===!!body.manual_candidate_id || (body.manual_candidate_id && (manual?.candidate_id!==body.manual_candidate_id || manual?.confirmed!==true)))return {error:{code:'bank_details_required'}};state='completed';return {ok:true,worker_id:REVIEW_ACCOUNT,onboarding_state:state,approval_status:'pending_approval',bank_details_provided:true};}
  return state==='registered'?{onboarding_state:state}:{worker_id:REVIEW_ACCOUNT,onboarding_state:state,restricts_work:state==='draft',manual_bank:manual};}};
+}
+
+/** Synthetic replies in the exact Admin 454f887a worker-upi-penny-drop shape. Sandbox markers are always present. */
+export function makeUpiPennyDropReviewTransport(scenario:ReviewScenario,audit:UpdAction[]=[]):UpdTransport {
+ const marks={provider:'cashfree_upi_penny_drop_sandbox',sandbox:true,sandbox_bank_not_registrable:true};
+ let session:Record<string,unknown>|null=null;let request:string|null=null;
+ return {async invoke(body){audit.push(body);
+  if(scenario==='upd_disabled')return body.action==='current'?{...marks,verification_ready:false,session:null}:{error:{code:'feature_disabled'}};
+  if(body.action==='current')return {...marks,verification_ready:true,session};
+  if(body.action==='create'){
+   if(body.vpa!=='success@upi')return {error:{code:'sandbox_vpa_not_allowed'}};
+   if(session && request!==body.request_id)return {error:{code:'single_creation_used'}};
+   if(!session){request=body.request_id;const base={...marks,session_id:REVIEW_SESSION,verification_status:null,account_number_masked:null,ifsc:null,bank_name:null,account_holder_name:null,name_match_result:null,name_match_score:null,provider_error_code:null,provider_http_status:null};
+    const bank={verification_status:'VALID',account_number_masked:'XXXX7890',ifsc:'TEST0000001',bank_name:'Synthetic Bank'};
+    session=scenario==='upd_invalid'?{...base,state:'failed',verification_status:'INVALID'}:scenario==='upd_unknown'?{...base,state:'unknown',provider_error_code:'provider_outcome_unknown'}:scenario==='upd_mismatch'?{...base,...bank,state:'review_required',account_holder_name:'Different Person',name_match_result:'REVIEW_REQUIRED',name_match_score:'32'}:{...base,...bank,state:'awaiting_confirmation',account_holder_name:'Synthetic Worker',name_match_result:'MATCH',name_match_score:'95'};}
+   return session;
+  }
+  if(!session || body.session_id!==session.session_id)return {error:{code:'not_found'}};
+  if(body.action==='status')return session;
+  if(session.state==='review_required')return {error:{code:'review_required'}};
+  if(!['awaiting_confirmation','confirmed'].includes(String(session.state)))return {error:{code:'not_confirmable'}};
+  session={...session,state:'confirmed'};return session;
+ }};
 }

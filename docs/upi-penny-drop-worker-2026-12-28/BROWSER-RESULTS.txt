@@ -1,0 +1,7 @@
+check 1 ok: three bank options, no skip
+check 2 ok: real QR photo decoded locally, shop QR refused, consent gate, masked bank, sandbox cannot register
+check 3 ok: live UPI ID validation and immediate name mismatch flag
+check 4 ok: hi options and unavailable state at 360px without overflow
+check 4 ok: te options and unavailable state at 360px without overflow
+check 5 ok: UPI ID unavailable → valid manual details → simulated registration
+check 6 ok: no runtime errors and no backend, provider or UPI link requests

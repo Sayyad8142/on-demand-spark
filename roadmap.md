@@ -1,3 +1,8 @@
+# Cashfree UPI Penny Drop — Admin 454f887a
+- [x] Three bank options (UPI QR, UPI ID, bank account) with local QR reading, live validation, consent, masked confirmation and name-mismatch flag in en/hi/te.
+- [x] Exact Admin handler integration, affected tests (237) and running-app checks passed; review finding fixed.
+- [ ] Admin installation, a production UPI Penny Drop contract with a registration bridge, and Android QR capture certification remain approval-gated; sandbox results cannot register.
+
 # Cashfree Worker onboarding — Admin 81b11aed
 - [ ] Hosted installation, real-provider contract/consent and device certification remain approval-gated; exact Admin81 is sandbox-only.
 - [x] Match exact Admin81 sources, provider routing and sandbox evidence without redesigning onboarding.

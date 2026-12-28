@@ -1,0 +1,18 @@
+ ✓ src/components/bank/MandatoryBankForm.test.tsx (12 tests) 834ms
+ ✓ src/components/bank/SignupBankOnboarding.test.tsx (13 tests) 877ms
+ ✓ src/components/bank/SignupBankSetup.test.tsx (12 tests) 636ms
+ ✓ src/components/bank/UpiPennyDropOnboarding.test.tsx (10 tests) 736ms
+ ✓ src/components/bank/CashfreeBankVerification.test.tsx (7 tests) 177ms
+ ✓ src/components/bank/BankVerificationPanel.test.tsx (20 tests) 378ms
+ ✓ src/i18n/__tests__/lazyLanguage.test.ts (4 tests) 150ms
+ ✓ src/test/phase1ResumeGate.test.tsx (4 tests) 39ms
+ ✓ src/lib/__tests__/bankVerification.test.ts (56 tests) 18ms
+ ✓ src/lib/__tests__/workerBankOnboarding.test.ts (17 tests) 12ms
+ ✓ src/lib/__tests__/cashfreeBankVerification.test.ts (29 tests) 18ms
+ ✓ src/lib/__tests__/upiPennyDrop.test.ts (20 tests) 15ms
+ ✓ src/lib/__tests__/phase1ManualRelease.test.ts (9 tests) 7ms
+ ✓ src/i18n/__tests__/display.test.ts (3 tests) 5ms
+ ✓ src/test/security/cashfreeAdmin81Integration.test.ts (11 tests) 43ms
+ ✓ src/test/security/upiPennyDropAdmin454Integration.test.ts (10 tests) 43ms
+ Test Files  16 passed (16)
+      Tests  237 passed (237)

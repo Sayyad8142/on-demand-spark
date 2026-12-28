@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import { mandatoryBankMessages } from './mandatoryBankMessages';
 import { bankVerificationMessages } from './bankVerificationMessages';
+import { upiPennyDropMessages } from './upiPennyDropMessages';
 import { cancellationMessages } from './cancellationMessages';
 import { upiOnboardingMessages } from './upiOnboardingMessages';
 import { bankOnboardingMessages } from './bankOnboardingMessages';
@@ -33,6 +34,7 @@ const extras = (code: 'en' | Lazy) => ({
   ...cancellationMessages[code],
   ...upiOnboardingMessages[code], ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
   ...bankVerificationMessages[code], ...bankSelfServiceMessages[code], ...payoutV2Messages[code], ...bankScanMessages[code], ...mandatoryBankMessages[code],
+  ...upiPennyDropMessages[code],
 });
 
 i18n
