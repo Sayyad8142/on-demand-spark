@@ -4,9 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { useWorkerPayouts } from "@/hooks/useWorkerPayouts";
 import { PayoutHistorySection } from "@/components/payouts/hybrid/PayoutHistorySection";
-import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { PayoutProgrammeSummary } from "@/components/payouts/hybrid/PayoutProgrammeSummary";
 import { EarningsHistorySection } from "@/components/payouts/hybrid/EarningsHistorySection";
 
@@ -15,14 +13,11 @@ export default function Earnings({ historyOnly = false }: { historyOnly?: boolea
   useWorkerLanguage();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { worker } = useWorkerProfile(user?.id);
-  const workerId = worker?.id ?? null;
-  // Native owns financial alerts; realtime refresh must not produce a second success toast.
-  const { loading } = useWorkerPayouts(workerId);
   // Opened from a payout notification: bring payout history into view.
   const [params] = useSearchParams();
   const tappedPayout = params.get("payout");
-  useEffect(() => { if (tappedPayout && !loading) document.getElementById("payout-history")?.scrollIntoView({ behavior: "smooth" }); }, [tappedPayout, loading]);
+  const accountId = user?.id;
+  useEffect(() => { if (tappedPayout && accountId) document.getElementById("payout-history")?.scrollIntoView({ behavior: "smooth" }); }, [tappedPayout, accountId]);
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-10 border-b bg-card">

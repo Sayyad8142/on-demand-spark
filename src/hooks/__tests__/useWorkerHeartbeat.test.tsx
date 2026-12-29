@@ -27,4 +27,10 @@ it("retries a failed heartbeat finitely instead of looping", async () => {
   h.own.mockResolvedValue("wa"); h.send.mockResolvedValue(false);
   const hook = renderHook(() => useWorkerHeartbeat("a")); await tick(); await tick(2_001); await tick(5_001); await tick(100_000);
   expect(h.send).toHaveBeenCalledTimes(3); hook.unmount();
+});it('does not send background or network-offline interval heartbeats', async () => {
+  h.own.mockResolvedValue('wa'); const hook=renderHook(()=>useWorkerHeartbeat('a'));await tick();
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});act(()=>document.dispatchEvent(new Event('visibilitychange')));await tick(3_600_000);expect(h.send).toHaveBeenCalledTimes(1);
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});Object.defineProperty(navigator,'onLine',{configurable:true,value:false});act(()=>document.dispatchEvent(new Event('visibilitychange')));await tick(3_600_000);expect(h.send).toHaveBeenCalledTimes(1);hook.unmount();
+  Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
 });

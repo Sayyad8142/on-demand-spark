@@ -96,9 +96,9 @@ export function usePushHealthGuard(userId: string | undefined) {
       }
 
       return snapshot.isHealthy;
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('❌ [PushHealth] Check failed:', e);
-      if (accountRef.current === userId) set({ isChecking: false, lastError: e.message });
+      if (accountRef.current === userId) set({ isChecking: false, lastError: e instanceof Error ? e.message : "Notification registration status unavailable" });
       return false;
     }
   }, [userId, isNative]);
@@ -136,7 +136,7 @@ export function usePushHealthGuard(userId: string | undefined) {
         void checkHealth({ autoRepair: false, source: 'repair-success' });
       }
     });
-  }, [userId, checkHealth]);
+  }, [userId, checkHealth, isNative]);
 
   // Run check on mount, userId change, and app resume
   useEffect(() => {
@@ -146,18 +146,21 @@ export function usePushHealthGuard(userId: string | undefined) {
     setState({ ...INITIAL_STATE });
     void checkHealth({ autoRepair: true, source: 'push-guard-mount' });
 
-    // Periodic check every 3 minutes
-    const interval = setInterval(() => checkHealth({ autoRepair: true, source: 'push-guard-interval' }), 3 * 60 * 1000);
+    let foreground = document.visibilityState !== "hidden";
+    // Periodic check every 3 minutes, only while visible and connected
+    const interval = setInterval(() => { if (foreground && navigator.onLine !== false) void checkHealth({ autoRepair: true, source: 'push-guard-interval' }); }, 3 * 60 * 1000);
 
     // Check on resume
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      foreground = document.visibilityState !== 'hidden';
+      if (foreground) {
         console.log('🛡️ [PushHealth] App resumed, re-checking...');
         void checkHealth({ autoRepair: true, source: 'push-guard-resume' });
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
     const resume = App.addListener('appStateChange', ({ isActive }) => {
+      foreground = isActive;
       if (isActive) void checkHealth({ autoRepair: true, source: 'push-guard-native-resume' });
     });
     const onOnline = () => { void checkHealth({ autoRepair: true, source: 'push-guard-reconnect' }); };
@@ -170,7 +173,7 @@ export function usePushHealthGuard(userId: string | undefined) {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [userId, checkHealth]);
+  }, [userId, checkHealth, isNative]);
 
   return { ...state, checkHealth, repair };
 }

@@ -7,7 +7,7 @@ import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
 import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
 
 /** Worker's own bank status from Admin; refreshed whenever a screen using it opens. Display only. */
-export function useBankDetails(accountId: string | null | undefined) {
+export function useBankDetails(accountId: string | null | undefined, watchPending = false) {
   const query = useQuery<BankDetails | null>({
     queryKey: ["my-bank-details", accountId ?? "none"],
     queryFn: async () => {
@@ -22,7 +22,8 @@ export function useBankDetails(accountId: string | null | undefined) {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     // Re-check pending Cashfree eligibility without inventing registration or verification.
-    refetchInterval: (q) => (q.state.data && q.state.data.setup !== "none" && q.state.data.setup !== "correction" && !q.state.data.payoutEligible ? 60_000 : false),
+    retry: false, refetchIntervalInBackground: false,
+    refetchInterval: (q) => (watchPending && q.state.data && q.state.data.setup !== "none" && q.state.data.setup !== "correction" && !q.state.data.payoutEligible ? 60_000 : false),
   });
   const { refetch } = query;
   useEffect(() => {

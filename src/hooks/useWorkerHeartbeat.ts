@@ -26,10 +26,11 @@ export function useWorkerHeartbeat(userId: string | undefined | null, availabili
   useEffect(() => {
     if (!userId) return;
     const scope = captureStartupScope(userId);
+    let foreground = document.visibilityState !== "hidden";
     let disposed = false, running = false, sent = false, lastBeat = -Infinity, failures = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const beat = async (reason: "open" | "login" | "foreground" | "interval", recovery = false) => {
-      if (disposed || !scope.current() || running || (recovery && sent) || Date.now() - lastBeat < 1_000) return;
+      if (!foreground || navigator.onLine === false || disposed || !scope.current() || running || (recovery && sent) || Date.now() - lastBeat < 1_000) return;
       running = true; lastBeat = Date.now();
       try {
         const workerId = await ownWorkerId(userId);
@@ -60,8 +61,8 @@ export function useWorkerHeartbeat(userId: string | undefined | null, availabili
     // Web visibility resume
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        failures = 0; void beat("foreground");
-      }
+        foreground = true; failures = 0; void beat("foreground");
+      } else { foreground = false; clearTimeout(retryTimer); }
     };
     document.addEventListener("visibilitychange", onVisible);
     const recover = (event: Event) => {
@@ -76,6 +77,8 @@ export function useWorkerHeartbeat(userId: string | undefined | null, availabili
     let nativeSub: { remove: () => Promise<void> | void } | null = null;
     if (Capacitor.isNativePlatform()) {
       CapApp.addListener("appStateChange", ({ isActive }) => {
+        foreground = isActive;
+        if (!isActive) clearTimeout(retryTimer);
         if (isActive) { failures = 0; void beat("foreground"); }
       })
         .then((sub) => {

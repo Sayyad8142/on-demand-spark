@@ -78,3 +78,19 @@ describe('Android push registration', () => {
     expect(await p).toBe(false); expect(h.from).not.toHaveBeenCalled();
   });
 });
+it('concurrent push health readers share one backend read and all receive permission results', async () => {
+  const { getPushHealthSnapshot } = await import('../pushToken');
+  h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null }); workerMockForHealth();
+  const firstPermission=vi.fn(),secondPermission=vi.fn();
+  const first=getPushHealthSnapshot('current',firstPermission),second=getPushHealthSnapshot('current',secondPermission);
+  expect(first).toBe(second);await Promise.all([first,second]);expect(h.from).toHaveBeenCalledTimes(1);expect(firstPermission).toHaveBeenCalledWith(true);expect(secondPermission).toHaveBeenCalledWith(true);
+  await getPushHealthSnapshot('current');expect(h.from).toHaveBeenCalledTimes(2);
+});
+function workerMockForHealth() {
+  const q={eq:()=>q,abortSignal:()=>q,maybeSingle:async()=>({data:{fcm_token:'current-token',fcm_token_status:'active'},error:null})};
+  h.from.mockReturnValue({select:()=>q});
+}
+it('known-offline push health checks never request the database',async()=>{
+  const {getPushHealthSnapshot}=await import('../pushToken');Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+  await expect(getPushHealthSnapshot('current')).rejects.toThrow('Notification registration status unavailable');expect(h.from).not.toHaveBeenCalled();Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+});

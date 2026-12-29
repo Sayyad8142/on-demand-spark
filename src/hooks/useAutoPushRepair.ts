@@ -37,21 +37,24 @@ export function useAutoPushRepair(userId: string | undefined) {
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('online', handleOnline);
 
+    let disposed = false;
     let nativeListener: { remove: () => Promise<void> | void } | null = null;
     const setupNativeListener = async () => {
       if (!Capacitor.isNativePlatform()) return;
 
-      nativeListener = await CapApp.addListener('appStateChange', ({ isActive }) => {
+      const handle = await CapApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
           console.log('📱 [PushAutoRepair] native app resume detected');
           void triggerAutomaticPushRepair(userId, 'native-app-resume');
         }
       });
+      if (disposed) void handle.remove(); else nativeListener = handle;
     };
 
-    void setupNativeListener();
+    void setupNativeListener().catch(() => {});
 
     return () => {
+      disposed = true;
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('online', handleOnline);
       nativeListener?.remove?.();

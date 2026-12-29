@@ -14,7 +14,7 @@ const liveClient=createHybridPayoutClient(undefined,true);
 export function PayoutProgrammeSummary({accountId,client=liveClient}:{accountId:string;client?:HybridPayoutClient}){
  useWorkerLanguage();const navigate=useNavigate();const cache=useQueryClient();const earned=useWorkerEarnedTotals(accountId);
  const summary=useQuery({queryKey:['payout-programme-summary',accountId],queryFn:()=>client.getSummary(),staleTime:30000,gcTime:0,retry:1,refetchOnWindowFocus:true,refetchOnReconnect:true});
- const v2=useQuery({queryKey:['payout-v2-status',accountId],queryFn:()=>readMyPayoutV2Status(),staleTime:0,gcTime:0,retry:1,refetchOnWindowFocus:true,refetchOnReconnect:true});
+ const v2=useQuery({queryKey:['payout-v2-status',accountId],queryFn:()=>readMyPayoutV2Status(),staleTime:30000,gcTime:300000,retry:1,refetchOnWindowFocus:true,refetchOnReconnect:true});
  const periods=!earned.isError&&earned.data&&<div className="grid grid-cols-2 gap-3" data-testid="earned-periods" data-ledger-revision={earned.data.ledgerRevision}>{([
   ["Today's Earnings",earned.data.today],['This week',earned.data.week],['This month',earned.data.month],['Total earnings',earned.data.total],
  ] as const).filter(([,value])=>value!=null).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border bg-card p-3"><p className="text-sm text-muted-foreground">{displayText(label)}</p><p className="break-words text-xl font-bold" data-testid={label==='Total earnings'?'earned-total':undefined}>₹{value}</p></div>)}</div>;

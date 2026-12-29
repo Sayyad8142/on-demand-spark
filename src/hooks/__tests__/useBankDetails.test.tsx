@@ -9,10 +9,10 @@ vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } 
 vi.mock("@capacitor/app", () => ({ App: { addListener: async (_: string, cb: typeof h.foreground) => { h.foreground = cb; return { remove: h.remove }; } } }));
 import { useBankDetails } from "../useBankDetails";
 const none = { status: "none", canEdit: true, failureReason: null, accountHolderName: null, accountNumberMasked: null, ifsc: null, bankName: null };
-function setup(id: string | null = "worker-a") {
+function setup(id: string | null = "worker-a", watchPending = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  return { client, ...renderHook(({ account }) => useBankDetails(account), { wrapper, initialProps: { account: id } }) };
+  return { client, ...renderHook(({ account }) => useBankDetails(account,watchPending), { wrapper, initialProps: { account: id } }) };
 }
 beforeEach(() => { vi.clearAllMocks(); h.foreground = null; h.read.mockResolvedValue(none); h.payout.mockResolvedValue(null); });
 afterEach(cleanup);
@@ -65,4 +65,9 @@ describe("shared own bank status", () => {
   it("never requests bank details for a signed-out or guest account", () => {
     const hook = setup(null); expect(h.read).not.toHaveBeenCalled(); expect(hook.result.current.bank).toBeNull();
   });
+});
+it('does not poll pending bank status on Home but keeps explicit bank-screen polling', async () => {
+  vi.useFakeTimers();h.read.mockResolvedValue({ ...none, setup: 'registered', status: 'pending' });
+  const home=setup();await act(async()=>{await vi.advanceTimersByTimeAsync(100);});await act(async()=>{await vi.advanceTimersByTimeAsync(120000);});expect(h.read).toHaveBeenCalledTimes(1);home.unmount();
+  h.read.mockClear();const bankScreen=setup('worker-a',true);await act(async()=>{await vi.advanceTimersByTimeAsync(100);});await act(async()=>{await vi.advanceTimersByTimeAsync(60100);});expect(h.read).toHaveBeenCalledTimes(2);bankScreen.unmount();vi.useRealTimers();
 });

@@ -16,29 +16,33 @@ const api = createHybridPayoutClient(undefined, true);
 export function PayoutHistorySection({ accountId }: { accountId: string }) {
   useWorkerLanguage();
   const client = useQueryClient();
-  const { data: v2 } = useQuery({ queryKey: ["payout-v2-status", accountId], queryFn: () => readMyPayoutV2Status(), staleTime: 0, gcTime: 0 });
+  const { data: v2 } = useQuery({ queryKey: ["payout-v2-status", accountId], queryFn: () => readMyPayoutV2Status(), staleTime: 30_000, gcTime: 300_000, retry: 1 });
   const scheduleAllowed = canShowPayoutSchedule(v2);
   const key = ["imps-payout-history", accountId];
   // New structured RPC first; the older history RPC runs only if it is unavailable.
-  const info = useQuery({ queryKey: [PAYOUT_INFO_V1_KEY, accountId], queryFn: () => readMyPayoutInfoV1(), staleTime: 0, retry: 1 });
+  const info = useQuery({ queryKey: [PAYOUT_INFO_V1_KEY, accountId], queryFn: () => readMyPayoutInfoV1(), staleTime: 30_000, retry: 1 });
   const history = useInfiniteQuery({
     queryKey: key,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => api.getHistory(pageParam, 50),
     getNextPageParam: (last, pages, lastCursor, cursors) =>
       last.nextCursor && last.nextCursor !== lastCursor && !cursors.includes(last.nextCursor) ? last.nextCursor : undefined,
-    staleTime: 0,
-    gcTime: 0,
+    staleTime: 30_000,
+    gcTime: 300_000,
+    retry: 1,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   useEffect(() => {
+    let lastResume = -Infinity;
     const refresh = () => { void refreshPayoutReads(client); };
-    const visible = () => { if (document.visibilityState === "visible") refresh(); };
-    window.addEventListener("focus", refresh);
-    window.addEventListener("online", refresh);
+    const resume = () => { if (document.visibilityState === "hidden" || navigator.onLine === false || Date.now() - lastResume < 1000) return; lastResume = Date.now(); refresh(); };
+    const visible = () => { if (document.visibilityState === "visible") resume(); };
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", resume);
     document.addEventListener("visibilitychange", visible);
     const channel = supabase.channel(`payout-history-${accountId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "worker_payouts" }, refresh).subscribe();
-    return () => { window.removeEventListener("focus", refresh); window.removeEventListener("online", refresh); document.removeEventListener("visibilitychange", visible); void supabase.removeChannel(channel); };
+    return () => { window.removeEventListener("focus", resume); window.removeEventListener("online", resume); document.removeEventListener("visibilitychange", visible); void supabase.removeChannel(channel); };
   }, [accountId, client]);
   const rows = history.data?.pages.flatMap(page => page.items) ?? [];
   const unique = rows.filter((row, index) => rows.findIndex(other => other.payoutId === row.payoutId) === index);
@@ -55,7 +59,7 @@ export function PayoutHistorySection({ accountId }: { accountId: string }) {
 
 function HistoryEntry({ item, accountId, scheduleAllowed }: { item: PayoutHistoryItem; accountId: string; scheduleAllowed: boolean }) {
   const [opened, setOpened] = useState(false);
-  const detail = useQuery({ queryKey: ["imps-payout-detail", accountId, item.payoutId], queryFn: () => api.getDetail(item.payoutId), enabled: opened, staleTime: 0, gcTime: 0 });
+  const detail = useQuery({ queryKey: ["imps-payout-detail", accountId, item.payoutId], queryFn: () => api.getDetail(item.payoutId), enabled: opened, staleTime: 30_000, gcTime: 300_000, retry: 1 });
   return <ConsolidatedPayoutItem scheduleAllowed={scheduleAllowed} payout={historyToConsolidated(item, detail.data)} onOpen={() => setOpened(true)} detailLoading={opened && detail.isPending} detailError={detail.isError} onRetry={() => void detail.refetch()} />;
 }
 
@@ -74,7 +78,7 @@ function infoToView(i: PayoutInfoItem): ConsolidatedPayoutView {
 
 function InfoEntry({ item, accountId, scheduleAllowed }: { item: PayoutInfoItem; accountId: string; scheduleAllowed: boolean }) {
   const [opened, setOpened] = useState(false);
-  const detail = useQuery({ queryKey: ["imps-payout-detail", accountId, item.payoutId], queryFn: () => api.getDetail(item.payoutId), enabled: opened, staleTime: 0, gcTime: 0 });
+  const detail = useQuery({ queryKey: ["imps-payout-detail", accountId, item.payoutId], queryFn: () => api.getDetail(item.payoutId), enabled: opened, staleTime: 30_000, gcTime: 300_000, retry: 1 });
   const view = infoToView(item);
   if (detail.data) view.bookings = detail.data.bookings.map(b => ({ bookingId: b.bookingId, amount: b.earningInr, completedAt: b.completedAt }));
   return <ConsolidatedPayoutItem scheduleAllowed={scheduleAllowed} payout={view} onOpen={() => setOpened(true)} detailLoading={opened && detail.isPending} detailError={detail.isError} onRetry={() => void detail.refetch()} />;

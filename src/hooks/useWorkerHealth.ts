@@ -10,6 +10,8 @@
  * Also returns the top 1–3 human-readable reasons for the current state.
  */
 
+import { startReadLoop } from "@/lib/readLoop";
+import { boundedRead } from "@/lib/requestTimeout";
 import { readOwnWorkerStatus, readSavedSlotRows } from "@/lib/ownWorker";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -132,10 +134,11 @@ export function useWorkerHealth(
   useEffect(() => {
     if (!workerId) return;
     let cancelled = false;
-    const load = async () => {
+    const load = async (signal?: AbortSignal) => {
       try {
         const [{ data, error }, slotRes] = await Promise.all([readOwnWorkerStatus(workerId), readSavedSlotRows(workerId)]);
-        if (cancelled) return;
+        if (cancelled || signal?.aborted) return;
+        if (error || slotRes.error) throw new Error("Worker health unavailable");
         setWorkerFlags((prev) => ({
           ...prev,
           slotRows: slotRes.error ? prev.slotRows ?? null : slotRes.data ?? [],
@@ -152,15 +155,13 @@ export function useWorkerHealth(
           lastHeartbeatAt: data?.last_heartbeat_at ?? null,
         }));
       } catch {
-        /* ignore */
+        return false;
       }
     };
-    load();
-    const t = setInterval(load, 60_000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
+    const stop = startReadLoop({
+      read: signal => boundedRead(inner => load(inner), signal), intervalMs: 60_000, maxFailures: 3,
+    });
+    return () => { cancelled = true; stop(); };
   }, [workerId]);
 
   // Derive

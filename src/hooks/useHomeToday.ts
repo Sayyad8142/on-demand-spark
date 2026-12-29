@@ -1,3 +1,5 @@
+import { startReadLoop } from "@/lib/readLoop";
+import { boundedRead } from "@/lib/requestTimeout";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { istStartOfDay } from "@/lib/payoutDisplay";
@@ -19,15 +21,15 @@ export function useHomeToday(workerId: string | null | undefined): HomeTodayData
   currentWorker.current = workerId;
   const [owner, setOwner] = useState<string | null | undefined>();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     if (!workerId) { setCompleted(null); setUpcoming(null); setLoading(false); return; }
     const since = istStartOfDay(new Date()).toISOString();
     const [done, next] = await Promise.all([
       supabase.from("bookings").select("status, completed_at").eq("worker_id", workerId).eq("status", "completed").gte("completed_at", since).limit(200),
       supabase.rpc("get_worker_upcoming_scheduled_bookings", { p_limit: 20 }),
     ]);
-    if (currentWorker.current !== workerId) return;
-    setCompleted(done.error ? null : countCompletedToday((done.data ?? []) as any));
+    if (signal?.aborted || currentWorker.current !== workerId) return;
+    setCompleted(done.error ? null : countCompletedToday((done.data ?? [])));
     if (next.error) setUpcoming(null);
     else {
       const rows = (next.data ?? []) as UpcomingRow[];
@@ -38,21 +40,22 @@ export function useHomeToday(workerId: string | null | undefined): HomeTodayData
       else {
         const own = await supabase.from("bookings").select(WORKER_BOOKING_COLUMNS)
           .eq("worker_id", workerId).in("id", ids);
-        if (currentWorker.current !== workerId) return;
+        if (signal?.aborted || currentWorker.current !== workerId) return;
         setUpcoming(own.error ? null : confirmedUpcoming(rows, new Set((own.data ?? []).map(b => b.id))));
       }
     }
     setOwner(workerId);
     setLoading(false);
+    if (done.error || next.error) throw new Error("Home summary unavailable");
   }, [workerId]);
 
   useEffect(() => {
-    void load();
-    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
-    document.addEventListener("visibilitychange", onVisible);
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60_000);
-    return () => { document.removeEventListener("visibilitychange", onVisible); window.clearInterval(iv); };
-  }, [load]);
+    if (!workerId) return;
+    return startReadLoop({
+      read: signal => boundedRead(inner => load(inner), signal), intervalMs: 60_000, maxFailures: 3,
+      events: ['bookingCompleted', 'bookingAccepted', 'bookingStarted'],
+    });
+  }, [load, workerId]);
 
   return owner === workerId && workerId ? { completedToday, upcoming, loading } : { completedToday: null, upcoming: null, loading: Boolean(workerId) };
 }

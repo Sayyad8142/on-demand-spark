@@ -12,16 +12,18 @@
  *   - on app open
  *   - on app resume (visibilitychange / Capacitor appStateChange)
  *   - every 10s while worker is online + foregrounded
- *   - every 30s while worker is online + app is backgrounded but alive
+ *   - every 30s while worker is online + native app is backgrounded but alive
+ *   - no web-hidden/offline-network reads; failures back off with jitter to 60s
  */
 
 import { useEffect, useRef } from "react";
+import { startReadLoop } from "@/lib/readLoop";
+import { boundedRead } from "@/lib/requestTimeout";
 import { Capacitor } from "@capacitor/core";
-import { App as CapApp } from "@capacitor/app";
 import { supabase } from "@/integrations/supabase/client";
 import { processIncomingBooking } from "@/services/bookingAlertCoordinator";
 import { canShowWorkerBookingOffer, logScheduledOfferDecision } from "@/lib/scheduledBookingGuards";
-import { isFreshOffer, OFFERS_RESYNC_EVENT } from "@/lib/offerFreshness";
+import { OFFERS_RESYNC_EVENT } from "@/lib/offerFreshness";
 import { reportMissedBooking } from "@/lib/missedBookingDiagnostics";
 
 const POLL_FOREGROUND_MS = 10_000;
@@ -52,36 +54,27 @@ interface PendingItem {
 }
 
 export function useBookingPollingFallback(workerId: string | undefined | null, isOnline: boolean) {
-  const intervalRef = useRef<number | null>(null);
-  const inFlightRef = useRef(false);
-  const isForegroundRef = useRef(true);
   const reportedMissedRef = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!workerId || !isOnline) {
-      if (intervalRef.current) {
-        window.clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      return;
-    }
-
-    const pollOnce = async () => {
-      if (inFlightRef.current) return;
-      inFlightRef.current = true;
+    if (!workerId || !isOnline) return;
+    let disposed = false;
+    const pollOnce = async (signal: AbortSignal) => {
       try {
-        const { data, error } = await supabase.functions.invoke("get-pending-worker-bookings", {
-          body: {},
-        });
+        const { data, error } = await boundedRead(inner => supabase.functions.invoke("get-pending-worker-bookings", {
+          body: {}, signal: inner,
+        }), signal);
+        if (disposed || signal.aborted) return;
         if (error) {
           console.warn("[Polling] get-pending-worker-bookings error:", error.message);
-          return;
+          return false;
         }
         const items: PendingItem[] = (data as { pending?: PendingItem[] } | null)?.pending ?? [];
         if (!items.length) return;
 
         console.log(`[Polling] Found ${items.length} pending booking(s) via fallback`);
         for (const item of items) {
+          if (disposed || signal.aborted) return;
           // Never show expired or server-recovered (timed-out) offers as new.
           if (item.recovered === true || !["pending", "sent", "queued"].includes(item.status)) {
             console.log("[Polling] Skipping expired/recovered offer", item.booking_id);
@@ -131,61 +124,18 @@ export function useBookingPollingFallback(workerId: string | undefined | null, i
             source: "heartbeat",
           });
         }
+        return true;
       } catch (e) {
         console.warn("[Polling] poll threw:", e);
-      } finally {
-        inFlightRef.current = false;
+        return false;
       }
     };
-
-    const restartInterval = () => {
-      if (intervalRef.current) window.clearInterval(intervalRef.current);
-      const period = isForegroundRef.current ? POLL_FOREGROUND_MS : POLL_BACKGROUND_MS;
-      intervalRef.current = window.setInterval(pollOnce, period);
-      console.log(`[Polling] interval = ${period}ms (${isForegroundRef.current ? "foreground" : "background"})`);
-    };
-
-    // 1. Poll once immediately on app open / hook mount
-    pollOnce();
-    restartInterval();
-
-    // 2. Web: visibilitychange
-    const onVis = () => {
-      const visible = document.visibilityState === "visible";
-      isForegroundRef.current = visible;
-      restartInterval();
-      if (visible) pollOnce(); // immediate check on resume
-    };
-    document.addEventListener("visibilitychange", onVis);
-
-    // 2b. Reconnect backfill: realtime reconnect or network back online.
-    const onResync = () => pollOnce();
-    window.addEventListener(OFFERS_RESYNC_EVENT, onResync);
-    window.addEventListener("online", onResync);
-
-    // 3. Native: Capacitor appStateChange
-    let nativeSub: { remove: () => Promise<void> | void } | null = null;
-    let disposed = false;
-    if (Capacitor.isNativePlatform()) {
-      CapApp.addListener("appStateChange", (s) => {
-        isForegroundRef.current = s.isActive;
-        restartInterval();
-        if (s.isActive) pollOnce();
-      })
-        .then((sub) => { if (disposed) void sub.remove(); else nativeSub = sub; })
-        .catch(() => { /* interval + visibility still run */ });
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        window.clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener(OFFERS_RESYNC_EVENT, onResync);
-      window.removeEventListener("online", onResync);
-      disposed = true;
-      void nativeSub?.remove();
-    };
+    const stop = startReadLoop({
+      read: pollOnce, intervalMs: POLL_FOREGROUND_MS,
+      // Native backup remains required when OEMs delay FCM. Web hidden tabs need no poll.
+      backgroundIntervalMs: Capacitor.isNativePlatform() ? POLL_BACKGROUND_MS : undefined,
+      events: [OFFERS_RESYNC_EVENT],
+    });
+    return () => { disposed = true; stop(); };
   }, [workerId, isOnline]);
 }

@@ -7,7 +7,6 @@ import { captureStartupScope } from '@/lib/startupSession';
 import { boundedRead } from '@/lib/requestTimeout';
 import { DEVICE_REGISTRATION_V2_ENABLED, FCM_TOKEN_SYNCHRONIZED, nativeInstallationId } from '@/lib/connectivityRegistration';
 
-// @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -231,11 +230,30 @@ export async function getCurrentNativeFcmToken(): Promise<string | null> {
   return getPendingNativeFcmToken();
 }
 
-export async function getPushHealthSnapshot(userId: string, onPermission?: (granted: boolean) => void): Promise<PushHealthSnapshot> {
+const healthFlights = new Map<string, { promise: Promise<PushHealthSnapshot>; listeners: Set<(granted: boolean) => void>; permission?: boolean }>();
+/** Share concurrent reads only, never cache readiness or skip a fresh OS check after Settings. */
+export function getPushHealthSnapshot(userId: string, onPermission?: (granted: boolean) => void): Promise<PushHealthSnapshot> {
+  const existing = healthFlights.get(userId);
+  if (existing) {
+    if (onPermission) { existing.listeners.add(onPermission); if (existing.permission !== undefined) onPermission(existing.permission); }
+    return existing.promise;
+  }
+  const listeners = new Set<(granted: boolean) => void>();
+  if (onPermission) listeners.add(onPermission);
+  const entry: { promise: Promise<PushHealthSnapshot>; listeners: typeof listeners; permission?: boolean } = {
+    listeners, promise: Promise.resolve().then(() => readPushHealthSnapshot(userId, granted => {
+      entry.permission = granted; entry.listeners.forEach(listener => listener(granted));
+    })).finally(() => { if (healthFlights.get(userId) === entry) healthFlights.delete(userId); }),
+  };
+  healthFlights.set(userId, entry);
+  return entry.promise;
+}
+async function readPushHealthSnapshot(userId: string, onPermission?: (granted: boolean) => void): Promise<PushHealthSnapshot> {
   const permissionGranted = await ensurePushPermission('health-check', { requestIfMissing: false });
   onPermission?.(permissionGranted);
   const localToken = await getCurrentNativeFcmToken();
 
+  if (navigator.onLine === false) throw new Error("Notification registration status unavailable");
   const { data: worker, error } = await boundedRead(signal => supabase
     .from('workers').select('fcm_token, fcm_token_status').eq('user_id', userId).abortSignal(signal).maybeSingle());
   if (error) throw new Error('Notification registration status unavailable');
@@ -290,8 +308,8 @@ export async function performPushRepair(userId: string, reason: string, options?
     if (!readback.isHealthy) return { success: false, error: 'Notification registration could not be verified', token };
     await clearPendingNativeFcmToken();
     return { success: true, error: null, token };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`❌ [PushToken] ${reason}: repair exception`, error);
-    return { success: false, error: error?.message || 'Unexpected push repair error', token: null };
+    return { success: false, error: (error as { message?: string } | null)?.message || 'Unexpected push repair error', token: null };
   }
 }

@@ -186,11 +186,11 @@ export default function Profile() {
     const fetchEarnings = async () => {
       // Count completed jobs from bookings
       const {
-        data: bookingsData,
+        count: bookingsCount,
         error: bookingsError
-      } = await supabase.from('bookings').select('id, completed_at').eq('worker_id', workerId).eq('status', 'completed');
-      if (!bookingsError && bookingsData) {
-        setCompletedJobs(bookingsData.length);
+      } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('worker_id', workerId).eq('status', 'completed');
+      if (!bookingsError && bookingsCount != null) {
+        setCompletedJobs(bookingsCount);
       }
 
       // Earned totals come from complete own-session earning-ledger pages.
