@@ -71,7 +71,12 @@ describe("approved priority selection (staged server)", () => {
     expect(p.booking?.flat_no).toBe("ongoing");
     expect((s.booking as Record<string, unknown>).flat_no).toBe("ongoing");
     expect(selectActiveBooking(p.candidates as unknown as import("@/lib/activeBookingSelection").SelectionRow[],WA)?.id).toBe(p.booking?.id);
-    expect(JSON.stringify(s)).not.toContain("987");
+    // The OTP field/value must be absent; random UUIDs may legitimately contain 987.
+    const rows = [s.booking, ...(s.candidates as Record<string, unknown>[])];
+    for (const row of rows) {
+      expect(row).not.toHaveProperty("completion_otp");
+      expect(Object.values(row as Record<string, unknown>)).not.toContain("987");
+    }
   });
   test("future-only rows remain candidates, never active", async () => {
     await book(WA,"assigned","future1","2026-12-16 08:00+00");
