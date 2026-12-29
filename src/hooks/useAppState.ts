@@ -13,13 +13,17 @@ export function useAppState() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    // @ts-ignore - Capacitor bridge
-    const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
+    const AuthBridge = (window as unknown as { Capacitor?: { Plugins?: { AuthBridge?: {
+      saveToken(input: { token: string }): Promise<void>;
+      getToken(): Promise<{ token?: string }>;
+    } } } }).Capacitor?.Plugins?.AuthBridge;
     
-    let listener: any;
+    let listener: { remove: () => Promise<void> } | undefined;
+    let disposed = false;
     
     const setupListener = async () => {
-      listener = await CapApp.addListener('appStateChange', async ({ isActive }) => {
+      const handle = await CapApp.addListener('appStateChange', async ({ isActive }) => {
+        if (disposed) return;
         if (isActive) {
           console.log('📱 App became active, refreshing session...');
           
@@ -94,13 +98,16 @@ export function useAppState() {
           await forcePersistSession();
         }
       });
+      if (disposed) await handle.remove();
+      else listener = handle;
     };
     
-    setupListener();
+    void setupListener().catch(() => console.warn('App lifecycle listener could not be installed'));
 
     return () => {
+      disposed = true;
       if (listener) {
-        listener.remove();
+        void listener.remove();
       }
     };
   }, []);
