@@ -15,6 +15,7 @@ import { clearStartupCache } from '@/lib/startupCache';
 import { clearSignupUpi, peekSignupUpi } from '@/lib/upiOnboarding';
 import { takeSignupBank, peekSignupBank } from '@/lib/bankOnboarding';
 import { boundedRead } from '@/lib/requestTimeout';
+import { stopAllPushListeners } from '@/lib/pushListenerLifetime';
 
 // @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -310,6 +311,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     invalidateStartupAccount(); forgetOwnWorker(); resetActiveSnapshot();
+    stopAllPushListeners();
     void queryClient.cancelQueries();
     clearStartupCache();
     if (Capacitor.isNativePlatform()) {
@@ -333,15 +335,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }).eq('user_id', userId).abortSignal(signal));
         await boundedRead(signal => supabase.from('fcm_tokens').delete().eq('user_id', userId).abortSignal(signal));
 
-        // Unsubscribe native push listeners so a stale token can't be re-saved.
-        if (Capacitor.isNativePlatform()) {
-          try {
-            const { PushNotifications } = await import('@capacitor/push-notifications');
-            await PushNotifications.removeAllListeners();
-          } catch (e) {
-            console.warn('⚠️ [Logout] push unsubscribe failed', e);
-          }
-        }
       }
     } catch (error) {
       console.error('⚠️ [Logout] FCM cleanup error:', error);

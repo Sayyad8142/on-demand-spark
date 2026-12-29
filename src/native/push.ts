@@ -1,10 +1,10 @@
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Capacitor } from '@capacitor/core';
 import { syncTokenToBackend } from '@/lib/pushToken';
+import { createPushListenerLifetime } from '@/lib/pushListenerLifetime';
 
-let lastSyncedToken: string | null = null;
-let listenersInitialized = false;
-let activeUserId: string | undefined;
+const lifetime = createPushListenerLifetime();
+export const stopNativePush = lifetime.stop;
 
 /**
  * initNativePush — Registers the device for push notifications and sets up
@@ -15,9 +15,6 @@ let activeUserId: string | undefined;
  * the background native service and resume sync cover a sleeping WebView.
  */
 export async function initNativePush(userId?: string) {
-  if (activeUserId !== userId) lastSyncedToken = null;
-  activeUserId = userId;
-
   if (!Capacitor.isNativePlatform()) {
     console.log('⏭️ Not native platform, skipping push init');
     return;
@@ -25,22 +22,23 @@ export async function initNativePush(userId?: string) {
 
   console.log('🔔 initNativePush called for user:', userId);
 
-  if (!listenersInitialized) {
-    listenersInitialized = true;
+  return lifetime.start(userId, async (current, add) => {
+    let lastSyncedToken: string | null = null;
 
-    await PushNotifications.addListener('registration', async (token) => {
+    await add(PushNotifications.addListener('registration', async (token) => {
       console.log('🎯 [push.ts] FCM token received (len=' + token.value.length + ')');
-      if (activeUserId && token.value !== lastSyncedToken) {
-        const synced = await syncTokenToBackend(token.value, activeUserId, 'native-registration-event');
-        if (synced) lastSyncedToken = token.value;
+      if (current() && userId && token.value !== lastSyncedToken) {
+        const synced = await syncTokenToBackend(token.value, userId, 'native-registration-event');
+        if (current() && synced) lastSyncedToken = token.value;
       }
-    });
+    }));
 
-    await PushNotifications.addListener('registrationError', (err) => {
-      console.error('Registration error:', err);
-    });
+    await add(PushNotifications.addListener('registrationError', (err) => {
+      if (current()) console.error('Registration error:', err);
+    }));
 
-    await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+    await add(PushNotifications.addListener('pushNotificationReceived', (notification) => {
+      if (!current()) return;
       console.log('Push received (fg):', notification.data?.type ?? 'unknown');
       const data = notification.data || {};
       if (data.type === 'BOOKING_CANCELLED') {
@@ -49,16 +47,17 @@ export async function initNativePush(userId?: string) {
         }));
       } else if (data.type === 'BOOKING_REASSIGNED') {
         import('@/lib/bookingReassign').then(({ handleBookingReassigned }) =>
-          handleBookingReassigned(data.bookingId || data.booking_id, 'capacitor-push')
+          current() && handleBookingReassigned(data.bookingId || data.booking_id, 'capacitor-push')
         );
       }
-    });
+    }));
 
-    await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-      console.log('Push action:', action.actionId);
-    });
-  }
+    await add(PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+      if (current()) console.log('Push action:', action.actionId);
+    }));
+  if (!current()) return;
   let permStatus = await PushNotifications.checkPermissions();
+  if (!current()) return;
   console.log('📱 Current permission status:', permStatus);
 
   if (permStatus.receive === 'denied') {
@@ -69,6 +68,7 @@ export async function initNativePush(userId?: string) {
   if (permStatus.receive !== 'granted') {
     console.log('🔐 Requesting push permissions...');
     permStatus = await PushNotifications.requestPermissions();
+    if (!current()) return;
     console.log('📱 Permission result:', permStatus);
   }
 
@@ -78,4 +78,5 @@ export async function initNativePush(userId?: string) {
   }
 
   await PushNotifications.register();
+  });
 }

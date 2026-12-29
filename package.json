@@ -9,6 +9,7 @@
     "build:dev": "vite build --mode development",
     "build:review:bank": "vite build --mode bank-verification-review --outDir /tmp/didi-bank-review-web",
     "build:review:payout": "vite build --mode smart-payout-candidate --outDir /tmp/didi-payout-review-web",
+    "build:diagnostics": "vite build --mode worker-diagnostics --outDir /tmp/didi-worker-diagnostics-web",
     "android:verify-permissions": "node scripts/verify-android-permission-bundle.js",
     "icons:generate": "bash scripts/generate-app-icons.sh",
     "android:sync": "bun run icons:generate && bun run build && npx cap sync android && bun run android:verify-permissions",

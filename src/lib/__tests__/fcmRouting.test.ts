@@ -58,3 +58,16 @@ it('missing expiry requests authoritative resync, records only a genuine receipt
   await state.listeners.get('pushNotificationActionPerformed')?.({ notification: { data } });
   expect(state.ack).not.toHaveBeenCalled();
 });
+
+it('reinstalls FCM receive/tap listeners after logout and fences captured old callbacks', async () => {
+  const { initFCM, stopFCM } = await import('../fcm');
+  await initFCM('first');
+  const stale = state.listeners.get('pushNotificationReceived');
+  stopFCM();
+  await initFCM('second');
+  const data = { type: 'BOOKING_ALERT', booking_id: 'b', booking_request_id: 'r', expires_at: new Date(Date.now() + 60000).toISOString() };
+  await stale?.({ data });
+  expect(state.process).not.toHaveBeenCalled();
+  await state.listeners.get('pushNotificationReceived')?.({ data });
+  expect(state.process).toHaveBeenCalledTimes(1);
+});

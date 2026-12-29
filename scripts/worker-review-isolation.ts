@@ -16,9 +16,18 @@ function stripBlock(source: string, label: string, indent: string): string {
 
 export const stripWorkerReviewBootstrap = (source: string) => stripBlock(source, "BOOTSTRAP", "  ");
 export const stripWorkerReviewApp = (source: string) => stripBlock(stripBlock(source, "APP_IMPORT", ""), "APP_GATE", "  ");
+export function stripWorkerAdminApp(source: string): string {
+  const stripped = stripBlock(source, 'ADMIN_IMPORT', '');
+  const begin = '          {/* WORKER_REVIEW_ADMIN_ROUTES_BEGIN */}';
+  const end = '          {/* WORKER_REVIEW_ADMIN_ROUTES_END */}';
+  const a = stripped.indexOf(begin), b = stripped.indexOf(end);
+  if (a < 0 || b < a || stripped.indexOf(begin, a + begin.length) >= 0) throw new Error('Worker Admin route boundary missing or ambiguous');
+  return stripped.slice(0, a) + stripped.slice(b + end.length);
+}
 
 export function workerReviewIsolation(mode: string): Plugin {
   const normalBuild = !reviewModes.has(mode);
+  const includeAdmin = mode === 'worker-diagnostics' || mode === 'development';
   return {
     name: "worker-review-isolation",
     apply: "build",
@@ -28,8 +37,10 @@ export function workerReviewIsolation(mode: string): Plugin {
       if (normalBuild && path.endsWith("/src/main.tsx")) {
         return { code: stripWorkerReviewBootstrap(source), map: null };
       }
-      if (normalBuild && path.endsWith("/src/App.tsx")) {
-        return { code: stripWorkerReviewApp(source), map: null };
+      if (path.endsWith("/src/App.tsx")) {
+        let code = normalBuild ? stripWorkerReviewApp(source) : source;
+        if (!includeAdmin) code = stripWorkerAdminApp(code);
+        return { code, map: null };
       }
     },
     generateBundle(_options, bundle) {
@@ -38,6 +49,9 @@ export function workerReviewIsolation(mode: string): Plugin {
         if (output.type !== "chunk") continue;
         for (const id of Object.keys(output.modules)) {
           const path = id.replace(/\\/g, "/");
+          if (!includeAdmin && /\/src\/(pages\/Admin(UploadQr|TokenHealth|PriorityShadow|DispatchTelemetry)|components\/AdminDiagnosticGate)\.tsx$/.test(path)) {
+            this.error(`Admin diagnostic module in normal Worker build: ${path}`);
+          }
           if (path.includes("/docs/") || /\/src\/(pages\/(SmartPayoutCandidate|BankVerificationReview)\.tsx|lib\/(smartPayoutFixtures|bankVerificationReview|bulkpeWorkerReview)\.ts)$/.test(path)) {
             this.error(`Synthetic review module in normal Worker build: ${path}`);
           }

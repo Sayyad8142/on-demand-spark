@@ -25,6 +25,7 @@ import { useUpdateDecision } from "@/hooks/useUpdateDecision";
 import { useBookingOfferVisible } from "@/hooks/useBookingOfferVisible";
 import { SoftUpdateSheet, UpdateAfterJobBanner } from "@/components/SoftUpdateSheet";
 import { initNativePush } from "@/native/push";
+import { stopAllPushListeners } from "@/lib/pushListenerLifetime";
 import { tryAccept } from "@/lib/bookingActions";
 import { invalidateOffer, markAcceptedByMe, getCurrentAlert } from "@/services/bookingAlertCoordinator";
 import { classifyAcceptResult } from "@/lib/acceptOutcome";
@@ -92,10 +93,13 @@ const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazyPage(() => import("./pages/TermsOfService"));
 const ContactSupport = lazyPage(() => import("./pages/ContactSupport"));
 const CustomerReviews = lazyPage(() => import("./pages/CustomerReviews"));
+// WORKER_REVIEW_ADMIN_IMPORT_BEGIN
+const AdminDiagnosticGate = lazyPage(() => import("./components/AdminDiagnosticGate"));
 const AdminUploadQr = lazyPage(() => import("./pages/AdminUploadQr"));
 const AdminTokenHealth = lazyPage(() => import("./pages/AdminTokenHealth"));
 const AdminPriorityShadow = lazyPage(() => import("./pages/AdminPriorityShadow"));
 const AdminDispatchTelemetry = lazyPage(() => import("./pages/AdminDispatchTelemetry"));
+// WORKER_REVIEW_ADMIN_IMPORT_END
 const AuthDebug = lazyPage(() => import("./pages/AuthDebug"));
 const Earnings = lazyPage(() => import("./pages/Earnings"));
 const DeviceReadiness = lazyPage(() => import("./pages/DeviceReadiness"));
@@ -491,15 +495,17 @@ function AppInner() {
     if (!userId) return;
     if (!Capacitor.isNativePlatform()) return;
     console.log("🔔 Initializing native push");
+    let cancelled = false;
     // Never let a push setup failure become an unhandled rejection.
     Promise.resolve()
-      .then(() => initNativePush(userId))
+      .then(() => { if (!cancelled) return initNativePush(userId); })
       .catch((e) => console.warn("initNativePush failed", e instanceof Error ? e.message : e));
     // Foreground booking-alert routing + push_received ACK.
     // (Previously never initialized, so foreground FCM booking payloads were dropped.)
     import("@/lib/fcm")
-      .then(({ initFCM }) => initFCM())
+      .then(({ initFCM }) => { if (!cancelled) return initFCM(userId); })
       .catch((e) => console.warn("initFCM failed", e));
+    return () => { cancelled = true; stopAllPushListeners(); };
   }, [session?.user?.id]);
 
 
@@ -813,10 +819,12 @@ function AppInner() {
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/contact-support" element={<ProtectedRoute><ContactSupport /></ProtectedRoute>} />
           <Route path="/customer-reviews" element={<ProtectedRoute><CustomerReviews /></ProtectedRoute>} />
-          <Route path="/admin-upload-qr" element={<AdminUploadQr />} />
-          <Route path="/admin-token-health" element={<AdminTokenHealth />} />
-          <Route path="/admin-priority-shadow" element={<AdminPriorityShadow />} />
-          <Route path="/admin-dispatch-telemetry" element={<AdminDispatchTelemetry />} />
+          {/* WORKER_REVIEW_ADMIN_ROUTES_BEGIN */}
+          <Route path="/admin-upload-qr" element={<AdminDiagnosticGate><AdminUploadQr /></AdminDiagnosticGate>} />
+          <Route path="/admin-token-health" element={<AdminDiagnosticGate><AdminTokenHealth /></AdminDiagnosticGate>} />
+          <Route path="/admin-priority-shadow" element={<AdminDiagnosticGate><AdminPriorityShadow /></AdminDiagnosticGate>} />
+          <Route path="/admin-dispatch-telemetry" element={<AdminDiagnosticGate><AdminDispatchTelemetry /></AdminDiagnosticGate>} />
+          {/* WORKER_REVIEW_ADMIN_ROUTES_END */}
           <Route path="/auth-debug" element={<ProtectedRoute><AuthDebug /></ProtectedRoute>} />
           <Route path="/support-diagnostics" element={<ProtectedRoute><AuthDebug /></ProtectedRoute>} />
           <Route path="/device-readiness" element={<ProtectedRoute><DeviceReadiness /></ProtectedRoute>} />

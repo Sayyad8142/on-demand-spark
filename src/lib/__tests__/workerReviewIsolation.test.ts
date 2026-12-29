@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { stripWorkerReviewBootstrap, stripWorkerReviewApp, workerReviewIsolation } from "../../../scripts/worker-review-isolation";
+import { stripWorkerReviewBootstrap, stripWorkerReviewApp, stripWorkerAdminApp, workerReviewIsolation } from "../../../scripts/worker-review-isolation";
 
 describe("Worker production/review build isolation", () => {
   const source = readFileSync("src/main.tsx", "utf8");
@@ -38,5 +38,20 @@ describe("Worker production/review build isolation", () => {
     const transform = workerReviewIsolation("production").transform;
     if (typeof transform !== "function") throw new Error("Expected transform hook");
     expect(transform.call({} as never, "unchanged", "/dev-server/src/pages/Home.tsx")).toBeUndefined();
+  });
+  it('excludes only the four Admin tools, preserving worker recovery and practice', () => {
+    const app = readFileSync('src/App.tsx', 'utf8');
+    const production = stripWorkerAdminApp(app);
+    for (const name of ['AdminUploadQr', 'AdminTokenHealth', 'AdminPriorityShadow', 'AdminDispatchTelemetry']) expect(production).not.toContain(name);
+    for (const name of ['BookingDiagnostics', 'AuthDebug', 'TestBooking', 'VerifyPush', 'DevCacheReset']) expect(production).toContain(name);
+    expect(() => stripWorkerAdminApp(app.replace('WORKER_REVIEW_ADMIN_ROUTES_END', 'BROKEN'))).toThrow();
+  });
+  it('keeps Admin routes only in an isolated diagnostic build and excludes synthetic data', () => {
+    const app = readFileSync('src/App.tsx', 'utf8');
+    const transform = workerReviewIsolation('worker-diagnostics').transform;
+    if (typeof transform !== 'function') throw new Error('Expected transform hook');
+    const result = transform.call({} as never, app, '/dev-server/src/App.tsx') as { code: string };
+    expect(result.code).toContain('<AdminDiagnosticGate><AdminUploadQr');
+    expect(result.code).not.toContain('./pages/SmartPayoutCandidate');
   });
 });
