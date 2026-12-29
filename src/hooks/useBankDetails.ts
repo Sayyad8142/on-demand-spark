@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -8,10 +8,14 @@ import { payoutHoldDisplay } from "@/lib/payoutHoldDisplay";
 
 /** Worker's own bank status from Admin; refreshed whenever a screen using it opens. Display only. */
 export function useBankDetails(accountId: string | null | undefined, watchPending = false) {
+  const client = useQueryClient();
   const query = useQuery<BankDetails | null>({
     queryKey: ["my-bank-details", accountId ?? "none"],
     queryFn: async () => {
-      const [bank, payout] = await Promise.all([readMyBankDetails(), readMyPayoutV2Status()]);
+      const [bank, payout] = await Promise.all([readMyBankDetails(), client.fetchQuery({
+        queryKey: ["payout-v2-status", accountId ?? "none"], queryFn: () => readMyPayoutV2Status(),
+        staleTime: 0, gcTime: 300_000, retry: false,
+      })]);
       return bank ? { ...bank, payoutEligible: payout?.bankEligible === true,
         ...(payoutHoldDisplay(payout?.holdReason).bankCorrection ? { setup: "correction" as const, failureReason: payout?.holdReason ?? null } : {}),
       } : null;

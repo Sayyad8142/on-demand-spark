@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ read: vi.fn(), payout: vi.fn(), remove: vi.fn(), foreground: null as null | ((state: { isActive: boolean }) => void) }));
@@ -8,6 +8,8 @@ vi.mock("@/lib/payoutV2Status", () => ({ readMyPayoutV2Status: h.payout }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock("@capacitor/app", () => ({ App: { addListener: async (_: string, cb: typeof h.foreground) => { h.foreground = cb; return { remove: h.remove }; } } }));
 import { useBankDetails } from "../useBankDetails";
+import { readMyPayoutV2Status } from "@/lib/payoutV2Status";
+import { refreshPayoutReads } from "@/lib/payoutRefresh";
 const none = { status: "none", canEdit: true, failureReason: null, accountHolderName: null, accountNumberMasked: null, ifsc: null, bankName: null };
 function setup(id: string | null = "worker-a", watchPending = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -64,6 +66,33 @@ describe("shared own bank status", () => {
   });
   it("never requests bank details for a signed-out or guest account", () => {
     const hook = setup(null); expect(h.read).not.toHaveBeenCalled(); expect(hook.result.current.bank).toBeNull();
+  });
+  it("shares the concurrent payout read with Bank Account Details and refreshes both after financial events", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    h.payout.mockResolvedValue({ bankEligible: false, holdReason: null });
+    const hook = renderHook(() => {
+      const bank = useBankDetails("worker-a");
+      const payout = useQuery({ queryKey: ["payout-v2-status", "worker-a"], queryFn: () => readMyPayoutV2Status(), staleTime: 30_000, retry: false });
+      return { bank, payout };
+    }, { wrapper });
+    await waitFor(() => expect(hook.result.current.bank.bank?.payoutEligible).toBe(false));
+    expect(h.payout).toHaveBeenCalledOnce();
+    h.payout.mockResolvedValue({ bankEligible: true, holdReason: null });
+    await act(async () => { await refreshPayoutReads(client); });
+    await waitFor(() => expect(hook.result.current.bank.bank?.payoutEligible).toBe(true));
+    expect(hook.result.current.payout.data?.bankEligible).toBe(true);
+    expect(h.payout).toHaveBeenCalledTimes(2);
+    hook.unmount(); client.clear();
+  });
+  it("a bank recheck never treats a recent payout display cache as fresh server evidence", async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(false));
+    h.payout.mockResolvedValue({ bankEligible: true, holdReason: null });
+    await act(async () => { await hook.result.current.refetch(); });
+    expect(h.payout).toHaveBeenCalledTimes(2);
+    expect(hook.client.getQueryData(["payout-v2-status", "worker-a"])).toMatchObject({ bankEligible: true });
+    expect(hook.client.getQueryData(["payout-v2-status", "worker-b"])).toBeUndefined();
   });
 });
 it('does not poll pending bank status on Home but keeps explicit bank-screen polling', async () => {
