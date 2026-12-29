@@ -20,6 +20,8 @@
     "phonePlaceholderAlt": "+91 1234567890",
     "continue": "కొనసాగించు",
     "sendOtp": "OTP పంపండి",
+    "callManager": "మేనేజర్‌కు కాల్ చేయండి",
+    "callManagerHelp": "సహాయం కావాలా? మీ మేనేజర్‌ను సంప్రదించండి.",
     "verifyOtp": "OTP ధృవీకరించండి",
     "otpLabel": "OTP",
     "otpDescription": "పంపిన 6-అంకెల కోడ్ నమోదు చేయండి",

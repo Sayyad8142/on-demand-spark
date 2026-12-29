@@ -20,6 +20,8 @@
     "phonePlaceholderAlt": "+91 1234567890",
     "continue": "Continue",
     "sendOtp": "Send OTP",
+    "callManager": "Call Manager",
+    "callManagerHelp": "Need help? Contact your manager.",
     "verifyOtp": "Verify OTP",
     "otpLabel": "OTP",
     "otpDescription": "Enter the 6-digit code sent to",

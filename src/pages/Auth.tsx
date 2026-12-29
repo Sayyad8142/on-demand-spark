@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Phone, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, PhoneCall, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
 import maidServiceIcon from "@/assets/service-maid.webp";
 import bathroomServiceIcon from "@/assets/service-bathroom.webp";
@@ -511,12 +511,17 @@ export default function Auth() {
       </div>
 
       {/* Call Support Button */}
-      <a href="tel:8008180018" className="mt-1">
-        <Button variant="ghost" className="h-9 rounded-full text-xs text-primary">
-          <Phone className="w-4 h-4 mr-2" />
-          {displayText("Call manager")}
+      <div className="!mt-6 px-[25px] text-center">
+        <Button asChild className="h-12 w-full rounded-[14px] bg-[#16A34A] text-base font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#15803D] active:scale-[0.98] active:bg-[#166534] motion-reduce:transform-none motion-reduce:transition-none">
+          <a href="tel:8008180018" aria-describedby="call-manager-help">
+            <PhoneCall aria-hidden="true" className="h-5 w-5" />
+            {t('auth.callManager')}
+          </a>
         </Button>
-      </a>
+        <p id="call-manager-help" className="mt-2 text-xs leading-relaxed text-gray-500">
+          {t('auth.callManagerHelp')}
+        </p>
+      </div>
 
 
       </div>

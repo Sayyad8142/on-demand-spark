@@ -20,6 +20,8 @@
     "phonePlaceholderAlt": "+91 1234567890",
     "continue": "जारी रखें",
     "sendOtp": "OTP भेजें",
+    "callManager": "मैनेजर को कॉल करें",
+    "callManagerHelp": "मदद चाहिए? अपने मैनेजर से संपर्क करें।",
     "verifyOtp": "OTP सत्यापित करें",
     "otpLabel": "OTP",
     "otpDescription": "भेजे गए 6 अंकों का कोड दर्ज करें",
