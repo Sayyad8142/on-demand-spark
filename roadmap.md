@@ -16,7 +16,7 @@
 - [x] Complete web regressions 3,371/3,371 (292 suites), native 194/194; production/both review builds, scoped lint (0 errors/1 existing warning), live-preview/compiled navigation and isolated startup checks pass; safety review clean.
 - [x] Build unsigned ARM64/ARMv7/universal/AAB outside source; OCR/models/ABI checks and AAB validation pass; rollback originals and physical checklist staged for delivery.
 - [x] Record measured startup payload and controlled duplicate-request reduction; no proven startup/RAM/battery gain. Physical Android acceptance/signing remains pending (no devices attached).
-- [ ] Owner decision required for operational Admin-tool retirement, protected historical-document archival policy and coordinated logout/relogin push-listener lifecycle correction; no such changes made.
+- [x] Phase 3 approved and completed Admin packaging separation and push listener lifecycle correction; protected/uncertain historical packages remain retained.
 
 # Worker App request-load reduction
 - [x] Audit mounted features, native background jobs, cached reads and shared database evidence.
@@ -27,3 +27,11 @@
 
 # Prior release gates (unchanged)
 - [ ] Worker/BulkPe release still waits on Admin installation/bank security, provider eligibility, and physical Android/signing evidence. Production verification remains OFF.
+
+# Phase 3 — final cleanup and notification reliability
+- [x] Archive and remove eight reference-safe historical reports/helpers (38,258 bytes); preserve all financial/security/release/recovery and active-test references. Uncertain broader archive moves require owner approval.
+- [x] Four exclusively Admin tools excluded from production; authenticated diagnostic mode retained; worker recovery/practice unchanged.
+- [x] Account-owned push listener reinitialization, failed/late cleanup and stale asynchronous callbacks covered; 32 focused tests pass.
+- [x] Two 20-sample comparisons per version completed; final quiet-run median/p95 recorded. Prior slowdown not reproduced; booking-ready/Android RAM/battery unmeasured.
+- [x] Final web 3,387/3,387 (294 suites), native 194/194 (27 suites); all four builds, scoped lint, compiled/live-preview checks, AAB/ABI/OCR/sound validation pass; isolated unsigned candidates/rollback/checklist prepared.
+- [ ] Owner must add platform-managed ignore entries; physical Android and production release remain pending.
