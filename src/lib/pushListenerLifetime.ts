@@ -10,7 +10,10 @@ export function createPushListenerLifetime() {
   let flight: Promise<void> | undefined;
   let isCurrent = () => false;
   let handles: Handle[] = [];
-  const remove = (handle?: Handle) => { if (handle) void Promise.resolve(handle.remove()).catch(() => {}); };
+  const remove = (handle?: Handle) => {
+    try { if (handle) void Promise.resolve(handle.remove()).catch(() => {}); }
+    catch { /* Native cleanup must never prevent account invalidation. */ }
+  };
   const stop = () => {
     epoch += 1;
     owner = undefined;

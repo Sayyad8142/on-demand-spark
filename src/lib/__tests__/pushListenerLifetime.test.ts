@@ -28,4 +28,14 @@ describe('owned push listener lifetime', () => {
     const setup = vi.fn(async () => {});
     await life.start('a', setup); expect(setup).toHaveBeenCalledTimes(1); life.stop();
   });
+  it('invalidates all owned callbacks even when native removal throws', async () => {
+    const life = createPushListenerLifetime();
+    let current!: () => boolean;
+    await life.start('a', async (valid, add) => {
+      current = valid;
+      await add(Promise.resolve({ remove: () => { throw new Error('native unavailable'); } }));
+    });
+    expect(() => life.stop()).not.toThrow();
+    expect(current()).toBe(false);
+  });
 });
