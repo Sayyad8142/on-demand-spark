@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 // CRITICAL: Initialize storage cache BEFORE importing anything that uses Supabase
 // This ensures the session is loaded into memory before Supabase client is created
 const bootstrap = async () => {
+  // WORKER_REVIEW_BOOTSTRAP_BEGIN — stripped before production dependency discovery.
   // Offline review boots no auth, Firebase, telemetry or production financial transport.
   const isolatedSignupReview = !Capacitor.isNativePlatform() && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.startsWith('id-preview--')) && new URLSearchParams(location.search).get('bank-signup-review') === '1';
   if (import.meta.env.MODE === 'bank-verification-review' || isolatedSignupReview) {
@@ -25,6 +26,7 @@ const bootstrap = async () => {
     if (root) createRoot(root).render(<QueryClientProvider client={new QueryClient()}><Candidate /></QueryClientProvider>);
     return;
   }
+  // WORKER_REVIEW_BOOTSTRAP_END
   console.log('🚀 Bootstrap starting...');
   console.log('📱 Platform:', Capacitor.getPlatform());
   console.log('📱 Is Native:', Capacitor.isNativePlatform());
