@@ -15,30 +15,28 @@ const fields = { holder: "Asha Rao", account: "123456789012", ifsc: "HDFC0001234
 beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.lookup.mockResolvedValue(null); h.scan.mockResolvedValue(fields); });
 afterEach(cleanup);
 async function open() {
-  const view=render(<QueryClientProvider client={new QueryClient()}><SignupBankOnboarding accountId={REVIEW_ACCOUNT} applicant={{fullName:'Asha Rao',services:['maid'],community:'phf'}} onboardingApi={makeOnboardingReviewTransport()} verificationApi={makeBankReviewTransport('disabled',[],true)} onCompleted={vi.fn()}/></QueryClientProvider>);
+  const view=render(<QueryClientProvider client={new QueryClient()}><SignupBankOnboarding accountId={REVIEW_ACCOUNT} applicant={{fullName:'Asha Rao',services:['maid'],community:'phf'}} onboardingApi={makeOnboardingReviewTransport()} verificationApi={makeBankReviewTransport('disabled',[],true)} readBankPolicy={async()=>({bankRequired:false})} onCompleted={vi.fn()}/></QueryClientProvider>);
   const input = (id:string)=>{const element=view.container.querySelector<HTMLInputElement>(`#${id}`);if(!element)throw new Error(id);return element;};
-  fireEvent.click(await screen.findByRole('button',{name:/^Add Bank Account/}));
+  fireEvent.click(await screen.findByRole('button',{name:/^Enter Bank Details Manually/}));
   return input;
 }
 describe("new-worker passbook review", () => {
   it("combined signup opens scanner and manual fields without UPI ID", async () => {
     const input = await open();
     fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Add Bank Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Enter Bank Details Manually/ }));
     expect(input("bank-holder")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take Photo" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("UPI signup opens a guarded screen without bankless progression", async () => {
+  it("offers optional scan, manual and Skip without verification requests", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Choose another bank option" }));
-    fireEvent.click(screen.getByRole("button", { name: "Verify Now" }));
-    await screen.findByText('UPI bank verification is temporarily unavailable. Please add your bank account manually.');
-    expect(screen.queryByRole('button',{name:'Verify with ₹1'})).not.toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: /^Account Number$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Send OTP" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', {name:'Choose another bank option'}));
+    expect(screen.getByRole('button',{name:/^Scan Bank Passbook/})).toBeEnabled();
+    expect(screen.getByRole('button',{name:/^Enter Bank Details Manually/})).toBeEnabled();
+    expect(await screen.findByRole('button',{name:'Skip for Now'})).toBeEnabled();
+    expect(screen.queryByRole('button',{name:'Verify Now'})).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
   it("refreshes automatic branch metadata after an IFSC correction in registration", async () => {
@@ -127,9 +125,9 @@ describe("new-worker passbook review", () => {
     expect(input("bank-confirm")).toHaveValue("");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("cannot proceed with missing bank details and has no UPI ID", async () => {
+  it("cannot submit incomplete bank fields while Skip remains available", async () => {
     await open();
-    expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Skip for Now" })).toBeEnabled();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     expect(h.otp).not.toHaveBeenCalled();

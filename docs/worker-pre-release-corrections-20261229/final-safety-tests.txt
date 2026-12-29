@@ -1,0 +1,42 @@
+$ vitest run "--maxWorkers=2" src/lib/__tests__/profilePhoto.test.ts src/lib/__tests__/bulkpeWorker.test.ts src/lib/__tests__/bulkpeWorkerTransport.test.ts src/components/bank/BulkpeWorkerVerification.test.tsx src/lib/__tests__/bankSelfService.test.ts src/hooks/__tests__/registrationDestination.test.ts src/components/bank/RegistrationResume.test.tsx src/lib/__tests__/androidLauncherIntegration.test.ts
+
+ RUN  v3.2.7 /dev-server
+
+stdout | src/components/bank/BulkpeWorkerVerification.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | src/components/bank/RegistrationResume.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/components/bank/RegistrationResume.test.tsx (1 test) 170ms
+ ✓ src/components/bank/BulkpeWorkerVerification.test.tsx (16 tests) 488ms
+stdout | src/lib/__tests__/bankSelfService.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/bankSelfService.test.ts (34 tests) 65ms
+stdout | src/lib/__tests__/bulkpeWorker.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/bulkpeWorker.test.ts (26 tests) 16ms
+stdout | src/lib/__tests__/profilePhoto.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/profilePhoto.test.ts (7 tests) 10ms
+stdout | src/hooks/__tests__/registrationDestination.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/hooks/__tests__/registrationDestination.test.ts (11 tests) 10ms
+stdout | src/lib/__tests__/bulkpeWorkerTransport.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/bulkpeWorkerTransport.test.ts (6 tests) 6ms
+stdout | src/lib/__tests__/androidLauncherIntegration.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/androidLauncherIntegration.test.ts (2 tests) 3ms
+
+ Test Files  8 passed (8)
+      Tests  103 passed (103)
+   Start at  10:49:29
+   Duration  3.30s (transform 332ms, setup 1.34s, collect 591ms, tests 767ms, environment 1.83s, prepare 394ms)
+

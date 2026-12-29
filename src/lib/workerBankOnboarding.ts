@@ -1,6 +1,8 @@
+import {boundedRead} from './requestTimeout';
 import { supabase } from '@/integrations/supabase/client';
 import { validateRequiredSignupBank, type BankInput } from './bankValidation';
 import { boundedBankRead, isVerificationId } from './bankVerification';
+import {revalidateSignInEligibility} from './loginEligibility';
 import {readRegistrationBankPolicy,samePayoutSession} from './upiOnboarding';
 
 /** Admin 76f90eb1: authenticated drafts and server-owned encrypted manual candidates. */
@@ -24,7 +26,7 @@ export function makeOnboardingTransport(accountId: string): OnboardingTransport 
  return { async invoke(body) {
   const start = await supabase.auth.getSession();
   if (start.data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
-  const result = await supabase.functions.invoke('worker-bank-onboarding',{body,headers:{Authorization:`Bearer ${start.data.session.access_token}`}});
+  const result = await boundedRead(signal=>supabase.functions.invoke('worker-bank-onboarding',{body,signal,headers:{Authorization:`Bearer ${start.data.session.access_token}`}}));
   if ((await supabase.auth.getSession()).data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
   if (result.error) {
    const response = result.error.context;
@@ -90,4 +92,18 @@ export class ManualBankOnboarding {
 }
 export function completeVerifiedBank(bank: import('./bankVerification').VerificationSession | null): boolean {
  return !!bank && !bank.sandbox && !bank.notRegistrable && bank.provider!=='cashfree_secure_id_sandbox' && ['confirmed','applied'].includes(bank.state) && !!bank.holder?.trim() && !!bank.bank?.trim() && /^XXXX\d{4}$/.test(bank.masked??'') && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc??'');
+}
+
+/** Safe explicit re-entry after process death. Existing server drafts stay authoritative; ordinary
+ * bank-optional registration is recoverable only with a same-session not_registered verdict. */
+export async function recoverRegistrationApplicant(accountId:string,details:ApplicantDetails,api:OnboardingTransport,
+ checks={same:()=>samePayoutSession(accountId),policy:readRegistrationBankPolicy,eligibility:revalidateSignInEligibility}):Promise<boolean>{
+ if(!await checks.same())return false;
+ let result:OnboardingReply;
+ try{result=parseOnboardingReply(await boundedRead(()=>api.invoke({action:'prepare',full_name:details.fullName})));}
+ catch{result={state:null,workerId:null,error:'onboarding_unavailable'};}
+ if(result.error && !['onboarding_unavailable','onboarding_disabled'].includes(result.error))return false;
+ if(result.error){const policy=await checks.policy();if(!policy||policy.bankRequired||await checks.eligibility()!=='not_registered')return false;}
+ if(!await checks.same())return false;
+ saveApplicant(accountId,details);return true;
 }

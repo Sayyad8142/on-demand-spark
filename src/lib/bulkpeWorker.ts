@@ -40,13 +40,18 @@ export function parseBulkpeView(raw:unknown):BulkpeView|null{
 export function bulkpePaymentLink(v:BulkpeView|null,now=Date.now()):string|null{
  return v?.enabled&&v.state==='awaiting_payment'&&v.authorization_ends_at&&Date.parse(v.authorization_ends_at)>now&&v.payment_link&&validBulkpeLink(v.payment_link)?v.payment_link:null;
 }
-/** Only a server request ID is retained, never a link or bank value; not financial eligibility. */
+/** One server request-ID hint per account survives process closure. Never bank/link/token data or financial eligibility. */
 export function bulkpeWasOpened(accountId:string,requestId:string):boolean{
- try{return sessionStorage.getItem(`bulkpe-opened:${accountId}`)===requestId;}catch{return true;}
+ try{return sessionStorage.getItem(`bulkpe-opened:${accountId}`)===requestId||localStorage.getItem(`bulkpe-opened:${accountId}`)===requestId;}catch{return true;}
 }
 export function claimBulkpeLaunch(accountId:string,requestId:string):boolean{
  if(!accountId||!requestId||bulkpeWasOpened(accountId,requestId))return false;
- try{sessionStorage.setItem(`bulkpe-opened:${accountId}`,requestId);return true;}catch{return false;}
+ try{localStorage.setItem(`bulkpe-opened:${accountId}`,requestId);sessionStorage.setItem(`bulkpe-opened:${accountId}`,requestId);return true;}catch{return false;}
+}
+/** Release only the same request's marker after a proven NOT-opened result, never after uncertainty. */
+export function releaseBulkpeLaunch(accountId:string,requestId:string,outcome:'opened'|'not_opened'|'unknown') {
+ if(outcome!=='not_opened')return;
+ try{if(sessionStorage.getItem(`bulkpe-opened:${accountId}`)===requestId)sessionStorage.removeItem(`bulkpe-opened:${accountId}`);if(localStorage.getItem(`bulkpe-opened:${accountId}`)===requestId)localStorage.removeItem(`bulkpe-opened:${accountId}`);}catch{/* Remain locked if storage fails. */}
 }
 export type BulkpeAction={action:'current'}|{action:'create';consent:true;consent_version:typeof BULKPE_CONSENT_VERSION;confirmation:typeof BULKPE_CONFIRMATION}|{action:'confirm';request_id:string;confirm_bank:true};
 export type BulkpeApi=(body:BulkpeAction)=>Promise<unknown>;

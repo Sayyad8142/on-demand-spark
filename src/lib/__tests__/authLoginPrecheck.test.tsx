@@ -208,6 +208,7 @@ describe("sign-in validates account before OTP", () => {
     expect(h.otp).not.toHaveBeenCalled();
   });
 
+  it("former reviewer phone follows normal eligibility/OTP and never password login",async()=>{const page=view();await submitPhone(page.container,'9999999999');await waitFor(()=>expect(h.otp).toHaveBeenCalledOnce());expect(h.password).not.toHaveBeenCalled();expect(h.rpc).toHaveBeenCalledWith('check_worker_login_eligibility',{p_phone:'+919999999999'});});
   it("an existing authenticated session still redirects without either request", async () => {
     h.user = { id: "existing-user" };
     view();

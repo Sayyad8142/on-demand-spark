@@ -1,0 +1,158 @@
+$ vitest run "--maxWorkers=2" src/lib/__tests__/bankSelfService.test.ts src/lib/__tests__/signupPassbook.test.tsx src/lib/__tests__/passbookConfidence.test.ts src/lib/__tests__/profilePhoto.test.ts src/hooks/__tests__/registrationDestination.test.ts src/components/bank/RegistrationResume.test.tsx src/components/bank/BulkpeWorkerVerification.test.tsx "src/test/phase1ResumeGate.test.tsx" src/hooks/__tests__/registrationSessionCleanup.test.tsx src/lib/__tests__/authLoginPrecheck.test.tsx
+
+ RUN  v3.2.7 /dev-server
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | src/lib/__tests__/bankSelfService.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/bankSelfService.test.ts (33 tests) 65ms
+stdout | src/lib/__tests__/authLoginPrecheck.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > keeps review-highlighted copied confirmation and shows mismatch after account changes
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > preserves confirmation typed during recognition in registration
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > fills both account fields locally and continues after review
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'gallery'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > preserves manual entries and prevents leaving the bank step during OCR
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stderr | src/lib/__tests__/authLoginPrecheck.test.tsx > sign-in validates account before OTP > checks first, then sends once and opens the existing OTP screen
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > preserves confirmation and disables continuation after the scanned account is edited
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mtrue[39m,
+  code: [32m'applied'[39m
+}
+
+stdout | src/lib/__tests__/signupPassbook.test.tsx > new-worker passbook review > keeps an account manually typed during recognition
+[PassbookScanForm] {
+  revision: [33m2[39m,
+  source: [32m'camera'[39m,
+  populated: {
+    holder: [33mtrue[39m,
+    account: [33mtrue[39m,
+    ifsc: [33mtrue[39m,
+    bankName: [33mtrue[39m,
+    branch: [33mfalse[39m
+  },
+  confirmation: [33mfalse[39m,
+  code: [32m'applied'[39m
+}
+
+ ✓ src/lib/__tests__/signupPassbook.test.tsx (10 tests) 798ms
+stdout | src/components/bank/BulkpeWorkerVerification.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | src/lib/__tests__/authLoginPrecheck.test.tsx > sign-in validates account before OTP > an existing authenticated session still redirects without either request
+👤 User already logged in or in guest mode, redirecting to home
+
+ ✓ src/lib/__tests__/authLoginPrecheck.test.tsx (15 tests) 861ms
+ ✓ src/components/bank/BulkpeWorkerVerification.test.tsx (15 tests) 410ms
+stdout | src/hooks/__tests__/registrationSessionCleanup.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | src/hooks/__tests__/registrationSessionCleanup.test.tsx > registration-only missing-worker cleanup > server-confirmed new applicant can finish onboarding without a worker row
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/hooks/__tests__/registrationSessionCleanup.test.tsx (4 tests) 224ms
+stdout | src/components/bank/RegistrationResume.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/components/bank/RegistrationResume.test.tsx (1 test) 148ms
+stdout | src/test/phase1ResumeGate.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | src/test/phase1ResumeGate.test.tsx > Phase 1 actual App resume gates > server-confirmed applicant resumes / without local metadata with staging OFF
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stdout | src/test/phase1ResumeGate.test.tsx > Phase 1 actual App resume gates > registered or other account at /auth is not redirected into bank setup
+[AUTH_ROUTE_REDIRECT] /auth → /home (already authenticated)
+
+ ✓ src/test/phase1ResumeGate.test.tsx (4 tests) 39ms
+stdout | src/lib/__tests__/passbookConfidence.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/passbookConfidence.test.ts (17 tests) 14ms
+stdout | src/lib/__tests__/profilePhoto.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/lib/__tests__/profilePhoto.test.ts (6 tests) 9ms
+stdout | src/hooks/__tests__/registrationDestination.test.ts
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ src/hooks/__tests__/registrationDestination.test.ts (6 tests) 5ms
+
+ Test Files  10 passed (10)
+      Tests  111 passed (111)
+   Start at  10:35:44
+   Duration  4.82s (transform 424ms, setup 1.48s, collect 1.27s, tests 2.57s, environment 2.18s, prepare 542ms)
+

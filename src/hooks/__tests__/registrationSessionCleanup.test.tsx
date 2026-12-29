@@ -19,6 +19,7 @@ beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();h.read.mockResolvedVal
 afterEach(cleanup);
 describe('registration-only missing-worker cleanup',()=>{
  it('server-confirmed new applicant can finish onboarding without a worker row',async()=>{saveApplicant(actor,{fullName:'Worker',services:['maid'],community:'synthetic'});show('/bank-onboarding');await waitFor(()=>expect(h.eligibility).toHaveBeenCalled());expect(h.signOut).not.toHaveBeenCalled();});
+ it('lost local metadata does not sign out a server-confirmed new applicant',async()=>{show('/bank-onboarding');await waitFor(()=>expect(h.eligibility).toHaveBeenCalled());expect(h.signOut).not.toHaveBeenCalled();});
  it('same metadata cannot suppress deleted-worker logout on Home',async()=>{saveApplicant(actor,{fullName:'Worker',services:['maid'],community:'synthetic'});show('/home');await waitFor(()=>expect(h.signOut).toHaveBeenCalledTimes(1));expect(h.eligibility).not.toHaveBeenCalled();});
  it('missing applicant or server-confirmed existing account still logs out after two successful absent reads',async()=>{h.eligibility.mockResolvedValue('eligible');saveApplicant(actor,{fullName:'Worker',services:['maid'],community:'synthetic'});show('/bank-onboarding');await waitFor(()=>expect(h.signOut).toHaveBeenCalledTimes(1));});
 });

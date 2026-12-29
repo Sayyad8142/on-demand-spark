@@ -33,6 +33,7 @@ import { bankSetupFor } from '@/lib/bankSelfService';
 import { BankStatusBadge } from '@/components/bank/BankStatusBadge';
 import { readMyAccountDeletionStatus, requestMyAccountDeletion, type AccountDeletionStatus } from '@/lib/accountDeletion';
 import { errorMessage } from '@/lib/errorMessage';
+import {replaceOwnProfilePhoto} from '@/lib/profilePhoto';
 
 const SERVICES = [{
   value: "maid",
@@ -242,38 +243,9 @@ export default function Profile() {
         }
       }
 
-      // Delete old photo (non-blocking — failure here must not block new upload)
-      if (photoUrl) {
-        try {
-          const oldPath = photoUrl.split('/').pop();
-          if (oldPath) {
-            await supabase.storage.from('worker-photos').remove([`${authUser.id}/${oldPath}`]);
-          }
-        } catch (delErr) {
-          console.warn('Old photo delete failed (non-blocking):', delErr);
-        }
-      }
-
-      // Upload new photo
-      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${authUser.id}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('worker-photos')
-        .upload(filePath, uploadFile, { cacheControl: '3600', upsert: false });
-      if (uploadError) throw uploadError;
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage.from('worker-photos').getPublicUrl(filePath);
-
-      // Update worker profile
-      const workerId = worker?.id || user.id;
-      const { error: updateError } = await supabase
-        .from('workers')
-        .update({ photo_url: publicUrl })
-        .eq('id', workerId);
-      if (updateError) throw updateError;
+      // Never delete the previous photo before an authoritative own-row replacement.
+      if (authUser.id !== user.id || !realWorker?.id || isGuestMode) throw new Error('Not authenticated');
+      const publicUrl = await replaceOwnProfilePhoto(user.id, realWorker.id, uploadFile, file.name.split('.').pop()?.toLowerCase() || 'jpg', photoUrl);
 
       // Optimistic UI update
       setPhotoUrl(publicUrl);
@@ -281,10 +253,10 @@ export default function Profile() {
 
       toast({ title: displayText("✅ Photo updated"), description: displayText("Your profile photo has been saved") });
     } catch (error: unknown) {
-      console.error('Photo upload error:', error);
+      // Do not log storage errors or private profile URLs.
       toast({
         title: displayText("Upload failed"),
-        description: errorMessage(error, "Could not upload photo. Please try again."),
+        description: displayText("Could not upload photo. Please try again."),
         variant: "destructive"
       });
     } finally {

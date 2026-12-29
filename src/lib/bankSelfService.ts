@@ -1,4 +1,6 @@
 import { duringCriticalOperation } from "@/lib/criticalOperations";
+import {boundedRead} from '@/lib/requestTimeout';
+import {getSupabaseUrl,getSupabaseAnonKey} from '@/config/env';
 import { supabase } from "@/integrations/supabase/client";
 import type { BankInput } from "@/lib/bankOnboarding";
 
@@ -164,27 +166,52 @@ export const SUBMIT_BANK_ERRORS: Record<SubmitBankError, string> = {
   unknown: "Could not save bank details. Please try again.",
 };
 
-let inFlight: Promise<SubmitBankOutcome> | null = null;
-
-/** Single-flight: a double tap never sends two submissions. */
-export function submitMyBankDetails(bank: BankInput & { bankName: string }, call: LooseRpc = supabase.rpc.bind(supabase) as unknown as LooseRpc): Promise<SubmitBankOutcome> {
-  if (inFlight) return inFlight;
-  inFlight = duringCriticalOperation(async () => {
-    try {
-      const current=await readMyBankDetails(call);
-      if(!canSubmitBank(current))return {ok:false as const,error:'unavailable' as const};
-      const { data, error } = await call("submit_my_bank_details", {
-        p_account_holder_name: bank.holder.trim(),
-        p_account_number: bank.account.trim(),
-        p_account_number_confirm: bank.confirmation.trim(),
-        p_ifsc: bank.ifsc.trim().toUpperCase(),
-        p_bank_name: bank.bankName.trim(),
-      });
-      return parseSubmitBankResponse(data, error);
-    } catch { return { ok: false as const, error: "unknown" as const }; }
-    finally { inFlight = null; }
-  });
-  return inFlight;
+// Locks contain no bank values and are isolated by initiating login, never shared across accounts.
+const submissions = new Map<string, Promise<SubmitBankOutcome>>();
+/** Pin the caller JWT: a token refresh or account switch cannot submit A's fields as B. */
+function pinnedBankRpc(token: string): LooseRpc {
+  return async (name, args) => {
+    const response = await boundedRead(signal=>fetch(`${getSupabaseUrl()}/rest/v1/rpc/${name}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: getSupabaseAnonKey(), Authorization: `Bearer ${token}` },
+      body: JSON.stringify(args ?? {}), signal,
+    }),undefined,12000);
+    if (!response.ok) {
+      // Keep only allowlisted reason codes; never display/log raw provider or bank errors.
+      let reason: string | undefined;
+      try { const raw = await response.json(); if (typeof raw?.message === 'string') reason = KNOWN.find(code=>raw.message.includes(code)); } catch { /* sanitized */ }
+      return { data: null, error: { message: reason, code: response.status === 401 ? '28000' : 'unavailable' } };
+    }
+    return { data: await response.json(), error: null };
+  };
+}
+/** accountId is supplied by the mounted form; injected RPCs are isolated test adapters only. */
+export async function submitMyBankDetails(bank: BankInput & { bankName: string }, call?: LooseRpc, accountId?: string): Promise<SubmitBankOutcome> {
+  const denied = { ok: false as const, error: 'not_signed_in' as const };
+  try {
+    const start = await supabase.auth.getSession();
+    const session = start.data.session;
+    const actor = accountId ?? session?.user.id;
+    if (start.error || !actor || !session?.access_token || session.user.id !== actor) return denied;
+    const existing = submissions.get(actor);
+    if (existing) return existing;
+    const rpc = call ?? pinnedBankRpc(session.access_token);
+    const same = async () => { const next = await supabase.auth.getSession(); return !next.error && next.data.session?.user.id === actor; };
+    // Copy the initiating input before any further asynchronous boundary.
+    const args = { p_account_holder_name: bank.holder.trim(), p_account_number: bank.account.trim(), p_account_number_confirm: bank.confirmation.trim(), p_ifsc: bank.ifsc.trim().toUpperCase(), p_bank_name: bank.bankName.trim() };
+    const pending = duringCriticalOperation(async (): Promise<SubmitBankOutcome> => {
+      try {
+        if (!await same()) return denied;
+        const current = await readMyBankDetails(rpc);
+        if (!await same()) return denied;
+        if (!canSubmitBank(current)) return { ok: false, error: 'unavailable' };
+        const { data, error } = await rpc('submit_my_bank_details', args);
+        if (!await same()) return denied;
+        return parseSubmitBankResponse(data, error);
+      } catch { return { ok: false, error: 'unavailable' }; }
+    });
+    submissions.set(actor, pending);
+    try { return await pending; } finally { if (submissions.get(actor) === pending) submissions.delete(actor); }
+  } catch { return denied; }
 }
 
 export type SharedRequestOutcome = "requested" | "already_requested" | "not_available" | "not_eligible" | "unavailable" | "unknown";

@@ -34,11 +34,11 @@ describe("availability request", () => {
     const r = buildAvailabilityRequest(false, "toggle_tap");
     expect(r.is_available).toBe(false);
     expect(r.action_source).toBe("toggle_tap");
-    expect(r.app_version).toBe("10.0.16");
-    expect(r.app_version_code).toBe(116);
+    expect(r.app_version).toBe("10.0.20");
+    expect(r.app_version_code).toBe(120);
   });
   it("refuses unknown sources", () => {
-    expect(() => buildAvailabilityRequest(false, "app_resume" as any)).toThrow();
+    expect(() => buildAvailabilityRequest(false, "app_resume" as never)).toThrow();
   });
   it("carries no actor identity", () => {
     const r = buildAvailabilityRequest(true, "toggle_tap") as Record<string, unknown>;

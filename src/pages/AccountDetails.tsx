@@ -9,7 +9,7 @@ import {useBankDetails} from '@/hooks/useBankDetails';
 import {BankDetailsForm} from '@/components/bank/BankDetailsForm';
 import {BankSetupOptions} from '@/components/bank/BankSetupOptions';
 import {BulkpeWorkerVerification} from '@/components/bank/BulkpeWorkerVerification';
-import {canSubmitBank,failureReasonText,type BankDetails} from '@/lib/bankSelfService';
+import {submitMyBankDetails,canSubmitBank,failureReasonText,type BankDetails} from '@/lib/bankSelfService';
 import {readMyPayoutV2Status} from '@/lib/payoutV2Status';
 import {refreshPayoutReads} from '@/lib/payoutRefresh';
 import {displayText,useWorkerLanguage} from '@/i18n/display';
@@ -30,7 +30,7 @@ export default function AccountDetails(){
  <main className="mx-auto max-w-md space-y-4 px-4 py-4">
   {user?.id&&<BulkpeWorkerVerification key={user.id} accountId={user.id} onChanged={()=>void refetch()}/>}
   {loading?<p role="status">{displayText('Checking...')}</p>:!bank?<section className="space-y-3"><p role="status">{displayText('We could not check your bank status. Please try again.')}</p><Button variant="outline" className="h-12 w-full" onClick={()=>void refetch()}>{displayText('Try again')}</Button></section>:<>
-   {showForm?<BankDetailsForm key={user?.id} initialBank={bank.status==='none'?undefined:bank} onCancel={editing?()=>setEditing(false):undefined} onSubmitted={next=>void saved(next)} onBankChanged={next=>{cache.setQueryData(['my-bank-details',user?.id??'none'],next);void refetch();}}/>:<>
+   {showForm?<BankDetailsForm key={user?.id} submitBank={input=>submitMyBankDetails(input,undefined,user?.id)} initialBank={bank.status==='none'?undefined:bank} onCancel={editing?()=>setEditing(false):undefined} onSubmitted={next=>void saved(next)} onBankChanged={next=>{cache.setQueryData(['my-bank-details',user?.id??'none'],next);void refetch();}}/>:<>
     <section className="space-y-3 rounded-xl border bg-card p-4" data-testid="bank-status"><h2 className="font-semibold">{displayText(label)}</h2>{bank.accountHolderName&&<p>{bank.accountHolderName}</p>}{bank.bankName&&<p>{bank.bankName}</p>}{bank.accountNumberMasked&&<p className="font-medium tracking-wider" data-testid="bank-masked">•••• {bank.accountNumberMasked.slice(-4)}</p>}{bank.ifsc&&<p>{bank.ifsc}</p>}
      {label==='Invalid Details'&&<p role="alert" className="text-sm text-destructive">{displayText(failureReasonText(bank.failureReason))}</p>}
      <p className="text-sm text-muted-foreground">{displayText('Submitting bank details does not verify account ownership or start a payout.')}</p>
@@ -41,7 +41,7 @@ export default function AccountDetails(){
    </>}
    <Button variant="ghost" className="h-12 w-full" onClick={()=>void Promise.all([refetch(),refreshPayoutReads(cache)])}><RefreshCw className="mr-2 h-4 w-4"/>{displayText('Refresh bank status')}</Button>
   </>}
-  {params.get('setup')==='required'&&<Button variant="outline" className="h-12 w-full" onClick={()=>navigate('/availability?from=signup',{replace:true})}>{displayText('Skip for Now')}</Button>}
+  {['required','optional'].includes(params.get('setup')??'')&&<Button variant="outline" className="h-12 w-full" onClick={()=>navigate('/availability?from=signup',{replace:true})}>{displayText(params.get('setup')==='required'?'Skip for Now':'Continue')}</Button>}
   {v2?.finalPolicy&&!showForm&&<CashfreeNeftPolicyCard policy={v2.finalPolicy} onAddBank={open}/>}
  </main></div>;
 }

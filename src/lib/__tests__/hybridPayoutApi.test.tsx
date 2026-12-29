@@ -119,11 +119,12 @@ describe("hybrid payout adapter", () => {
     expect([clampLimit(500), clampLimit(0), clampLimit(undefined)]).toEqual([50, 1, 20]);
   });
 
-  it("old-app compatibility: existing screens still read worker_payouts and import no adapter", () => {
+  it("existing booking/profile screens stay independent; Earnings uses read-only programme and history", () => {
     for (const f of ["Profile.tsx", "Bookings.tsx", "CompleteBooking.tsx"]) {
       expect(fs.readFileSync(path.join(__dirname, "../../pages", f), "utf8")).not.toMatch(/hybridPayoutApi|HybridPayoutSection/);
     }
-    expect(fs.readFileSync(path.join(__dirname, "../../pages/Earnings.tsx"), "utf8")).toMatch(/HYBRID_PAYOUT_UI_ENABLED && workerId && <HybridPayoutSection/);
+    const earnings=fs.readFileSync(path.join(__dirname,"../../pages/Earnings.tsx"),"utf8");
+    expect(earnings).toContain("<PayoutProgrammeSummary");expect(earnings).toContain("<PayoutHistorySection");expect(earnings).not.toMatch(/initiate|create-cashfree-beneficiary/);
   });
 });
 

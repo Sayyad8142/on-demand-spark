@@ -59,7 +59,7 @@ import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { lazyPage } from "@/lib/lazyPage";
 import Auth from "./pages/Auth";
 import BankOnboarding from './pages/BankOnboarding';
-import {readApplicant} from '@/lib/workerBankOnboarding';
+import {useRegistrationDestination} from '@/hooks/useRegistrationDestination';
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 import ForceUpdateScreen from "./pages/ForceUpdateScreen";
@@ -155,13 +155,16 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
  *  Login screen never flashes when a valid session is being re-hydrated. */
 function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   const { user, session, loading } = useAuth();
+  const destination=useRegistrationDestination(loading?'':user?.id??session?.user.id??'');
   const isGuestMode = typeof window !== 'undefined' && localStorage.getItem('guest_mode') === 'true';
   if (loading) {
     console.log('[AUTH_ROUTE_REDIRECT] /auth waiting on auth init');
     return <StartupSplash label="Restoring session..." />;
   }
   if (user || session || isGuestMode) {
-    if (readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
+    if(!isGuestMode && destination.isPending)return <StartupSplash label="Checking..."/>;
+    if(!isGuestMode && destination.isError)return <div className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void destination.refetch()}>{displayText('Try again')}</button></div>;
+    if(destination.data==='/bank-onboarding')return <Navigate to="/bank-onboarding" replace/>;
     console.log('[AUTH_ROUTE_REDIRECT] /auth → /home (already authenticated)');
     return <Navigate to="/home" replace />;
   }
@@ -171,13 +174,16 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
 /** Root "/" — decide based on auth state, never redirect to /auth blindly. */
 function RootRedirect() {
   const { user, session, loading } = useAuth();
+  const destination=useRegistrationDestination(loading?'':user?.id??session?.user.id??'');
   const isGuestMode = typeof window !== 'undefined' && localStorage.getItem('guest_mode') === 'true';
   if (loading) {
     console.log('[AUTH_ROUTE_REDIRECT] / waiting on auth init');
     return <StartupSplash label="Starting..." />;
   }
   if (user || session || isGuestMode) {
-    if (readApplicant(user?.id??session?.user.id??'')) return <Navigate to="/bank-onboarding" replace />;
+    if(!isGuestMode && destination.isPending)return <StartupSplash label="Checking..."/>;
+    if(!isGuestMode && destination.isError)return <div className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void destination.refetch()}>{displayText('Try again')}</button></div>;
+    if(destination.data==='/bank-onboarding')return <Navigate to="/bank-onboarding" replace/>;
     return <Navigate to="/home" replace />;
   }
   return <Navigate to="/auth" replace />;

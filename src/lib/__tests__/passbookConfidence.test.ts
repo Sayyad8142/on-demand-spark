@@ -68,11 +68,11 @@ describe("scan field evidence", () => {
   it("ignores a directory response for a different IFSC", () => {
     expect(applyIfscDirectory(fields, { ifsc: "HDFC0004321", bank: "Other", branch: "Other" })).toEqual(fields);
   });
-  it("sends only the public IFSC without credentials or referrer", async () => {
-    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ IFSC: fields.ifsc, BANK: fields.bankName, BRANCH: fields.branch }) });
-    vi.stubGlobal("fetch", fetcher);
-    expect(await lookupIfsc(fields.ifsc)).toMatchObject({ ifsc: fields.ifsc, bank: fields.bankName });
-    expect(fetcher).toHaveBeenCalledWith(`https://ifsc.razorpay.com/${fields.ifsc}`, expect.objectContaining({ credentials: "omit", referrerPolicy: "no-referrer" }));
+  it("provider-independent fallback never calls the old Razorpay directory", async () => {
+    const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
+    expect(await lookupIfsc(fields.ifsc)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(applyIfscDirectory(fields,null)).toEqual(fields);
   });
   it("invalid IFSC never causes a directory request", async () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);

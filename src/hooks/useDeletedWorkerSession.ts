@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmedMissingWorker } from "@/lib/accountDataCleanup";
 import {useLocation} from 'react-router-dom';
-import {readApplicant} from '@/lib/workerBankOnboarding';
 import {revalidateSignInEligibility} from '@/lib/loginEligibility';
 
 /** Missing own worker on two successful reads, never a network/RLS error. */
@@ -34,7 +33,7 @@ export function useDeletedWorkerSession() {
         if (cancelled || data.session?.user.id !== accountId) return;
         // A verified new applicant legitimately has no worker row yet.
         // Local resume metadata alone cannot suppress deleted-account cleanup.
-        if(pathname==='/bank-onboarding' && readApplicant(accountId) && await revalidateSignInEligibility()==='not_registered') return;
+        if(pathname==='/bank-onboarding' && await revalidateSignInEligibility()==='not_registered') return;
         if(cancelled || (await supabase.auth.getSession()).data.session?.user.id!==accountId)return;
         await signOut();
         queryClient.clear();

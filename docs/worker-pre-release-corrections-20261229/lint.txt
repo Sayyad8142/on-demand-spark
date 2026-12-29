@@ -1,0 +1,6 @@
+
+/dev-server/src/App.tsx
+  592:6  warning  React Hook useCallback has an unnecessary dependency: 'closeCancellationPopup'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+

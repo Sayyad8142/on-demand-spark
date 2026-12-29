@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
-import { Capacitor } from '@capacitor/core';
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Phone, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
@@ -23,8 +22,6 @@ import { holdSignupBank } from "@/lib/bankOnboarding";
 import { AUTH_DRAFT_KEY, checkSignInEligibility, type SignInIssue } from "@/lib/loginEligibility";
 import { clearSignupUpi } from '@/lib/upiOnboarding';
 
-const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
-const SmsRetrieverPlugin = window.Capacitor?.Plugins?.SmsRetrieverPlugin;
 const SERVICES = [{
   value: "maid",
   label: "auth.services.maid",
@@ -206,54 +203,6 @@ export default function Auth() {
 
     signInInFlightRef.current = true;
     setSignInIssue(null);
-
-    // Demo mode: Auto-login for Play Store reviewers; it never requests an SMS OTP.
-    if (signInPhone === "9999999999") {
-      try {
-        setLoading(true);
-        const {
-          data,
-          error
-        } = await supabase.auth.signInWithPassword({
-          email: "demo@didisnow.app",
-          password: "DemoPartner2025!"
-        });
-        if (error) throw error;
-        if (!data.user) throw new Error("Demo login failed");
-
-        // CRITICAL: Save JWT to native storage immediately for overlay functionality
-        if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) {
-          console.log('🔐 [Demo Auth] Saving JWT immediately...');
-          try {
-            await AuthBridge.saveToken({
-              token: data.session.access_token
-            });
-            console.log('✅ [Demo Auth] JWT saved successfully');
-          } catch (err) {
-            console.error('❌ [Demo Auth] Failed to save JWT:', err);
-          }
-        }
-
-        localStorage.setItem('demo_mode', 'true');
-        toast({
-          title: displayText("Demo Mode Activated"),
-          description: displayText("Logged in as demo user for Play Store review")
-        });
-        navigate("/home");
-        return;
-      } catch (caught: unknown) {
-        const error = caught instanceof Error ? caught : { message: String((caught as { message?: unknown })?.message ?? caught ?? "Error") };
-        toast({
-          title: displayText("Demo Login Error"),
-          description: displayText(error.message),
-          variant: "destructive"
-        });
-        return;
-      } finally {
-        setLoading(false);
-        signInInFlightRef.current = false;
-      }
-    }
 
     setSignInIssue(null);
     // SECURITY: Validate phone number format before any server or OTP request.

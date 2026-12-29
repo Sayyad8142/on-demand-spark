@@ -1,3 +1,13 @@
+# Worker pre-release defect corrections
+- [x] Account-bound bank submission and request locking.
+- [x] Server-backed registration routing/recovery; optional post-registration bank step.
+- [x] UPI launch, expiry/error and authoritative confirmation recovery.
+- [x] Safe photo replacement and remove bundled reviewer login.
+- [x] Correct obsolete tests; full regression 3,327/3,327, final safety 103/103, typed adapters 60/60; EN/HI/TE and no-cache recovery browser checks.
+- [x] Normal Capacitor synchronization includes App Launcher; shared current-bundle verifier passes. Native compilation/signing/device proof remains external.
+- [x] Exact Admin 7cac1a96 contract parity, 36 candidate synthetic tests, read-only hosted checks and fresh PASS/FAIL/BLOCKED report.
+- [ ] Worker-facing production release remains blocked by Admin installation/security cutover, provider eligibility and physical Android/signing/Play evidence; production verification stays OFF.
+
 # Final Cashfree NEFT Worker revision
 - [x] Registered-worker BulkPe contract integration; manual/scanner alternatives retained, real creation/confirmation OFF.
 - [x] BulkPe: 112 affected synthetic tests, account-pinned transport, finite visible polling, multilingual 1280px/360px browser checks and release evidence.

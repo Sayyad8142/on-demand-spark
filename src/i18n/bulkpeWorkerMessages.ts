@@ -1,5 +1,10 @@
 export const bulkpeWorkerMessages = {
   "en": {
+    "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "Could not open a UPI app. Check that a UPI app is installed, then try the same link.",
+    "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "The UPI app may have opened. Refresh this request; do not open another payment.",
+
+    "Resume_registration": "Resume registration",
+    "Please_re_enter_your_personal_details_to_continue_your_saved_registration_No_payment_is_required": "Please re-enter your personal details to continue your saved registration. No payment is required.",
     "Verify_Bank_Account_1": "Verify Bank Account — ₹1",
     "Bank_verification_is_not_available_yet_Use_manual_entry_or_scan_your_passbook": "Bank verification is not available yet. Use manual entry or scan your passbook.",
     "Bank_verification_has_not_started": "Bank verification has not started.",
@@ -23,6 +28,11 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "Refresh verification status"
   },
   "hi": {
+    "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "UPI ऐप नहीं खुल सका। जाँचें कि UPI ऐप मौजूद है, फिर उसी लिंक से कोशिश करें।",
+    "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "UPI ऐप शायद खुल गया हो। इसी अनुरोध की स्थिति देखें; दूसरा भुगतान न खोलें।",
+
+    "Resume_registration": "पंजीकरण जारी रखें",
+    "Please_re_enter_your_personal_details_to_continue_your_saved_registration_No_payment_is_required": "सहेजा हुआ पंजीकरण जारी रखने के लिए अपनी व्यक्तिगत जानकारी फिर भरें। किसी भुगतान की जरूरत नहीं है।",
     "Verify_Bank_Account_1": "बैंक खाते की जाँच — ₹1",
     "Bank_verification_is_not_available_yet_Use_manual_entry_or_scan_your_passbook": "बैंक खाते की जाँच अभी उपलब्ध नहीं है। विवरण खुद भरें या पासबुक स्कैन करें।",
     "Bank_verification_has_not_started": "बैंक खाते की जाँच शुरू नहीं हुई है।",
@@ -46,6 +56,11 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "जाँच की स्थिति दोबारा देखें"
   },
   "te": {
+    "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "UPI యాప్ తెరవలేకపోయాము. UPI యాప్ ఇన్‌స్టాల్ అయిందో చూసి, అదే లింక్‌తో మళ్లీ ప్రయత్నించండి.",
+    "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "UPI యాప్ తెరుచుకుని ఉండవచ్చు. ఈ అభ్యర్థన స్థితిని మళ్లీ చూడండి; మరో చెల్లింపును తెరవవద్దు.",
+
+    "Resume_registration": "నమోదును కొనసాగించండి",
+    "Please_re_enter_your_personal_details_to_continue_your_saved_registration_No_payment_is_required": "సేవ్ చేసిన నమోదును కొనసాగించడానికి మీ వ్యక్తిగత వివరాలను మళ్లీ నమోదు చేయండి. చెల్లింపు అవసరం లేదు.",
     "Verify_Bank_Account_1": "బ్యాంక్ ఖాతా తనిఖీ — ₹1",
     "Bank_verification_is_not_available_yet_Use_manual_entry_or_scan_your_passbook": "బ్యాంక్ ఖాతా తనిఖీ ఇంకా అందుబాటులో లేదు. వివరాలు నమోదు చేయండి లేదా పాస్‌బుక్ స్కాన్ చేయండి.",
     "Bank_verification_has_not_started": "బ్యాంక్ ఖాతా తనిఖీ ప్రారంభం కాలేదు.",

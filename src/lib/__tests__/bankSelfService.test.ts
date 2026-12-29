@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn() } }));
+import { beforeEach, describe, it, expect, vi } from "vitest";
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn(),auth:{getSession:vi.fn()} } }));
 import { bankStatusFor, canSubmitBank, parseBankDetails, parseSubmitBankResponse, submitMyBankDetails, readMyBankDetails } from "../bankSelfService";
 import { supabase } from "@/integrations/supabase/client";
 
 const raw = { status: "not_submitted", can_edit: true, restricts_work: false, bank_submission_contract:"worker-bank-submission-v1",beneficiary_creation_on_save:false,ownership_verification_on_save:false };
 const bank = { holder: "Asha", account: "123456789", confirmation: "123456789", ifsc: "hdfc0001234", bankName: "HDFC" };
+beforeEach(()=>{vi.mocked(supabase.auth.getSession).mockResolvedValue({data:{session:{user:{id:'synthetic-worker'},access_token:'synthetic-token'}},error:null} as never);});
 describe("deployed Admin bank contract", () => {
   it("not submitted allows manual entry", () => {
     const d = parseBankDetails(raw); expect(bankStatusFor(d)).toBe("none"); expect(canSubmitBank(d)).toBe(true);
@@ -58,12 +59,10 @@ describe("deployed Admin bank contract", () => {
     expect(parseSubmitBankResponse({ ok: true }, null)).toMatchObject({ ok: false });
     expect(parseSubmitBankResponse({ success: true, outcome: "new" }, null)).toMatchObject({ ok: false });
   });
-  it("keeps the Supabase receiver", async () => {
-    (supabase.rpc as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function (this: unknown) {
-      expect(this).toBe(supabase); return Promise.resolve({ data: raw, error: null }) as never;
-    });
-    (supabase.rpc as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({data:{success:true,outcome:"submitted",bank:raw},error:null});
-    expect(await submitMyBankDetails(bank)).toMatchObject({ ok: true });
+  it("default transport pins the initiating token on capability and submission requests", async () => {
+    const fetcher=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(raw))).mockResolvedValueOnce(new Response(JSON.stringify({success:true,outcome:'submitted',bank:raw})));
+    vi.stubGlobal('fetch',fetcher);
+    try{expect(await submitMyBankDetails(bank,undefined,'synthetic-worker')).toMatchObject({ok:true});expect(fetcher).toHaveBeenCalledTimes(2);for(const [,options] of fetcher.mock.calls)expect(options.headers.Authorization).toBe('Bearer synthetic-token');}finally{vi.unstubAllGlobals();}
   });
 });
 
@@ -71,4 +70,12 @@ describe('final no-verification bank submission capability',()=>{
  it.each([{bank_submission_contract:undefined},{beneficiary_creation_on_save:true},{ownership_verification_on_save:true}])('never submits to an unsafe or legacy operation %j',async change=>{const call=vi.fn(async()=>({data:{...raw,...change},error:null}));expect(await submitMyBankDetails(bank,call)).toMatchObject({ok:false,error:'unavailable'});expect(call).toHaveBeenCalledTimes(1);expect(call).toHaveBeenCalledWith('get_my_bank_details');});
  it('supports new unverified status without inventing ownership verification',()=>{expect(parseBankDetails({...raw,bank_submission_status:'submitted_unverified',status:'verified'})?.status).toBe('pending');});
  it('synthetic bank replies never become a successful save',()=>{expect(parseBankDetails({...raw,simulated:true})).toBeNull();expect(parseSubmitBankResponse({success:true,outcome:'submitted',simulated:true,bank:raw},null)).toMatchObject({ok:false});});
+});
+
+describe('account-bound bank writes',()=>{
+ it('refuses A input before any RPC after a switch to B',async()=>{expect(await submitMyBankDetails(bank,vi.fn(),'other-worker')).toMatchObject({ok:false,error:'not_signed_in'});});
+ it('raised Admin validation errors are allowlisted without exposing raw error text',async()=>{const fetcher=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(raw))).mockResolvedValueOnce(new Response(JSON.stringify({message:'bank_blocked private server context'}),{status:409}));vi.stubGlobal('fetch',fetcher);try{expect(await submitMyBankDetails(bank,undefined,'synthetic-worker')).toEqual({ok:false,error:'bank_blocked'});}finally{vi.unstubAllGlobals();}});
+ it('switch during capability read cannot submit or return success',async()=>{const rpc=vi.fn(async()=>{vi.mocked(supabase.auth.getSession).mockResolvedValue({data:{session:{user:{id:'B'},access_token:'B-token'}},error:null} as never);return {data:raw,error:null};});expect(await submitMyBankDetails(bank,rpc,'synthetic-worker')).toMatchObject({ok:false,error:'not_signed_in'});expect(rpc).toHaveBeenCalledTimes(1);});
+ it('different accounts never receive one another pending save promise',async()=>{let release!:(v:unknown)=>void;const a=vi.fn().mockImplementationOnce(()=>new Promise(r=>{release=r;})).mockResolvedValue({data:{success:true,outcome:'submitted',bank:raw},error:null});const pending=submitMyBankDetails(bank,a,'synthetic-worker');await vi.waitFor(()=>expect(a).toHaveBeenCalledOnce());vi.mocked(supabase.auth.getSession).mockResolvedValue({data:{session:{user:{id:'B'},access_token:'B-token'}},error:null} as never);const b=vi.fn().mockResolvedValueOnce({data:raw,error:null}).mockResolvedValue({data:{success:true,outcome:'submitted',bank:raw},error:null});expect(await submitMyBankDetails(bank,b,'B')).toMatchObject({ok:true});release({data:raw,error:null});expect(await pending).toMatchObject({ok:false,error:'not_signed_in'});expect(a).toHaveBeenCalledTimes(1);expect(b).toHaveBeenCalledTimes(2);});
+ it('switch after submission discards late success',async()=>{const call=vi.fn().mockResolvedValueOnce({data:raw,error:null}).mockImplementationOnce(async()=>{vi.mocked(supabase.auth.getSession).mockResolvedValue({data:{session:{user:{id:'B'},access_token:'B-token'}},error:null} as never);return {data:{success:true,outcome:'submitted',bank:raw},error:null};});expect(await submitMyBankDetails(bank,call,'synthetic-worker')).toMatchObject({ok:false,error:'not_signed_in'});});
 });

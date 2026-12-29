@@ -33,26 +33,26 @@ describe('installed optional UPI registration contract', () => {
   for (const value of ['a@bank', 'asha@b', 'wrong', '@bank', 'asha bank@bank', 'asha@@bank', 'asha@bank!', 'a'.repeat(129)+'@bank']) it(`rejects invalid syntax ${value.slice(0,20)}`, () => expect(validOptionalUpi(value)).toBe(false));
   it('normalizes input exactly', () => expect(normalizeUpi(' ASHA@BANK ')).toBe('asha@bank'));
   it('new UPI-only signup cannot bypass required bank details',async()=>{const call=reader();expect(await registerWorkerV2({...base,bank:null,upiId:'asha@bank'},call,identity)).toEqual({ok:false,error:'bank_details_missing'});expect(call).not.toHaveBeenCalled();});
-  it('bank plus UPI preserves bank parameters and approval', async () => {
+  it('obsolete bank-plus-UPI registration is refused without any registration call', async () => {
     const call = reader(); await registerWorkerV2({ ...base, bank, upiId: 'asha@bank' }, call, identity);
-    expect(call).toHaveBeenCalledWith('register_worker_v2', expect.objectContaining({ p_account_number: '001234567890', p_ifsc: 'HDFC0001234', p_upi_id: 'asha@bank' }));
+    expect(call).not.toHaveBeenCalled();
   });
   for (const upiId of ['', undefined, '  ']) it(`bank-only/Skip ${String(upiId)} never calls UPI writer or requires permission`, async () => {
     const call = reader(); expect(await registerWorkerV2({ ...base, bank, upiId }, call, identity)).toMatchObject({ ok: true });
     expect(call).toHaveBeenCalledTimes(1); expect(call).toHaveBeenCalledWith('register_worker_v2', expect.objectContaining({ p_upi_id: null }));
   });
-  it('rejects invalid UPI before any RPC', async () => { const call = reader(); expect(await registerWorkerV2({ ...base, upiId: 'bad' }, call, identity)).toEqual({ ok: false, error: 'invalid_upi_id' }); expect(call).not.toHaveBeenCalled(); });
+  it('rejects invalid UPI before any RPC', async () => { const call = reader(); expect(await registerWorkerV2({ ...base, upiId: 'bad' }, call, identity)).toEqual({ ok: false, error: 'upi_collection_disabled' }); expect(call).not.toHaveBeenCalled(); });
   for (const c of [null, { ...config, collect_worker_upi: false }, { ...config, collect_worker_upi: 'true' }]) it(`OFF/unavailable permission refuses nonempty input without silent loss ${JSON.stringify(c)}`, async () => {
     const call = reader(c); expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, identity)).toMatchObject({ ok: false }); expect(call.mock.calls.some(([n]) => n === 'register_worker_v2')).toBe(false);
   });
-  it('rejects mismatched OTP phone before registration', async () => { const call = reader(); expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, async () => ({ id: 'account-a', phone: '919999999999' }))).toEqual({ ok: false, error: 'verified_phone_mismatch' }); expect(call).not.toHaveBeenCalled(); });
-  it('rejects account switching while permission loads', async () => {
+  it('obsolete UPI input is rejected even with a mismatched OTP identity', async () => { const call = reader(); expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, async () => ({ id: 'account-a', phone: '919999999999' }))).toEqual({ ok: false, error: 'upi_collection_disabled' }); expect(call).not.toHaveBeenCalled(); });
+  it('obsolete UPI requests never load permission or switch accounts during registration', async () => {
     let account = 'account-a'; const call = vi.fn(async () => { account = 'account-b'; return { data: config, error: null }; });
-    expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, async () => ({ id: account, phone: '919876543210' }))).toEqual({ ok: false, error: 'not_signed_in' }); expect(call).toHaveBeenCalledTimes(1);
+    expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, async () => ({ id: account, phone: '919876543210' }))).toEqual({ ok: false, error: 'upi_collection_disabled' }); expect(call).not.toHaveBeenCalled();
   });
   for (const error of ['invalid_upi_id','upi_collection_disabled','verified_phone_mismatch','phone_already_registered']) it(`preserves authoritative refusal ${error}`, async () => {
     const call = vi.fn(async (n: string) => n === 'get_worker_payout_onboarding_config' ? { data: config, error: null } : { data: null, error: { message: error } });
-    expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, identity)).toEqual({ ok: false, error });
+    expect(await registerWorkerV2({ ...base, upiId: '' }, call, identity)).toEqual({ ok: false, error });
   });
 });
 
@@ -70,7 +70,7 @@ describe('permission and explicit same-session save confirmation', () => {
   for (const raw of [null, {}, { ...config, bank_required: true }, { ...config, execution_enabled: true }, { ...config, collect_worker_upi: 1 }, { ...config, message: 'new contract' }]) it(`does not authorize unknown permission ${JSON.stringify(raw)}`, () => expect(parsePayoutOnboardingConfig(raw)).toBeNull());
   for (const raw of [null, {}, success, { ok: true, upi_saved: false, execution_enabled: false }, { ok: true, upi_saved: true, execution_enabled: true }, { ok: true, upi_saved: true }]) it(`never claims a save from ${JSON.stringify(raw)}`, async () => { expect(explicitUpiConfirmation(raw)).toBe(false); expect(await saveOwnPayoutUpi('asha@bank', 'account-a', reader(config, raw), identity)).toEqual({ confirmed: false, reason: 'unavailable' }); });
   it('registration success followed by failed confirmation retries only the save', async () => {
-    const call = reader(config, { ok: true }); expect(await registerWorkerV2({ ...base, upiId: 'asha@bank' }, call, identity)).toMatchObject({ ok: true });
+    const call = reader(config, { ok: true }); expect(await registerWorkerV2({ ...base, upiId: '' }, call, identity)).toMatchObject({ ok: true });
     expect((await saveOwnPayoutUpi('asha@bank', 'account-a', call, identity)).confirmed).toBe(false);
     expect((await saveOwnPayoutUpi('asha@bank', 'account-a', call, identity)).confirmed).toBe(false);
     expect(call.mock.calls.filter(([n]) => n === 'register_worker_v2')).toHaveLength(1);
@@ -100,7 +100,7 @@ describe('temporary hold is display-only and Cashfree remains authoritative', ()
   it('holds the exact owner English text',()=>expect(UPI_HOLD_TRANSLATIONS.en).toBe(UPI_HOLD_MESSAGE));
   it('ordinary app never calls the inactive Smart financial RPC or transfer endpoints',()=> {
     for(const file of ['src/lib/upiOnboarding.ts','src/pages/Auth.tsx','src/pages/OtpVerify.tsx','src/pages/AccountDetails.tsx','src/components/payouts/UpiDetailsEditor.tsx']) expect(readFileSync(file,'utf8')).not.toMatch(/get_my_smart_payout_contract|initiate-razorpay|release_held_earnings/);
-    expect(readFileSync('src/pages/OtpVerify.tsx','utf8')).toContain('signupConsumedRef.current = true');
+    expect(readFileSync('src/pages/OtpVerify.tsx','utf8')).toMatch(/signupConsumedRef\.current\s*=\s*true/);
     expect(readFileSync('src/lib/upiOnboarding.ts','utf8')).not.toContain('.from(');
   });
 });

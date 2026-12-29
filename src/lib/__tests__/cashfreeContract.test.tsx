@@ -15,10 +15,10 @@ describe("bank beneficiary request (contract section 3)", () => {
     expect([401, 403, 404, 422, 502, 500].map((s) => classifyBeneficiaryResponse(null, s)))
       .toEqual(["signed_out", "forbidden", "not_found", "incomplete", "provider_failed", "unavailable"]);
   });
-  it("sends only the worker's own id with no repair, and keeps no response data", async () => {
+  it("retired Worker beneficiary entry point never contacts a provider", async () => {
     const invoke = vi.fn().mockResolvedValue({ data: { success: true, outcome: "created", beneficiary_id: "secret", phone: "x" }, error: null });
-    await expect(requestOwnBeneficiary("w-own", invoke, async () => ({ provider: "cashfree" } as never))).resolves.toBe("created");
-    expect(invoke).toHaveBeenCalledWith("create-cashfree-beneficiary", { body: { worker_id: "w-own", force_repair: false } });
+    await expect(requestOwnBeneficiary("w-own", invoke, async () => ({ provider: "cashfree" } as never))).resolves.toBe("unavailable");
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 
