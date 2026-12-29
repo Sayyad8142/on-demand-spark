@@ -39,7 +39,7 @@ block="""
         }
 """
 if s.count(end)!=1:raise SystemExit('FAIL ambiguous Android release boundary')
-s=s.replace(end,block+"\n    }\n    splits { abi { enable true; reset(); include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'; universalApk true } }\n}\n\nrepositories {")
+s=s.replace(end,block+"\n    }\n    splits { abi { enable !providers.gradleProperty('candidateBundle').map { it.toBoolean() }.getOrElse(false); reset(); include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'; universalApk true } }\n}\n\nrepositories {")
 p.write_text(s)
 (android/'app/proguard-size-candidate.pro').write_text('''-dontoptimize
 -dontobfuscate
@@ -68,6 +68,11 @@ PY
 (cd "$OUT/source/android" && bash ./gradlew --no-daemon --max-workers=2 \
   -Dorg.gradle.jvmargs='-Xmx1536m -XX:MaxMetaspaceSize=512m' \
   "-PcandidateShrinking=${DIDI_CANDIDATE_SHRINKING:-false}" \
-  :app:assembleSizeCandidate :app:bundleSizeCandidate)
+  :app:assembleSizeCandidate)
+# AAB owns device splits; standalone APK splits must not confuse AGP's shrunk resource selection.
+(cd "$OUT/source/android" && bash ./gradlew --no-daemon --max-workers=2 \
+  -Dorg.gradle.jvmargs='-Xmx1536m -XX:MaxMetaspaceSize=512m' \
+  "-PcandidateShrinking=${DIDI_CANDIDATE_SHRINKING:-false}" -PcandidateBundle=true \
+  :app:bundleSizeCandidate)
 python3 "$ROOT/scripts/check-android-size-artifacts.py" "$OUT/source/android/.candidate-build/app/outputs" "$OUT/sizes.json"
 echo "PASS unsigned isolated packaging experiment: $OUT/sizes.json; physical verification pending"
