@@ -21,4 +21,13 @@ describe("permission resume task ownership", () => {
     task.schedule(); vi.advanceTimersByTime(700);
     expect(check).toHaveBeenCalledTimes(2);
   });
+  it("ten rapid resume signals create only two tasks for the two existing permission owners", () => {
+    const first = vi.fn(), second = vi.fn();
+    const owners = [createDeferredResume(first, 700), createDeferredResume(second, 700)];
+    for (let i = 0; i < 10; i++) owners.forEach(owner => owner.schedule());
+    expect(vi.getTimerCount()).toBe(2);
+    owners.forEach(owner => owner.cancel());
+    vi.advanceTimersByTime(700);
+    expect(first).not.toHaveBeenCalled(); expect(second).not.toHaveBeenCalled();
+  });
 });
