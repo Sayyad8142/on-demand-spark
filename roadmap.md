@@ -6,7 +6,8 @@
 - [x] Release-final web tests 3,430/3,430 (300 files), native 195/195 (27 suites), automated compilation, all four web build modes and unsigned ARM64/ARMv7/universal/AAB verification pass. Scoped lint: zero errors, 11 warnings.
 - [x] Correct manual Android CI to use declared Node/Bun engines and frozen Bun lock; safely clear obsolete generated assets before repeated isolated packaging.
 - [x] Prepare consolidated Admin security/load handoff, exact ignore entries and native/signing checklist outside the source repository.
-- [ ] Complete final 20-run browser comparison and mobile/desktop checks, then request the authorized web publication and verify its actual outcome.
+- [x] Final 20-run browser comparison and 360/1280px checks passed; web publication of 998058b4 was requested.
+- [ ] Confirm the live site serves 998058b4: at last check it still served the previous 505877c3 build.
 - [ ] Shared security remediation requires coordinated Admin changes: active `flats`/`app_config` exposure findings and seven warnings remain unchanged; no shared backend modifications or suppressed findings.
 - [ ] Native release waits on authorized signing, Google Play's confirmed highest accepted code and physical notification/OTP/OCR tests; zero devices were connected. BulkPe/provider activation remains a separate gated release, OFF.
 - [ ] Platform-managed `.gitignore` requires the owner to add the supplied entries; keep generated reports and packages outside source.
