@@ -7,7 +7,16 @@
 - [x] Build/measure unsigned ARM64, ARMv7, universal and AAB; candidate-only R8/resource shrinking and 194 native tests pass; archive verified packages outside repository.
 - [x] Final offline regression 3,363/3,363 across 290 suites; native 194/194; compilation/scoped lint, dependency/resource checks and isolated production/review browser checks pass.
 - [ ] Physical Android verification and any release/deployment require owner approval.
-- [ ] Further documentation archival or removal of live diagnostic/guest/practice tools waits for owner approval; protected release/security/test evidence remains in place.
+- [x] Further documentation/tool review approved for the next phase; protected release/security/test evidence remains in place.
+
+# Deep performance optimization — approved Phase 2
+- [x] Record accepted-source baseline; audit diagnostics, startup, financial reads and native lifecycles.
+- [x] Defer bank-route code, share concurrent bank/payout display reads and clean permission resume tasks; freshness/account-isolation tests pass. Late native lifecycle listener cleanup verified.
+- [x] Inventory all 1,261 documents/68 duplicate groups; no unconditional new removals. Retain live recovery/practice and protected evidence; Admin-tool retirement and protected archival policy require owner decisions.
+- [x] Complete web regressions 3,371/3,371 (292 suites), native 194/194; production/both review builds, scoped lint (0 errors/1 existing warning), live-preview/compiled navigation and isolated startup checks pass; safety review clean.
+- [x] Build unsigned ARM64/ARMv7/universal/AAB outside source; OCR/models/ABI checks and AAB validation pass; rollback originals and physical checklist staged for delivery.
+- [x] Record measured startup payload and controlled duplicate-request reduction; no proven startup/RAM/battery gain. Physical Android acceptance/signing remains pending (no devices attached).
+- [ ] Owner decision required for operational Admin-tool retirement, protected historical-document archival policy and coordinated logout/relogin push-listener lifecycle correction; no such changes made.
 
 # Worker App request-load reduction
 - [x] Audit mounted features, native background jobs, cached reads and shared database evidence.
