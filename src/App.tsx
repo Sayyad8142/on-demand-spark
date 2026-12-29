@@ -57,8 +57,8 @@ import { useOtpReminderEscalation, logOtpReminderEvent } from "@/hooks/useOtpRem
 import { useDeletedWorkerSession } from "@/hooks/useDeletedWorkerSession";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { lazyPage } from "@/lib/lazyPage";
+import { createDeferredResume } from "@/lib/deferredResume";
 import Auth from "./pages/Auth";
-import BankOnboarding from './pages/BankOnboarding';
 import {useRegistrationDestination} from '@/hooks/useRegistrationDestination';
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
@@ -77,6 +77,7 @@ import { useActiveJob } from "@/hooks/useActiveJob";
 // Screens opened on demand: their code is loaded only when the worker goes there.
 // Home, sign-in, Start/End OTP, blocked and update screens stay in the first load.
 const Bookings = lazyPage(() => import("./pages/Bookings"));
+const BankOnboarding = lazyPage(() => import("./pages/BankOnboarding"));
 const Leaderboard = lazyPage(() => import("./pages/Leaderboard"));
 const TestBooking = lazyPage(() => import("./pages/TestBooking"));
 const Profile = lazyPage(() => import("./pages/Profile"));
@@ -406,17 +407,20 @@ function AppInner() {
         if (!cancelled) console.error("[Permissions] Android app-launch permission flow failed", error);
       });
 
-    const appStateSub = CapApp.addListener("appStateChange", ({ isActive }) => {
-      if (!isActive || cancelled) return;
-      window.setTimeout(() => {
+    const resumed = createDeferredResume(() => {
         runStartupPermissionFlow().catch((error) => {
           if (!cancelled) console.error("[Permissions] Android resumed permission flow failed", error);
         });
-      }, 700);
+    }, 700);
+    const appStateSub = CapApp.addListener("appStateChange", ({ isActive }) => {
+      if (cancelled) return;
+      if (isActive) resumed.schedule();
+      else resumed.cancel();
     });
 
     return () => {
       cancelled = true;
+      resumed.cancel();
       appStateSub.then((sub) => sub.remove());
     };
   }, [checkAndroidSettingsPermissions, session?.user?.id]);
@@ -431,14 +435,16 @@ function AppInner() {
 
     checkAndroidSettingsPermissions({ allowHide: false });
 
+    const resumed = createDeferredResume(() => {
+      void checkAndroidSettingsPermissions({ allowHide: true });
+    }, 700);
     const appStateSub = CapApp.addListener("appStateChange", ({ isActive }) => {
-      if (!isActive) return;
-      window.setTimeout(() => {
-        checkAndroidSettingsPermissions({ allowHide: true });
-      }, 700);
+      if (isActive) resumed.schedule();
+      else resumed.cancel();
     });
 
     return () => {
+      resumed.cancel();
       appStateSub.then((sub) => sub.remove());
     };
   }, [checkAndroidSettingsPermissions, session?.user?.id]);
