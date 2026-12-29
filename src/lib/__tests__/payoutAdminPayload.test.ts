@@ -71,3 +71,22 @@ it("another worker's simulated tap cannot navigate or enter booking handling", a
     expect(state.process).not.toHaveBeenCalled();
   } finally { window.removeEventListener("native:navigate", navigate); }
 });
+
+it('a payout lookup completing after logout cannot refresh or navigate the next account', async () => {
+  state.session.mockResolvedValue({ data: { session: { user: { id: 'first' } } } });
+  let resolve!: (v: { data: string; error: null }) => void;
+  state.own.mockImplementation(() => new Promise(r => { resolve = r; }));
+  const { initFCM, stopFCM } = await import('../fcm');
+  await initFCM('first');
+  const navigate = vi.fn();
+  window.addEventListener('native:navigate', navigate);
+  try {
+    const pending = state.listeners.get('pushNotificationActionPerformed')?.({ notification: { data: payload } });
+    await Promise.resolve();
+    stopFCM();
+    await initFCM('second');
+    resolve({ data: worker, error: null });
+    await pending;
+    expect(navigate).not.toHaveBeenCalled();
+  } finally { window.removeEventListener('native:navigate', navigate); }
+});

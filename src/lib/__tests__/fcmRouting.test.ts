@@ -71,3 +71,11 @@ it('reinstalls FCM receive/tap listeners after logout and fences captured old ca
   await state.listeners.get('pushNotificationReceived')?.({ data });
   expect(state.process).toHaveBeenCalledTimes(1);
 });
+
+it('coalesces concurrent initialization without duplicate receive and tap listeners', async () => {
+  const { initFCM } = await import('../fcm');
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  await Promise.all([initFCM('first'), initFCM('first')]);
+  await initFCM('first');
+  expect(PushNotifications.addListener).toHaveBeenCalledTimes(2);
+});
