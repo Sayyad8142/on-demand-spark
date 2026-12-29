@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import {finalPayoutMessages} from './finalPayoutMessages';
+import {bulkpeWorkerMessages} from './bulkpeWorkerMessages';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import { mandatoryBankMessages } from './mandatoryBankMessages';
@@ -35,7 +36,7 @@ const extras = (code: 'en' | Lazy) => ({
   ...cancellationMessages[code],
   ...upiOnboardingMessages[code], ...serviceTrainingMessages[code], ...servicePricingMessages[code], ...bankOnboardingMessages[code],
   ...bankVerificationMessages[code], ...bankSelfServiceMessages[code], ...payoutV2Messages[code], ...bankScanMessages[code], ...mandatoryBankMessages[code],
-  ...upiPennyDropMessages[code], ...finalPayoutMessages[code],
+  ...upiPennyDropMessages[code], ...finalPayoutMessages[code], ...bulkpeWorkerMessages[code],
 });
 
 i18n

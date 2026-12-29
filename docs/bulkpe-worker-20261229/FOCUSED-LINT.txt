@@ -1,0 +1,1 @@
+PASS: integration, account screen, language resources and affected tests — zero errors, zero warnings.

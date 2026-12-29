@@ -1,4 +1,7 @@
 # Final Cashfree NEFT Worker revision
+- [x] Registered-worker BulkPe contract integration; manual/scanner alternatives retained, real creation/confirmation OFF.
+- [x] BulkPe: 112 affected synthetic tests, account-pinned transport, finite visible polling, multilingual 1280px/360px browser checks and release evidence.
+- [ ] BulkPe activation waits on Admin backend installation/security gates, provider eligibility and physical Android tests.
 - [x] Optional Scan / Manual / Skip; preserve OTP, recovery, local scanning and leading-zero validation.
 - [x] Remove active verification/UPI and client beneficiary controls; update bank management, Profile and Earnings in en/hi/te.
 - [x] Adopt byte-identical Admin c9958e80 lifetime policy/worker schemas; no duplicate financial engine.

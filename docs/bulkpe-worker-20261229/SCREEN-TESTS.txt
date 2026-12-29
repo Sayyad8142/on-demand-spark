@@ -1,0 +1,18 @@
+$ vitest run src/lib/__tests__/bankSetupPage.test.tsx "--maxWorkers=2"
+
+ RUN  v3.2.7 /dev-server
+
+stdout | src/lib/__tests__/bankSetupPage.test.tsx
+🌐 i18next is made possible by our own product, Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | src/lib/__tests__/bankSetupPage.test.tsx > existing-worker minimal bank setup > shows the bank setup form and keeps existing skip setup navigation
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/lib/__tests__/bankSetupPage.test.tsx (5 tests) 589ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  09:19:37
+   Duration  1.77s (transform 334ms, setup 324ms, collect 372ms, tests 589ms, environment 232ms, prepare 60ms)
+
