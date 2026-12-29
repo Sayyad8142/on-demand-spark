@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const state: any = {};
+const state: {
+  session: { expires_at: number; user?: { id: string } } | null;
+  offer: { id: string; status: string; timeout_at: string } | null;
+  readError: unknown; assignmentError: unknown; refreshResult?: unknown; table?: string;
+  rpc: (name?: string, args?: unknown) => Promise<{ data: unknown; error: unknown }>;
+  query?: { eq: ReturnType<typeof vi.fn> };
+} = { session: null, offer: null, readError: null, assignmentError: null, rpc: async () => ({ data: null, error: null }) };
 vi.mock("@/lib/bookingAck", () => ({ ackBookingDelivery: vi.fn(() => Promise.resolve()) }));
 vi.mock("@/lib/scheduledBookingGuards", () => ({
   canShowWorkerBookingOffer: () => true,
@@ -8,7 +14,7 @@ vi.mock("@/lib/scheduledBookingGuards", () => ({
   logScheduledOfferDecision: () => {},
 }));
 vi.mock("@/integrations/supabase/client", () => {
-  const q: any = { select: () => q, eq: vi.fn(() => q), gt: () => q, maybeSingle: async () => ({ data: state.table === "workers" ? { id: "own-worker" } : state.table === "booking_requests" ? state.offer : null, error: state.table === "booking_requests" ? state.readError : null }) };
+  const q = { select: () => q, eq: vi.fn(() => q), gt: () => q, order: () => q, limit: async () => ({ data: state.offer ? [state.offer] : [], error: state.readError }), maybeSingle: async () => ({ data: state.table === "workers" ? { id: "own-worker" } : state.table === "booking_requests" ? state.offer : null, error: state.table === "booking_requests" ? state.readError : state.assignmentError ?? null }) };
   return {
     supabase: {
       auth: {
@@ -16,7 +22,7 @@ vi.mock("@/integrations/supabase/client", () => {
         refreshSession: vi.fn(async () => state.refreshResult ?? { error: null }),
       },
       from: (table: string) => { state.table = table; state.query = q; return q; },
-      rpc: vi.fn(async (name: string, args: any) => state.rpc(name, args)),
+      rpc: vi.fn(async (name: string, args: unknown) => state.rpc(name, args)),
       functions: { invoke: vi.fn(async () => ({})) },
     },
   };
@@ -35,6 +41,7 @@ beforeEach(() => {
   state.session = { expires_at: future(), user: { id: "own-login" } };
   state.offer = { id: "own-request", status: "pending", timeout_at: new Date(Date.now() + 60_000).toISOString() };
   state.readError = null;
+  state.assignmentError = null;
   state.refreshResult = undefined;
   state.rpc = async () => ({ data: { success: true, confirmed: true }, error: null });
 });
@@ -115,6 +122,16 @@ describe("Worker App accept/reject identity handling", () => {
   it("read failure is retryable and never sends Accept", async () => {
     state.readError = { message: "network" };
     expect((await tryAccept("b1")).error).toBe("Unable to check offer. Please try again.");
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+  it('missing offer plus unavailable assignment recovery stays retryable rather than closing the offer', async () => {
+    state.offer = null; state.assignmentError = { message: 'connection timeout' };
+    expect(await tryAccept('b1')).toEqual({ success: false, error: 'Network issue. Please try again.' });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+  it('reject preflight outage cannot fall back to a different generation or close the popup', async () => {
+    state.readError = { message: 'connection timeout' };
+    expect(await rejectBooking('b1', undefined, undefined, 'own-request', { remaining: () => 30_000, generation: 1 })).toEqual({ success: false, shouldNotify: false, error: 'network' });
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
   it("confirmed rejection never calls a dispatcher even when server requests escalation", async () => {

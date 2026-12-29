@@ -8,4 +8,9 @@ public final class NativeAccountLifetime {
   public static long capture() { return epoch.get(); }
   public static void invalidate() { epoch.incrementAndGet(); }
   public static boolean current(long held) { return epoch.get() == held; }
+  /** A pending heartbeat must retain both its account epoch and exact stored owner. */
+  public static boolean current(long held, String expectedOwner, String storedOwner) {
+    return current(held) && expectedOwner != null && !expectedOwner.trim().isEmpty()
+        && expectedOwner.equals(storedOwner);
+  }
 }

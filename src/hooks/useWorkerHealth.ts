@@ -17,7 +17,6 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 import type { PushHealthState } from "./usePushHealthGuard";
-import { App as CapApp } from "@capacitor/app";
 import { checkBookingChannel } from "@/lib/permissions";
 import type { ChannelHealth } from "@/lib/setupGate";
 import { statusSummary, type StatusSummary } from "@/lib/workerReachability";
@@ -96,6 +95,7 @@ export function useWorkerHealth(
 
   // Native extras: battery / overlay
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
     let cancelled = false;
     const load = async () => {
       if (!Capacitor.isNativePlatform() || !AuthBridge?.getDeviceContext) return;
@@ -110,11 +110,10 @@ export function useWorkerHealth(
         /* ignore */
       }
     };
-    load();
-    const t = setInterval(load, 60_000);
+    const stop = startReadLoop({ read: signal => boundedRead(() => load(), signal), intervalMs: 60_000, maxFailures: 3 });
     return () => {
       cancelled = true;
-      clearInterval(t);
+      stop();
     };
   }, []);
 
@@ -124,10 +123,8 @@ export function useWorkerHealth(
     if (!Capacitor.isNativePlatform()) { setChannel("not_required"); return; }
     let cancelled = false;
     const load = () => checkBookingChannel().then((c) => { if (!cancelled) setChannel(c); });
-    load();
-    const t = setInterval(load, 60_000);
-    const sub = CapApp.addListener("appStateChange", (st) => { if (st.isActive) load(); });
-    return () => { cancelled = true; clearInterval(t); sub.then((x) => x.remove()); };
+    const stop = startReadLoop({ read: signal => boundedRead(() => load(), signal), intervalMs: 60_000, maxFailures: 3 });
+    return () => { cancelled = true; stop(); };
   }, []);
 
   // Worker row poll — refresh notification_health / fcm_token_status

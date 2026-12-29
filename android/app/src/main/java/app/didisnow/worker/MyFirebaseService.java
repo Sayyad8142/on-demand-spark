@@ -574,6 +574,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
 
     // 1. Persist locally so JS layer can pick up on next app open.
     try {
+      synchronized (NativeAccountLifetime.LOCK) {
       android.content.SharedPreferences prefs = getSharedPreferences("worker_prefs", MODE_PRIVATE);
       String previousToken = prefs.getString("pending_fcm_token", null);
       if (!token.equals(previousToken)) {
@@ -585,6 +586,7 @@ public class MyFirebaseService extends FirebaseMessagingService {
         Log.d(TAG, "✅ FCM token persisted to SharedPreferences for JS sync");
       } else {
         prefs.edit().putString("last_known_fcm_token", token).apply();
+      }
       }
     } catch (Exception e) {
       Log.e(TAG, "❌ Exception persisting FCM token", e);

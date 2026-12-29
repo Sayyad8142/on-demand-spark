@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { CURRENT_VERSION_CODE, CURRENT_VERSION_NAME } from "@/config/version";
 import { NEXT_BOOKING_LIVE_ENABLED } from "@/lib/nextBooking";
+import { createRequire } from 'node:module';
 
 const temporary: string[] = [];
 afterEach(() => { for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -41,6 +42,16 @@ function bundleCheck({ hasDist = true, differs = false, delayedStyles = true, ex
 }
 
 describe("Android release guards", () => {
+  it('manual Android CI uses the secure declared Bun lockfile and supported Node engine', () => {
+    const yaml = createRequire(import.meta.url)('js-yaml');
+    const workflow = yaml.load(readFileSync('.github/workflows/android-apk.yml', 'utf8'));
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    const steps = workflow.jobs['build-apk'].steps as { name: string; with?: Record<string, string>; run?: string }[];
+    expect(steps.find(step => step.name === 'Setup Bun')?.with?.['bun-version']).toBe(pkg.packageManager.split('@').pop());
+    expect(steps.find(step => step.name === 'Setup Node')?.with?.['node-version']).toBe(pkg.engines.node.match(/\d+/)[0]);
+    expect(steps.find(step => step.name === 'Install dependencies')?.run).toBe('bun install --frozen-lockfile');
+    expect(workflow.on.workflow_dispatch).toBeDefined(); expect(workflow.on.push).toBeUndefined();
+  });
   it("keeps requested test versionName 10.0.20", () => {
     expect(CURRENT_VERSION_NAME).toBe("10.0.20");
   });

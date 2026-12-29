@@ -41,17 +41,19 @@ export function useUpdateDecision(
     mounted.current = true;
     void refresh();
     let backgrounded = false;
+    let nativeActive = true;
     const reopen = () => {
+      if (!nativeActive || navigator.onLine === false) return;
       if (backgrounded) { backgrounded = false; setDismissed(false); setSessionEpoch(value => value + 1); }
       void refresh();
     };
-    const visible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const visible = () => { if (nativeActive && document.visibilityState === "visible" && navigator.onLine !== false) void refresh(); };
     const visibility = () => {
       if (document.visibilityState === "hidden") backgrounded = true;
       else reopen();
     };
     const offline = () => { checker.current.cancel(); setUpdateSnapshot(null); setResult(null); };
-    window.addEventListener("online", refresh);
+    window.addEventListener("online", visible);
     window.addEventListener("offline", offline);
     window.addEventListener("focus", visible);
     document.addEventListener("visibilitychange", visibility);
@@ -60,13 +62,14 @@ export function useUpdateDecision(
     let remove: (() => void) | undefined;
     if (Capacitor.isNativePlatform()) {
       void CapApp.addListener("appStateChange", ({ isActive }) => {
+        nativeActive = isActive;
         if (isActive) reopen(); else backgrounded = true;
       }).then(h => { if (disposed) void h.remove(); else remove = () => { void h.remove(); }; }).catch(() => {});
     }
     return () => {
       mounted.current = false; disposed = true; checker.current.cancel(); setUpdateSnapshot(null);
       clearInterval(periodic); remove?.();
-      window.removeEventListener("online", refresh); window.removeEventListener("offline", offline); window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible); window.removeEventListener("offline", offline); window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [refresh]);
@@ -92,7 +95,7 @@ export function useUpdateDecision(
   const later = useCallback(() => {
     if (!answer?.latestBuild) return;
     const next = makeSnooze(answer.latestBuild, Date.now());
-    try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(next)); } catch { /* Storage denial must not interrupt work. */ }
     setSnooze(next); logAppHealth("update_later");
   }, [answer]);
   return { mode, answer, installedBuild: fresh?.build ?? 0, later, refresh, operationCount, dismissForce, sessionEpoch };

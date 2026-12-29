@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { confirmedMissingWorker } from "@/lib/accountDataCleanup";
 import {useLocation} from 'react-router-dom';
 import {revalidateSignInEligibility} from '@/lib/loginEligibility';
+import { assertOnline, boundedRead } from '@/lib/requestTimeout';
 
 /** Missing own worker on two successful reads, never a network/RLS error. */
 export function useDeletedWorkerSession() {
@@ -16,9 +17,13 @@ export function useDeletedWorkerSession() {
   useEffect(() => {
     if (!accountId) return;
     let cancelled = false;
+    let running = false;
     const check = async (initial = false) => {
-      const read = () => supabase.from("workers").select("id").or(`user_id.eq.${accountId},id.eq.${accountId}`).maybeSingle();
+      if (running || cancelled || navigator.onLine === false || document.visibilityState === 'hidden') return;
+      running = true;
+      const read = () => boundedRead(() => supabase.from("workers").select("id").or(`user_id.eq.${accountId},id.eq.${accountId}`).maybeSingle());
       try {
+        assertOnline();
         // At start-up the profile/booking reads already prove the worker exists; only a missing answer is re-checked.
         if (initial && await ownWorkerId(accountId)) return;
         // On resume the own-row status read that is already in the air proves the worker still exists.
@@ -38,6 +43,7 @@ export function useDeletedWorkerSession() {
         await signOut();
         queryClient.clear();
       } catch { /* No logout on connectivity failure. */ }
+      finally { running = false; }
     };
     void check(true);
     const onVisible = () => { if (document.visibilityState === "visible") void check(); };

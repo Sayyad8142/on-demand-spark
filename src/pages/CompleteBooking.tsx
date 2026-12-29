@@ -24,6 +24,8 @@ import { decideCompletion, TERMINAL_CODES, RETRYABLE_CODES } from "@/lib/otpComp
 import { useOtpAttemptPolicy } from "@/hooks/useOtpAttemptPolicy";
 import { OtpLockoutNotice } from "@/components/OtpLockoutNotice";
 import { boundedRead } from "@/lib/requestTimeout";
+import { displayRead } from '@/lib/displayRead';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface PayoutSummary {
   payout_amount: number;
@@ -109,6 +111,11 @@ const logOtpDebug = (label: string, payload: Record<string, unknown>) => {
 };
 
 export default function CompleteBooking() {
+  const { session } = useAuth();
+  const accountId = session?.user?.id;
+  const [guardReady, setGuardReady] = useState(false);
+  const [guardFailed, setGuardFailed] = useState(false);
+  const [guardAttempt, setGuardAttempt] = useState(0);
   useWorkerLanguage();
   const { bookingId = "" } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
@@ -169,13 +176,16 @@ export default function CompleteBooking() {
   useEffect(() => {
     if (!bookingId) return;
     let cancelled = false;
+    setGuardReady(false); setGuardFailed(false);
     (async () => {
-      const { data } = await supabase
+      try {
+      const { data, error: readError } = await displayRead(() => supabase
         .from("bookings")
         .select("flat_no, service_type, cust_phone, status, start_otp_required")
         .eq("id", bookingId)
-        .maybeSingle();
-      if (cancelled || !data) return;
+        .maybeSingle(), accountId);
+      if (cancelled || !attempts.isCurrent()) return;
+      if (readError || !data) throw new Error('Booking read unavailable');
       if (data.status === "cancelled") { navigate("/home", { replace: true }); return; }
       // Start OTP bookings must be started first (server also refuses).
       if (mustStartFirst(data.start_otp_required, data.status)) {
@@ -183,9 +193,11 @@ export default function CompleteBooking() {
         return;
       }
       setBookingMeta({ flat_no: data.flat_no, service_type: data.service_type, cust_phone: data.cust_phone });
+      setGuardReady(true);
+      } catch { if (!cancelled && attempts.isCurrent()) setGuardFailed(true); }
     })();
     return () => { cancelled = true; };
-  }, [bookingId, navigate]);
+  }, [bookingId, navigate, accountId, guardAttempt]);
 
   useEffect(() => {
     if (!bookingId || !isOtpV2ClientEnabled()) return;
@@ -274,7 +286,7 @@ export default function CompleteBooking() {
   };
 
   const handleSubmit = async (isRetry = false, submittedOtp?: string) => {
-    if (submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
+    if (!guardReady || submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
     const enteredOtp = normalizeOtp(submittedOtp ?? otpRef.current ?? otp);
     // Security: never log OTP values — lengths only.
     logOtpDebug("submit", {
@@ -479,6 +491,7 @@ export default function CompleteBooking() {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
+      {guardFailed&&<div role="alert" className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><Button variant="outline" onClick={()=>setGuardAttempt(n=>n+1)}>{displayText('Try again')}</Button></div>}
       {!success ? (
         <>
           {/* Minimal header */}
@@ -597,7 +610,7 @@ export default function CompleteBooking() {
                 console.log("[OTP_MANUAL_VERIFY]", { length: current.length, source: "manual" });
                 handleSubmit(false, current);
               }}
-              disabled={loading || attempts.blocked || normalizeOtp(otp).length !== otpLength}
+              disabled={!guardReady || loading || attempts.blocked || normalizeOtp(otp).length !== otpLength}
               className="w-full h-14 text-base font-semibold rounded-2xl bg-pink-600 hover:bg-pink-700 text-white shadow-sm disabled:opacity-40 disabled:shadow-none"
             >
               {loading ? (

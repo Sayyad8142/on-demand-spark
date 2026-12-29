@@ -6,6 +6,7 @@ import { format, parseISO, isToday, isTomorrow } from "date-fns";
 import { boundedRead } from "@/lib/requestTimeout";
 import { captureStartupScope, STARTUP_RECOVERY } from "@/lib/startupSession";
 import { BOOKING_DISPLAY_REFRESH } from "@/lib/activeBookingSelection";
+import { startReadLoop } from '@/lib/readLoop';
 
 type UpcomingBooking = {
   booking_id: string;
@@ -29,6 +30,8 @@ export function UpcomingBookingsBar({ limit = 10, userId, excludeBookingId }: Up
   useWorkerLanguage();
   const [bookings, setBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+  const [owner, setOwner] = useState<string | undefined>();
 
   // Resume fires both "visible" and "focus": the second signal uses the read already running.
   // A live booking change that arrives during a read is never dropped: it runs one more read afterwards.
@@ -47,12 +50,10 @@ export function UpcomingBookingsBar({ limit = 10, userId, excludeBookingId }: Up
         { p_limit: limit }
       ).abortSignal(signal));
       if (!current()) return;
-      if (error) {
-        console.error("[UpcomingBookings] fetch_failed", { code: error.code, message: error.message });
-      } else {
-        setBookings((data ?? []) as UpcomingBooking[]);
-      }
-    } catch { /* keeps the last known list */ }
+      if (error || !Array.isArray(data)) throw new Error('Upcoming work unavailable');
+      setBookings(data as UpcomingBooking[]); setOwner(userId); setUnavailable(false);
+      return true;
+    } catch { if (current()) setUnavailable(true); return false; /* keeps the last known list */ }
     finally {
       if (current()) {
         busy.current = false;
@@ -64,39 +65,28 @@ export function UpcomingBookingsBar({ limit = 10, userId, excludeBookingId }: Up
 
   useEffect(() => {
     lifetime.current += 1; busy.current = false; again.current = false;
-    setBookings([]); setLoading(true);
-    void fetchUpcoming();
-
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void fetchUpcoming();
-    };
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    window.addEventListener("focus", refreshWhenVisible);
-
-    // Realtime can be unavailable on older app sessions. This lightweight
-    // refresh keeps the Home bar current when a scheduled booking is created.
-    const refreshInterval = window.setInterval(() => {
-      if (document.visibilityState === "visible") void fetchUpcoming();
-    }, 30_000);
+    setBookings([]); setLoading(true); setUnavailable(false);
+    if (navigator.onLine === false) { setLoading(false); setUnavailable(true); }
+    // Display-only: preserve 30-second healthy cadence, suspend native background reads and back off outages.
+    const stop = startReadLoop({ read: () => fetchUpcoming(), intervalMs: 30_000, events: ['focus'], maxFailures: 3 });
 
     // Reuse the active-job listener instead of adding a second bookings subscription.
     const changed = (event: Event) => {
-      if ((event as CustomEvent<{ userId?: string }>).detail?.userId === userId) void fetchUpcoming(true);
+      if (navigator.onLine !== false && document.visibilityState !== 'hidden' && (event as CustomEvent<{ userId?: string }>).detail?.userId === userId) void fetchUpcoming(true);
     };
     window.addEventListener(BOOKING_DISPLAY_REFRESH, changed);
     window.addEventListener(STARTUP_RECOVERY, changed);
 
     return () => {
       lifetime.current += 1;
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-      window.removeEventListener("focus", refreshWhenVisible);
-      window.clearInterval(refreshInterval);
+      stop();
       window.removeEventListener(BOOKING_DISPLAY_REFRESH, changed);
       window.removeEventListener(STARTUP_RECOVERY, changed);
     };
   }, [fetchUpcoming, userId]);
 
-  const visibleBookings = bookings.filter(b => b.booking_id !== excludeBookingId && !['completed', 'cancelled'].includes(b.status));
+  const visibleBookings = (owner === userId ? bookings : []).filter(b => b.booking_id !== excludeBookingId && !['completed', 'cancelled'].includes(b.status));
+  if (unavailable && visibleBookings.length === 0) return <div role="alert"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void fetchUpcoming()}>{displayText('Try again')}</button></div>;
   if (loading || visibleBookings.length === 0) return null;
 
   const formatDate = (dateStr: string | null) => {
@@ -125,6 +115,7 @@ export function UpcomingBookingsBar({ limit = 10, userId, excludeBookingId }: Up
       }}
     >
       <div className="mx-auto max-w-md px-3 py-2.5">
+        {unavailable&&<p role="alert">{displayText('Could not refresh. Showing last confirmed information.')}</p>}
         <div
           className="flex gap-2.5 overflow-x-auto pb-1 -mx-1 px-1" 
           style={{ 

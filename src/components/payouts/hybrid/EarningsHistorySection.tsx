@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { displayLocale, displayText, useWorkerLanguage } from "@/i18n/display";
 import { createHybridPayoutClient, type HybridPayoutClient } from "@/lib/hybridPayoutApi";
+import { displayRead, DISPLAY_READ_OPTIONS } from "@/lib/displayRead";
 
 const liveClient = createHybridPayoutClient(undefined, true);
 const istDate = (iso: string) => new Date(iso).toLocaleString(displayLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
@@ -17,20 +18,21 @@ export function EarningsHistorySection({ accountId, client = liveClient }: { acc
   const q = useInfiniteQuery({
     queryKey: ["imps-earnings", accountId],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => client.getEarnings(null, pageParam),
+    queryFn: ({ pageParam }) => displayRead(() => client.getEarnings(null, pageParam), accountId),
     getNextPageParam: (last, _pages, lastCursor, cursors) =>
       last.nextCursor && last.nextCursor !== lastCursor && !cursors.includes(last.nextCursor) ? last.nextCursor : undefined,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
-    retry: 1,
+    ...DISPLAY_READ_OPTIONS,
   });
   const rows = q.data?.pages.flatMap((p) => p.items) ?? [];
   const unique = rows.filter((r, i) => rows.findIndex((o) => o.earningId === r.earningId) === i);
-  if (q.isError) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void q.refetch()}>{displayText("Try again")}</Button></div>;
+  if (q.isError && !q.data) return <div role="alert" className="space-y-2"><p className="text-sm text-muted-foreground">{displayText("Couldn't load your payouts. Please try again.")}</p><Button variant="outline" onClick={() => void q.refetch()}>{displayText("Try again")}</Button></div>;
   if (q.isPending) return <p className="text-sm text-muted-foreground">{displayText("Loading...")}</p>;
   if (unique.length === 0) return <p className="text-sm text-muted-foreground">{displayText("No earnings yet")}</p>;
   return (
     <section className="space-y-2" data-testid="earnings-history">
+      {q.isError&&<p role="alert">{displayText('Could not refresh. Showing last confirmed information.')}</p>}
       <h2 className="font-semibold">{displayText("Earnings history")}</h2>
       {unique.map((e) => (
         <Card key={e.earningId} className="p-3 flex items-start justify-between gap-3">

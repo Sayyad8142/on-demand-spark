@@ -22,13 +22,13 @@ function cacheableProfile(profile: WorkerProfile): WorkerProfile {
 type Worker = WorkerProfile;
 type WorkerUpdate = Partial<Database["public"]["Tables"]["workers"]["Update"]>;
 
-let ensuredForUser: string | null = null;
+const ensuredForUser: string | null = null;
 
 async function fetchWorkerData(userId: string, signal: AbortSignal): Promise<Worker | null> {
   assertOnline();
   const scope = captureStartupScope(userId);
   assertStartupScope(scope);
-  console.log('🔍 Fetching worker for user_id:', userId);
+  console.log('Fetching own worker profile');
 
   // First, try by user_id
   let { data, error } = await supabase
@@ -62,11 +62,11 @@ async function fetchWorkerData(userId: string, signal: AbortSignal): Promise<Wor
   const profile = (data ?? null) as unknown as Worker | null;
 
   if (profile) {
-    console.log('✅ Worker fetched:', profile.full_name, '| user_id:', profile.user_id);
+    console.log('Own worker profile loaded');
     // Reading a cached profile is not proof of foreground activity.
     // Existing authenticated heartbeat and verified-open paths own server activity times.
   } else {
-    console.log('⚠️ No worker found for user:', userId);
+    console.log('No own worker profile found');
   }
 
   assertStartupScope(scope);
@@ -80,7 +80,7 @@ export function useWorkerProfile(userId: string | undefined) {
   const queryClient = useQueryClient();
   useStartupRecovery(userId);
 
-  const { data: worker = null, isLoading: loading, dataUpdatedAt } = useQuery({
+  const { data: worker = null, isLoading: loading, dataUpdatedAt, error } = useQuery({
     queryKey: ['worker-profile', userId],
     ...LIVE_READ_RETRY,
     refetchOnWindowFocus: false, refetchOnReconnect: false,
@@ -131,5 +131,5 @@ export function useWorkerProfile(userId: string | undefined) {
     refetch();
   }, [worker, refetch]);
 
-  return { worker, loading, observedAt: dataUpdatedAt > 0 ? new Date(dataUpdatedAt).toISOString() : null, updateAvailability, updateWorker, refetch };
+  return { worker, loading, error, observedAt: dataUpdatedAt > 0 ? new Date(dataUpdatedAt).toISOString() : null, updateAvailability, updateWorker, refetch };
 }

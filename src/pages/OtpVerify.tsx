@@ -18,6 +18,7 @@ import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, t
 import { useAuth } from "@/hooks/useAuth";
 import { clearSignupUpi, readRegistrationBankPolicy, samePayoutSession } from '@/lib/upiOnboarding';
 import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
+import { captureStartupScope } from '@/lib/startupSession';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 interface SmsReceived { otp?: string; message?: string }
@@ -143,16 +144,23 @@ export default function OtpVerify() {
       return;
     }
 
-    let listenerHandle: PluginListenerHandle | null = null;
+    let disposed = false;
+    const handles: PluginListenerHandle[] = [];
+    const keep = async (pending: Promise<PluginListenerHandle>) => {
+      const handle = await pending;
+      if (disposed) void handle.remove(); else handles.push(handle);
+    };
 
     const startSmsRetriever = async () => {
       try {
         // Start watching for SMS
         const result = await SmsRetrieverPlugin.startWatching();
+        if (disposed) return;
         console.log('📱 SMS Retriever started:', result);
 
         // Listen for SMS events
-        listenerHandle = await SmsRetrieverPlugin.addListener('smsReceived', (data: SmsReceived) => {
+        await keep(SmsRetrieverPlugin.addListener('smsReceived', (data: SmsReceived) => {
+          if (disposed) return;
           console.log('📱 SMS received event');
 
           // Get OTP directly from native layer if available, or extract from message
@@ -174,12 +182,13 @@ export default function OtpVerify() {
               description: t('auth.otpAutoFilled', 'Code filled automatically')
             });
           }
-        });
+        }));
 
         // Also listen for errors
-        void SmsRetrieverPlugin.addListener('smsError', (error: SmsReceived) => {
+        await keep(SmsRetrieverPlugin.addListener('smsError', (error: SmsReceived) => {
+          if (disposed) return;
           console.log('📱 SMS Retriever error/timeout:', error);
-        });
+        }));
       } catch (error) {
         console.error('❌ SMS Retriever error:', error);
       }
@@ -189,12 +198,10 @@ export default function OtpVerify() {
     startSmsRetriever();
 
     return () => {
+      disposed = true;
       if (SmsRetrieverPlugin) {
         console.log('📱 Cleaning up SMS Retriever...');
-        if (listenerHandle?.remove) {
-          void listenerHandle.remove();
-        }
-        SmsRetrieverPlugin.removeAllListeners?.();
+        handles.forEach(handle => { void handle.remove(); });
         SmsRetrieverPlugin.stopWatching?.().catch(() => {});
       }
     };
@@ -212,6 +219,7 @@ export default function OtpVerify() {
   }
 
   const rejectSignIn = useCallback(async (issue: SignInIssue, phone: string) => {
+    signupConsumedRef.current = true;
     await clearRejectedLoginSession();
     try { sessionStorage.removeItem(OTP_STATE_KEY); } catch { /* storage unavailable */ }
     clearAccountBrowserData();
@@ -237,6 +245,8 @@ export default function OtpVerify() {
 
       if (error) throw error;
       if (!data.user) throw new Error("No user returned");
+      const scope = captureStartupScope(data.user.id);
+      if (!otpMountedRef.current || !scope.current()) return;
       if (state.mode === 'onboarding' || state.mode === 'signup') {
         if (!state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingUser.current=data.user.id;
@@ -263,20 +273,25 @@ export default function OtpVerify() {
         try {
           eligibility = await revalidateSignInEligibility();
         } catch {
+          if (!otpMountedRef.current || !scope.current()) return;
           await rejectSignIn("unavailable", state.phone);
           return;
         }
+        if (!otpMountedRef.current || !scope.current()) return;
         if (eligibility !== "eligible") {
           await rejectSignIn(eligibility, state.phone);
           return;
         }
       }
+      // React Router may schedule the navigation; loading=false must not consume this code twice.
+      signupConsumedRef.current = true;
 
       // Save JWT to native storage
       if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) {
         console.log('🔐 [OTP Page] Saving JWT...');
         try {
           await AuthBridge.saveToken({ token: data.session.access_token });
+          if (!otpMountedRef.current || !scope.current()) return;
           console.log('✅ [OTP Page] JWT saved successfully');
         } catch (err) {
           console.error('❌ [OTP Page] Failed to save JWT:', err);

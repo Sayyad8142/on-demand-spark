@@ -213,6 +213,7 @@ export function useActiveJob(userId: string | undefined) {
     loading: !!userId && (worker.isPending || (!!workerId && job.isPending)),
     // The live read failed and nothing is known: say so instead of looking like "no booking".
     error: !!userId && !job.data && ((worker.isError && !workerId) || job.isError),
+    refreshError: !!userId && !!job.data && (worker.isError || job.isError),
     retrying: worker.isFetching || job.isFetching,
     checked: !userId || (worker.isSuccess && (!workerId || job.isSuccess)),
     updateJobStatus, refetch,

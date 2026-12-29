@@ -706,9 +706,11 @@ object BackendSync {
      * `appState` is the trigger reason; it is mapped to foreground/background by HeartbeatRules.
      */
     fun sendHeartbeat(ctx: Context, appState: String): Boolean {
+        val epoch = NativeAccountLifetime.capture()
         val prefs = ctx.applicationContext
             .getSharedPreferences("worker_prefs", Context.MODE_PRIVATE)
         val workerId = prefs.getString("user_id", null)
+        fun currentAccount() = NativeAccountLifetime.current(epoch, workerId, prefs.getString("user_id", null))
         if (workerId.isNullOrBlank()) {
             WorkerLog.add(ctx, "HEARTBEAT", "skip — no user_id stored")
             return false
@@ -716,12 +718,10 @@ object BackendSync {
         val fcmToken = prefs.getString("last_known_fcm_token", null)
             ?: prefs.getString("pending_fcm_token", null)
 
-        // Identity: the worker's own login (fresh session JWT) whenever available — then
-        // no worker_id is sent and the server resolves the worker from the login.
-        // Only when no fresh login exists (app closed > 1 h, screen-off) do we fall back to
-        // the legacy anon + worker_id form, so background heartbeats and dispatch
-        // reachability keep working until the staged server guard is approved.
+        // Pin all snapshot fields and refreshed credentials to the initiating account.
+        // The legacy anonymous fallback stays OFF; receiver contracts are unchanged.
         val jwt = freshSessionJwt(ctx)
+        if (!currentAccount()) return false
         if (jwt == null && !HEARTBEAT_LEGACY_ID_FALLBACK) {
             WorkerLog.add(ctx, "HEARTBEAT", "skip — login expired; worker must open the app to sign in again")
             return false
@@ -762,6 +762,7 @@ object BackendSync {
 
         var replyBody = ""
         fun post(auth: String): Int {
+            if (!currentAccount()) return 0
             val conn = (URL(HEARTBEAT_ENDPOINT).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 8_000
@@ -771,6 +772,7 @@ object BackendSync {
                 setRequestProperty("apikey", ANON_KEY)
                 setRequestProperty("Authorization", "Bearer $auth")
             }
+            if (!currentAccount()) { conn.disconnect(); return 0 }
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             // The reply is read only to settle a sent diagnostic batch; never needed for the heartbeat itself.
@@ -783,13 +785,15 @@ object BackendSync {
 
         return try {
             var code = post(jwt ?: return false)
+            if (!currentAccount()) return false
             // Login refused (revoked/expired server-side): re-authenticate ONCE, never loop.
             if (jwt != null && SessionRefreshRules.retryAfterAuthFailure(code, alreadyRetried = false)) {
                 val again = freshSessionJwt(ctx, forceRefresh = true)
+                if (!currentAccount()) return false
                 code = if (again != null) post(again) else code
                 if (code == 401 || code == 403) WorkerLog.add(ctx, "HEARTBEAT", "login refused — sign-in needed in app")
             }
-            val ok = code in 200..299
+            val ok = currentAccount() && code in 200..299
             if (ok) NotificationDiagnostics.settle(ctx, body.optJSONObject("device_info")?.optJSONArray("native_observations"), replyBody)
             if (ok) try { PendingAuthCalls.flush(ctx) } catch (_: Exception) {}
             WorkerLog.add(ctx, "HEARTBEAT", "state=$appState auth=${if (jwt != null) "session" else "legacy"} token=${fcmToken != null} → http=$code")

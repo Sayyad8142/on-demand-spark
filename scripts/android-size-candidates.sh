@@ -15,6 +15,9 @@ from pathlib import Path
 root=Path(os.environ['DIDI_SIZE_SOURCE']); out=Path(os.environ['DIDI_SIZE_OUT']).resolve()
 if not out.is_relative_to('/tmp') or out==Path('/tmp'): raise SystemExit('FAIL unsafe candidate directory')
 stage=out/'source';stage.mkdir(exist_ok=True)
+dist=stage/'dist'
+if dist.is_symlink():raise SystemExit('FAIL candidate dist must not be a symlink')
+if dist.exists():shutil.rmtree(dist)
 android=stage/'android'
 if android.exists(): shutil.rmtree(android)
 shutil.copytree(root/'android',android,ignore=shutil.ignore_patterns('.git','.gradle','build','keystore.properties','local.properties','*.jks','*.keystore'))

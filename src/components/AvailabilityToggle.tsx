@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
-import { App as CapApp } from "@capacitor/app";
-import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { startReadLoop } from '@/lib/readLoop';
+import { boundedRead } from '@/lib/requestTimeout';
 import { Loader2 } from "lucide-react";
 import { AVAILABILITY_VIEW_TEXT, availabilityView } from "@/lib/homeSummary";
 import { approvalState, workerApproved, APPROVAL_WAIT_MESSAGE, APPROVAL_REJECTED_MESSAGE, APPROVAL_GRANTED_MESSAGE, type ApprovalState } from "@/lib/workerApproval";
@@ -51,6 +51,10 @@ export function AvailabilityToggle({
   // Unknown until the shared backend answers; locked by default.
   const [approval, setApproval] = useState<ApprovalState>("pending");
   const [pressed, setPressed] = useState(false);
+  const [statusUnavailable, setStatusUnavailable] = useState(false);
+  const [statusOwner, setStatusOwner] = useState<string | null>(null);
+  const observed = useRef<Record<string, unknown> | null>(null);
+  const toggleFlight = useRef(false);
   const [networkOnline, setNetworkOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -61,11 +65,14 @@ export function AvailabilityToggle({
   toastRef.current = toast;
   tRef.current = t;
 
-  const loadAvailability = useCallback(async (opts: { silent?: boolean } = {}) => {
+  const loadAvailability = useCallback(async (opts: { silent?: boolean } = {}, current: () => boolean = () => true) => {
     try {
       // Shared with the other start-up/resume readers of the same row; the tap-time checks below stay separate.
       const { data, error } = await readOwnWorkerStatus(workerId);
       if (error || !data) throw error ?? new Error("Worker status unavailable");
+      if (!current()) return;
+      observed.current = data;
+      setStatusOwner(workerId); setStatusUnavailable(false);
       const nextApproval = approvalState(data);
       setApproval((prev) => {
         if (opts.silent && prev === "pending" && nextApproval === "approved") {
@@ -85,63 +92,58 @@ export function AvailabilityToggle({
         return next;
       });
     } catch (error) {
+      if (current()) setStatusUnavailable(true);
       if (!opts.silent) console.error("Error loading availability:", error);
+      return false;
     } finally {
-      setInitialLoading(false);
+      if (current()) setInitialLoading(false);
     }
   }, [workerId]);
-
-  useEffect(() => {
-    if (!workerId) return;
-    void loadAvailability();
-  }, [workerId, loadAvailability]);
 
   // Keep availability in sync with backend (handles 48h auto-enable, cross-device changes).
   useEffect(() => {
     if (!workerId) return;
-    const refresh = () => loadAvailability({ silent: true });
-
-    const interval = setInterval(refresh, REFRESH_INTERVAL_MS);
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    let nativeSub: PluginListenerHandle | undefined;
-    if (Capacitor.isNativePlatform()) {
-      CapApp.addListener("appStateChange", ({ isActive }) => {
-        if (isActive) refresh();
-      }).then((sub) => { nativeSub = sub; });
-    }
+    let disposed = false;
+    observed.current = null;
+    if (navigator.onLine === false) { setStatusUnavailable(true); setInitialLoading(false); }
+    const event = `worker-availability-refresh:${workerId}`;
+    const stop = startReadLoop({ read: () => loadAvailability({ silent: true }, () => !disposed), intervalMs: REFRESH_INTERVAL_MS, maxFailures: 3, events: [event] });
+    const refresh = () => { if (!disposed) window.dispatchEvent(new Event(event)); };
 
     // Pick up Admin approval decisions immediately (own row only, via RLS).
     const channel = supabase
       .channel(`worker-approval-${workerId}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "workers", filter: `id=eq.${workerId}` }, refresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "workers", filter: `id=eq.${workerId}` }, payload => {
+        const next = payload.new as Record<string, unknown>;
+        const fields = ['is_available', 'approval_status', 'availability_requires_approval'];
+        if (observed.current && fields.every(field => field in next && next[field] === observed.current?.[field])) return;
+        refresh();
+      })
       .subscribe();
 
     return () => {
+      disposed = true;
       void supabase.removeChannel(channel);
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisible);
-      if (nativeSub) void nativeSub.remove();
+      stop();
     };
   }, [workerId, loadAvailability]);
 
 
   const handleToggle = async () => {
-    if (loading) return;
+    if (loading || toggleFlight.current) return;
+    toggleFlight.current = true;
+    try {
     const newValue = !isAvailable;
 
     // HARD BLOCK: Admin approval. Re-read the shared status at tap time.
     if (newValue) {
-      const { data: row, error: apprErr } = await supabase
+      const { data: row, error: apprErr } = await boundedRead(() => supabase
         .from("workers")
         .select("approval_status, availability_requires_approval")
         .eq("id", workerId)
-        .single();
-      const state = apprErr ? "pending" : approvalState(row);
+        .single());
+      if (apprErr || !row) { toast({ title: displayText('Could not reach Didi Now. Please try again.'), variant: 'destructive' }); return; }
+      const state = approvalState(row);
       setApproval(state);
       if (apprErr || !workerApproved(row)) {
         setIsAvailable(false);
@@ -156,12 +158,12 @@ export function AvailabilityToggle({
     // HARD BLOCK: cannot go online without valid saved slots. Re-read the
     // worker's saved slots from the backend at tap time (never trust a cached prop).
     if (newValue) {
-      let slotsOk = hasAvailabilitySlots;
-      const { data: slotRows, error: slotErr } = await supabase
+      const { data: slotRows, error: slotErr } = await boundedRead(() => supabase
         .from("worker_availability")
         .select("slots")
-        .eq("worker_id", workerId);
-      if (!slotErr) slotsOk = canTurnOn(true, slotRows);
+        .eq("worker_id", workerId));
+      if (slotErr || !slotRows) { toast({ title: displayText('Could not reach Didi Now. Please try again.'), variant: 'destructive' }); return; }
+      const slotsOk = canTurnOn(true, slotRows);
       if (!slotsOk) {
         setIsAvailable(false);
         toast({
@@ -244,10 +246,13 @@ export function AvailabilityToggle({
     } finally {
       setLoading(false);
     }
+    } catch { toast({ title: displayText('Could not reach Didi Now. Please try again.'), variant: 'destructive' }); }
+    finally { toggleFlight.current = false; }
   };
 
 
-  if (initialLoading) {
+  if (statusUnavailable && statusOwner !== workerId) return <div role="alert"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void loadAvailability()}>{displayText('Try again')}</button></div>;
+  if (initialLoading || statusOwner !== workerId) {
     return (
       <div className={`rounded-xl p-4 bg-muted animate-pulse ${className || ""}`} style={{ height: 62 }} />
     );
@@ -269,6 +274,7 @@ export function AvailabilityToggle({
       style={{ backgroundColor: bg }}
       aria-live="polite"
     >
+      {statusUnavailable&&<p role="alert" className="text-sm text-white">{displayText('Could not refresh. Showing last confirmed information.')}</p>}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

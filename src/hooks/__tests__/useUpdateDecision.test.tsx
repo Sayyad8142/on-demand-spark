@@ -62,6 +62,16 @@ describe("Update Manager launch, resume and ongoing synchronization", () => {
     expect(hook.result.current.mode).toBe("none");
     expect(mocks.read).toHaveBeenCalledTimes(2);
   });
+  it('does not poll native background even when the WebView still reports visible', async () => {
+    vi.useFakeTimers();
+    const hook = start(); await act(async () => {});
+    expect(mocks.read).toHaveBeenCalledTimes(1);
+    act(() => { mocks.resume?.({ isActive: false }); window.dispatchEvent(new Event('online')); window.dispatchEvent(new Event('focus')); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS * 2); });
+    expect(mocks.read).toHaveBeenCalledTimes(1);
+    await act(async () => { mocks.resume?.({ isActive: true }); });
+    expect(mocks.read).toHaveBeenCalledTimes(2); hook.unmount();
+  });
   it("API failure or loss of internet removes stale mandatory blocking", async () => {
     const hook = start(); await waitFor(() => expect(hook.result.current.mode).toBe("force"));
     mocks.read.mockRejectedValue(new Error("offline"));

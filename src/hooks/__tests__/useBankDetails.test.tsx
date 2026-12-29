@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ read: vi.fn(), payout: vi.fn(), remove: vi.fn(), foreground: null as null | ((state: { isActive: boolean }) => void) }));
@@ -16,9 +16,18 @@ function setup(id: string | null = "worker-a", watchPending = false) {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, ...renderHook(({ account }) => useBankDetails(account,watchPending), { wrapper, initialProps: { account: id } }) };
 }
-beforeEach(() => { vi.clearAllMocks(); h.foreground = null; h.read.mockResolvedValue(none); h.payout.mockResolvedValue(null); });
-afterEach(cleanup);
+beforeEach(() => { vi.clearAllMocks(); h.foreground = null; h.read.mockResolvedValue(none); h.payout.mockResolvedValue({ bankEligible: false, holdReason: null }); });
+afterEach(() => { cleanup(); onlineManager.setOnline(true); Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); });
 describe("shared own bank status", () => {
+  it('known offline starts unavailable instead of indefinitely pending and reconnects without making offline calls', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }); onlineManager.setOnline(false);
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.unavailable).toBe(true));
+    expect(hook.result.current.loading).toBe(false); expect(h.read).not.toHaveBeenCalled(); expect(h.payout).not.toHaveBeenCalled();
+    await act(async () => { Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); onlineManager.setOnline(true); });
+    await waitFor(() => expect(hook.result.current.bank?.status).toBe('none'));
+    expect(hook.result.current.unavailable).toBe(false); hook.unmount(); hook.client.clear();
+  });
   it("registration alone never confirms payout eligibility", async () => {
     h.read.mockResolvedValue({ ...none, setup: "registered", status: "pending" });
     const hook = setup();
@@ -28,7 +37,8 @@ describe("shared own bank status", () => {
     await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(true));
     h.payout.mockResolvedValue(null);
     await act(async () => { await hook.result.current.refetch(); });
-    await waitFor(() => expect(hook.result.current.bank?.payoutEligible).toBe(false));
+    await waitFor(() => expect(hook.result.current.unavailable).toBe(true));
+    expect(hook.result.current.bank?.payoutEligible).toBe(true);
   });
   it("provider-confirmed payout failure opens correction even for a registered bank", async () => {
     h.read.mockResolvedValue({ ...none, setup: "registered", status: "pending", canEdit: true });
@@ -66,6 +76,19 @@ describe("shared own bank status", () => {
   });
   it("never requests bank details for a signed-out or guest account", () => {
     const hook = setup(null); expect(h.read).not.toHaveBeenCalled(); expect(hook.result.current.bank).toBeNull();
+  });
+  it("keeps confirmed bank information during an outage and recovers without inventing missing details", async () => {
+    h.read.mockResolvedValue({ ...none, setup: 'registered', status: 'pending', accountNumberMasked: 'XXXX9012' });
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.bank?.accountNumberMasked).toBe('XXXX9012'));
+    h.read.mockResolvedValue(null);
+    await act(async () => { await hook.result.current.refetch(); });
+    await waitFor(() => expect(hook.result.current.unavailable).toBe(true));
+    expect(hook.result.current.bank?.accountNumberMasked).toBe('XXXX9012');
+    h.read.mockResolvedValue({ ...none, setup: 'registered', status: 'pending', accountNumberMasked: 'XXXX3456' });
+    await act(async () => { await hook.result.current.refetch(); });
+    await waitFor(() => expect(hook.result.current.unavailable).toBe(false));
+    expect(hook.result.current.bank?.accountNumberMasked).toBe('XXXX3456');
   });
   it("shares the concurrent payout read with Bank Account Details and refreshes both after financial events", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

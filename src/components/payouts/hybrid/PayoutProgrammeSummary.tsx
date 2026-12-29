@@ -9,18 +9,21 @@ import {CashfreeNeftPolicyCard} from './CashfreeNeftPolicyCard';
 import {PendingEarningsCard} from './HybridPayoutCards';
 import {refreshPayoutReads} from '@/lib/payoutRefresh';
 import {useQueryClient} from '@tanstack/react-query';
+import {displayRead,DISPLAY_READ_OPTIONS} from '@/lib/displayRead';
 const liveClient=createHybridPayoutClient(undefined,true);
 /** Existing own-worker RPCs; no allocation, transfer or frontend policy engine. */
 export function PayoutProgrammeSummary({accountId,client=liveClient}:{accountId:string;client?:HybridPayoutClient}){
  useWorkerLanguage();const navigate=useNavigate();const cache=useQueryClient();const earned=useWorkerEarnedTotals(accountId);
- const summary=useQuery({queryKey:['payout-programme-summary',accountId],queryFn:()=>client.getSummary(),staleTime:30000,gcTime:0,retry:1,refetchOnWindowFocus:true,refetchOnReconnect:true});
- const v2=useQuery({queryKey:['payout-v2-status',accountId],queryFn:()=>readMyPayoutV2Status(),staleTime:30000,gcTime:300000,retry:1,refetchOnWindowFocus:true,refetchOnReconnect:true});
- const periods=!earned.isError&&earned.data&&<div className="grid grid-cols-2 gap-3" data-testid="earned-periods" data-ledger-revision={earned.data.ledgerRevision}>{([
+ const summary=useQuery({queryKey:['payout-programme-summary',accountId],queryFn:()=>displayRead(()=>client.getSummary(),accountId),staleTime:30000,gcTime:300000,...DISPLAY_READ_OPTIONS,refetchOnWindowFocus:true});
+ const v2=useQuery({queryKey:['payout-v2-status',accountId],queryFn:()=>displayRead(()=>readMyPayoutV2Status(),accountId),staleTime:30000,gcTime:300000,...DISPLAY_READ_OPTIONS,refetchOnWindowFocus:true});
+ const periods=earned.data&&<div className="grid grid-cols-2 gap-3" data-testid="earned-periods" data-ledger-revision={earned.data.ledgerRevision}>{([
   ["Today's Earnings",earned.data.today],['This week',earned.data.week],['This month',earned.data.month],['Total earnings',earned.data.total],
  ] as const).filter(([,value])=>value!=null).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border bg-card p-3"><p className="text-sm text-muted-foreground">{displayText(label)}</p><p className="break-words text-xl font-bold" data-testid={label==='Total earnings'?'earned-total':undefined}>₹{value}</p></div>)}</div>;
  const s=summary.data;const status=v2.data;const add=()=>navigate('/account-details?edit=bank');
+ const unavailable=earned.isError||v2.isError||summary.isError;
  return <section className="space-y-4" data-testid="payout-programme-summary">{periods}
-  {status?.finalPolicy?<CashfreeNeftPolicyCard policy={status.finalPolicy} onAddBank={add}/>:<>
+  {unavailable&&<p role="alert">{displayText('Could not refresh. Showing last confirmed information.')}</p>}
+  {status?.finalPolicy&&!v2.isError?<CashfreeNeftPolicyCard policy={status.finalPolicy} onAddBank={add}/>:<>
    {(status||s)?<>
     <div className="space-y-3 rounded-xl border bg-card p-4"><p className="text-sm">{displayText('Your payout plan will appear when Didi Now confirms the updated policy.')}</p><Button variant="outline" className="min-h-12 h-auto w-full whitespace-normal" onClick={add}>{displayText('Add Bank Account')}</Button></div>
     {s&&<PendingEarningsCard today={earned.isError?s.today.earnedInr:earned.data?.today??s.today.earnedInr} awaiting={status?.totals.pending??s.pendingEarningsInr??s.totalsInr.awaiting_payout} processing={status?.totals.processing??s.totalsInr.processing} paid={status?.totals.paid??s.totalsInr.paid}/>}

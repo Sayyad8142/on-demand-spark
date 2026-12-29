@@ -294,6 +294,7 @@
     "logout": "లాగ్ అవుట్"
   },
   "worker": {
+    "Could_not_refresh_Showing_last_confirmed_information": "సమాచారాన్ని నవీకరించలేకపోయాం. చివరిగా నిర్ధారించిన సమాచారం చూపిస్తున్నాం.",
     "Incorrect_OTP_count_attempts_remaining": "తప్పు OTP. ఇంకా {{count}} ప్రయత్నాలు మిగిలి ఉన్నాయి.",
     "Incorrect_OTP_1_attempt_remaining": "తప్పు OTP. ఇంకా 1 ప్రయత్నం మిగిలి ఉంది.",
     "Too_many_incorrect_attempts_Please_confirm_the_correct_OTP_with_the_customer_and_try_again_in_5_minutes": "చాలాసార్లు తప్పు OTP నమోదు చేశారు. కస్టమర్‌తో సరైన OTPని నిర్ధారించుకుని 5 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",

@@ -69,7 +69,8 @@ export function useBookingPollingFallback(workerId: string | undefined | null, i
           console.warn("[Polling] get-pending-worker-bookings error:", error.message);
           return false;
         }
-        const items: PendingItem[] = (data as { pending?: PendingItem[] } | null)?.pending ?? [];
+        if (!data || !Array.isArray((data as { pending?: unknown }).pending)) return false;
+        const items: PendingItem[] = (data as { pending: PendingItem[] }).pending;
         if (!items.length) return;
 
         console.log(`[Polling] Found ${items.length} pending booking(s) via fallback`);

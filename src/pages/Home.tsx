@@ -49,7 +49,6 @@ import { HomeTrainingVideoSlot } from "@/components/HomeTrainingVideoSlot";
 import { useAfterFirstLoad } from "@/hooks/useAfterFirstLoad";
 // Movement monitoring is owned by App.tsx — no imports needed here.
 
-// @ts-ignore - Capacitor bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 export default function Home() {
   useWorkerLanguage();
@@ -62,8 +61,8 @@ export default function Home() {
   const isGuestMode = localStorage.getItem('guest_mode') === 'true';
   
   // Use demo data in guest mode, real data otherwise
-  const { worker: realWorker, loading: workerLoading, updateAvailability, refetch: refetchWorker } = useWorkerProfile(user?.id);
-  const { activeJob: realActiveJob, ongoingBookingIds = [], loading: bookingLoading, error: bookingError, retrying: bookingRetrying, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
+  const { worker: realWorker, loading: workerLoading, error: workerError, updateAvailability, refetch: refetchWorker } = useWorkerProfile(user?.id);
+  const { activeJob: realActiveJob, ongoingBookingIds = [], loading: bookingLoading, error: bookingError, refreshError: bookingRefreshError, retrying: bookingRetrying, updateJobStatus, refetch: refetchActiveJob } = useActiveJob(user?.id);
   // Booking information comes first: ratings, score and the training video wait until it has answered (or 4 s).
   const secondaryReady = useAfterFirstLoad(!bookingLoading, 4000);
   
@@ -185,7 +184,7 @@ export default function Home() {
       }
     }
   }, []);
-  const matches = (b: any) => {
+  const matches = (b: { service_type: string; community: string }) => {
     const inService = worker?.service_types?.includes?.(b.service_type);
     const inCommunity = (worker?.communities || [worker?.community]).includes?.(b.community);
     return !!(inService && inCommunity);
@@ -305,6 +304,7 @@ export default function Home() {
 
       {/* Main Content with top padding for fixed header */}
       <div className={`p-4 space-y-4 pb-32 ${isGuestMode ? "pt-4" : activeJob ? "pt-[max(env(safe-area-inset-top,0px),24px)]" : "pt-32"}`}>
+      {!isGuestMode&&workerError&&<div role="alert"><p>{displayText(realWorker?'Could not refresh. Showing last confirmed information.':'Failed to load your profile')}</p><Button variant="outline" onClick={refetchWorker}>{displayText('Try again')}</Button></div>}
 
       {/* Worker Health badge — unified status from all signals */}
       {!isGuestMode && worker && workerHealth.status !== "ready" && (
@@ -410,7 +410,7 @@ export default function Home() {
         <p className="break-all text-xs text-muted-foreground">{ongoingBookingIds.join(', ')}</p>
         <Button variant="link" onClick={() => navigate('/contact-support')}>{displayText('Contact & Support')}</Button>
       </div>}
-      {activeJob && <div className="pt-6 sm:pt-8"><ActiveJobCard booking={activeJob} onStatusUpdate={handleStatusUpdate} updating={updating} onRefresh={refetchActiveJob} lateStartPriority={lateStart.isError ? null : lateStart.data} /></div>}
+      {activeJob && <div className="pt-6 sm:pt-8">{bookingRefreshError&&<p role="alert">{displayText('Could not refresh. Showing last confirmed information.')}</p>}<ActiveJobCard booking={activeJob} onStatusUpdate={handleStatusUpdate} updating={updating} onRefresh={refetchActiveJob} lateStartPriority={lateStart.isError ? null : lateStart.data} /></div>}
       
       {/* Guest Mode Logout Button - Big Red */}
       {isGuestMode && (

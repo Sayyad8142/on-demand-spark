@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -24,6 +24,16 @@ module.inspect_package(p,set(${JSON.stringify(expected)}))
   return spawnSync("python3", ["-c", python, dir], { encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
 }
 describe("Isolated Android size candidates preserve device support", () => {
+  it('removes obsolete generated web assets before a repeated isolated build', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'worker-clean-build-')); dirs.push(dir);
+    const oldDist = join(dir, 'source', 'dist'); mkdirSync(oldDist, { recursive: true });
+    writeFileSync(join(oldDist, 'obsolete.js'), 'old generated fixture');
+    const source = readFileSync('scripts/android-size-candidates.sh', 'utf8');
+    const preparation = source.match(/python3 - <<'PY'\n([\s\S]*?)\nPY/)![1];
+    const run = spawnSync('python3', ['-c', preparation], { encoding: 'utf8', env: { ...process.env, DIDI_SIZE_SOURCE: process.cwd(), DIDI_SIZE_OUT: dir, ANDROID_HOME: '/tmp/isolated-no-sdk', PYTHONDONTWRITEBYTECODE: '1' } });
+    expect(run.status, run.stderr).toBe(0); expect(existsSync(oldDist)).toBe(false);
+    expect(existsSync(join(dir, 'source', 'android', 'app', 'build.gradle'))).toBe(true);
+  });
   it.each(["arm64-v8a", "armeabi-v7a"])("accepts a complete %s package", abi => expect(artifactCheck([abi], [abi]).status).toBe(0));
   it("accepts universal coverage without discontinuing x86 devices", () => {
     const abis = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"];

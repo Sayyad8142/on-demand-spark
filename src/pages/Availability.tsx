@@ -12,6 +12,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "react-i18next";
 import BottomNav from "@/components/BottomNav";
 import { errorMessage } from "@/lib/errorMessage";
+import { displayRead } from '@/lib/displayRead';
+import { captureStartupScope } from '@/lib/startupSession';
 type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 type Slot = {
   label: string;
@@ -79,6 +81,7 @@ export default function Availability() {
   const surgeMaps = surgeServiceList.map(service => ({ service, amounts: surgeBySlot(surgeCommunity, service) }));
   const showSurge = !pricing.error && surgeMaps.some(({ amounts }) => amounts.size > 0);
   const [loading, setLoading] = useState(true);
+  const [readFailed, setReadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [weekData, setWeekData] = useState<Record<DayKey, Slot[]>>(generateInitialWeekData());
   const [activeDay, setActiveDay] = useState<DayKey>(new Date().getDay() === 0 ? 6 : new Date().getDay() - 1 as DayKey);
@@ -90,12 +93,15 @@ export default function Availability() {
   const getDayShort = (index: number) => t(`availability.daysShort.${DAY_SHORT_KEYS[index]}`);
 
   const loadAvailability = useCallback(async (workerIdToLoad: string, endHour: number = 19) => {
+    const scope = captureStartupScope(user?.id);
     try {
       const {
         data,
         error
-      } = await supabase.from("worker_availability").select("day_of_week, slots").eq("worker_id", workerIdToLoad).order("day_of_week");
+      } = await displayRead(() => supabase.from("worker_availability").select("day_of_week, slots").eq("worker_id", workerIdToLoad).order("day_of_week"), user?.id);
       if (error) throw error;
+      if (!scope.current()) return;
+      setReadFailed(false);
       if (data && data.length > 0) {
         // Start fresh - all slots unselected with correct end hour
         const newWeekData: Record<DayKey, Slot[]> = generateInitialWeekData(endHour);
@@ -117,6 +123,8 @@ export default function Availability() {
         setWeekData(generateInitialWeekData(endHour));
       }
     } catch (error: unknown) {
+      if (!scope.current()) return;
+      setReadFailed(true);
       console.error("Error loading availability:", error);
       toastRef.current({
         title: displayText("Error"),
@@ -124,12 +132,13 @@ export default function Availability() {
         variant: "destructive"
       });
     } finally {
-      setLoading(false);
+      if (scope.current()) setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   const loadWorkerAndAvailability = useCallback(async () => {
     if (!user) return;
+    const scope = captureStartupScope(user.id);
 
     try {
       // First try to fetch worker by user_id
@@ -150,33 +159,8 @@ export default function Availability() {
         workerError = result.error;
       }
 
-      // If still not found, attempt to auto-create the worker row from auth claims
-      if (!workerData && !workerError) {
-        const { error: ensureError } = await supabase.rpc('ensure_worker_profile');
-        if (ensureError) {
-          console.error('❌ ensure_worker_profile failed:', ensureError);
-        } else {
-          // Retry fetch
-          let retry = await supabase
-            .from("workers")
-            .select("id, service_types")
-            .eq("user_id", user.id)
-            .maybeSingle();
-
-          if (!retry.data && !retry.error) {
-            retry = await supabase
-              .from("workers")
-              .select("id, service_types")
-              .eq("id", user.id)
-              .maybeSingle();
-          }
-
-          workerData = retry.data;
-          workerError = retry.error;
-        }
-      }
-
       if (workerError) throw workerError;
+      if (!scope.current()) return;
 
       if (workerData) {
         setWorkerId(workerData.id);
@@ -187,6 +171,7 @@ export default function Availability() {
         
         await loadAvailability(workerData.id, endHour);
       } else {
+        setReadFailed(true);
         // No worker record found
         toastRef.current({
           title: displayText("Error"),
@@ -196,6 +181,8 @@ export default function Availability() {
         setLoading(false);
       }
     } catch (error: unknown) {
+      if (!scope.current()) return;
+      setReadFailed(true);
       console.error("Error loading worker:", error);
       toastRef.current({
         title: displayText("Error"),
@@ -279,6 +266,7 @@ export default function Availability() {
     setWeekData(generateInitialWeekData());
   };
   const saveAvailability = async () => {
+    if (readFailed || loading) return;
     if (!workerId) {
       toastRef.current({
         title: displayText("Error"),
@@ -522,7 +510,8 @@ export default function Availability() {
         className="px-5 pt-3 pb-3 bg-background border-t border-border"
         style={{ marginBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        <Button onClick={saveAvailability} disabled={saving} className="w-full h-12 rounded-xl text-[15px] font-semibold bg-success text-success-foreground hover:bg-success/90">
+        {readFailed&&<div role="alert"><p>{displayText('Failed to load your availability')}</p><Button variant="outline" onClick={()=>void loadWorkerAndAvailability()}>{displayText('Try again')}</Button></div>}
+        <Button onClick={saveAvailability} disabled={saving || readFailed} className="w-full h-12 rounded-xl text-[15px] font-semibold bg-success text-success-foreground hover:bg-success/90">
           {saving ? t('availability.saving') : t('availability.saveAvailability')}
         </Button>
       </div>

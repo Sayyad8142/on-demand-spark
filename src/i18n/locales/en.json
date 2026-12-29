@@ -294,6 +294,7 @@
     "logout": "Logout"
   },
   "worker": {
+    "Could_not_refresh_Showing_last_confirmed_information": "Could not refresh. Showing last confirmed information.",
     "Incorrect_OTP_count_attempts_remaining": "Incorrect OTP. {{count}} attempts remaining.",
     "Incorrect_OTP_1_attempt_remaining": "Incorrect OTP. 1 attempt remaining.",
     "Too_many_incorrect_attempts_Please_confirm_the_correct_OTP_with_the_customer_and_try_again_in_5_minutes": "Too many incorrect attempts. Please confirm the correct OTP with the customer and try again in 5 minutes.",

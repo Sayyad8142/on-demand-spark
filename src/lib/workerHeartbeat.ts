@@ -18,7 +18,6 @@ import { boundedRead } from "@/lib/requestTimeout";
 import { captureStartupScope } from "@/lib/startupSession";
 import { heartbeatAppState } from "@/lib/heartbeatAppState";
 
-// @ts-ignore - native bridge
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
 
 export interface AvailabilityObservation {
@@ -144,8 +143,8 @@ export async function sendWorkerHeartbeat(
     try { settleHeartbeatBatch(diagnosticBatch, data); } catch { /* diagnostics never affect the heartbeat */ }
 
     // If the edge function picked up a native token and persisted it, clear pending.
-    if (fcmToken && (data as any)?.token_changed && AuthBridge?.clearPendingFCMToken) {
-      try { await AuthBridge.clearPendingFCMToken(); } catch {/* ignore */}
+    if (fcmToken && data?.token_changed && AuthBridge?.clearPendingFCMToken) {
+      try { await AuthBridge.clearPendingFCMToken({ expectedToken: fcmToken }); } catch {/* ignore */}
     }
     return true;
     });

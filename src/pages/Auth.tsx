@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { z } from "zod";
+import { phoneSchema, nameSchema } from '@/lib/authInput';
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, PhoneCall, ShieldCheck, Sparkles, Upload, UserRound, X, Loader2 } from "lucide-react";
 import didiPartnerLogo from "@/assets/didi-partner-logo.png";
@@ -34,12 +34,6 @@ const SERVICES = [{
   description: "Deep bathroom cleaning"
 }];
 
-// SECURITY: Input validation schemas
-const phoneSchema = z.string().regex(/^[6-9]\d{9}$/, 'Invalid phone number. Must be 10 digits starting with 6-9').length(10, 'Phone number must be exactly 10 digits');
-const nameSchema = z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name must not exceed 100 characters').regex(/^[a-zA-Z\s]+$/, 'Name can only contain letters and spaces');
-const otpSchema = z.string().regex(/^\d{6}$/, 'OTP must be exactly 6 digits').length(6);
-const ifscSchema = z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC code (e.g., HDFC0001234)');
-const accountNumberSchema = z.string().regex(/^\d{9,18}$/, 'Account number must be 9–18 digits');
 const PASSBOOK_ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const PASSBOOK_MAX_SIZE = 8 * 1024 * 1024;
 export default function Auth() {
@@ -210,7 +204,7 @@ export default function Auth() {
     if (!validation.success) {
       toast({
         title: displayText("Invalid phone number"),
-        description: validation.error.errors[0].message,
+        description: validation.error.issues[0].message,
         variant: "destructive"
       });
       signInInFlightRef.current = false;

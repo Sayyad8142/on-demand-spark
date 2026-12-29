@@ -26,7 +26,7 @@ function receipts() {
   return { store, state };
 }
 describe('OFF Worker signed SMS candidate', () => {
-  let send: ReturnType<typeof vi.fn>; let c: CandidateConfig; let r: ReturnType<typeof receipts>;
+  let send: ReturnType<typeof vi.fn<(event: HookEvent) => Promise<Outcome>>>; let c: CandidateConfig; let r: ReturnType<typeof receipts>;
   beforeEach(() => { send = vi.fn(async () => 'accepted' as Outcome); c = config(); r = receipts(); });
   const handler = () => createCandidateHook({ verify, config: c, receipts: r.store, send });
   it('keeps all activation gates, fallback and deployment entry OFF in the saved package', () => {

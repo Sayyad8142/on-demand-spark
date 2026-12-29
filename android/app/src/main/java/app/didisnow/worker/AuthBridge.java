@@ -147,6 +147,7 @@ public class AuthBridge extends Plugin {
      */
     @PluginMethod
     public void clearPendingFCMToken(PluginCall call) {
+        synchronized (NativeAccountLifetime.LOCK) {
         String expected = call.getString("expectedToken", null);
         if (expected != null && !expected.equals(prefs().getString("pending_fcm_token", null))) {
             JSObject ret = new JSObject(); ret.put("ok", true); call.resolve(ret); return;
@@ -158,6 +159,7 @@ public class AuthBridge extends Plugin {
         JSObject ret = new JSObject();
         ret.put("ok", success);
         call.resolve(ret);
+        }
     }
 
     @PluginMethod

@@ -22,6 +22,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useOtpAttemptPolicy } from "@/hooks/useOtpAttemptPolicy";
 import { OtpLockoutNotice } from "@/components/OtpLockoutNotice";
+import { displayRead } from '@/lib/displayRead';
+import { useAuth } from '@/contexts/AuthContext';
 
 const normalizeOtp = (value: unknown) =>
   String(value ?? "").replace(/\D/g, "").trim().slice(0, V2_OTP_LENGTH);
@@ -49,6 +51,11 @@ export default function StartBooking() {
   useWorkerLanguage();
   const { bookingId = "" } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
+  const { session } = useAuth();
+  const accountId = session?.user?.id;
+  const [guardReady, setGuardReady] = useState(false);
+  const [guardFailed, setGuardFailed] = useState(false);
+  const [guardAttempt, setGuardAttempt] = useState(0);
   const attempts = useOtpAttemptPolicy(bookingId, "start");
   const blockedRef = useRef(attempts.blocked);
   blockedRef.current = attempts.blocked;
@@ -76,25 +83,30 @@ export default function StartBooking() {
   const [startRequired, setStartRequired] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    setGuardReady(false); setGuardFailed(false);
     (async () => {
-      const { data } = await supabase
+      try {
+      const { data, error: readError } = await displayRead(() => supabase
         .from("bookings")
         .select("status,start_otp_required")
         .eq("id", bookingId)
-        .maybeSingle();
-      if (cancelled) return;
+        .maybeSingle(), accountId);
+      if (cancelled || !attempts.isCurrent()) return;
+      if (readError || !data) throw new Error('Booking read unavailable');
       const row = data as { status?: string; start_otp_required?: boolean } | null;
       if (row?.status === "cancelled") { navigate("/home", { replace: true }); return; }
       if (row?.start_otp_required === true) {
-        if (mustStartFirst(true, row.status)) setStartRequired(true);
+        if (mustStartFirst(true, row.status)) { setStartRequired(true); setGuardReady(true); }
         else if (row.status === "started") navigate(`/complete-booking/${bookingId}`, { replace: true });
         else navigate("/home", { replace: true });
         return;
       }
       if (!isOtpV2ClientEnabled()) navigate(`/complete-booking/${bookingId}`, { replace: true });
+      else setGuardReady(true);
+      } catch { if (!cancelled && attempts.isCurrent()) setGuardFailed(true); }
     })();
     return () => { cancelled = true; };
-  }, [bookingId, navigate]);
+  }, [bookingId, navigate, accountId, guardAttempt]);
 
   useEffect(() => {
     const ended = (event: Event) => {
@@ -135,7 +147,7 @@ export default function StartBooking() {
   };
 
   const handleSubmit = async (submittedOtp?: string) => {
-    if (submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
+    if (!guardReady || submitLockRef.current || loading || blockedRef.current || !attempts.isCurrent()) return;
     const enteredOtp = normalizeOtp(submittedOtp ?? otpRef.current ?? otp);
 
     if (enteredOtp.length !== V2_OTP_LENGTH) {
@@ -227,6 +239,7 @@ export default function StartBooking() {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
+      {guardFailed&&<div role="alert" className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><Button variant="outline" onClick={()=>setGuardAttempt(n=>n+1)}>{displayText('Try again')}</Button></div>}
       {/* Minimal header */}
       <div className="px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-2 flex items-center">
         <button
@@ -321,7 +334,7 @@ export default function StartBooking() {
       <div className="px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] bg-background">
         <Button
           onClick={() => handleSubmit()}
-          disabled={loading || attempts.blocked || normalizeOtp(otp).length !== V2_OTP_LENGTH}
+          disabled={!guardReady || loading || attempts.blocked || normalizeOtp(otp).length !== V2_OTP_LENGTH}
           className="w-full h-14 text-base font-semibold rounded-2xl bg-green-600 hover:bg-green-700 text-white shadow-sm disabled:opacity-40 disabled:shadow-none"
         >
           {loading ? (

@@ -13,6 +13,12 @@ export function setStartupAccount(userId: string | null | undefined): void {
 /** Invalidate immediately when logout begins, before network cleanup. */
 export function invalidateStartupAccount(): void { advance(); account = null; }
 
+/** Cancellation before identity is restored; never grants authentication or booking access. */
+export function captureStartupLifetime() {
+  const held = generation;
+  return { signal: lifetime.signal, current: () => held === generation };
+}
+
 export function captureStartupScope(userId?: string | null) {
   const held = generation;
   return { signal: lifetime.signal, current: () => held === generation && (account === undefined || (!!userId && account === userId)) };

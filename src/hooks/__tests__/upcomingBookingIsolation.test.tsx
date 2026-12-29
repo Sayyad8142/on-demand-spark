@@ -9,6 +9,14 @@ import { BOOKING_DISPLAY_REFRESH } from "@/lib/activeBookingSelection";
 const upcoming=(id:string)=>({booking_id:id,community:"Test",service_type:"Maid",scheduled_date:"2099-01-01",scheduled_time:"12:00:00",price_inr:123,status:"assigned"});
 beforeEach(()=>{h.rpc.mockReset();setStartupAccount("A");});
 describe("upcoming display alongside current work",()=>{
+  it('an outage is unavailable rather than no upcoming work and explicit retry recovers',async()=>{
+    h.rpc.mockResolvedValue({data:null,error:{message:'connection timeout'}});
+    const r=render(<UpcomingBookingsBar userId="A"/>);
+    await screen.findByRole('alert');expect(screen.queryByRole('region')).toBeNull();
+    h.rpc.mockResolvedValue({data:[upcoming('future')],error:null});
+    await act(async()=>{screen.getByRole('button',{name:'Try again'}).click();});
+    await screen.findByRole('region',{name:'Upcoming scheduled bookings'});r.unmount();
+  });
   it("shows future bookings while excluding the displayed current job",async()=>{
     h.rpc.mockResolvedValue({data:[upcoming("active"),upcoming("future"),{...upcoming("ended"),status:"completed"}],error:null});
     const r=render(<UpcomingBookingsBar userId="A" excludeBookingId="active"/>);

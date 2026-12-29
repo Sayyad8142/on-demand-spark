@@ -5,6 +5,8 @@ export interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  authUnavailable?: boolean;
+  retryAuth?: () => void;
   signOut: () => Promise<void>;
   clearRejectedLoginSession: () => Promise<void>;
   refreshSession: () => Promise<Session | null>;

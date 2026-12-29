@@ -131,7 +131,7 @@ function StartupSplash({ label = "Loading..." }: { label?: string }) {
 
 function ProtectedRoute({ children, showNav = false }: { children: React.ReactNode; showNav?: boolean }) {
   useDeletedWorkerSession();
-  const { user, session, loading } = useAuth();
+  const { user, session, loading, authUnavailable, retryAuth } = useAuth();
   const isGuestMode = localStorage.getItem('guest_mode') === 'true';
 
   // Auth still restoring — never show login flash.
@@ -139,6 +139,7 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
     console.log('[AUTH_ROUTE_REDIRECT] ProtectedRoute waiting on auth init');
     return <StartupSplash label="Loading session..." />;
   }
+  if (authUnavailable && !user && !session && !isGuestMode) return <div className="p-4"><p role="alert">{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={retryAuth}>{displayText('Try again')}</button></div>;
 
   // Allow guest mode access to /home only
   if (!user && !session && !isGuestMode) {
@@ -159,13 +160,14 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
 /** Wrapper for /auth — keeps splash visible during session restore so the
  *  Login screen never flashes when a valid session is being re-hydrated. */
 function PublicAuthRoute({ children }: { children: React.ReactNode }) {
-  const { user, session, loading } = useAuth();
+  const { user, session, loading, authUnavailable, retryAuth } = useAuth();
   const destination=useRegistrationDestination(loading?'':user?.id??session?.user.id??'');
   const isGuestMode = typeof window !== 'undefined' && localStorage.getItem('guest_mode') === 'true';
   if (loading) {
     console.log('[AUTH_ROUTE_REDIRECT] /auth waiting on auth init');
     return <StartupSplash label="Restoring session..." />;
   }
+  if (authUnavailable && !isGuestMode) return <div className="p-4"><p role="alert">{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={retryAuth}>{displayText('Try again')}</button></div>;
   if (user || session || isGuestMode) {
     if(!isGuestMode && destination.isPending)return <StartupSplash label="Checking..."/>;
     if(!isGuestMode && destination.isError)return <div className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void destination.refetch()}>{displayText('Try again')}</button></div>;
@@ -178,13 +180,14 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
 
 /** Root "/" — decide based on auth state, never redirect to /auth blindly. */
 function RootRedirect() {
-  const { user, session, loading } = useAuth();
+  const { user, session, loading, authUnavailable, retryAuth } = useAuth();
   const destination=useRegistrationDestination(loading?'':user?.id??session?.user.id??'');
   const isGuestMode = typeof window !== 'undefined' && localStorage.getItem('guest_mode') === 'true';
   if (loading) {
     console.log('[AUTH_ROUTE_REDIRECT] / waiting on auth init');
     return <StartupSplash label="Starting..." />;
   }
+  if (authUnavailable && !isGuestMode) return <div className="p-4"><p role="alert">{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={retryAuth}>{displayText('Try again')}</button></div>;
   if (user || session || isGuestMode) {
     if(!isGuestMode && destination.isPending)return <StartupSplash label="Checking..."/>;
     if(!isGuestMode && destination.isError)return <div className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void destination.refetch()}>{displayText('Try again')}</button></div>;
@@ -792,7 +795,7 @@ function AppInner() {
           </div>
         </div>
       )}
-      <BrowserRouter>
+      <BrowserRouter useTransitions={false}>
         <NativeNavigationHandler />
         <RoutePathReporter onPath={setCurrentPath} />
         <StartOtpReminderManager userId={session?.user?.id} />

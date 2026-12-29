@@ -19,13 +19,14 @@ function boundedRequest<T>(start: () => PromiseLike<T>, ms = 6_000): Promise<T> 
 }
 
 // Helper to ensure session is valid before making API calls
-async function ensureValidSession(): Promise<boolean> {
+async function ensureValidSession(): Promise<'valid' | 'signed_out' | 'unavailable'> {
   try {
     const { data: { session }, error } = await supabase.auth.getSession();
     
-    if (error || !session) {
+    if (error) return 'unavailable';
+    if (!session) {
       console.error('❌ No valid session for API call');
-      return false;
+      return 'signed_out';
     }
     
     // Check if token is about to expire (within 2 minutes)
@@ -37,14 +38,15 @@ async function ensureValidSession(): Promise<boolean> {
       const { error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError) {
         console.error('❌ Failed to refresh session:', refreshError);
-        return false;
+        return 'unavailable';
       }
     }
     
-    return true;
+    const { data: after, error: afterError } = await supabase.auth.getSession();
+    return afterError ? 'unavailable' : after.session?.user?.id === session.user?.id ? 'valid' : 'signed_out';
   } catch (error) {
     console.error('❌ Error checking session:', error);
-    return false;
+    return 'unavailable';
   }
 }
 
@@ -61,8 +63,8 @@ export async function tryAccept(
   if (mandatoryAcceptanceBlocked()) return { success: false, error: "App Update Required" };
   // Ensure valid session before accepting
   const sessionValid = await ensureValidSession();
-  if (!sessionValid) {
-    return { success: false, error: "Session expired. Please log in again." };
+  if (sessionValid !== 'valid') {
+    return { success: false, error: sessionValid === 'unavailable' ? 'Network issue. Please try again.' : "Session expired. Please log in again." };
   }
 
   // A targeted, unexpired server offer is the admission authority. Re-reading
@@ -72,23 +74,28 @@ export async function tryAccept(
   if (!session?.user?.id) return { success: false, error: "Session expired. Please log in again." };
   // A timed-out response may have committed. Recover only an assignment read
   // from the server for THIS session's worker; never repeat effects or guess.
-  const recoverAssignment = async () => {
+  const recoverAssignment = async (): Promise<'assigned' | 'not_assigned' | 'unavailable'> => {
     const { data: current } = await supabase.auth.getSession();
-    if (current.session?.user.id !== session.user.id) return false;
-    const { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
+    if (current.session?.user.id !== session.user.id) return 'unavailable';
+    let { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
       .select("id").eq("user_id", session.user.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
-    if (workerError || !worker) return false;
+    if (workerError) return 'unavailable';
+    if (!worker) ({ data: worker, error: workerError } = await boundedRequest(() => supabase.from('workers').select('id').eq('id', session.user.id).maybeSingle()).catch(() => ({ data: null, error: { message: 'read-failed' } })));
+    if (workerError) return 'unavailable';
+    if (!worker) return 'not_assigned';
     const { data: assigned, error: readError } = await boundedRequest(() => supabase.from("bookings")
       .select("id, worker_id, status").eq("id", bookingId).eq("worker_id", worker.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
     const { data: after } = await supabase.auth.getSession();
-    return !readError && after.session?.user.id === session.user.id && assigned?.id === bookingId
+    if (readError || after.session?.user.id !== session.user.id) return 'unavailable';
+    return assigned?.id === bookingId
       && assigned.worker_id === worker.id
-      && ["assigned", "accepted", "on_the_way", "started", "confirmed", "in_progress"].includes(assigned.status);
+      && ["assigned", "accepted", "on_the_way", "started", "confirmed", "in_progress"].includes(assigned.status) ? 'assigned' : 'not_assigned';
   };
   let deadline: number;
   let v2: OfferV2Identity | null = null;
   if (FAVORITE_V1_STATUS_ENABLED) {
     const { data, error } = await callRpc(OFFER_STATUS_RPC, { p_booking_id: bookingId });
+    if (error) return { success: false, error: 'Network issue. Please try again.' };
     const status = !error && parseFavoriteOfferStatus(data, { bookingId, requestId: originalRequestId });
     const local = status && favoriteLocalDeadline(status, Date.now(), originalTimeoutAt ? Date.parse(originalTimeoutAt) : undefined);
     if (!local) return { success: false, error: "offer-closed" };
@@ -104,7 +111,9 @@ export async function tryAccept(
   const { data: activeRequest, error: requestError } = await boundedRequest(() => requestQuery.maybeSingle());
   if (requestError) return { success: false, error: "Unable to check offer. Please try again." };
   if (!activeRequest || !["pending", "sent", "queued"].includes(activeRequest.status)) {
-    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
+    const recovered = await recoverAssignment();
+    if (recovered === 'assigned') return { success: true, alreadyAccepted: true };
+    if (recovered === 'unavailable') return { success: false, error: 'Network issue. Please try again.' };
     return { success: false, error: activeRequest?.status === "lost" ? "booking-already-accepted" : "not-offered" };
   }
   const serverDeadline = Date.parse(activeRequest.timeout_at ?? "");
@@ -146,7 +155,7 @@ export async function tryAccept(
       // Outside operating hours — final answer, never retried.
       return { success: false, acceptanceClosed: true, error: ACCEPTANCE_CLOSED_MESSAGE };
     }
-    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
+    if (await recoverAssignment() === 'assigned') return { success: true, alreadyAccepted: true };
     console.error("❌ RPC error accepting booking:", error);
     return { success: false, error: error.message };
   }
@@ -154,7 +163,7 @@ export async function tryAccept(
   const result = data as { success?: boolean; accepted?: boolean; error?: string; code?: string; offer?: unknown; already_accepted?: unknown } | null;
   
   if (result?.success !== true || result.accepted === false) {
-    if (await recoverAssignment()) return { success: true, alreadyAccepted: true };
+    if (await recoverAssignment() === 'assigned') return { success: true, alreadyAccepted: true };
     console.error("❌ Booking accept failed:", result?.error);
     const serverError = acceptanceError(result);
     if (serverError === 'acceptance-closed') return { success: false, acceptanceClosed: true, error: ACCEPTANCE_CLOSED_MESSAGE };
@@ -197,34 +206,43 @@ export async function rejectBooking(bookingId: string, _workerId?: string, origi
   }
 
   const sessionValid = await ensureValidSession();
-  if (!sessionValid) {
-    return { success: false, shouldNotify: false, error: "session-expired" };
+  if (sessionValid !== 'valid') {
+    return { success: false, shouldNotify: false, error: sessionValid === 'unavailable' ? 'network' : "session-expired" };
   }
+  const { data: initiating, error: initiatingError } = await supabase.auth.getSession();
+  if (initiatingError || !initiating.session) return { success: false, shouldNotify: false, error: 'network' };
+  const accountId = initiating.session.user.id;
 
   // offer-v2: name the exact offer generation the worker saw.
   let v2: OfferV2Identity | null = null;
   {
     let q = supabase.from("booking_requests").select("id, status, timeout_at, offer_generation").eq("booking_id", bookingId);
     if (originalRequestId) q = q.eq("id", originalRequestId);
-    // A failed read falls back to the legacy endpoint (still server-validated).
+    // An unavailable preflight never chooses a different acceptance generation.
     let row: { id: string; offer_generation: number; timeout_at: string | null } | null = null;
-    try { const { data: rows } = await q.order("created_at", { ascending: false }).limit(1); row = rows?.[0] ?? null; } catch { row = null; }
+    try { const { data: rows, error: readError } = await boundedRequest(() => q.order("created_at", { ascending: false }).limit(1)); if (readError) return { success: false, shouldNotify: false, error: 'network' }; row = rows?.[0] ?? null; } catch { return { success: false, shouldNotify: false, error: 'network' }; }
     if (row && tapIsOlderGeneration(originalTimeoutAt, row.timeout_at)) {
       return { success: false, shouldNotify: false, offerGone: true, error: "offer-closed" };
     }
     v2 = offerV2Identity(row);
     if (displayLease?.generation != null && v2?.generation !== displayLease.generation) return { success: false, shouldNotify: false, offerGone: true, error: "offer-closed" };
   }
+  const { data: beforeReject, error: beforeError } = await supabase.auth.getSession();
+  if (beforeError || beforeReject.session?.user.id !== accountId) return { success: false, shouldNotify: false, error: 'session-expired' };
   const call = () => v2
     ? callRpc(REJECT_V2_RPC, { p_booking_id: bookingId, p_booking_request_id: v2.requestId, p_offer_generation: v2.generation })
     : callRpc("reject_booking_offer", { p_booking_id: bookingId });
-  let { data, error } = await call();
+  let { data, error } = await boundedRequest(call).catch(() => ({ data: null, error: { message: 'network' } }));
   // Expired token race: refresh once and retry.
   if (error && /jwt|401|expired/i.test(error.message)) {
     const { error: refreshErr } = await supabase.auth.refreshSession();
     if (refreshErr) return { success: false, shouldNotify: false, error: "session-expired" };
-    ({ data, error } = await call());
+    const { data: refreshed } = await supabase.auth.getSession();
+    if (refreshed.session?.user.id !== accountId) return { success: false, shouldNotify: false, error: 'session-expired' };
+    ({ data, error } = await boundedRequest(call).catch(() => ({ data: null, error: { message: 'network' } })));
   }
+  const { data: afterReject } = await supabase.auth.getSession();
+  if (afterReject.session?.user.id !== accountId) return { success: false, shouldNotify: false, error: 'session-expired' };
 
   if (error) {
     console.error("❌ Error rejecting booking:", error);
