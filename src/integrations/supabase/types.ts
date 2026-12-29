@@ -2768,6 +2768,82 @@ export type Database = {
           },
         ]
       }
+      bulkpe_rpd_pilot: {
+        Row: {
+          authorized_by: string
+          charge: number | null
+          created_at: string
+          creation_transaction_id: string
+          credit_amount: number | null
+          credit_utr: string | null
+          evidence_source: string | null
+          expires_at: string
+          gst: number | null
+          masked_account: string | null
+          masked_ifsc: string | null
+          masked_name: string | null
+          payment_link: string | null
+          reconciled_at: string | null
+          reference_id: string
+          remitter_envelope: Json | null
+          singleton: boolean
+          transaction_id: string | null
+          transaction_status: string | null
+          updated_at: string
+          valid_from: string
+          window_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_by: string
+          charge?: number | null
+          created_at?: string
+          creation_transaction_id: string
+          credit_amount?: number | null
+          credit_utr?: string | null
+          evidence_source?: string | null
+          expires_at: string
+          gst?: number | null
+          masked_account?: string | null
+          masked_ifsc?: string | null
+          masked_name?: string | null
+          payment_link?: string | null
+          reconciled_at?: string | null
+          reference_id: string
+          remitter_envelope?: Json | null
+          singleton?: boolean
+          transaction_id?: string | null
+          transaction_status?: string | null
+          updated_at?: string
+          valid_from: string
+          window_kind?: string
+        }
+        Update: {
+          authorized_by?: string
+          charge?: number | null
+          created_at?: string
+          creation_transaction_id?: string
+          credit_amount?: number | null
+          credit_utr?: string | null
+          evidence_source?: string | null
+          expires_at?: string
+          gst?: number | null
+          masked_account?: string | null
+          masked_ifsc?: string | null
+          masked_name?: string | null
+          payment_link?: string | null
+          reconciled_at?: string | null
+          reference_id?: string
+          remitter_envelope?: Json | null
+          singleton?: boolean
+          transaction_id?: string | null
+          transaction_status?: string | null
+          updated_at?: string
+          valid_from?: string
+          window_kind?: string
+        }
+        Relationships: []
+      }
       callback_requests: {
         Row: {
           best_time: string | null
@@ -12247,6 +12323,15 @@ export type Database = {
           worker_id: string
         }[]
       }
+      admin_authorize_bulkpe_rpd_pilot: {
+        Args: {
+          p_creation_transaction_id: string
+          p_expires_at: string
+          p_reference_id: string
+          p_valid_from: string
+        }
+        Returns: undefined
+      }
       admin_auto_resolve_healthy_cases: {
         Args: { p_still_open?: Json }
         Returns: number
@@ -12631,6 +12716,14 @@ export type Database = {
           start_otp_required: boolean
           verified_at: string
         }[]
+      }
+      admin_get_bulkpe_rpd_pilot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_get_cashfree_lifetime_overview: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
       }
       admin_get_failed_retry_status: {
         Args: Record<PropertyKey, never>
@@ -14346,6 +14439,66 @@ export type Database = {
         }[]
       }
       booking_offer_open: { Args: { p_booking_id: string }; Returns: boolean }
+      bulkpe_rpd_commit: {
+        Args: {
+          p_created_at: string
+          p_envelope: Json
+          p_masked_account: string
+          p_masked_ifsc: string
+          p_masked_name: string
+          p_reference_id: string
+          p_status: string
+          p_transaction_id: string
+        }
+        Returns: boolean
+      }
+      bulkpe_rpd_commit_v2: {
+        Args: {
+          p_charge: number
+          p_created_at: string
+          p_envelope: Json
+          p_evidence_source: string
+          p_gst: number
+          p_masked_account: string
+          p_masked_ifsc: string
+          p_masked_name: string
+          p_reference_id: string
+          p_status: string
+          p_transaction_id: string
+        }
+        Returns: boolean
+      }
+      bulkpe_rpd_commit_v3: {
+        Args: {
+          p_charge: number
+          p_created_at: string
+          p_credit_amount: number
+          p_envelope: Json
+          p_evidence_source: string
+          p_gst: number
+          p_masked_account: string
+          p_masked_ifsc: string
+          p_masked_name: string
+          p_reference_id: string
+          p_status: string
+          p_transaction_id: string
+          p_utr: string
+        }
+        Returns: boolean
+      }
+      bulkpe_rpd_creation_claim: {
+        Args: { p_admin_id: string; p_consent: boolean }
+        Returns: Json
+      }
+      bulkpe_rpd_creation_finish: {
+        Args: {
+          p_claim_token: string
+          p_payment_link: string
+          p_reference_id: string
+          p_transaction_id: string
+        }
+        Returns: boolean
+      }
       bytea_to_text: { Args: { data: string }; Returns: string }
       cashfree_auto_retry_candidates: {
         Args: { _limit?: number }
@@ -15022,6 +15175,10 @@ export type Database = {
       }
       get_my_active_booking: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_bank_details: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_cashfree_lifetime_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_my_community_earnings_board: {
         Args: Record<PropertyKey, never>
         Returns: Json
