@@ -4,7 +4,7 @@
 
 - [x] Read Admin's exact 30 December handoff and inspect the installed functions; the operational-state RPC is absent. Preserve the optimized baseline and existing behavior.
 - [x] Prepare a dormant strict operational-state adapter with account-lifetime fencing, bounded requests and in-flight deduplication. No production caller or archive inference.
-- [ ] Verify adapter tests, full regression and compilation; deliver one consolidated Admin handoff.
+- [x] Verify 22 adapter cases and full regression (3,471 tests / 302 files, zero failures), production build and typecheck; deliver the consolidated Admin handoff.
 - [ ] Admin must install and verify the archive/current-session, uniqueness and current-bank verification boundaries, including generation and registration contracts, before runtime identity replacement and coordinated publication.
 - [ ] Native generation clearing and physical old-session/new-registration notification acceptance wait on the same installed contract and authorized device checks. Do not execute the reset here.
 
