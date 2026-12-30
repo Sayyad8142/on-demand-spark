@@ -1,6 +1,8 @@
 {
-  "source_revision": "a6278ac28661314d670179793f4c12ec4b9f01c3",
+  "source_revision": "dcec92a5e05e9503d19a62666a428b64dad3558f",
   "operational_state_contract": 1,
-  "release_scope": "project_cleanup_and_server_refusal_recognition",
-  "operational_reset_activation": false
+  "release_scope": "fresh_mandatory_bank_registration_and_operational_identity",
+  "operational_reset_activation": false,
+  "observed_archived_workers": 52,
+  "reused_number_registration_released": false
 }
