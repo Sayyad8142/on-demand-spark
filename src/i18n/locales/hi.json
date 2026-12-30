@@ -294,6 +294,7 @@
     "logout": "लॉगआउट"
   },
   "worker": {
+    "Could_not_check_registration_eligibility_Please_try_again": "पंजीकरण की पात्रता की जाँच नहीं हो सकी। कृपया फिर से कोशिश करें।",
     "Registration_with_this_number_is_temporarily_restricted_Please_contact_your_Didi_Now_manager": "इस नंबर से रजिस्ट्रेशन पर अभी रोक है। कृपया अपने दीदी नाउ मैनेजर से संपर्क करें।",
     "Could_not_refresh_Showing_last_confirmed_information": "जानकारी अपडेट नहीं हो सकी। पिछली पुष्ट जानकारी दिखाई जा रही है।",
     "Incorrect_OTP_count_attempts_remaining": "गलत OTP। {{count}} प्रयास बाकी हैं।",

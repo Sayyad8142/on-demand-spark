@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const h = vi.hoisted(() => ({ verify: vi.fn(), otp: vi.fn(), signOut: vi.fn(), clearRejected: vi.fn(), check: vi.fn(), revalidate: vi.fn(), toast: vi.fn() }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { verifyOtp: h.verify, signInWithOtp: h.otp, signOut: h.signOut } } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { verifyOtp: h.verify, signInWithOtp: h.otp, signOut: h.signOut, getSession: async()=>({data:{session:null},error:null}) } } }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ clearRejectedLoginSession: h.clearRejected }) }));
 vi.mock("@/lib/loginEligibility", async importOriginal => {

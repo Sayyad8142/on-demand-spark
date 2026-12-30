@@ -17,3 +17,4 @@ describe('fresh mandatory registration through the installed RPC',()=>{
 });
 
 it('restriction messages are present in all bundled languages',async()=>{for(const lang of ['en','hi','te']){const locale=await import(`../../i18n/locales/${lang}.json`);expect(locale.default.worker.Registration_with_this_number_is_temporarily_restricted_Please_contact_your_Didi_Now_manager).toBeTruthy();}});
+it('fresh OTP refusal is a phone-verification message, never a connectivity error',()=>{expect(parseRegistrationResponse({error:'fresh_otp_required'})).toEqual({ok:false,error:'fresh_otp_required'});expect(REGISTRATION_ERROR_TEXT.fresh_otp_required).toBe('Please verify your phone number again.');});

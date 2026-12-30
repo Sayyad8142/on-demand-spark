@@ -294,6 +294,7 @@
     "logout": "లాగ్ అవుట్"
   },
   "worker": {
+    "Could_not_check_registration_eligibility_Please_try_again": "నమోదు అర్హతను తనిఖీ చేయలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.",
     "Registration_with_this_number_is_temporarily_restricted_Please_contact_your_Didi_Now_manager": "ఈ నంబర్‌తో నమోదు ప్రస్తుతం నిలిపివేయబడింది. దయచేసి మీ దీదీ నౌ మేనేజర్‌ను సంప్రదించండి.",
     "Could_not_refresh_Showing_last_confirmed_information": "సమాచారాన్ని నవీకరించలేకపోయాం. చివరిగా నిర్ధారించిన సమాచారం చూపిస్తున్నాం.",
     "Incorrect_OTP_count_attempts_remaining": "తప్పు OTP. ఇంకా {{count}} ప్రయత్నాలు మిగిలి ఉన్నాయి.",

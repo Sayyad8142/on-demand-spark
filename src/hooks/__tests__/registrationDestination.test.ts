@@ -1,4 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
+vi.mock('@/lib/workerOperationalState',()=>({readWorkerOperationalState:async()=>({kind:'unavailable',reason:'not_installed'})}));
 import {registrationDestination} from '../useRegistrationDestination';
 import {recoverRegistrationApplicant} from '@/lib/workerBankOnboarding';
 const actor='11111111-1111-4111-8111-111111111111';
@@ -18,4 +19,6 @@ describe('explicit same-session optional recovery',()=>{
  it('does not bypass server mandatory-bank policy or existing-worker protection',async()=>{for(const change of [{policy:async()=>({bankRequired:true})},{eligibility:async()=> 'eligible' as const}])expect(await recoverRegistrationApplicant(actor,details,{invoke:async()=>({error:{code:'onboarding_disabled'}})},{...checks,...change})).toBe(false);});
  it('never turns duplicate-phone refusal into normal registration',async()=>{expect(await recoverRegistrationApplicant(actor,details,{invoke:async()=>({error:{code:'phone_already_registered'}})},checks)).toBe(false);});
  it('account switch rejects late recovery metadata',async()=>{sessionStorage.clear();const same=vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);expect(await recoverRegistrationApplicant(actor,details,{invoke:async()=>({onboarding_state:'draft',worker_id:actor,restricts_work:true})},{...checks,same})).toBe(false);expect(sessionStorage.getItem(`bank-applicant:${actor}`)).toBeNull();});
+ it('server-confirmed fresh recovery never contacts the absent draft service',async()=>{const invoke=vi.fn();const operational=async()=>({kind:'confirmed' as const,state:{contract_version:1 as const,status:'fresh_registration_required' as const,worker_id:null,bank_requirement:'required' as const}});expect(await recoverRegistrationApplicant(actor,details,{invoke},checks,operational)).toBe(true);expect(invoke).not.toHaveBeenCalled();});
+ it('server-required reauthentication cannot recover a historical applicant',async()=>{const invoke=vi.fn();const operational=async()=>({kind:'confirmed' as const,state:{contract_version:1 as const,status:'reauthentication_required' as const,worker_id:null,bank_requirement:'required' as const}});expect(await recoverRegistrationApplicant(actor,details,{invoke},checks,operational)).toBe(false);expect(invoke).not.toHaveBeenCalled();});
 });

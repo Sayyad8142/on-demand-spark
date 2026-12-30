@@ -19,7 +19,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
 import { clearSignupUpi, readRegistrationBankPolicy, samePayoutSession } from '@/lib/upiOnboarding';
-import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE,onboardingErrorText} from '@/lib/workerBankOnboarding';
+import {saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
 import { captureStartupScope } from '@/lib/startupSession';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -59,7 +59,7 @@ export default function OtpVerify() {
   const queryClient = useQueryClient();
   const location = useLocation();
   const { toast } = useToast();
-  const { clearRejectedLoginSession } = useAuth();
+  const { clearRejectedLoginSession, loading: authLoading } = useAuth();
   const { t } = useTranslation();
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,6 +73,7 @@ export default function OtpVerify() {
   const verifyInFlightRef = useRef(false);
   const signupConsumedRef = useRef(false);
   const verifiedOnboardingUser = useRef<string|null>(null);
+  const [hasVerifiedSession,setHasVerifiedSession]=useState(false);
   const verifiedOnboardingSession = useRef<{token:string;current:()=>boolean}|null>(null);
   const cancelPendingResend = useCallback(() => {
     resendAttemptRef.current += 1;
@@ -130,6 +131,23 @@ export default function OtpVerify() {
       navigate("/auth", { replace: true });
     }
   }, [state, navigate]);
+
+  // Resume the existing Auth session, never replay the consumed SMS code. This
+  // only enables the eligibility check; the server still proves fresh OTP.
+  useEffect(()=>{
+    if(authLoading || !state?.phone || state.mode==='signin')return;
+    let disposed=false;
+    void supabase.auth.getSession().then(({data,error})=>{
+      const session=data.session;
+      if(disposed || error || !session?.access_token || session.user.phone?.replace(/\D/g,'').slice(-10)!==state.phone.replace(/\D/g,'').slice(-10))return;
+      const scope=captureStartupScope(session.user.id);
+      if(!scope.current())return;
+      verifiedOnboardingUser.current=session.user.id;
+      verifiedOnboardingSession.current={token:session.access_token,current:scope.current};
+      setHasVerifiedSession(true);
+    }).catch(()=>{});
+    return ()=>{disposed=true;};
+  },[state,authLoading]);
 
   // Resend timer
   useEffect(() => {
@@ -242,7 +260,7 @@ export default function OtpVerify() {
       // A failed draft prepare can be retried without reusing an already-consumed SMS code.
       const existing = state.mode !== 'signin' && verifiedOnboardingUser.current
         ? await supabase.auth.getSession() : null;
-      if (existing && (existing.error || existing.data.session?.user.id !== verifiedOnboardingUser.current || !verifiedOnboardingSession.current?.current() || existing.data.session?.access_token!==verifiedOnboardingSession.current.token)) throw new Error(ONBOARDING_UNAVAILABLE);
+      if (existing && (existing.error || existing.data.session?.user.id !== verifiedOnboardingUser.current || !verifiedOnboardingSession.current?.current() || !existing.data.session?.access_token)) throw new Error(REGISTRATION_ERROR_TEXT.not_signed_in);
       const { data, error } = existing
         ? {data:{user:existing.data.session?.user,session:existing.data.session},error:existing.error}
         : await supabase.auth.verifyOtp({phone,token:otp,type:'sms'});
@@ -254,19 +272,28 @@ export default function OtpVerify() {
       if (state.mode === 'onboarding' || state.mode === 'signup') {
         if (!state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingUser.current=data.user.id;
+        setHasVerifiedSession(true);
         if (!data.session?.access_token) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingSession.current={token:data.session.access_token,current:scope.current};
         const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
         saveApplicant(data.user.id,applicant);
-        const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
-        if (!await samePayoutSession(data.user.id)) return;
-        if (!otpMountedRef.current || !scope.current()) return;
-        if (result.error !== 'onboarding_not_installed' && (result.error || !['draft','completed'].includes(result.state ?? ''))) throw new Error(onboardingErrorText(result.error));
         const operational = await readWorkerOperationalState(data.user.id);
         if (!otpMountedRef.current || !scope.current()) return;
-        if (operational.kind !== 'confirmed' || operational.state.status === 'unavailable') throw new Error(ONBOARDING_UNAVAILABLE);
+        if (operational.kind !== 'confirmed' || operational.state.status === 'unavailable') throw new Error('Could not check registration eligibility. Please try again.');
         queryClient.setQueryData(['worker-operational-state', data.user.id], operational.state);
-        if (operational.state.status === 'reauthentication_required') throw new Error(operational.state.registration_restricted ? REGISTRATION_ERROR_TEXT.worker_reregistration_restricted : REGISTRATION_ERROR_TEXT.reauthentication_required);
+        if (operational.state.status === 'reauthentication_required') {
+          if(!operational.state.registration_restricted){verifiedOnboardingUser.current=null;verifiedOnboardingSession.current=null;setHasVerifiedSession(false);}
+          throw new Error(operational.state.registration_restricted ? REGISTRATION_ERROR_TEXT.worker_reregistration_restricted : REGISTRATION_ERROR_TEXT.reauthentication_required);
+        }
+        // Fresh applicants use the installed register_worker_v2 contract. The
+        // absent draft endpoint fails browser preflight before exposing its 404.
+        // Only an existing operational worker may need the older draft reader.
+        if (operational.state.status === 'current') {
+          signupConsumedRef.current=true;
+          try {sessionStorage.removeItem(OTP_STATE_KEY);} catch { /* unavailable */ }
+          navigate('/home',{replace:true});
+          return;
+        }
         if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) await AuthBridge.saveToken({token:data.session.access_token});
         if (!otpMountedRef.current || !scope.current()) return;
         signupConsumedRef.current=true;
@@ -470,14 +497,14 @@ export default function OtpVerify() {
             {/* Verify Button */}
             <Button
               onClick={handleVerifyOtp}
-              disabled={loading || (otp.length !== 6 && !(state?.mode === 'onboarding' && verifiedOnboardingUser.current))}
+              disabled={loading || (otp.length !== 6 && !(state?.mode !== 'signin' && verifiedOnboardingUser.current))}
               className="w-full h-12 text-base font-semibold"
             >
-              {loading ? t('auth.verifying', 'Verifying...') : state?.mode === 'onboarding' && verifiedOnboardingUser.current ? displayText('Retry secure setup') : t('auth.verifyOtp', 'Verify OTP')}
+              {loading ? t('auth.verifying', 'Verifying...') : state?.mode !== 'signin' && verifiedOnboardingUser.current ? displayText('Retry secure setup') : t('auth.verifyOtp', 'Verify OTP')}
             </Button>
 
             {/* Resend OTP */}
-            <div className="text-center space-y-2">
+            {!hasVerifiedSession && <div className="text-center space-y-2">
               <p className="text-sm text-muted-foreground">
                 {t('auth.didntReceive', "Didn't receive the OTP?")}
               </p>
@@ -495,7 +522,7 @@ export default function OtpVerify() {
                   {t('auth.resendIn', 'Resend in')} <span className="font-semibold text-primary">{resendTimer}s</span>
                 </p>
               )}
-            </div>
+            </div>}
 
             {/* Change Number */}
             <Button

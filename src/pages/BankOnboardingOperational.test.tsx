@@ -37,8 +37,10 @@ it('a completed server draft also refreshes the shared state before the Home red
   expect(client.getQueryData(['worker-operational-state', ACCOUNT])).toMatchObject({ status: 'current', worker_id: WORKER }); client.clear();
 });
 it.each(['unavailable', 'reauthentication_required'])('a %s completion check keeps personal resume information and never enters operational screens', async status => {
-  h.status = status; const client = open(); fireEvent.click(await screen.findByRole('button', { name: 'Complete registration' }));
+  const client = open(); const button=await screen.findByRole('button', { name: 'Complete registration' }); h.status=status; fireEvent.click(button);
   await screen.findByRole('alert'); expect(screen.queryByText('Current bank account screen')).toBeNull();
   expect(readApplicant(ACCOUNT)?.fullName).toBe('Synthetic Worker');
   expect(client.getQueryData(['worker-operational-state', ACCOUNT])).toMatchObject({ status: 'fresh_registration_required' }); client.clear();
 });
+
+it('fresh eligibility opens mandatory bank fields without calling the absent draft endpoint',async()=>{h.status='fresh_registration_required';const client=open();await screen.findByTestId('fresh-bank-registration');expect(screen.queryByRole('button',{name:'Complete registration'})).toBeNull();client.clear();});

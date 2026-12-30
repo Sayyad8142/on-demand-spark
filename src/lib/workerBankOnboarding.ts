@@ -114,6 +114,12 @@ export async function recoverRegistrationApplicant(accountId:string,details:Appl
  checks={same:()=>samePayoutSession(accountId),policy:readRegistrationBankPolicy,eligibility:revalidateSignInEligibility},
  operational=async(id:string)=>(await import('./workerOperationalState')).readWorkerOperationalState(id)):Promise<boolean>{
  if(!await checks.same())return false;
+ const ownState=await operational(accountId);
+ if(ownState.kind==='confirmed'&&ownState.state.status==='fresh_registration_required'){
+  if(!await checks.same())return false;
+  saveApplicant(accountId,details);return true;
+ }
+ if(ownState.kind==='confirmed'&&ownState.state.status==='reauthentication_required')return false;
  let result:OnboardingReply;
  try{result=parseOnboardingReply(await boundedRead(()=>api.invoke({action:'prepare',full_name:details.fullName})));}
  catch{result={state:null,workerId:null,error:'onboarding_unavailable'};}

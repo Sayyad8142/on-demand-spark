@@ -1,6 +1,7 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {cleanup,render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+vi.mock('@/lib/workerOperationalState',()=>({readWorkerOperationalState:async()=>({kind:'unavailable',reason:'not_installed'})}));
 vi.mock('@/lib/upiOnboarding',()=>({samePayoutSession:async()=>true,readRegistrationBankPolicy:async()=>({bankRequired:false})}));
 vi.mock('@/components/CommunityPicker',()=>({CommunityPicker:({onChange}:{onChange:(s:string)=>void})=><button onClick={()=>onChange('phf')} type="button">Choose synthetic community</button>}));
 import {RegistrationResume} from './RegistrationResume';

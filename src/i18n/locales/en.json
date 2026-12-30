@@ -294,6 +294,7 @@
     "logout": "Logout"
   },
   "worker": {
+    "Could_not_check_registration_eligibility_Please_try_again": "Could not check registration eligibility. Please try again.",
     "Registration_with_this_number_is_temporarily_restricted_Please_contact_your_Didi_Now_manager": "Registration with this number is temporarily restricted. Please contact your Didi Now manager.",
     "Could_not_refresh_Showing_last_confirmed_information": "Could not refresh. Showing last confirmed information.",
     "Incorrect_OTP_count_attempts_remaining": "Incorrect OTP. {{count}} attempts remaining.",

@@ -40,7 +40,7 @@ export function peekSignupBank(phone?: string) { if (phone && pendingBankPhone &
 export const REGISTRATION_ERRORS = [
   "not_signed_in", "verified_phone_mismatch", "name_required", "invalid_phone", "account_holder_required",
   "invalid_account", "account_mismatch", "invalid_ifsc", "bank_name_required", "service_required",
-  "community_required", "phone_already_registered", "login_already_linked", "invalid_upi_id", "upi_collection_disabled", "upi_permission_unavailable", "reauthentication_required", "worker_reregistration_restricted",
+  "community_required", "phone_already_registered", "login_already_linked", "invalid_upi_id", "upi_collection_disabled", "upi_permission_unavailable", "reauthentication_required", "worker_reregistration_restricted", "fresh_otp_required",
 ] as const;
 export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "unknown";
 
@@ -48,6 +48,7 @@ export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_det
 export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
   not_signed_in: "Please verify your phone number again.",
   reauthentication_required: "Please verify your phone number again.",
+  fresh_otp_required: "Please verify your phone number again.",
   worker_reregistration_restricted: "Registration with this number is temporarily restricted. Please contact your Didi Now manager.",
   verified_phone_mismatch: "This phone number does not match the verified number. Please try again.",
   name_required: "Please enter your full name.",
