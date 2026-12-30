@@ -14976,6 +14976,16 @@ export type Database = {
           value: string
         }[]
       }
+      get_customer_booking_worker_reviews: {
+        Args: {
+          p_booking_id: string
+          p_cursor_at?: string
+          p_cursor_id?: string
+          p_firebase_uid: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
       get_dispatch_config:
         | {
             Args: { p_community: string; p_service_type: string }
@@ -15255,6 +15265,10 @@ export type Database = {
           reason: string
           type: string
         }[]
+      }
+      get_my_worker_operational_state: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       get_online_workers_count: {
         Args: { p_community: string }
