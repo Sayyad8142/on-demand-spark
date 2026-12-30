@@ -1,3 +1,4 @@
+import { readCurrentOperationalWorkerId } from "@/lib/workerOperationalState";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, RefreshCw, Check, X, AlertTriangle, Copy } from "lucide-react";
@@ -32,24 +33,28 @@ export default function BookingDiagnostics() {
   const { toast } = useToast();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [rawWorker, setRawWorker] = useState<any>(null);
+  const [rawWorker, setRawWorker] = useState<{ is_available?: boolean; fcm_token?: string; stale_device?: boolean; is_busy?: boolean } | null>(null);
 
   const run = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     const out: Row[] = [];
 
+    let workerId: string | null;
+    try { workerId = await readCurrentOperationalWorkerId(user.id); }
+    catch { setRows([{ label: "Worker Profile", value: "Unavailable", status: "bad", hint: "Could not reach Didi Now. Please try again." }]); setLoading(false); return; }
+    if (!workerId) { setRows([{ label: "Worker Profile", value: "Fresh registration required", status: "info" }]); setLoading(false); return; }
     // Worker row
-    const { data: worker } = await supabase
+    const { data: worker, error: workerError } = await supabase
       .from("workers")
       // Own-row diagnostics: explicit columns only (no bank/provider fields).
       .select("id, full_name, phone, community, service_types, is_available, is_active, is_blocked, blocked_reason, is_busy, fcm_token, fcm_token_status, fcm_token_updated_at, fcm_last_send_at, fcm_last_fail_at, fcm_last_fail_reason, consecutive_delivery_failures, push_health_status, notification_health, push_block_reason, no_ack_count, stale_device, app_platform, app_version, build_number, device_manufacturer, last_acknowledged_booking_at, last_active_at, last_app_opened_at, last_booking_completed_at, last_heartbeat_at, last_notification_received_at, last_offer_at, last_seen_at, battery_optimization_disabled")
-      .or(`user_id.eq.${user.id},id.eq.${user.id}`)
+      .eq("id", workerId).eq("user_id", user.id)
       .maybeSingle();
     setRawWorker(worker);
 
-    if (!worker) {
-      out.push({ label: "Worker Profile", value: "NOT FOUND", status: "bad", hint: "No row in workers table for this user" });
+    if (workerError || !worker) {
+      out.push({ label: "Worker Profile", value: "Unavailable", status: "bad", hint: "Could not reach Didi Now. Please try again." });
       setRows(out);
       setLoading(false);
       return;

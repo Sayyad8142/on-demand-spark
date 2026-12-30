@@ -1,3 +1,4 @@
+import { ownWorkerId } from "@/lib/ownWorker";
 import { getPushHealthSnapshot, performPushRepair } from '@/lib/pushToken';
 import { supabase } from '@/integrations/supabase/client';
 import { captureStartupScope } from '@/lib/startupSession';
@@ -5,16 +6,19 @@ import { boundedRead } from '@/lib/requestTimeout';
 
 async function recordRepairFailure(userId: string) {
   try {
+    const workerId = await ownWorkerId(userId, { fresh: true });
+    if (!workerId) return;
     const { data } = await supabase
       .from('workers')
       .select('notification_repair_failures')
-      .or(`user_id.eq.${userId},id.eq.${userId}`)
+      .eq("id", workerId).eq("user_id", userId)
       .maybeSingle();
-    const next = (data?.notification_repair_failures ?? 0) + 1;
+    if (!data) return;
+    const next = (data.notification_repair_failures ?? 0) + 1;
     await supabase
       .from('workers')
       .update({ notification_repair_failures: next })
-      .or(`user_id.eq.${userId},id.eq.${userId}`);
+      .eq("id", workerId).eq("user_id", userId);
     console.warn(`📈 [PushRepair] notification_repair_failures incremented to ${next}`);
   } catch (e) {
     console.warn('[PushRepair] failed to record repair failure', e);
@@ -153,9 +157,9 @@ export async function triggerAutomaticPushRepair(
         lastError: lastError ?? 'Automatic push repair failed', source, manualRequired: true,
       });
       return false;
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (!isCurrent()) return false;
-      const message = error?.message || 'Unexpected automatic push repair error';
+      const message = error instanceof Error ? error.message : 'Unexpected automatic push repair error';
       console.error(`❌ [PushRepair] ${source}: unexpected failure`, error);
       await recordRepairFailure(userId);
       if (isCurrent()) emitStatus(userId, generation, {

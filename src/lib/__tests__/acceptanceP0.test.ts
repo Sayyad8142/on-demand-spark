@@ -1,5 +1,6 @@
+vi.mock("@/lib/workerOperationalState", () => ({ readCurrentOperationalWorkerId: async () => "worker" }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const s = vi.hoisted(() => ({ session: { expires_at: 0, user: { id: 'login' } } as any, offer: null as any, assigned: null as any, rpc: vi.fn(), reads: [] as string[], refresh: vi.fn() }));
+const s = vi.hoisted(() => ({ session: { expires_at: 0, user: { id: 'login' } } as {expires_at:number;user:{id:string}}, offer: null as {id:string;status:string;timeout_at:string;offer_generation:number}|null, assigned: null as {id:string;worker_id:string;status:string}|null, rpc: vi.fn(), reads: [] as string[], refresh: vi.fn() }));
 vi.mock('@/lib/bookingAck', () => ({ ackBookingDelivery: async () => {} }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   auth: { getSession: async () => ({ data: { session: s.session }, error: null }), refreshSession: async () => { s.refresh(); return { error: null }; } },

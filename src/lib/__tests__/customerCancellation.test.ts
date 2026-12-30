@@ -18,6 +18,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
   },
 }));
+vi.mock('@/lib/workerOperationalState', () => ({ readCurrentOperationalWorkerId: async () => '33333333-3333-4333-8333-333333333333' }));
 const dismissAlert = vi.fn();
 vi.mock("@/services/bookingAlertCoordinator", () => ({ dismissAlert: (id: string) => dismissAlert(id) }));
 vi.mock("@/lib/bookingEndRelease", () => ({ releaseNativeBookingLock: vi.fn() }));

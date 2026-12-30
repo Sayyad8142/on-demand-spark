@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   rpc: (...a: unknown[]) => h.rpc(...a),
 } }));
 
+vi.mock("@/lib/workerOperationalState", () => ({ isConfirmedOperationalWorkerId: () => true, readCurrentOperationalWorkerId: async () => { h.calls.push("operational:id"); if (h.hold) await h.hold; return h.workerRow?.id ?? null; } }));
 import { forgetOwnWorker, ownWorkerId, primeOwnWorkerId, readOwnWorkerStatus, readSavedSlotRows, registerOwnWorkerSource } from "@/lib/ownWorker";
 import { COMMUNITY_TYPES_MAX_AGE_MS, loadCommunityTypes, warmCommunityTypes } from "@/lib/communityTypes";
 import { createNotificationLanguageSync } from "@/lib/notificationLanguageSync";
@@ -22,7 +23,7 @@ describe("shared start-up reads", () => {
   it("many parts asking 'which worker am I' at once share one request", async () => {
     const ids = await Promise.all([ownWorkerId("u1"), ownWorkerId("u1"), ownWorkerId("u1"), ownWorkerId("u1")]);
     expect(ids).toEqual(["w1", "w1", "w1", "w1"]);
-    expect(h.calls).toEqual(["workers:id"]);
+    expect(h.calls).toEqual(["operational:id"]);
     await ownWorkerId("u1");
     expect(h.calls).toHaveLength(1);
   });
@@ -50,11 +51,11 @@ describe("shared start-up reads", () => {
     primeOwnWorkerId("u1", "w1");
     h.workerRow = null;
     expect(await ownWorkerId("u1", { fresh: true })).toBeNull();
-    expect(h.calls.length).toBe(2); // own id, then legacy id
+    expect(h.calls.length).toBe(1); // one operational-state RPC, no legacy fallback
     h.calls.length = 0; forgetOwnWorker();
     expect(await ownWorkerId("u1")).toBeNull();
     expect(await ownWorkerId("u1")).toBeNull();
-    expect(h.calls.length).toBe(4);
+    expect(h.calls.length).toBe(2);
   });
 
   it("own status and saved hours are shared only while in the air; later reads are live again", async () => {

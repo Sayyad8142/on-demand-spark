@@ -2,7 +2,7 @@ import { duringCriticalOperation } from "@/lib/criticalOperations";
 import { displayText, useWorkerLanguage, serviceLabel, bookingStatusLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +39,7 @@ const PASSBOOK_MAX_SIZE = 8 * 1024 * 1024;
 export default function Auth() {
   useWorkerLanguage();
   const navigate = useNavigate();
+  const reauthenticating = new URLSearchParams(useLocation().search).get('reauthenticate') === '1';
   const {
     toast
   } = useToast();
@@ -60,13 +61,13 @@ export default function Auth() {
   // Redirect if already logged in or in guest mode
   useEffect(() => {
     const isGuestMode = localStorage.getItem('guest_mode') === 'true';
-    if (!authLoading && (user || isGuestMode)) {
+    if (!reauthenticating && !authLoading && (user || isGuestMode)) {
       console.log('👤 User already logged in or in guest mode, redirecting to home');
       navigate("/home", {
         replace: true
       });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, reauthenticating]);
 
   // Sign In state
   const [signInPhone, setSignInPhone] = useState("");

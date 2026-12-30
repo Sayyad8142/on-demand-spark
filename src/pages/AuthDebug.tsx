@@ -1,3 +1,4 @@
+import { readCurrentOperationalWorkerId } from "@/lib/workerOperationalState";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -130,22 +131,13 @@ export default function AuthDebug() {
       setStorageDebug(cacheDebug);
 
       const permissionState = await checkNotificationPermission();
-      let workerResult = { data: null as any, error: null as any };
+      type WorkerDiagnostic = { id: string; fcm_token: string | null; fcm_token_updated_at: string | null; last_seen_at: string | null; last_notification_received_at: string | null; last_boot_at: string | null; last_boot_oem: string | null };
+      let workerResult: { data: WorkerDiagnostic | null; error: { message?: string } | null } = { data: null, error: null };
       if (user?.id) {
         const cols = 'id, fcm_token, fcm_token_updated_at, last_seen_at, last_notification_received_at, last_boot_at, last_boot_oem';
-        workerResult = await supabase
-          .from('workers')
-          .select(cols)
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (!workerResult.data && !workerResult.error && UUID_RE.test(user.id)) {
-          workerResult = await supabase
-            .from('workers')
-            .select(cols)
-            .eq('id', user.id)
-            .maybeSingle();
-        }
+        const workerId = await readCurrentOperationalWorkerId(user.id);
+        if (workerId) workerResult = await supabase.from('workers').select(cols)
+          .eq('id', workerId).eq('user_id', user.id).maybeSingle() as unknown as typeof workerResult;
       }
 
       if (workerResult.error) console.warn('[AuthDebug] Worker diagnostics load failed:', workerResult.error.message);

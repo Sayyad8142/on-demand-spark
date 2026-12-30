@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession: vi.fn() }, rpc: vi.fn() } }));
-import { createOperationalStateReader, parseWorkerOperationalState } from '../workerOperationalState';
+const installed = vi.hoisted(() => ({ session: vi.fn(), call: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession: installed.session }, rpc: installed.call } }));
+import { createOperationalStateReader, parseWorkerOperationalState, readCurrentOperationalWorkerId, isConfirmedOperationalWorkerId, refreshOperationalStateAfterRegistration, readWorkerOperationalState, observeOperationalSession } from '../workerOperationalState';
 import { invalidateStartupAccount, setStartupAccount } from '../startupSession';
 
 const workerId = '11111111-1111-4111-8111-111111111111';
@@ -8,7 +9,7 @@ const state = (status: string, id: string | null = status === 'current' ? worker
 beforeEach(() => { setStartupAccount('A'); Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); });
 afterEach(() => { invalidateStartupAccount(); vi.useRealTimers(); });
 
-describe('dormant Admin operational-state adapter', () => {
+describe('installed Admin operational-state adapter', () => {
   it.each(['current', 'fresh_registration_required', 'reauthentication_required', 'unavailable'])('accepts the exact %s contract without inventing bank verification', status => {
     expect(parseWorkerOperationalState(state(status))).toEqual(state(status));
   });
@@ -65,4 +66,61 @@ describe('dormant Admin operational-state adapter', () => {
     const result = f.read('A'); await vi.advanceTimersByTimeAsync(6_001);
     expect(await result).toEqual({ kind: 'unavailable', reason: 'read_failed' }); expect(f.call).toHaveBeenCalledOnce();
   });
+});
+describe('installed operational identity integration', () => {
+  it('returns only the exact server operational UUID, not the Auth UUID', async () => {
+    const read = vi.fn().mockResolvedValue({ kind: 'confirmed', state: state('current') });
+    expect(await readCurrentOperationalWorkerId('A', read)).toBe(workerId);
+    expect(read).toHaveBeenCalledWith('A');
+  });
+  it('fresh registration has no current operational worker', async () => {
+    expect(await readCurrentOperationalWorkerId('A', async () => ({ kind: 'confirmed', state: parseWorkerOperationalState(state('fresh_registration_required'))! }))).toBeNull();
+  });
+  it.each(['reauthentication_required', 'unavailable'])('never converts %s into an unregistered worker', async status => {
+    await expect(readCurrentOperationalWorkerId('A', async () => ({ kind: 'confirmed', state: parseWorkerOperationalState(state(status))! }))).rejects.toThrow();
+  });
+  it.each(['not_installed', 'invalid_response', 'read_failed', 'session_changed'] as const)('does not read a legacy profile on %s', async reason => {
+    await expect(readCurrentOperationalWorkerId('A', async () => ({ kind: 'unavailable', reason }))).rejects.toThrow('unavailable');
+  });
+});
+
+it('only a confirmed current reply can prime identity, and logout expires that evidence', async () => {
+  expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(false);
+  const read = createOperationalStateReader({ session: async () => ({ user: { id: 'A' }, access_token: 'valid' }), call: async () => ({ data: state('current'), error: null }) });
+  await read('A');
+  expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(true);
+  expect(isConfirmedOperationalWorkerId('B', workerId)).toBe(false);
+  expect(isConfirmedOperationalWorkerId('A', 'archived-id')).toBe(false);
+  invalidateStartupAccount(); setStartupAccount('A');
+  expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(false);
+});
+
+describe('registration completion operational cache coherence', () => {
+  it('updates the shared operational cache before returning to worker screens', async () => {
+    const setQueryData = vi.fn();
+    await refreshOperationalStateAfterRegistration('A', { setQueryData }, async () => ({ kind: 'confirmed', state: parseWorkerOperationalState(state('current'))! }));
+    expect(setQueryData).toHaveBeenCalledWith(['worker-operational-state', 'A'], state('current'));
+  });
+  it.each(['fresh_registration_required', 'reauthentication_required', 'unavailable'])('does not finish registration navigation for %s', async status => {
+    const setQueryData = vi.fn();
+    await expect(refreshOperationalStateAfterRegistration('A', { setQueryData }, async () => ({ kind: 'confirmed', state: parseWorkerOperationalState(state(status))! }))).rejects.toThrow();
+    expect(setQueryData).not.toHaveBeenCalled();
+  });
+});
+
+it('the installed SDK RPC keeps its client receiver when invoking the actual adapter', async () => {
+  installed.session.mockResolvedValue({ data: { session: { user: { id: 'A' }, access_token: 'valid' } }, error: null });
+  installed.call.mockImplementation(function (this: { auth?: unknown }, name: string) {
+    expect(this.auth).toBeDefined(); expect(name).toBe('get_my_worker_operational_state');
+    return { abortSignal: async () => ({ data: state('current'), error: null }) };
+  });
+  expect((await readWorkerOperationalState('A')).kind).toBe('confirmed');
+});
+
+it('same-account token replacement invalidates cached current identity without claiming fresh OTP', async () => {
+  const read = createOperationalStateReader({ session: async () => ({ user: { id: 'A' }, access_token: 'original' }), call: async () => ({ data: state('current'), error: null }) });
+  await read('A'); expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(true);
+  observeOperationalSession('A', 'refreshed');
+  expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(false);
+  expect(isConfirmedOperationalWorkerId('A', 'new-worker')).toBe(false);
 });

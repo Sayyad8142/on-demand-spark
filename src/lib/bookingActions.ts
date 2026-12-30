@@ -1,3 +1,4 @@
+import { readCurrentOperationalWorkerId } from "./workerOperationalState";
 import { mandatoryAcceptanceBlocked } from "@/lib/updateRuntime";
 import { supabase } from "@/integrations/supabase/client";
 import { ackBookingDelivery } from "@/lib/bookingAck";
@@ -77,12 +78,11 @@ export async function tryAccept(
   const recoverAssignment = async (): Promise<'assigned' | 'not_assigned' | 'unavailable'> => {
     const { data: current } = await supabase.auth.getSession();
     if (current.session?.user.id !== session.user.id) return 'unavailable';
-    let { data: worker, error: workerError } = await boundedRequest(() => supabase.from("workers")
-      .select("id").eq("user_id", session.user.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
-    if (workerError) return 'unavailable';
-    if (!worker) ({ data: worker, error: workerError } = await boundedRequest(() => supabase.from('workers').select('id').eq('id', session.user.id).maybeSingle()).catch(() => ({ data: null, error: { message: 'read-failed' } })));
-    if (workerError) return 'unavailable';
-    if (!worker) return 'not_assigned';
+    let workerId: string | null;
+    try { workerId = await readCurrentOperationalWorkerId(session.user.id); }
+    catch { return 'unavailable'; }
+    if (!workerId) return 'not_assigned';
+    const worker = { id: workerId };
     const { data: assigned, error: readError } = await boundedRequest(() => supabase.from("bookings")
       .select("id, worker_id, status").eq("id", bookingId).eq("worker_id", worker.id).maybeSingle()).catch(() => ({ data: null, error: { message: "read-failed" } }));
     const { data: after } = await supabase.auth.getSession();

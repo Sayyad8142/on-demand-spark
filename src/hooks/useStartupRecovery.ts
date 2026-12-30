@@ -4,7 +4,7 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { captureStartupScope, STARTUP_AUTH_RECOVERED, STARTUP_RECOVERY } from "@/lib/startupSession";
 
-const watched = new Set(["worker-profile", "active-worker-id", "active-booking"]);
+const watched = new Set(["worker-profile", "active-worker-id", "active-booking", "worker-operational-state"]);
 const shared = new WeakMap<QueryClient, Map<string, { count: number; stop: () => void }>>();
 export const STARTUP_RETRY_DELAYS = [2_000, 5_000] as const;
 

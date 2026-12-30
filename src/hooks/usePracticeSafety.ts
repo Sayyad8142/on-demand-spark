@@ -1,3 +1,4 @@
+import { ownWorkerId } from "@/lib/ownWorker";
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { ACTIVE_WORK_STATUSES } from '@/lib/workSafety';
@@ -23,9 +24,9 @@ export function usePracticeSafety(userId: string | undefined, guest: boolean) {
       assertOnline(); failed.current = false;
       // The native plugin fingerprints the phone's current token; never load that token into the page.
       const columns = 'id, fcm_token_status';
-      const primary = await boundedRead(() => supabase.from('workers').select(columns).eq('user_id', userId).maybeSingle(), scope.signal);
-      if (primary.error) throw primary.error;
-      const resolved = primary.data ? primary : await boundedRead(() => supabase.from('workers').select(columns).eq('id', userId).maybeSingle(), scope.signal);
+      const currentId = await ownWorkerId(userId, { fresh: true });
+      if (!currentId) throw new Error('Worker not found');
+      const resolved = await boundedRead(() => supabase.from('workers').select(columns).eq('id', currentId).eq('user_id', userId).maybeSingle(), scope.signal);
       if (resolved.error || !resolved.data) throw new Error('Worker not found');
       const [jobs, offers] = await boundedRead(() => Promise.all([
         supabase.from('bookings').select('id').eq('worker_id', resolved.data.id).in('status', [...ACTIVE_WORK_STATUSES]).limit(1),

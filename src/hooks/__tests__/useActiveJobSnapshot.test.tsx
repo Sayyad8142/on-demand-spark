@@ -1,3 +1,4 @@
+vi.mock("@/lib/workerOperationalState", () => ({ isConfirmedOperationalWorkerId: () => true, readCurrentOperationalWorkerId: async () => { if (h.directError) throw h.directError; return h.operationalId; } }));
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,7 +7,7 @@ import { WORKER_BOOKING_COLUMNS } from "@/lib/workerBookingColumns";
 
 const W = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const OTHER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const h = vi.hoisted(() => ({ rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null, directRows: null as Record<string, unknown>[] | null, directError: null as { code: string; message: string } | null }));
+const h = vi.hoisted(() => ({ operationalId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" as string | null, rpc: vi.fn(), tables: [] as string[], booking: null as Record<string, unknown> | null, directRows: null as Record<string, unknown>[] | null, directError: null as { code: string; message: string } | null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => {
     const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, abortSignal: () => q,
@@ -32,7 +33,7 @@ const setup = () => {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return { client, wrapper };
 };
-beforeEach(() => { setStartupAccount(undefined); h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directRows = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
+beforeEach(() => { h.operationalId = W; setStartupAccount(undefined); h.rpc.mockReset(); h.tables.length = 0; h.booking = null; h.directRows = null; h.directError = null; localStorage.clear(); resetActiveSnapshot(); forgetOwnWorker(); });
 
 describe("one start-up read for identity and booking", () => {
   it("old production selection is not trusted: full fallback finds ongoing work behind a future assignment", async () => {
@@ -129,7 +130,7 @@ describe("one start-up read for identity and booking", () => {
     const { client, wrapper } = setup();
     const hook = renderHook(() => useActiveJob("u1"), { wrapper });
     await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b7"));
-    expect(h.tables).toEqual(["workers", "bookings"]);
+    expect(h.tables).toEqual(["bookings"]);
     expect(h.rpc).toHaveBeenCalledTimes(1); // not asked again this session
     hook.unmount(); client.clear();
   });
@@ -140,7 +141,7 @@ describe("one start-up read for identity and booking", () => {
     const { client, wrapper } = setup();
     const hook = renderHook(() => useActiveJob("u1"), { wrapper });
     await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b7"));
-    expect(h.tables).toEqual(["workers", "bookings"]);
+    expect(h.tables).toEqual(["bookings"]);
     h.rpc.mockClear(); h.rpc.mockResolvedValue(answer(booking));
     await act(async () => { await hook.result.current.refetch(); });
     await waitFor(() => expect(hook.result.current.activeJob?.id).toBe("b1"));
@@ -157,7 +158,7 @@ describe("one start-up read for identity and booking", () => {
     await waitFor(() => expect(hook.result.current.error).toBe(true));
     expect(hook.result.current.checked).toBe(false);
     expect(hook.result.current.activeJob).toBeNull();
-    expect(h.tables).toEqual(["workers"]);
+    expect(h.tables).toEqual([]);
     hook.unmount(); client.clear();
   });
 
@@ -193,4 +194,12 @@ describe("start-up answer is checked strictly", () => {
     expect(parseActiveSnapshot({ v: 1, worker_id: null, booking })).toBeNull();
     for (const bad of [null, undefined, [], "x", 1]) expect(parseActiveSnapshot(bad)).toBeNull();
   });
+});
+
+it('an old worker snapshot cannot become a newly current operational identity', async () => {
+  h.operationalId = OTHER; h.rpc.mockResolvedValue(answer(booking));
+  const { client, wrapper } = setup(); const hook = renderHook(() => useActiveJob('u1'), { wrapper });
+  await waitFor(() => expect(hook.result.current.error).toBe(true));
+  expect(hook.result.current.activeJob).toBeNull(); expect(h.tables).toEqual([]);
+  hook.unmount(); client.clear();
 });

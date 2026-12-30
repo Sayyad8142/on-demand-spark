@@ -1,3 +1,4 @@
+vi.mock("@/lib/workerOperationalState", () => ({ readCurrentOperationalWorkerId: async () => { if (state.assignmentError) throw state.assignmentError; return "own-worker"; } }));
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const state: {

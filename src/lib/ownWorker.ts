@@ -4,6 +4,7 @@
  * Display/subscription use only: Accept, Reject, cancellation, OTP and availability taps
  * keep their own server checks at tap time and never read from here.
  */
+import { readCurrentOperationalWorkerId, isConfirmedOperationalWorkerId } from "./workerOperationalState";
 import { supabase } from "@/integrations/supabase/client";
 import { boundedRead } from "@/lib/requestTimeout";
 import { captureStartupScope, assertStartupScope } from "@/lib/startupSession";
@@ -21,7 +22,7 @@ const idSources = new Map<string, Set<Promise<string | null | undefined>>>();
 
 /** A read that already proved the caller's own worker id (profile, start-up snapshot). */
 export function primeOwnWorkerId(userId: string | null | undefined, workerId: string | null | undefined): void {
-  if (userId && workerId) knownIds.set(userId, { id: workerId, at: Date.now() });
+  if (userId && workerId && isConfirmedOperationalWorkerId(userId, workerId)) knownIds.set(userId, { id: workerId, at: Date.now() });
 }
 
 /** A request already in the air that will reveal the worker id; identity callers wait for it instead of asking again. */
@@ -38,7 +39,8 @@ export function registerOwnWorkerSource(userId: string | null | undefined, sourc
 
 /** Already-proven own worker id, if any (no request). */
 export function peekOwnWorkerId(userId: string | null | undefined): string | null {
-  return (userId && knownIds.get(userId)?.id) || null;
+  const id = userId && knownIds.get(userId)?.id;
+  return userId && id && isConfirmedOperationalWorkerId(userId, id) ? id : null;
 }
 
 function firstId(sources: Promise<string | null | undefined>[]): Promise<string | null> {
@@ -50,15 +52,8 @@ function firstId(sources: Promise<string | null | undefined>[]): Promise<string 
 }
 
 async function readId(userId: string, signal: AbortSignal): Promise<string | null> {
-  const ownQuery = supabase.from("workers").select("id").eq("user_id", userId);
-  const own = await (typeof ownQuery.abortSignal === "function" ? ownQuery.abortSignal(signal) : ownQuery).maybeSingle();
-  if (own.error) throw own.error;
-  if (own.data?.id) return own.data.id;
   if (signal.aborted) throw new Error("Identity read cancelled");
-  const legacyQuery = supabase.from("workers").select("id").eq("id", userId);
-  const legacy = await (typeof legacyQuery.abortSignal === "function" ? legacyQuery.abortSignal(signal) : legacyQuery).maybeSingle();
-  if (legacy.error) throw legacy.error;
-  return legacy.data?.id ?? null;
+  return readCurrentOperationalWorkerId(userId);
 }
 
 /**
@@ -73,7 +68,7 @@ export async function ownWorkerId(userId: string | null | undefined, opts: { fre
     await Promise.resolve(); await Promise.resolve();
     assertStartupScope(scope);
     const known = knownIds.get(userId);
-    if (known && Date.now() - known.at < ID_MAX_AGE_MS) return known.id;
+    if (known && isConfirmedOperationalWorkerId(userId, known.id) && Date.now() - known.at < ID_MAX_AGE_MS) return known.id;
   }
   const running = idReads.get(userId);
   if (running) return running;
@@ -82,13 +77,13 @@ export async function ownWorkerId(userId: string | null | undefined, opts: { fre
     if (!opts.fresh) {
       // A registered source may settle between the caller's check and this microtask.
       const settled = knownIds.get(userId);
-      if (settled && Date.now() - settled.at < ID_MAX_AGE_MS) return settled.id;
+      if (settled && isConfirmedOperationalWorkerId(userId, settled.id) && Date.now() - settled.at < ID_MAX_AGE_MS) return settled.id;
       const sources = idSources.get(userId);
       if (sources?.size) {
         let timer: ReturnType<typeof setTimeout>;
         const id = await Promise.race([firstId([...sources]), new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), IDENTITY_SOURCE_WAIT_MS); })]).finally(() => clearTimeout(timer!));
         assertStartupScope(scope);
-        if (id) return id;
+        if (id && isConfirmedOperationalWorkerId(userId, id)) return id;
       }
     }
     assertStartupScope(scope);

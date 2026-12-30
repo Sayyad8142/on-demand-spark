@@ -1,7 +1,7 @@
 /**
- * Prepared adapter for Admin's WORKER-HANDOFF.md contract (30 December 2026).
- * Deliberately not imported by the application until the coordinated server
- * boundaries and operational-generation contract are installed and verified.
+ * Installed Admin operational-state v1 reader (30 December 2026).
+ * Advisory identity only: archive/action enforcement and fresh registration
+ * remain separate Admin-owned contracts.
  * This read never grants booking access or establishes fresh OTP authentication.
  */
 import { supabase } from '@/integrations/supabase/client';
@@ -19,6 +19,20 @@ export type WorkerOperationalState = {
 export type OperationalStateRead =
   | { kind: 'confirmed'; state: WorkerOperationalState }
   | { kind: 'unavailable'; reason: 'not_installed' | 'invalid_response' | 'read_failed' | 'session_changed' };
+
+// Display identity evidence only; scoped to the exact local account lifetime.
+const confirmedIdentities = new Map<string, { id: string; token: string; at: number; current: () => boolean }>();
+const observedSessions = new Map<string, string>();
+/** Opaque token replacement only invalidates evidence; it never proves fresh OTP. */
+export function observeOperationalSession(accountId: string | null, token: string | null): void {
+  if (!accountId || !token) { confirmedIdentities.clear(); observedSessions.clear(); return; }
+  if (observedSessions.get(accountId) !== token) confirmedIdentities.delete(accountId);
+  observedSessions.set(accountId, token);
+}
+export function isConfirmedOperationalWorkerId(accountId: string, workerId: string): boolean {
+  const known = confirmedIdentities.get(accountId);
+  return !!known && known.id === workerId && known.token === observedSessions.get(accountId) && known.current() && Date.now() - known.at < 5 * 60_000;
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,6 +66,7 @@ export function createOperationalStateReader(deps: Dependencies) {
       assertStartupScope(scope);
       if (!initiating || initiating.user.id !== accountId || !initiating.access_token) return { kind: 'unavailable', reason: 'session_changed' };
     } catch { return { kind: 'unavailable', reason: 'read_failed' }; }
+    observeOperationalSession(accountId, initiating.access_token);
     const existing = running.get(accountId);
     if (existing?.token === initiating.access_token) return existing.request;
     const token = initiating.access_token;
@@ -66,7 +81,10 @@ export function createOperationalStateReader(deps: Dependencies) {
         if (current?.user.id !== accountId || current.access_token !== token) return { kind: 'unavailable', reason: 'session_changed' };
         if (result?.error) return { kind: 'unavailable', reason: ['PGRST202', '42883'].includes(result.error.code ?? '') ? 'not_installed' : 'read_failed' };
         const state = parseWorkerOperationalState(result?.data);
-        return state ? { kind: 'confirmed', state } : { kind: 'unavailable', reason: 'invalid_response' };
+        if (!state) return { kind: 'unavailable', reason: 'invalid_response' };
+        if (state.status === 'current') confirmedIdentities.set(accountId, { id: state.worker_id!, token, at: Date.now(), current: scope.current });
+        else if (state.status !== 'unavailable') confirmedIdentities.delete(accountId);
+        return { kind: 'confirmed', state };
       } catch { return { kind: 'unavailable', reason: 'read_failed' }; }
     })();
     const entry = { token, request };
@@ -84,7 +102,25 @@ export const readWorkerOperationalState = createOperationalStateReader({
   },
   call: signal => {
     // The Admin-owned additive contract is not in generated database types yet.
-    const call = supabase.rpc as unknown as (name: string) => PromiseLike<{ data: unknown; error: { code?: string } | null }> & { abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: { code?: string } | null }> };
+    const call = supabase.rpc.bind(supabase) as unknown as (name: string) => PromiseLike<{ data: unknown; error: { code?: string } | null }> & { abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: { code?: string } | null }> };
     return call(WORKER_OPERATIONAL_STATE_RPC).abortSignal(signal);
   },
 });
+/** Exact own operational id, never a phone/auth-id fallback or cached archive. */
+export async function readCurrentOperationalWorkerId(accountId: string, read = readWorkerOperationalState): Promise<string | null> {
+  const answer = await read(accountId);
+  if (answer.kind !== 'confirmed' || answer.state.status === 'unavailable') throw new Error('Operational identity unavailable');
+  if (answer.state.status === 'reauthentication_required') throw new Error('Worker reauthentication required');
+  return answer.state.worker_id;
+}
+
+/** Completion is not current identity until the installed reader confirms it. */
+export async function refreshOperationalStateAfterRegistration(
+  accountId: string,
+  cache: { setQueryData: (key: readonly unknown[], state: WorkerOperationalState) => unknown },
+  read = readWorkerOperationalState,
+): Promise<void> {
+  const answer = await read(accountId);
+  if (answer.kind !== 'confirmed' || answer.state.status !== 'current') throw new Error('Operational registration unavailable');
+  cache.setQueryData(['worker-operational-state', accountId], answer.state);
+}

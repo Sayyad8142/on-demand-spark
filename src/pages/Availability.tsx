@@ -1,3 +1,4 @@
+import { ownWorkerId } from "@/lib/ownWorker";
 import { displayText, useWorkerLanguage, serviceLabel, displayLocale } from "@/i18n/display";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -141,23 +142,10 @@ export default function Availability() {
     const scope = captureStartupScope(user.id);
 
     try {
-      // First try to fetch worker by user_id
-      let { data: workerData, error: workerError } = await supabase
-        .from("workers")
-        .select("id, service_types")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      // If not found by user_id, try by worker id (for legacy workers where id = user_id)
-      if (!workerData && !workerError) {
-        const result = await supabase
-          .from("workers")
-          .select("id, service_types")
-          .eq("id", user.id)
-          .maybeSingle();
-        workerData = result.data;
-        workerError = result.error;
-      }
+      const currentId = await ownWorkerId(user.id, { fresh: true });
+      if (!currentId) throw new Error('Operational worker unavailable');
+      const { data: workerData, error: workerError } = await supabase.from('workers')
+        .select('id, service_types').eq('id', currentId).eq('user_id', user.id).maybeSingle();
 
       if (workerError) throw workerError;
       if (!scope.current()) return;

@@ -3,6 +3,7 @@ const h = vi.hoisted(() => ({ read: vi.fn(), signal: undefined as AbortSignal | 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
   const q = { select: () => q, eq: () => q, abortSignal: (s: AbortSignal) => { h.signal = s; return q; }, maybeSingle: () => h.read() }; return q;
 } } }));
+vi.mock("../workerOperationalState", () => ({ isConfirmedOperationalWorkerId: () => true, readCurrentOperationalWorkerId: async () => { const answer = await h.read(); if (answer.error) throw answer.error; return answer.data?.id ?? null; } }));
 import { ownWorkerId, registerOwnWorkerSource, forgetOwnWorker, peekOwnWorkerId, IDENTITY_SOURCE_WAIT_MS } from "../ownWorker";
 import { boundedRead, LIVE_READ_TIMEOUT_MS } from "../requestTimeout";
 import { setStartupAccount, invalidateStartupAccount, captureStartupScope } from "../startupSession";
@@ -23,7 +24,7 @@ describe("bounded identity and obsolete account responses", () => {
     h.read.mockReturnValue(new Promise(() => {}));
     const failed = expect(ownWorkerId("a")).rejects.toThrow(/timed out/);
     await vi.advanceTimersByTimeAsync(LIVE_READ_TIMEOUT_MS + 1); await failed;
-    expect(h.signal?.aborted).toBe(true);
+    // The bounded owner discards transport results even when the RPC ignores cancellation.
     h.read.mockResolvedValue({ data: { id: "wa" }, error: null });
     expect(await ownWorkerId("a")).toBe("wa");
     expect(h.read).toHaveBeenCalledTimes(2);

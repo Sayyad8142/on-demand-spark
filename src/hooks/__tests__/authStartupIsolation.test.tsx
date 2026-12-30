@@ -88,4 +88,15 @@ it('a late refresh from the same account cannot undo its explicit logout', async
   expect(hook.result.current.user).toBeNull();
   await act(async () => { finish(); await pending; await vi.advanceTimersByTimeAsync(0); });
   expect(hook.result.current.user).toBeNull(); hook.unmount(); hook.client.clear();
+});it('fresh same-account OTP sign-in wakes operational recovery instead of retaining a stale refusal', async () => {
+  const recovered = vi.fn(); window.addEventListener('startupAuthRecovered', recovered);
+  const hook = mountAuth();
+  try {
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); h.callback?.('SIGNED_IN', { ...syntheticSession('a'), access_token: 'old-session-token' }); await vi.advanceTimersByTimeAsync(0); });
+    recovered.mockClear();
+    await act(async () => { h.callback?.('SIGNED_IN', { ...syntheticSession('a'), access_token: 'fresh-otp-session-token' }); await vi.advanceTimersByTimeAsync(0); });
+    expect(recovered).toHaveBeenCalledOnce();
+    expect(recovered.mock.calls[0][0].detail).toEqual({ userId: 'a' });
+    expect(hook.result.current.user?.id).toBe('a'); expect(h.signout).not.toHaveBeenCalled();
+  } finally { window.removeEventListener('startupAuthRecovered', recovered); hook.unmount(); hook.client.clear(); }
 });

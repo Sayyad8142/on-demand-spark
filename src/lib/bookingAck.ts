@@ -23,6 +23,7 @@
  *   - HTTP 400/401/403 responses are never treated as a successful ACK.
  */
 
+import { ownWorkerId } from "./ownWorker";
 import { supabase } from "@/integrations/supabase/client";
 import { getInstalledVersionSync } from "@/lib/installedVersion";
 import { Capacitor } from "@capacitor/core";
@@ -227,45 +228,12 @@ export function ackErrorStatus(error: unknown): number | null {
 }
 
 async function getWorkerId(): Promise<string | null> {
-  if (cachedWorkerId) return cachedWorkerId;
-
-  try {
-    const stored = localStorage.getItem(WORKER_ID_CACHE_KEY);
-    if (stored) {
-      cachedWorkerId = stored;
-      return stored;
-    }
-  } catch { /* storage unavailable */ }
-
-  // getSession() reads local storage (works offline / expired-network paths);
-  // getUser() is only a fallback because it needs a live network call.
-  let uid: string | undefined;
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    uid = session?.user?.id;
-    if (!uid) {
-      const { data: { user } } = await supabase.auth.getUser();
-      uid = user?.id;
-    }
-  } catch { /* ignore */ }
-
-  if (!uid) return null;
-
-  // Worker ID resolution pattern: user_id = uid OR id = uid
-  const { data: worker, error: workerError } = await supabase
-    .from("workers")
-    .select("id")
-    .or(`user_id.eq.${uid},id.eq.${uid}`)
-    .maybeSingle();
-
-  if (workerError || !worker?.id) {
-    console.warn("[ACK] worker_id lookup failed", workerError?.message);
-    return null;
-  }
-
-  cachedWorkerId = worker.id;
-  try { localStorage.setItem(WORKER_ID_CACHE_KEY, worker.id); } catch { /* ignore */ }
-  return cachedWorkerId;
+  const { data, error } = await supabase.auth.getSession();
+  const accountId = data.session?.user.id;
+  if (error || !accountId) return null;
+  // Local/legacy worker-id storage must not select an archived operational identity.
+  try { return await ownWorkerId(accountId, { fresh: true }); }
+  catch { return null; }
 }
 
 

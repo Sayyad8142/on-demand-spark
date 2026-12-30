@@ -37,6 +37,7 @@ vi.mock("@/integrations/supabase/client", () => {
 });
 vi.mock("@/hooks/useAvailabilityGuide", () => ({ useAvailabilityGuide: guideInit }));
 
+vi.mock('@/lib/ownWorker', () => ({ ownWorkerId: async () => missingWorker ? null : 'w1' }));
 import i18n from "@/i18n/config";
 import Availability from "@/pages/Availability";
 

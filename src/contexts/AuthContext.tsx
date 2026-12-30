@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { triggerAutomaticPushRepair } from '@/services/pushRepairCoordinator';
 import { capacitorStorage, reloadSessionFromStorage, getStorageCacheDebug, forcePersistSession } from '@/lib/capacitorStorage';
 import { setStartupAccount, invalidateStartupAccount, captureStartupScope, STARTUP_AUTH_RECOVERED } from '@/lib/startupSession';
+import { observeOperationalSession } from '@/lib/workerOperationalState';
 import { forgetOwnWorker } from '@/lib/ownWorker';
 import { resetActiveSnapshot } from '@/lib/activeSnapshot';
 import { clearStartupCache } from '@/lib/startupCache';
@@ -276,6 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (mountedRef.current && scope.current()) {
+          observeOperationalSession(currentSession?.user?.id ?? null, currentSession?.access_token ?? null);
           adoptStartupAccount(currentSession?.user?.id ?? null);
           setSession(currentSession);
           setUser(currentSession?.user ?? null);
@@ -308,13 +310,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         else { peekSignupUpi(newSession.user.phone); peekSignupBank(newSession.user.phone); }
       }
       if (!mountedRef.current) return;
+      observeOperationalSession(newSession?.user?.id ?? null, newSession?.access_token ?? null);
       adoptStartupAccount(newSession?.user?.id ?? null);
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setLoading(false);
       if (newSession) setAuthUnavailable(false);
       if (newSession?.access_token) {
-        if (event === 'TOKEN_REFRESHED') setTimeout(() => {
+        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') setTimeout(() => {
           window.dispatchEvent(new CustomEvent(STARTUP_AUTH_RECOVERED, { detail: { userId: newSession.user.id } }));
         }, 0);
         const scope = captureStartupScope(newSession.user.id);

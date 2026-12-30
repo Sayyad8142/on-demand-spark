@@ -1,4 +1,5 @@
-import {useQuery} from '@tanstack/react-query';
+import {readWorkerOperationalState} from '@/lib/workerOperationalState';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {makeOnboardingTransport,parseOnboardingReply} from '@/lib/workerBankOnboarding';
 import {revalidateSignInEligibility} from '@/lib/loginEligibility';
 import {boundedRead} from '@/lib/requestTimeout';
@@ -15,5 +16,6 @@ export async function registrationDestination(accountId:string, current=()=>make
  return '/home';
 }
 export function useRegistrationDestination(accountId:string){
- return useQuery({queryKey:['registration-destination',accountId],queryFn:()=>registrationDestination(accountId),enabled:!!accountId,networkMode:'always',retry:false,staleTime:0,gcTime:0});
+ const client=useQueryClient();
+ return useQuery({queryKey:['registration-destination',accountId],queryFn:async()=>{const answer=await readWorkerOperationalState(accountId);if(answer.kind!=='confirmed'||answer.state.status==='unavailable'||answer.state.status==='reauthentication_required')throw Error('Operational identity unavailable');client.setQueryData(['worker-operational-state',accountId],answer.state);const destination=await registrationDestination(accountId);if(answer.state.status==='fresh_registration_required'&&destination!=='/bank-onboarding')throw Error('Registration enforcement not ready');return destination;},enabled:!!accountId,networkMode:'always',retry:false,staleTime:0,gcTime:0});
 }

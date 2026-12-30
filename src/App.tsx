@@ -55,6 +55,7 @@ import { presentNativeCancellation } from "@/lib/nativeCancellation";
 import { startCancellationVoice, stopCancellationVoice } from "@/lib/cancellationVoice";
 import { startOtpReminderVoice, stopOtpReminderVoice } from "@/lib/otpReminderVoice";
 import { useOtpReminderEscalation, logOtpReminderEvent } from "@/hooks/useOtpReminderEscalation";
+import { useWorkerOperationalState } from "@/hooks/useWorkerOperationalState";
 import { useDeletedWorkerSession } from "@/hooks/useDeletedWorkerSession";
 import { useWorkerProfile } from "@/hooks/useWorkerProfile";
 import { lazyPage } from "@/lib/lazyPage";
@@ -130,7 +131,7 @@ function StartupSplash({ label = "Loading..." }: { label?: string }) {
 }
 
 function ProtectedRoute({ children, showNav = false }: { children: React.ReactNode; showNav?: boolean }) {
-  useDeletedWorkerSession();
+  const operational = useDeletedWorkerSession();
   const { user, session, loading, authUnavailable, retryAuth } = useAuth();
   const isGuestMode = localStorage.getItem('guest_mode') === 'true';
 
@@ -147,6 +148,11 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
     return <Navigate to="/auth" replace />;
   }
 
+  if (operational.data?.status === 'reauthentication_required') return <div className="p-4"><p role="alert">{displayText('Please verify your phone number again.')}</p><Link to="/auth?reauthenticate=1">{displayText('Login')}</Link><button onClick={() => void operational.refetch()}>{displayText('Try again')}</button></div>;
+  // Existing verified new applicants retain the supported onboarding route; reset-only
+  // creation stays gated by the Admin registration/phone-uniqueness contract.
+  if (!operational.isFetching && operational.data?.status === 'fresh_registration_required' && window.location.pathname !== '/bank-onboarding') return <Navigate to="/auth" replace />;
+
   return (
     <>
       <div className={showNav ? "pb-16" : ""}>
@@ -161,13 +167,15 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
  *  Login screen never flashes when a valid session is being re-hydrated. */
 function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   const { user, session, loading, authUnavailable, retryAuth } = useAuth();
-  const destination=useRegistrationDestination(loading?'':user?.id??session?.user.id??'');
+  const reauthenticating = new URLSearchParams(useLocation().search).get('reauthenticate') === '1';
+  const destination=useRegistrationDestination(loading||reauthenticating?'':user?.id??session?.user.id??'');
   const isGuestMode = typeof window !== 'undefined' && localStorage.getItem('guest_mode') === 'true';
   if (loading) {
     console.log('[AUTH_ROUTE_REDIRECT] /auth waiting on auth init');
     return <StartupSplash label="Restoring session..." />;
   }
   if (authUnavailable && !isGuestMode) return <div className="p-4"><p role="alert">{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={retryAuth}>{displayText('Try again')}</button></div>;
+  if (reauthenticating) return <>{children}</>;
   if (user || session || isGuestMode) {
     if(!isGuestMode && destination.isPending)return <StartupSplash label="Checking..."/>;
     if(!isGuestMode && destination.isError)return <div className="p-4"><p>{displayText('Could not reach Didi Now. Please try again.')}</p><button onClick={()=>void destination.refetch()}>{displayText('Try again')}</button></div>;
@@ -278,21 +286,23 @@ function NativeNavigationHandler() {
 function AppInner() {
   const { t } = useTranslation();
   const { session, loading: authLoading } = useAuth();
+  const operational = useWorkerOperationalState(session?.user?.id);
+  const workerAccountId = operational.data && operational.data.status !== 'current' ? undefined : session?.user?.id;
   useAppState(); // Refresh JWT when app comes to foreground
-  useFCMTokenSync(session?.user?.id); // Sync any natively-persisted FCM token to backend
-  useAutoPushRepair(session?.user?.id); // Auto-heal push token on login, open, and resume
-  useVerifiedAppOpen(session?.user?.id); // Genuine foreground opens only (inactivity reminder timer)
-  const { worker, loading: workerLoading, observedAt: workerObservedAt } = useWorkerProfile(session?.user?.id);
+  useFCMTokenSync(workerAccountId); // Sync any natively-persisted FCM token to backend
+  useAutoPushRepair(workerAccountId); // Auto-heal push token on login, open, and resume
+  useVerifiedAppOpen(workerAccountId); // Genuine foreground opens only (inactivity reminder timer)
+  const { worker, loading: workerLoading, observedAt: workerObservedAt } = useWorkerProfile(workerAccountId);
   // Global always-on worker heartbeat (works regardless of online toggle).
   // Resolve the authenticated own worker independently; a stalled profile cannot block connectivity.
-  useWorkerHeartbeat(session?.user?.id, worker ? {
+  useWorkerHeartbeat(workerAccountId, worker ? {
     is_available: worker.is_available, is_busy: worker.is_busy,
     observed_at: workerObservedAt, source: "server_profile_cache",
   } : undefined);
   // Pass 3: verify recovery actually succeeded after boot/app-update.
-  usePostBootVerification(session?.user?.id, worker?.id);
+  usePostBootVerification(workerAccountId, worker?.id);
   // Pass 3: watch for permission regressions (notification/overlay/battery) and auto-repair.
-  usePermissionRegressionWatch(session?.user?.id, worker?.id, !!worker?.is_available);
+  usePermissionRegressionWatch(workerAccountId, worker?.id, !!worker?.is_available);
   const [currentPath, setCurrentPath] = useState<string>(() => (typeof window !== "undefined" ? window.location.pathname : "/"));
   const [showPermissionOnboarding, setShowPermissionOnboarding] = useState(false);
   const overlayDeclinedRef = useRef(false);
@@ -457,7 +467,7 @@ function AppInner() {
   }, [checkAndroidSettingsPermissions, session?.user?.id]);
 
   // Active booking state remains shared by update and critical-operation safety.
-  const { activeJob: trackedJob, checked: activeJobChecked } = useActiveJob(session?.user?.id);
+  const { activeJob: trackedJob, checked: activeJobChecked } = useActiveJob(workerAccountId);
   useEffect(() => {
     const accepted = (event: Event) => {
       const detail = (event as CustomEvent<{ bookingId?: string; booking_id?: string }>).detail;
@@ -494,7 +504,7 @@ function AppInner() {
   }, [otaSafeNow]);
   // Initialize native push notifications when we have a session.
   useEffect(() => {
-    const userId = session?.user?.id;
+    const userId = workerAccountId;
     if (!userId) return;
     if (!Capacitor.isNativePlatform()) return;
     console.log("🔔 Initializing native push");
@@ -509,7 +519,7 @@ function AppInner() {
       .then(({ initFCM }) => { if (!cancelled) return initFCM(userId); })
       .catch((e) => console.warn("initFCM failed", e));
     return () => { cancelled = true; stopAllPushListeners(); };
-  }, [session?.user?.id]);
+  }, [workerAccountId, operational.data?.worker_id]);
 
 
   // Handle deep links for booking acceptance
@@ -628,7 +638,7 @@ function AppInner() {
   }, [showCancellationAlert, forceStopCancellationAlert]);
 
   // OTP completion reminder escalation (60 min after accept, every 10 min).
-  const { pendingBookings: otpPendingBookings } = useOtpReminderEscalation(session?.user?.id);
+  const { pendingBookings: otpPendingBookings } = useOtpReminderEscalation(workerAccountId);
   useEffect(() => {
     const onOtpReminder = (event: Event) => {
       const detail = (event as CustomEvent)?.detail || {};
@@ -798,7 +808,7 @@ function AppInner() {
       <BrowserRouter useTransitions={false}>
         <NativeNavigationHandler />
         <RoutePathReporter onPath={setCurrentPath} />
-        <StartOtpReminderManager userId={session?.user?.id} />
+        <StartOtpReminderManager userId={workerAccountId} />
         <OtpPendingBanner bookings={otpPendingBookings} />
         <Suspense fallback={<StartupSplash />}>
         <Routes>

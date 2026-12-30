@@ -7,6 +7,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
   let uid = ""; const q = { select: () => q, eq: (_c: string, id: string) => { uid = id; return q; }, abortSignal: () => q, maybeSingle: () => h.read(uid) }; return q;
 } } }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false } }));
+vi.mock("@/lib/workerOperationalState", () => ({ isConfirmedOperationalWorkerId: () => true, readCurrentOperationalWorkerId: async (id: string) => `w${id}` }));
 import { useWorkerProfile } from "../useWorkerProfile";
 import { setStartupAccount, invalidateStartupAccount } from "@/lib/startupSession";
 import { clearStartupCache, readStartupCache } from "@/lib/startupCache";

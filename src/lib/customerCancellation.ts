@@ -10,6 +10,7 @@
  *
  * Never writes bookings, availability, earnings or payouts.
  */
+import { readCurrentOperationalWorkerId } from "./workerOperationalState";
 import { supabase } from "@/integrations/supabase/client";
 import { dismissAlert } from "@/services/bookingAlertCoordinator";
 import { releaseNativeBookingLock } from "@/lib/bookingEndRelease";
@@ -86,10 +87,7 @@ async function myWorkerId(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   const uid = data.session?.user?.id;
   if (!uid) return null;
-  const own = await supabase.from("workers").select("id").eq("user_id", uid).maybeSingle();
-  if (own.error) throw own.error;
-  if (own.data) return own.data.id;
-  return null;
+  return readCurrentOperationalWorkerId(uid);
 }
 
 /** Only the authenticated Admin snapshot authorizes cancellation, never active table visibility. */

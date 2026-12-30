@@ -1,3 +1,4 @@
+import { readCurrentOperationalWorkerId, isConfirmedOperationalWorkerId } from "@/lib/workerOperationalState";
 import { useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +13,7 @@ import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
 import { LIVE_READ_RETRY, assertOnline, timeoutSignal } from "@/lib/requestTimeout";
 import type { QueryClient } from "@tanstack/react-query";
 import { fetchActiveSnapshot, sharedActiveSnapshot, type ActiveSnapshot } from "@/lib/activeSnapshot";
-import { ownWorkerId, primeOwnWorkerId } from "@/lib/ownWorker";
+import { primeOwnWorkerId } from "@/lib/ownWorker";
 import { captureStartupScope, assertStartupScope } from "@/lib/startupSession";
 import { useStartupRecovery } from "@/hooks/useStartupRecovery";
 
@@ -96,17 +97,22 @@ export function useActiveJob(userId: string | undefined) {
     queryKey: ["active-worker-id", userId], enabled: !!userId, staleTime: 60_000, ...LIVE_READ_RETRY,
     // Every booking refresh re-proves the id through the same server read, so resume does not ask twice.
     refetchOnWindowFocus: false, refetchOnReconnect: false,
-    // The worker's own id never changes, so the last known id lets the booking read start at once.
-    // It is still re-read from the server in the background (initialDataUpdatedAt 0 = stale).
-    initialData: () => readStartupCache<string>(WORKER_ID_CACHE, userId, WORKER_ID_CACHE_MAX_AGE_MS),
+    // A persisted legacy id alone is never proof of current operational identity.
+    initialData: () => {
+      const id = readStartupCache<string>(WORKER_ID_CACHE, userId, WORKER_ID_CACHE_MAX_AGE_MS);
+      return userId && id && isConfirmedOperationalWorkerId(userId, id) ? id : undefined;
+    },
     initialDataUpdatedAt: 0,
     queryFn: async ({ signal }) => {
       assertOnline();
       const scope = captureStartupScope(userId);
       // One server read answers identity and booking together; older servers fall back to the direct reads.
-      const snap = await sharedActiveSnapshot(userId ?? "");
+      const [snap, operationalId] = await Promise.all([
+        sharedActiveSnapshot(userId ?? ""), readCurrentOperationalWorkerId(userId!),
+      ]);
       assertStartupScope(scope);
       if (signal.aborted) throw new Error("Cancelled identity refresh");
+      if (snap && snap.workerId !== operationalId) throw new Error("Operational booking snapshot unavailable");
       if (snap) {
         writeStartupCache(WORKER_ID_CACHE, userId, snap.workerId);
         primeOwnWorkerId(userId, snap.workerId);
@@ -119,7 +125,7 @@ export function useActiveJob(userId: string | undefined) {
       const t = timeoutSignal(signal);
       try {
         const id = await Promise.race([
-          ownWorkerId(userId, { fresh: true }),
+          Promise.resolve(operationalId),
           new Promise<never>((_, reject) => t.signal.addEventListener("abort", () => reject(new Error("Identity read timed out")), { once: true })),
         ]);
         assertStartupScope(scope);

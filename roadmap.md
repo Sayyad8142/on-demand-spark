@@ -1,12 +1,17 @@
 # Worker master optimization and release
 
-## Coordinated operational reset
+## Installed operational-state integration
 
-- [x] Read Admin's exact 30 December handoff and inspect the installed functions; the operational-state RPC is absent. Preserve the optimized baseline and existing behavior.
-- [x] Prepare a dormant strict operational-state adapter with account-lifetime fencing, bounded requests and in-flight deduplication. No production caller or archive inference.
-- [x] Verify 22 adapter cases and full regression (3,471 tests / 302 files, zero failures), production build and typecheck; deliver the consolidated Admin handoff.
-- [ ] Admin must install and verify the archive/current-session, uniqueness and current-bank verification boundaries, including generation and registration contracts, before runtime identity replacement and coordinated publication.
-- [ ] Native generation clearing and physical old-session/new-registration notification acceptance wait on the same installed contract and authorized device checks. Do not execute the reset here.
+- [x] Verify the installed v1 reader, authenticated-only execution, all three stated migration versions and empty archive marker; preserve advisory-only semantics.
+- [x] Integrate strict session/lifetime-fenced operational identity into profile, shared resolver, active snapshots, Availability, practice, recovery, ACK ownership and worker support diagnostics; remove verified legacy identity fallbacks.
+- [x] Replace missing-profile automatic shared logout with worker-only advisory cleanup; preserve Admin/customer sessions, outage recovery and operational intervals.
+- [x] Correct reviewed registration-cache loop and actual SDK receiver binding; preserve normal onboarding and explicit OTP re-entry without enabling reset-specific uniqueness or bank rules.
+- [x] Verify all four operational states and existing signed-out/current screens in fully intercepted 360/1280px browsers; no real authentication or business writes.
+- [x] Audit all original 24 worker-table modules and confirm zero runtime direct flats/app_config readers or subscriptions; prepare exact Admin/native handoff outside source.
+- [ ] Finish final complete regression, production compilation and scoped lint; record release evidence.
+- [ ] Publish only the verified backward-compatible advisory integration and confirm actual served source revision; archive/reset activation remains OFF.
+- [ ] Admin must enforce archive/current-session predicates, atomic phone/login uniqueness, fresh OTP/new UUID registration, current-bank verification/approval and financial/notification isolation before cutover. Do not execute the reset here.
+- [ ] Native release awaits JDK/SDK build environment, authorized signing, confirmed Play maximum version code and physical old-session/new-registration notification checks; no new native package is claimed.
 
 - [x] Preserve accepted cleanup, compressed service assets, authenticated diagnostic separation and production/financial/security/recovery evidence; baseline `505877c3` contains the earlier optimization work.
 - [x] Correct account/logout/token races, outage display safety, duplicate financial refreshes, pagination, availability/OTP prerequisites and nonessential native-background displays; preserve 10s/30s recovery and scheduled dispatch contracts.

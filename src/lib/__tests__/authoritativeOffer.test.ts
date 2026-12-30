@@ -8,12 +8,13 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   },
   rpc: vi.fn(async (name: string, args: unknown) => { state.rpcCalls.push([name, args]); return state.rpcResult; }),
 } }));
+vi.mock('../workerOperationalState', () => ({ readCurrentOperationalWorkerId: async () => 'own-worker' }));
 import { recoverOfferDeadline } from '../authoritativeOffer';
 beforeEach(() => { state.user = { id: 'login' }; state.row = { id: 'r', status: 'pending', timeout_at: new Date(Date.now() + 23_000).toISOString() }; state.error = null; state.eq.mockClear(); state.rpcCalls = []; state.rpcResult = { data: null, error: null }; });
 describe('own authoritative expiry recovery', () => {
   it('reads exact expiry from own row and restricts request identity', async () => {
     expect(await recoverOfferDeadline('b', 'r')).toBe(state.row.timeout_at);
-    expect(state.eq).toHaveBeenCalledWith('user_id', 'login');
+    expect(state.eq).not.toHaveBeenCalledWith('id', 'login');
     expect(state.eq).toHaveBeenCalledWith('worker_id', 'own-worker');
     expect(state.eq).toHaveBeenCalledWith('id', 'r');
   });

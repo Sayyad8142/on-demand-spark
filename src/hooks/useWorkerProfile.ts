@@ -10,10 +10,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Database } from "@/integrations/supabase/types";
 import { WORKER_PROFILE_COLUMNS, sanitizeWorkerUpdate, type WorkerProfile } from "@/lib/workerProfileColumns";
-import { readStartupCache, writeStartupCache } from "@/lib/startupCache";
+import { readCurrentOperationalWorkerId } from "@/lib/workerOperationalState";
+import { writeStartupCache } from "@/lib/startupCache";
 
 const PROFILE_CACHE = "worker-profile";
-const PROFILE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Kept off the phone's display cache: contact number and the private blocking note. */
 function cacheableProfile(profile: WorkerProfile): WorkerProfile {
   return { ...profile, phone: null as unknown as WorkerProfile["phone"], blocked_reason: null };
@@ -22,7 +22,6 @@ function cacheableProfile(profile: WorkerProfile): WorkerProfile {
 type Worker = WorkerProfile;
 type WorkerUpdate = Partial<Database["public"]["Tables"]["workers"]["Update"]>;
 
-const ensuredForUser: string | null = null;
 
 async function fetchWorkerData(userId: string, signal: AbortSignal): Promise<Worker | null> {
   assertOnline();
@@ -30,33 +29,15 @@ async function fetchWorkerData(userId: string, signal: AbortSignal): Promise<Wor
   assertStartupScope(scope);
   console.log('Fetching own worker profile');
 
-  // First, try by user_id
-  let { data, error } = await supabase
-    .from('workers')
-    .select(WORKER_PROFILE_COLUMNS)
-    .eq('user_id', userId)
-    .abortSignal(signal)
-    .maybeSingle();
-
+  const workerId = await readCurrentOperationalWorkerId(userId);
+  assertStartupScope(scope);
+  if (!workerId) { writeStartupCache(PROFILE_CACHE, userId, null); return null; }
+  const { data, error } = await supabase.from('workers')
+    .select(WORKER_PROFILE_COLUMNS).eq('id', workerId).eq('user_id', userId)
+    .abortSignal(signal).maybeSingle();
   assertStartupScope(scope);
   if (signal.aborted) throw new Error("Profile read cancelled");
-  // Fallback: try by id (legacy)
-  if (!data && !error) {
-    console.log('⚠️ No worker found by user_id, trying by id');
-    const legacyResult = await supabase
-      .from('workers')
-      .select(WORKER_PROFILE_COLUMNS)
-      .eq('id', userId)
-      .abortSignal(signal)
-      .maybeSingle();
-
-    data = legacyResult.data;
-    error = legacyResult.error;
-    // Account linking (user_id) is server-only; the app never writes it.
-  }
-
-  // A missing worker must go through fresh secure signup, never phone re-linking.
-  // Deleted-session cleanup is owned by useDeletedWorkerSession.
+  if (!error && (!data || (data as unknown as Worker).id !== workerId)) throw new Error("Operational profile unavailable");
 
   if (error) throw error;
   const profile = (data ?? null) as unknown as Worker | null;
@@ -91,10 +72,7 @@ export function useWorkerProfile(userId: string | undefined) {
       return request;
     },
     enabled: !!userId,
-    // Last known profile renders Home at once; updatedAt 0 marks it stale so the
-    // server copy is fetched immediately. Server rules, not this copy, decide access.
-    initialData: () => readStartupCache<Worker>(PROFILE_CACHE, userId, PROFILE_CACHE_MAX_AGE_MS),
-    initialDataUpdatedAt: 0,
+    // Persisted historical profiles cannot establish the current operational identity.
     staleTime: 2 * 60 * 1000, // Consider fresh for 2 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });

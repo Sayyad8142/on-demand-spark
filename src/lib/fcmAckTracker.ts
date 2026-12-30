@@ -4,6 +4,7 @@
  * cannot consume or report over a newer server-authorized retry.
  */
 
+import { readCurrentOperationalWorkerId } from "./workerOperationalState";
 import { supabase } from "@/integrations/supabase/client";
 import { reportMissedBooking } from "@/lib/missedBookingDiagnostics";
 
@@ -39,12 +40,7 @@ export function trackFcmOffer(bookingId: string, bookingRequestId?: string, time
       const { data: { user } } = await supabase.auth.getUser();
       let workerRowId: string | undefined;
       if (user) {
-        const { data: w } = await supabase
-          .from("workers")
-          .select("id, last_notification_received_at")
-          .or(`user_id.eq.${user.id},id.eq.${user.id}`)
-          .maybeSingle();
-        workerRowId = w?.id;
+        workerRowId = (await readCurrentOperationalWorkerId(user.id)) ?? undefined;
       }
 
       void reportMissedBooking({
