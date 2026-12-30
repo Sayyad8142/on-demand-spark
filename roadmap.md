@@ -8,7 +8,7 @@
 - [x] Correct reviewed registration-cache loop and actual SDK receiver binding; preserve normal onboarding and explicit OTP re-entry without enabling reset-specific uniqueness or bank rules.
 - [x] Verify all four operational states and existing signed-out/current screens in fully intercepted 360/1280px browsers; no real authentication or business writes.
 - [x] Audit all original 24 worker-table modules and confirm zero runtime direct flats/app_config readers or subscriptions; prepare exact Admin/native handoff outside source.
-- [ ] Finish final complete regression, production compilation and scoped lint; record release evidence.
+- [x] Verify 3,501 full regression tests / 305 files, targeted fresh-token/registration checks, production compilation and changed-file lint (zero errors, four existing warnings); record release evidence.
 - [ ] Publish only the verified backward-compatible advisory integration and confirm actual served source revision; archive/reset activation remains OFF.
 - [ ] Admin must enforce archive/current-session predicates, atomic phone/login uniqueness, fresh OTP/new UUID registration, current-bank verification/approval and financial/notification isolation before cutover. Do not execute the reset here.
 - [ ] Native release awaits JDK/SDK build environment, authorized signing, confirmed Play maximum version code and physical old-session/new-registration notification checks; no new native package is claimed.
