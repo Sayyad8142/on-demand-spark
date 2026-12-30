@@ -1,6 +1,6 @@
 {
-  "source_revision": "8f9d408d97e5cb8dbdeadc6600246adfc491f850",
+  "source_revision": "a6278ac28661314d670179793f4c12ec4b9f01c3",
   "operational_state_contract": 1,
-  "release_scope": "compatible_registration_and_notification_isolation",
+  "release_scope": "project_cleanup_and_server_refusal_recognition",
   "operational_reset_activation": false
 }
