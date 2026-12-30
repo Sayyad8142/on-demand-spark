@@ -1,4 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-en: consent, masked review, confirmation and atomic simulated registration passed
-hi: consent, masked review, confirmation and atomic simulated registration passed
-te: consent, masked review, confirmation and atomic simulated registration passed

@@ -1,8 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-PASS 1280x1800 en: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS 1280x1800 hi: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS 1280x1800 te: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS 360x800 en: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS 360x800 hi: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS 360x800 te: consent, masked candidate, explicit confirmation, no outbound financial requests or overflow
-PASS disabled backend: no consent/payment creation controls

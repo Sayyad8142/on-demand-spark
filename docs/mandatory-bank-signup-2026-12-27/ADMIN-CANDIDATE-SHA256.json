@@ -1,8 +1,0 @@
-{
-  "004-mandatory-bank.sql": "3c18f1a77c594f5055e61fa39f0f914e10a43246630595598c8e68e3511c62af",
-  "005-legacy-signup-guard.sql": "6747145c1aa2bfd6da8081bf6dc05653b8b177ea3e672eb27151dae62dfedcfa",
-  "BASELINE-003.sql": "96199d260b06e41a992213ebf23dc0a9df72f06eb7db391dac377ea4cf1e3c49",
-  "INSTALLATION.md": "18bdda4a10ea9c1e55ac52b7f353da2b4c32a4fc19f85947a09b6d6474c29423",
-  "worker-bank-onboarding/README.md": "d8ebf970a1b97b826b0f27b03d451ed121d3acc92761b71d9b50904eb271b733",
-  "worker-bank-onboarding/index.ts": "7f9df0daf251c8de5d9336555c15519a1726b385c699bfc49e397945e1127b8f"
-}

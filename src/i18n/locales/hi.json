@@ -1138,6 +1138,8 @@
     "Listen_to_help": "मदद सुनें",
     "Stop_voice": "आवाज़ रोकें",
     "Could_not_change_Please_try_again": "बदल नहीं सका। कृपया फिर से कोशिश करें।",
+    "Bank_verification_required": "बैंक सत्यापन ज़रूरी है",
+    "Your_bank_account_must_be_verified_before_you_can_go_online": "ऑनलाइन होने से पहले आपके बैंक खाते का सत्यापन ज़रूरी है।",
     "Your_Work_Priority": "आपकी काम प्राथमिकता",
     "About_work_priority": "काम प्राथमिकता के बारे में",
     "Score_out_of_100_Higher_priority_means_you_receive_booking_offers_before_others": "100 में से अंक। ज़्यादा प्राथमिकता का मतलब है कि आपको बुकिंग दूसरों से पहले मिलती है।",

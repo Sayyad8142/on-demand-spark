@@ -66,8 +66,6 @@ cat > "$RES/values/ic_launcher_background.xml" <<XML
     <color name="ic_launcher_background">$BG</color>
 </resources>
 XML
-# Kept for existing @drawable/app_icon references (in-app native screens).
-"${IM[@]}" "$TMP/legacy.png" -resize 512x512 "$RES/drawable/app_icon.png"
 
 # 4. Web / PWA / favicon / in-app logo.
 "${IM[@]}" "$TMP/legacy.png" -resize 192x192 public/app-icon.png

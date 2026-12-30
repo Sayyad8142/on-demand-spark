@@ -1,3 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-check 1280 ok: actual signup → mocked OTP → provider-OFF bank-free registration; no payment requests
-check 360 ok: actual signup → mocked OTP → provider-OFF bank-free registration; no payment requests

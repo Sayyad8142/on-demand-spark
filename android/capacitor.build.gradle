@@ -7,7 +7,6 @@ if (cordovaVarsFile.exists()) {
 
 dependencies {
     implementation project(':capacitor-app')
-    implementation project(':capacitor-device')
     implementation project(':capacitor-preferences')
     implementation project(':capacitor-push-notifications')
 }

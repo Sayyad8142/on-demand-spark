@@ -1,6 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-PASS consent, simulated app return, masked confirmation, approved summary and progression
-PASS scanner and manual open separately; skip proceeds
-PASS Hindi and Telugu compact screens
-PASS 320x640 full Hindi/Telugu payment-review/confirmation journeys without horizontal overflow
-PASS desktop centered compact bank setup

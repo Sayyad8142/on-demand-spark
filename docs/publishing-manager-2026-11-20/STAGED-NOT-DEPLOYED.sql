@@ -1,3 +1,0 @@
--- SUPERSEDED 20 Nov 2026 — DO NOT DEPLOY.
--- The Admin Dashboard's App Publishing Manager (app_releases, app_release_phases, app_release_baselines,
--- app_release_report_keys, app-release-report function) replaces this draft receiver. Kept empty on purpose.

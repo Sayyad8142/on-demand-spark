@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Isolated unsigned size experiments only. Never edits/syncs the production Android tree.
+# DIDI_CANDIDATE_SHRINKING=true enables code/resource shrinking; DIDI_CANDIDATE_COMPRESS_NATIVE=true
+# stores native libraries compressed in standalone APKs (smaller download, all architectures kept).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${DIDI_SIZE_CANDIDATE_DIR:-/tmp/didi-worker-size-candidates}"
@@ -42,7 +44,7 @@ block="""
         }
 """
 if s.count(end)!=1:raise SystemExit('FAIL ambiguous Android release boundary')
-s=s.replace(end,block+"\n    }\n    splits { abi { enable !providers.gradleProperty('candidateBundle').map { it.toBoolean() }.getOrElse(false); reset(); include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'; universalApk true } }\n}\n\nrepositories {")
+s=s.replace(end,block+"\n    }\n    splits { abi { enable !providers.gradleProperty('candidateBundle').map { it.toBoolean() }.getOrElse(false); reset(); include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'; universalApk true } }\n    packaging { jniLibs { useLegacyPackaging = providers.gradleProperty('candidateLegacyJni').map { it.toBoolean() }.getOrElse(false) } }\n}\n\nrepositories {")
 p.write_text(s)
 (android/'app/proguard-size-candidate.pro').write_text('''-dontoptimize
 -dontobfuscate
@@ -71,6 +73,7 @@ PY
 (cd "$OUT/source/android" && bash ./gradlew --no-daemon --max-workers=2 \
   -Dorg.gradle.jvmargs='-Xmx1536m -XX:MaxMetaspaceSize=512m' \
   "-PcandidateShrinking=${DIDI_CANDIDATE_SHRINKING:-false}" \
+  "-PcandidateLegacyJni=${DIDI_CANDIDATE_COMPRESS_NATIVE:-false}" \
   :app:assembleSizeCandidate)
 # AAB owns device splits; standalone APK splits must not confuse AGP's shrunk resource selection.
 (cd "$OUT/source/android" && bash ./gradlew --no-daemon --max-workers=2 \

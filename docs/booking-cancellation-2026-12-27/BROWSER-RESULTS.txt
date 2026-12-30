@@ -1,4 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-PASS en/user: red screen, ID/time, 3 phrases, vibration call, same-booking Accept race, duplicate suppression, dismissal and active removal; fixture latency 0.036s (not real delivery).
-PASS hi/admin: red screen, ID/time, 3 phrases, vibration call, same-booking Accept race, duplicate suppression, dismissal and active removal; fixture latency 0.042s (not real delivery).
-PASS te/system: red screen, ID/time, 3 phrases, vibration call, same-booking Accept race, duplicate suppression, dismissal and active removal; fixture latency 0.049s (not real delivery).

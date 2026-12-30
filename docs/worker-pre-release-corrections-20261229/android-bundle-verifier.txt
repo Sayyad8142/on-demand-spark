@@ -1,2 +1,0 @@
-$ node scripts/verify-android-permission-bundle.js
-[verify-android-permission-bundle] OK: notification/approval/OTP markers present and Android matches the current production dist.

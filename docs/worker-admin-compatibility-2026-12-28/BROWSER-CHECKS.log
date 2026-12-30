@@ -1,3 +1,0 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-PASS 1280: UPI unavailable → scan/manual correction → confirmed candidate → registration, no runtime errors
-PASS 360: UPI unavailable → scan/manual correction → confirmed candidate → registration, no runtime errors

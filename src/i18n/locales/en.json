@@ -1138,6 +1138,8 @@
     "Listen_to_help": "Listen to help",
     "Stop_voice": "Stop voice",
     "Could_not_change_Please_try_again": "Could not change. Please try again.",
+    "Bank_verification_required": "Bank verification required",
+    "Your_bank_account_must_be_verified_before_you_can_go_online": "Your bank account must be verified before you can go online.",
     "Your_Work_Priority": "Your Work Priority",
     "About_work_priority": "About work priority",
     "Score_out_of_100_Higher_priority_means_you_receive_booking_offers_before_others": "Score out of 100. Higher priority means you receive booking offers before others.",

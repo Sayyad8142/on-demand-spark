@@ -1,9 +1,0 @@
-Running-app synthetic checks; external traffic intercepted; no physical tests.
-PASS: en network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
-PASS: hi network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
-PASS: te network kept offer open, exact retry confirmed assignment, active booking refreshed, native resume and Reject checked
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-PASS en 3-second countdown and close
-PASS hi 3-second countdown and close
-PASS te 3-second countdown and close
-PASS reopen fresh countdown

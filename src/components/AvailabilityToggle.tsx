@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { startReadLoop } from '@/lib/readLoop';
 import { boundedRead } from '@/lib/requestTimeout';
 import { Loader2 } from "lucide-react";
+import { BANK_VERIFICATION_REQUIRED_MESSAGE, BANK_VERIFICATION_REQUIRED_TITLE, isBankVerificationRequired } from "@/lib/bankWorkGate";
 import { AVAILABILITY_VIEW_TEXT, availabilityView } from "@/lib/homeSummary";
 import { approvalState, workerApproved, APPROVAL_WAIT_MESSAGE, APPROVAL_REJECTED_MESSAGE, APPROVAL_GRANTED_MESSAGE, type ApprovalState } from "@/lib/workerApproval";
 
@@ -225,6 +226,11 @@ export function AvailabilityToggle({
         body: buildAvailabilityRequest(newValue, "toggle_tap"),
       });
       
+      if (newValue && (error || !data?.ok) && await isBankVerificationRequired(error, data)) {
+        setIsAvailable(prevValue);
+        toast({ title: displayText(BANK_VERIFICATION_REQUIRED_TITLE), description: displayText(BANK_VERIFICATION_REQUIRED_MESSAGE), variant: "destructive" });
+        return;
+      }
       if (error) throw error;
       if (!data.ok) throw new Error(data.error || "Failed to update availability");
       
