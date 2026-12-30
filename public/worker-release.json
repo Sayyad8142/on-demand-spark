@@ -1,11 +1,12 @@
 {
-  "source_revision": "1a4d073d06de9ad84d31dc513f05624c580d505e",
+  "source_revision": "b348d85c40d734105b89171269b45a3b2df7a72a",
   "operational_state_contract": 1,
-  "release_scope": "bulkpe_instant_bank_verification_for_applicants_and_workers_server_decides_availability",
+  "release_scope": "minimal_worker_bank_onboarding_shared_form_and_secure_instant_verification_sheet",
   "operational_reset_activation": false,
   "observed_archived_workers": 52,
   "reused_number_registration_released": true,
   "reused_number_authority": "server_verified_fresh_otp",
   "bulkpe_registration_enabled": true,
-  "bulkpe_availability_authority": "worker_bank_verification_current"
+  "bulkpe_availability_authority": "worker_bank_verification_current",
+  "bank_onboarding_design": "minimal-v1"
 }
