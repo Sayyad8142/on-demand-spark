@@ -15329,6 +15329,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_owner_managed_flat_size: {
+        Args: { p_firebase_uid: string }
+        Returns: Json
+      }
       get_payout_health_today: {
         Args: Record<PropertyKey, never>
         Returns: Json
