@@ -1,5 +1,12 @@
 export const bulkpeWorkerMessages = {
   "en": {
+    "Recommended": "Recommended",
+    "Instant_Bank_Verification": "Instant Bank Verification",
+    "BulkPe_Reverse_Penny_Drop": "BulkPe Reverse Penny Drop",
+    "Currently_unavailable": "Currently unavailable",
+    "BulkPe_verification_is_not_available_during_registration_yet_Verification_has_not_started_and_no_payment_has_been_requested": "BulkPe verification is not available during registration yet. Verification has not started and no payment has been requested.",
+    "Enter_or_scan_your_bank_details_to_continue_Submitting_details_does_not_verify_bank_ownership": "Enter or scan your bank details to continue. Submitting details does not verify bank ownership.",
+    "Bank_verification_and_Admin_approval_are_required_before_you_can_go_online_Entering_bank_details_does_not_start_verification": "Bank verification and Admin approval are required before you can go online. Entering bank details does not start verification.",
     "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "Could not open a UPI app. Check that a UPI app is installed, then try the same link.",
     "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "The UPI app may have opened. Refresh this request; do not open another payment.",
 
@@ -28,6 +35,13 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "Refresh verification status"
   },
   "hi": {
+    "Recommended": "सुझाया गया",
+    "Instant_Bank_Verification": "तुरंत बैंक खाते की जाँच",
+    "BulkPe_Reverse_Penny_Drop": "BulkPe रिवर्स पेनी ड्रॉप",
+    "Currently_unavailable": "अभी उपलब्ध नहीं है",
+    "BulkPe_verification_is_not_available_during_registration_yet_Verification_has_not_started_and_no_payment_has_been_requested": "पंजीकरण के दौरान BulkPe से बैंक खाते की जाँच अभी उपलब्ध नहीं है। जाँच शुरू नहीं हुई है और कोई भुगतान नहीं माँगा गया है।",
+    "Enter_or_scan_your_bank_details_to_continue_Submitting_details_does_not_verify_bank_ownership": "आगे बढ़ने के लिए बैंक विवरण भरें या पासबुक स्कैन करें। विवरण जमा करने से खाते का मालिक होने की पुष्टि नहीं होती।",
+    "Bank_verification_and_Admin_approval_are_required_before_you_can_go_online_Entering_bank_details_does_not_start_verification": "ऑनलाइन होने से पहले बैंक खाते की जाँच और Admin की मंज़ूरी ज़रूरी है। बैंक विवरण भरने से जाँच शुरू नहीं होती।",
     "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "UPI ऐप नहीं खुल सका। जाँचें कि UPI ऐप मौजूद है, फिर उसी लिंक से कोशिश करें।",
     "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "UPI ऐप शायद खुल गया हो। इसी अनुरोध की स्थिति देखें; दूसरा भुगतान न खोलें।",
 
@@ -56,6 +70,13 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "जाँच की स्थिति दोबारा देखें"
   },
   "te": {
+    "Recommended": "సిఫార్సు చేయబడింది",
+    "Instant_Bank_Verification": "తక్షణ బ్యాంక్ ఖాతా తనిఖీ",
+    "BulkPe_Reverse_Penny_Drop": "BulkPe రివర్స్ పెన్నీ డ్రాప్",
+    "Currently_unavailable": "ప్రస్తుతం అందుబాటులో లేదు",
+    "BulkPe_verification_is_not_available_during_registration_yet_Verification_has_not_started_and_no_payment_has_been_requested": "నమోదు సమయంలో BulkPe బ్యాంక్ ఖాతా తనిఖీ ఇంకా అందుబాటులో లేదు. తనిఖీ ప్రారంభం కాలేదు, చెల్లింపు కోరలేదు.",
+    "Enter_or_scan_your_bank_details_to_continue_Submitting_details_does_not_verify_bank_ownership": "కొనసాగించడానికి బ్యాంక్ వివరాలు నమోదు చేయండి లేదా పాస్‌బుక్ స్కాన్ చేయండి. వివరాలు సమర్పించడం ఖాతా యాజమాన్యాన్ని నిర్ధారించదు.",
+    "Bank_verification_and_Admin_approval_are_required_before_you_can_go_online_Entering_bank_details_does_not_start_verification": "ఆన్‌లైన్‌లోకి వెళ్లే ముందు బ్యాంక్ ఖాతా తనిఖీ మరియు Admin ఆమోదం అవసరం. బ్యాంక్ వివరాలు నమోదు చేస్తే తనిఖీ ప్రారంభం కాదు.",
     "Could_not_open_a_UPI_app_Check_that_a_UPI_app_is_installed_then_try_the_same_link": "UPI యాప్ తెరవలేకపోయాము. UPI యాప్ ఇన్‌స్టాల్ అయిందో చూసి, అదే లింక్‌తో మళ్లీ ప్రయత్నించండి.",
     "The_UPI_app_may_have_opened_Refresh_this_request_do_not_open_another_payment": "UPI యాప్ తెరుచుకుని ఉండవచ్చు. ఈ అభ్యర్థన స్థితిని మళ్లీ చూడండి; మరో చెల్లింపును తెరవవద్దు.",
 
