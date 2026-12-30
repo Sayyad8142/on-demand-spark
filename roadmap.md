@@ -1,5 +1,13 @@
 # Worker master optimization and release
 
+## Coordinated operational reset
+
+- [x] Read Admin's exact 30 December handoff and inspect the installed functions; the operational-state RPC is absent. Preserve the optimized baseline and existing behavior.
+- [x] Prepare a dormant strict operational-state adapter with account-lifetime fencing, bounded requests and in-flight deduplication. No production caller or archive inference.
+- [ ] Verify adapter tests, full regression and compilation; deliver one consolidated Admin handoff.
+- [ ] Admin must install and verify the archive/current-session, uniqueness and current-bank verification boundaries, including generation and registration contracts, before runtime identity replacement and coordinated publication.
+- [ ] Native generation clearing and physical old-session/new-registration notification acceptance wait on the same installed contract and authorized device checks. Do not execute the reset here.
+
 - [x] Preserve accepted cleanup, compressed service assets, authenticated diagnostic separation and production/financial/security/recovery evidence; baseline `505877c3` contains the earlier optimization work.
 - [x] Correct account/logout/token races, outage display safety, duplicate financial refreshes, pagination, availability/OTP prerequisites and nonessential native-background displays; preserve 10s/30s recovery and scheduled dispatch contracts.
 - [x] Clear 55 known npm advisories across the baseline dependency graph with compatibility-tested updates; preserve Capacitor 7. Final registry scan: zero. OSV: no known findings for 112 resolved Android coordinates.
