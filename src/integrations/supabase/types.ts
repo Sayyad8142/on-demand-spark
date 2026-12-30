@@ -12612,6 +12612,15 @@ export type Database = {
         Args: { p_worker_id: string }
         Returns: Json
       }
+      admin_delete_worker_operational: {
+        Args: {
+          p_confirm?: string
+          p_dry_run?: boolean
+          p_reason?: string
+          p_worker_id: string
+        }
+        Returns: Json
+      }
       admin_dismiss_all_failed_payouts: {
         Args: { p_note?: string }
         Returns: number
@@ -17050,6 +17059,10 @@ export type Database = {
         Returns: boolean
       }
       worker_id_for_login: { Args: Record<PropertyKey, never>; Returns: string }
+      worker_notification_token_allowed: {
+        Args: { p_token: string; p_worker_id: string }
+        Returns: boolean
+      }
       worker_payout_readiness_core: {
         Args: { p_worker_id: string }
         Returns: Json
