@@ -12424,6 +12424,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_bulkpe_worker_attempts: {
+        Args: { p_worker: string }
+        Returns: Json
+      }
       admin_can_emergency_complete: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -16455,6 +16459,20 @@ export type Database = {
         }
         Returns: Json
       }
+      register_worker_bulkpe: {
+        Args: {
+          p_account_holder: string
+          p_account_number: string
+          p_bank_name: string
+          p_community: string
+          p_full_name: string
+          p_ifsc: string
+          p_phone: string
+          p_request: string
+          p_service_types: string[]
+        }
+        Returns: Json
+      }
       register_worker_request: {
         Args: {
           p_community: string
@@ -17028,6 +17046,59 @@ export type Database = {
       }
       worker_booking_bank_allowed: {
         Args: { _worker_id: string }
+        Returns: boolean
+      }
+      worker_bulkpe_apply_current: {
+        Args: { p_request: string }
+        Returns: Json
+      }
+      worker_bulkpe_authorize: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      worker_bulkpe_claim: {
+        Args: { p_actor: string; p_consent_version: string; p_session: string }
+        Returns: Json
+      }
+      worker_bulkpe_confirm: {
+        Args: { p_actor: string; p_request: string; p_session: string }
+        Returns: Json
+      }
+      worker_bulkpe_confirm_current: {
+        Args: { p_request: string }
+        Returns: Json
+      }
+      worker_bulkpe_finish: {
+        Args: {
+          p_actor: string
+          p_link: string
+          p_reference: string
+          p_request: string
+          p_session: string
+          p_transaction: string
+        }
+        Returns: boolean
+      }
+      worker_bulkpe_get: {
+        Args: { p_actor: string; p_session: string }
+        Returns: Json
+      }
+      worker_bulkpe_lookup: { Args: { p_reference: string }; Returns: Json }
+      worker_bulkpe_record: {
+        Args: {
+          p_charge: number
+          p_credit_amount: number
+          p_envelope: Json
+          p_event_at: string
+          p_evidence_source: string
+          p_gst: number
+          p_masked_account: string
+          p_masked_ifsc: string
+          p_masked_name: string
+          p_reference: string
+          p_transaction: string
+          p_utr: string
+        }
         Returns: boolean
       }
       worker_collect_payment: {
