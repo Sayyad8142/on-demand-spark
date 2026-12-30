@@ -202,3 +202,31 @@ export async function registerFreshWorker(input: RegistrationInput & {accountId:
  if(result.ok && (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.workerId) || result.approvalStatus!=='pending_approval' || !result.bankDetailsProvided))return {ok:false,error:'unknown'};
  return result;
 }
+
+/** Applicant registration from a server-confirmed BulkPe candidate. Only identity fields leave the browser; bank fields stay server-side. */
+export async function registerFreshWorkerWithBulkpe(input:{accountId:string;fullName:string;services:string[];community:string},
+ submit:(details:{full_name:string;phone:string;service_types:string[];community:string})=>Promise<unknown>,read:ReadSessionIdentity=readSessionIdentity,
+ operational=async(id:string)=>(await import('./workerOperationalState')).readWorkerOperationalState(id)):Promise<{ok:true;workerId:string}|{ok:false;error:RegistrationError}>{
+ const scope=captureStartupScope(input.accountId);
+ if(!scope.current())return {ok:false,error:'not_signed_in'};
+ const start=await read();
+ if(start?.id!==input.accountId||!start.phone)return {ok:false,error:'not_signed_in'};
+ const phone=toE164India(start.phone);
+ if(!/^\+91[6-9][0-9]{9}$/.test(phone))return {ok:false,error:'invalid_phone'};
+ if(!input.fullName.trim())return {ok:false,error:'name_required'};
+ if(!input.services.length)return {ok:false,error:'service_required'};
+ if(!input.community.trim())return {ok:false,error:'community_required'};
+ const state=await operational(input.accountId);
+ if(state.kind!=='confirmed'||state.state.status==='unavailable')return {ok:false,error:'unknown'};
+ if(state.state.registration_restricted)return {ok:false,error:'worker_reregistration_restricted'};
+ if(state.state.status==='reauthentication_required')return {ok:false,error:'reauthentication_required'};
+ if(state.state.status!=='fresh_registration_required')return {ok:false,error:'login_already_linked'};
+ if(!scope.current()||!await samePayoutSession(input.accountId,read))return {ok:false,error:'not_signed_in'};
+ let raw:unknown;
+ try{raw=await duringCriticalOperation(()=>submit({full_name:input.fullName.trim(),phone,service_types:input.services,community:input.community.trim()}));}
+ catch(e){return {ok:false,error:e instanceof Error&&e.message==='worker_sign_in_required'?'fresh_otp_required':'unknown'};}
+ if(!scope.current()||!await samePayoutSession(input.accountId,read))return {ok:false,error:'not_signed_in'};
+ const o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
+ if(o.ok===true&&typeof o.worker_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(o.worker_id))return {ok:true,workerId:o.worker_id};
+ return {ok:false,error:(REGISTRATION_ERRORS as readonly string[]).includes(String(o.error))?o.error as RegistrationError:'unknown'};
+}

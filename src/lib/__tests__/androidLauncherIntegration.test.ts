@@ -8,9 +8,9 @@ describe('synchronized Android UPI launcher',()=>{
   const plugins=JSON.parse(readFileSync('android/app/src/main/assets/capacitor.plugins.json','utf8'));
   expect(plugins).toContainEqual({pkg:'@capacitor/app-launcher',classpath:'com.capacitorjs.plugins.applauncher.AppLauncherPlugin'});
  });
- it('retains narrow scheme visibility without enabling production verification',()=>{
+ it('retains narrow scheme visibility for the released verification',()=>{
   const manifest=readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
   for(const scheme of ['upi','phonepe','tez','paytmmp','bhim'])expect(manifest).toContain(`android:scheme="${scheme}"`);
-  expect(BULKPE_PRODUCTION_ENABLED).toBe(false);
+  expect(BULKPE_PRODUCTION_ENABLED).toBe(true);
  });
 });

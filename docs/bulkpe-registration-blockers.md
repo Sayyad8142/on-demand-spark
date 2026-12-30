@@ -1,29 +1,20 @@
-# BulkPe registration readiness — 30 December 2026
+# BulkPe registration status — 30 December 2026 (activated)
 
-## Confirmed production evidence
+Supersedes the earlier blocker list: Admin deployed the applicant-compatible `worker-bank-verification` service, `worker_rpd` storage and `register_worker_bulkpe`.
 
-- The existing `bulkpe_rpd_pilot` contains one reconciled, successful pilot. This is evidence for the Admin pilot, not for fresh-worker registration.
-- `POST worker-bank-verification` with an invalid caller returned HTTP 404 / `NOT_FOUND`, rather than an authentication response. This Worker service is not deployed.
-- Production has no `worker_rpd`, `bank_privacy` or `registration_private` schema. No `worker_bulkpe_*` or `worker_bank_submission*` functions were found.
-- Worker source still has `BULKPE_PRODUCTION_ENABLED=false`. No switch was activated.
-- The installed `register_worker_v2` requires current full manual bank fields and fresh authenticated phone eligibility. It has no verified BulkPe applicant-candidate parameter.
-- Admin snapshot `f07a1c6c` retains the Worker service in staged documentation, not in deployed-function source. Its existing Worker contract resolves an already-created worker. It cannot safely be reused for an applicant without a current worker UUID.
+## Worker contract in use
 
-## Why the option disappeared
+- `POST worker-bank-verification` with the worker's own session: `current`, `create` (explicit consent text/version), `confirm` (own request id), `register` (request id + name, verified phone, services, community — no bank fields).
+- The server decides `enabled` / `can_create` (activation control, encryption, credentials, wallet). The app shows Instant Bank Verification as unavailable whenever the server says so and keeps passbook scan and manual entry.
+- States shown: not started, link created (awaiting payment), uncertain creation, window ended, verified (masked, awaiting confirmation), confirmed, failed.
+- Registration completes only from a server-confirmed request; the server decrypts the verified bank and calls `register_worker_v2`. An already registered request is not submitted again.
 
-The shared bank-choice screen was deliberately manual/passbook-only. The existing BulkPe panel was limited to registered-worker Bank Account Details and was hard OFF. The recent OTP correction bypassed the separately missing `worker-bank-onboarding` draft service; it did not delete or disable a working BulkPe registration service. The BulkPe Worker service is a different missing endpoint.
+## Known server limits (Admin-owned)
 
-## Required Admin correction before activation
+- One verification request per login, ever (`requests_actor_id_key`). After an expired, failed or uncertain request the worker cannot start another and must use passbook scan or manual entry.
+- Status reads require the original verification session; a new OTP login cannot read or finish an earlier request.
+- The provider link is a `upi://` link: it opens on a phone with a UPI app. On a computer the worker is told to continue on a phone or use the fallbacks.
 
-1. Rebase the existing BulkPe implementation against current operational-state and fresh-OTP rules. Authorize a fresh applicant from the verified session without selecting an archived worker or invoking the Admin-only pilot endpoints.
-2. Install the secured bank-storage and canonical Worker request functions, with fresh-applicant ownership, durable single-request claims, original-window reconciliation and explicit masked confirmation. Preserve existing pilot references and callbacks. Do not deploy the staged registered-worker implementation unchanged.
-3. Provide an atomic server-owned handoff from the independently verified, confirmed bank candidate into new-worker registration. The browser must not manufacture full bank fields, mark a bank verified, or create a worker merely to bypass mandatory bank validation.
-4. Deploy the applicant-compatible `worker-bank-verification` service and the existing independently reconciling callback path, with CORS on success and errors. Verify current session/ownership checks and reject stale accounts.
-5. Confirm the existing BulkPe credential, worker-use permissions, wallet funding, charges and bank-field semantics in the Admin/provider account. These were not verifiable through the available Worker access; no funding failure is asserted. No chargeable verification or provider-creation test was run.
-6. Coordinate the SQL, Edge `BULKPE_WORKER_RPD_ENABLED`, and Worker release gates only after those checks pass. Current Worker creation/confirmation remains OFF.
+## Not verified here
 
-## Released Worker behavior
-
-Registration shows recommended Instant Bank Verification first, followed by Scan Bank Passbook and Enter Bank Details Manually. The first choice accurately states that verification has not started and no payment has been requested, then offers both fallbacks. Switching choices preserves entered bank fields. No consent/payment action is offered while the applicant contract is unavailable.
-
-Fresh OTP, mandatory bank submission, new worker identity, pending approval and historical archive protections are unchanged. Payout providers/rules, production workers, historical finances and Android outputs were not modified.
+No chargeable verification, real payment, provider callback or production worker creation was run from the Worker project. Checks used isolated stand-in responses matching the deployed contract.

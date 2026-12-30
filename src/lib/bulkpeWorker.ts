@@ -5,9 +5,9 @@ export const BULKPE_CONTRACT='worker-bulkpe-rpd-v1';
 export const BULKPE_CONSENT_VERSION='bulkpe-worker-consent-v1';
 export const BULKPE_CONFIRMATION='I AGREE TO PAY ₹1 FOR BANK VERIFICATION';
 export const BULKPE_CONSENT='Bank verification requires you to manually pay ₹1 using your own bank account through UPI. We will retrieve your bank-registered name, account number and IFSC. No payment is made automatically. Provider charges or provider-required reversals may apply. Review the masked bank details and confirm before saving. You can use manual bank entry instead.';
-/** Release gate: no environment flag or old client can enable this candidate. */
-export const BULKPE_PRODUCTION_ENABLED=false;
-const states=['not_started','creation_unknown','awaiting_payment','expired_requires_review','verified_candidate','confirmed'] as const;
+/** Client release gate (owner-approved 30 Dec 2026). The server's enabled/can_create answers stay authoritative for every request. */
+export const BULKPE_PRODUCTION_ENABLED=true;
+const states=['not_started','creation_unknown','awaiting_payment','expired_requires_review','verified_candidate','confirmed','verification_failed'] as const;
 const money=z.number().finite().nonnegative().nullable().optional();
 const schema=z.object({
  contract_version:z.literal(BULKPE_CONTRACT),state:z.enum(states),enabled:z.boolean(),can_create:z.boolean(),
@@ -19,6 +19,7 @@ const schema=z.object({
  masked_account:z.string().regex(/^\*{8}\d{4}$/).nullable().optional(),masked_name:z.string().regex(/^.\*{3}$/u).nullable().optional(),masked_ifsc:z.string().regex(/^[A-Z]{4}\*{7}$/).nullable().optional(),
  confirmation_required:z.boolean().optional(),confirmed_at:z.string().datetime({offset:true}).nullable().optional(),
  charge:money,gst:money,credit_amount:money,
+ registered_worker_id:z.string().uuid().nullable().optional(),
 });
 export type BulkpeView=z.infer<typeof schema>;
 export function validBulkpeLink(link:string):boolean{
@@ -53,21 +54,28 @@ export function releaseBulkpeLaunch(accountId:string,requestId:string,outcome:'o
  if(outcome!=='not_opened')return;
  try{if(sessionStorage.getItem(`bulkpe-opened:${accountId}`)===requestId)sessionStorage.removeItem(`bulkpe-opened:${accountId}`);if(localStorage.getItem(`bulkpe-opened:${accountId}`)===requestId)localStorage.removeItem(`bulkpe-opened:${accountId}`);}catch{/* Remain locked if storage fails. */}
 }
-export type BulkpeAction={action:'current'}|{action:'create';consent:true;consent_version:typeof BULKPE_CONSENT_VERSION;confirmation:typeof BULKPE_CONFIRMATION}|{action:'confirm';request_id:string;confirm_bank:true};
+export type BulkpeRegistration={full_name:string;phone:string;service_types:string[];community:string};
+export type BulkpeAction={action:'current'}|{action:'register';request_id:string}&BulkpeRegistration|{action:'create';consent:true;consent_version:typeof BULKPE_CONSENT_VERSION;confirmation:typeof BULKPE_CONFIRMATION}|{action:'confirm';request_id:string;confirm_bank:true};
 export type BulkpeApi=(body:BulkpeAction)=>Promise<unknown>;
+/** Exact refusal codes of the deployed service; anything else stays a generic unavailable answer. */
+export const BULKPE_ERRORS=['worker_sign_in_required','worker_verification_disabled','verification_configuration_unavailable','provider_funding_or_credentials_unavailable','request_already_exists_or_bank_restricted','current_bank_mismatch'] as const;
+async function bulkpeErrorCode(error:unknown):Promise<string>{
+ try{const context=(error as {context?:unknown}).context;if(context instanceof Response){const body=await context.clone().json() as {error?:unknown};if(typeof body?.error==='string'&&(BULKPE_ERRORS as readonly string[]).includes(body.error))return body.error;}}catch{/* Unreadable refusal stays generic. */}
+ return 'unavailable';
+}
 export function makeBulkpeWorkerApi(accountId:string):BulkpeApi{return async body=>{
  if(body.action!=='current'&&!BULKPE_PRODUCTION_ENABLED)throw Error('disabled');
  const start=await supabase.auth.getSession();const session=start.data.session;
  if(!accountId||!session||session.user.id!==accountId)throw Error('not_signed_in');
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
- try{const {data,error}=await supabase.functions.invoke('worker-bank-verification',{body,signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`}});if(error)throw Error('unavailable');
+ try{const {data,error}=await supabase.functions.invoke('worker-bank-verification',{body,signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`}});if(error)throw Error(await bulkpeErrorCode(error));
  if((await supabase.auth.getSession()).data.session?.user.id!==accountId)throw Error('account_changed');return data;}finally{clearTimeout(timer);}
 };}
 /** An unbound API can never act on an account; the bank screen constructs its own pinned adapter. */
 export const bulkpeApi:BulkpeApi=makeBulkpeWorkerApi('');
 /** Per-screen single flight, with a sticky create latch even after unknown/network outcomes. */
 export class BulkpeWorkerFlow{
- private busy=false;private attempted=false;private view:BulkpeView|null=null;
+ private busy=false;private registering=false;private attempted=false;private view:BulkpeView|null=null;
  constructor(private api:BulkpeApi,private releaseEnabled=false,readonly accountId=''){}
  async current(){if(this.busy)return this.view;this.busy=true;try{this.view=parseBulkpeView(await this.api({action:'current'}));return this.view;}finally{this.busy=false;}}
  async create(consent:boolean){
@@ -78,6 +86,11 @@ export class BulkpeWorkerFlow{
  async confirm(confirmed:boolean){
   if(!confirmed||!this.releaseEnabled||this.busy||!this.view?.enabled||this.view.state!=='verified_candidate'||!this.view.confirmation_required||!this.view.request_id)throw Error('not_ready');
   this.busy=true;try{await this.api({action:'confirm',request_id:this.view.request_id,confirm_bank:true});this.view=parseBulkpeView(await this.api({action:'current'}));return this.view;}finally{this.busy=false;}
+ }
+ /** Server-side handoff of the confirmed candidate; the browser never holds or sends full bank fields. Idempotent on the server. */
+ async register(details:BulkpeRegistration){
+  if(!this.releaseEnabled||this.registering||this.view?.state!=='confirmed'||!this.view.request_id)throw Error('not_ready');
+  this.registering=true;try{return await this.api({action:'register',request_id:this.view.request_id,...details});}finally{this.registering=false;}
  }
  get canCreate(){return this.releaseEnabled&&!this.attempted&&!this.busy&&this.view?.state==='not_started'&&this.view.enabled&&this.view.can_create;}
  get creationAttempted(){return this.attempted;}
