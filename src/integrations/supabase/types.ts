@@ -11261,6 +11261,7 @@ export type Database = {
           notification_permission: string | null
           notification_permission_granted: boolean | null
           notification_repair_failures: number
+          operational_archived_at: string | null
           overlay_permission: string | null
           overlay_permission_granted: boolean | null
           overlay_permission_updated_at: string | null
@@ -11441,6 +11442,7 @@ export type Database = {
           notification_permission?: string | null
           notification_permission_granted?: boolean | null
           notification_repair_failures?: number
+          operational_archived_at?: string | null
           overlay_permission?: string | null
           overlay_permission_granted?: boolean | null
           overlay_permission_updated_at?: string | null
@@ -11612,6 +11614,7 @@ export type Database = {
           notification_permission?: string | null
           notification_permission_granted?: boolean | null
           notification_repair_failures?: number
+          operational_archived_at?: string | null
           overlay_permission?: string | null
           overlay_permission_granted?: boolean | null
           overlay_permission_updated_at?: string | null
@@ -12271,6 +12274,14 @@ export type Database = {
       admin_approve_worker_registration: {
         Args: { p_photo_url?: string; p_request_id: string }
         Returns: undefined
+      }
+      admin_archive_all_existing_workers: {
+        Args: {
+          p_confirm: string
+          p_dry_run?: boolean
+          p_expected_count: number
+        }
+        Returns: Json
       }
       admin_arm_failed_retry_auto: {
         Args: { _armed: boolean; _reason: string }
@@ -13719,6 +13730,7 @@ export type Database = {
               notification_permission: string | null
               notification_permission_granted: boolean | null
               notification_repair_failures: number
+              operational_archived_at: string | null
               overlay_permission: string | null
               overlay_permission_granted: boolean | null
               overlay_permission_updated_at: string | null
@@ -13899,6 +13911,7 @@ export type Database = {
               notification_permission: string | null
               notification_permission_granted: boolean | null
               notification_repair_failures: number
+              operational_archived_at: string | null
               overlay_permission: string | null
               overlay_permission_granted: boolean | null
               overlay_permission_updated_at: string | null
@@ -13956,6 +13969,10 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      admin_worker_archive_preflight: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_worker_availability_diagnosis: {
         Args: { p_community: string }
         Returns: Json
