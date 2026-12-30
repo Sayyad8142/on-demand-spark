@@ -1,8 +1,9 @@
 {
-  "source_revision": "dcec92a5e05e9503d19a62666a428b64dad3558f",
+  "source_revision": "7d48fdcb6c0a802bec7b04a66064398e47a3d375",
   "operational_state_contract": 1,
-  "release_scope": "fresh_mandatory_bank_registration_and_operational_identity",
+  "release_scope": "post_otp_registration_recovery_with_server_verified_fresh_eligibility",
   "operational_reset_activation": false,
   "observed_archived_workers": 52,
-  "reused_number_registration_released": false
+  "reused_number_registration_released": true,
+  "reused_number_authority": "server_verified_fresh_otp"
 }
