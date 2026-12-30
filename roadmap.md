@@ -1,18 +1,14 @@
 # Final Worker application programme
 
-- [ ] Verify latest Admin contracts and current live revision; keep reset and bank-verification activation gated where server enforcement is missing.
-- [ ] Correct fresh-registration routing, exact-session bank responses and remaining notification ownership readers, with isolated regression tests.
-- [ ] Run full web regression, production compilation, security checks, mobile/language checks and available native checks.
-- [ ] Deliver one consolidated machine-readable Admin dependency manifest, Windows signed-build procedure, release evidence and rollback instructions outside source.
-- [ ] Publish verified compatible changes if publication access is available; otherwise record the exact external publication step.
-
-- [x] Verify installed v1 API, authenticated-only execution, all three stated migrations and empty archive marker; preserve advisory-only semantics.
-- [x] Integrate strict session/token/lifetime-fenced identity, current profile, active snapshots, compatible routing and worker-only cache/ACK cleanup. Remove verified legacy fallbacks without changing shared Auth, payments or operational recovery intervals.
-- [x] Fix the reviewed registration-cache loop, live SDK receiver binding, explicit fresh-OTP entry and same-account sign-in recovery.
-- [x] Review all original 24 worker-table modules; six no longer access workers directly, 18 retain required access. Verify zero direct runtime flats/app_config readers or subscriptions and prepare consolidated Admin handoff outside source.
-- [x] Verify 3,501 full tests / 305 files, targeted token/registration checks, production compilation and changed-file lint (zero errors, four existing warnings); exercise all four states and fresh OTP in intercepted desktop/mobile browsers.
-- [x] Publish the backward-compatible advisory release and verify source 53e6146669fe1e7c109b6cdeefad503f6d88df40 at partner.didisnow.com plus the actual live login screen; release package commit 45261c04. No reset or mandatory update activation.
-- [ ] Admin must implement authoritative archive/session predicates, atomic fresh-phone/login uniqueness, new-UUID registration, current-bank verification/approval, financial and notification enforcement before cutover. Do not execute the reset here.
-- [ ] Admin must resolve shared flats/app_config critical exposures and seven shared warnings through the compatibility-safe sequence; Worker runtime has no direct reads of those two tables. No independent policy changes or suppressed findings.
-- [ ] Native release requires JDK/SDK build environment, authorized upload signing, confirmed Play maximum version code, coordinated operational-generation handling and physical OTP/OCR/notification tests. No new native package is claimed.
-- [ ] Platform-managed ignore entries and GitHub pull-request access remain owner/environment actions; generated reports and packages stay outside source.
+- [x] Verify installed operational-state v1 fingerprints, authenticated-only execution, the three specified migrations, empty archive marker and final Admin handoff; keep missing reset/bank-work enforcement inactive.
+- [x] Fix fresh-registration routing, exact-session/token/lifetime bank-response fencing, OTP draft retry fencing and unlike-operation request sharing; preserve supported legacy registration and all financial/booking contracts.
+- [x] Resolve notification status/registration through the operational UUID, remove historical token fallback and duplicate Device Readiness reads; inventory 16 remaining worker-table modules with coordinated server requirements.
+- [x] Pass 3,514 full isolated tests / 306 files, 32 final targeted tests, production compilation, platform TypeScript checks and changed-code lint (zero errors, one existing warning). Verify mobile/desktop login/signup/OTP and all three languages.
+- [x] Pass six real native safety-rule scripts with temporary JDK21/Kotlin. Validate the complete Windows signed-build procedure with the PowerShell syntax parser. Do not claim Android SDK builds, signing or physical tests.
+- [x] Publish compatible source 8f9d408d97e5cb8dbdeadc6600246adfc491f850 (package checkpoint 9f736409); verify its live marker, served entry/App hashes, registration route and mobile languages at partner.didisnow.com.
+- [x] Prepare consolidated Admin dependency manifest, completion report, exact Windows release procedure and rollback evidence outside source; preserve all prior improvements and historical obligations.
+- [ ] Admin: install and verify archive/current-session enforcement, atomic reused-phone/new-UUID registration, genuine current-bank-version verification/approval and notification-generation boundaries before cutover. Read-only cross-project access cannot implement these here; exact requirements are in the final handoff.
+- [ ] Admin: resolve two shared flats/app_config critical exposures and seven shared warnings through the compatibility-safe sequence; no Worker direct reads or independent policy changes.
+- [ ] Native release owner: supply existing authorized upload key, confirmed highest Play code and Android SDK/Windows execution; complete physical OTP/OCR/notification/booking/account-switch checks and test-track review. No forced update or distribution here.
+- [ ] Compatible Capacitor 7 upstream tooling: resolve 33 development-only tar advisories without unsupported major overrides. Production dependency scan has no known advisories.
+- [ ] External repository/platform maintenance: apply the previously blocked generated-output/signing ignore entries where authorized Git access permits. No unnecessary reports or Android build outputs were added to active source.
