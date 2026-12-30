@@ -27,7 +27,7 @@ const open = (applicant = true) => {
   return client;
 };
 it('completion refreshes the shared operational identity before navigating, preventing the auth/home loop', async () => {
-  const client = open(); fireEvent.click(screen.getByRole('button', { name: 'Complete registration' }));
+  const client = open(); fireEvent.click(await screen.findByRole('button', { name: 'Complete registration' }));
   await screen.findByText('Current bank account screen');
   expect(client.getQueryData(['worker-operational-state', ACCOUNT])).toMatchObject({ status: 'current', worker_id: WORKER });
   expect(readApplicant(ACCOUNT)).toBeNull(); expect(h.calls).toHaveBeenCalledWith('get_my_worker_operational_state'); client.clear();
@@ -37,7 +37,7 @@ it('a completed server draft also refreshes the shared state before the Home red
   expect(client.getQueryData(['worker-operational-state', ACCOUNT])).toMatchObject({ status: 'current', worker_id: WORKER }); client.clear();
 });
 it.each(['unavailable', 'reauthentication_required'])('a %s completion check keeps personal resume information and never enters operational screens', async status => {
-  h.status = status; const client = open(); fireEvent.click(screen.getByRole('button', { name: 'Complete registration' }));
+  h.status = status; const client = open(); fireEvent.click(await screen.findByRole('button', { name: 'Complete registration' }));
   await screen.findByRole('alert'); expect(screen.queryByText('Current bank account screen')).toBeNull();
   expect(readApplicant(ACCOUNT)?.fullName).toBe('Synthetic Worker');
   expect(client.getQueryData(['worker-operational-state', ACCOUNT])).toMatchObject({ status: 'fresh_registration_required' }); client.clear();

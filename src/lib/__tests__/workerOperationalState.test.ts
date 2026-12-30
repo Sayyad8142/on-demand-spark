@@ -124,3 +124,9 @@ it('same-account token replacement invalidates cached current identity without c
   expect(isConfirmedOperationalWorkerId('A', workerId)).toBe(false);
   expect(isConfirmedOperationalWorkerId('A', 'new-worker')).toBe(false);
 });
+
+it('preserves the installed reused-number restriction without copying sensitive fields',()=>{
+ expect(parseWorkerOperationalState({...state('reauthentication_required'),registration_restricted:true,phone:'private'})).toEqual({...state('reauthentication_required'),registration_restricted:true});
+ expect(parseWorkerOperationalState({...state('current'),registration_restricted:true})).toBeNull();
+ expect(parseWorkerOperationalState({...state('reauthentication_required'),registration_restricted:'true'})).toBeNull();
+});

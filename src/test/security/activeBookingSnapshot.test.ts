@@ -69,7 +69,7 @@ describe("get_my_active_booking (start-up snapshot)", () => {
     const b = s.booking as Record<string, unknown>;
     expect(b.flat_no).toBe("A-2");
     expect(b).not.toHaveProperty("completion_otp");
-    expect(JSON.stringify(s)).not.toContain("987");
+    expect(Object.values(b)).not.toContain("987"); // Exact OTP value, not a chance substring in a random UUID.
     expect(Object.keys(b).sort()).toEqual([...COLS].sort());
     // The app's strict reader accepts exactly this answer.
     expect(parseActiveSnapshot(s)?.booking?.flat_no).toBe("A-2");

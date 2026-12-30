@@ -30,12 +30,12 @@ describe("new-worker passbook review", () => {
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("offers optional scan, manual and Skip without verification requests", async () => {
+  it("offers mandatory scan and manual without Skip without verification requests", async () => {
     await open();
     fireEvent.click(screen.getByRole('button', {name:'Choose another bank option'}));
     expect(screen.getByRole('button',{name:/^Scan Bank Passbook/})).toBeEnabled();
     expect(screen.getByRole('button',{name:/^Enter Bank Details Manually/})).toBeEnabled();
-    expect(await screen.findByRole('button',{name:'Skip for Now'})).toBeEnabled();
+    expect(screen.queryByRole('button',{name:'Skip for Now'})).toBeNull();
     expect(screen.queryByRole('button',{name:'Verify Now'})).not.toBeInTheDocument();
     expect(h.otp).not.toHaveBeenCalled();
   });
@@ -125,9 +125,9 @@ describe("new-worker passbook review", () => {
     expect(input("bank-confirm")).toHaveValue("");
     expect(h.otp).not.toHaveBeenCalled();
   });
-  it("cannot submit incomplete bank fields while Skip remains available", async () => {
+  it("cannot submit incomplete bank fields or Skip", async () => {
     await open();
-    expect(await screen.findByRole("button", { name: "Skip for Now" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Skip for Now" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: /UPI/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save & Continue" })).toBeDisabled();
     expect(h.otp).not.toHaveBeenCalled();

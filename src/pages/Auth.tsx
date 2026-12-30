@@ -113,6 +113,7 @@ export default function Auth() {
 
   useEffect(() => {
     try {
+      if (registrationRequested) { localStorage.removeItem(AUTH_DRAFT_KEY); return; }
       const savedDraft = localStorage.getItem(AUTH_DRAFT_KEY);
       if (!savedDraft) {
         setDraftRestored(true);
@@ -179,13 +180,15 @@ export default function Auth() {
       toast({title:displayText('Please fill all required fields'),variant:'destructive'});return;
     }
     // Phone authentication is independent of provider/release availability.
+    const attempt = ++signInAttemptRef.current;
     otpSendInFlightRef.current=true;setLoading(true);
     try {
       const {error}=await supabase.auth.signInWithOtp({phone:normalizePhone(signUpPhone)});
+      if (!authMountedRef.current || attempt !== signInAttemptRef.current) return;
       if(error) throw error;
       navigate('/otp-verify',{state:{phone:signUpPhone,mode:'onboarding',signUpData:{fullName:signUpFullName.trim(),community:signUpCommunity,services:signUpServices,cuisineTags:[]}}});
-    } catch {toast({title:displayText('Could not reach Didi Now. Please try again.'),variant:'destructive'});}
-    finally {otpSendInFlightRef.current=false;setLoading(false);}
+    } catch {if (authMountedRef.current && attempt === signInAttemptRef.current) toast({title:displayText('Could not reach Didi Now. Please try again.'),variant:'destructive'});}
+    finally {otpSendInFlightRef.current=false;if (authMountedRef.current && attempt === signInAttemptRef.current) setLoading(false);}
   };
 
   const handleSignInSendOtpInternal = async () => {

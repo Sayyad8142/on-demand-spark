@@ -1,4 +1,6 @@
 import { displayText } from "@/i18n/display";
+import { useQueryClient } from '@tanstack/react-query';
+import { readWorkerOperationalState } from '@/lib/workerOperationalState';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -17,7 +19,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { checkSignInEligibility, revalidateSignInEligibility, saveSignInIssue, type SignInIssue } from "@/lib/loginEligibility";
 import { useAuth } from "@/hooks/useAuth";
 import { clearSignupUpi, readRegistrationBankPolicy, samePayoutSession } from '@/lib/upiOnboarding';
-import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE} from '@/lib/workerBankOnboarding';
+import {WorkerBankOnboarding,makeOnboardingTransport,saveApplicant,ONBOARDING_UNAVAILABLE,onboardingErrorText} from '@/lib/workerBankOnboarding';
 import { captureStartupScope } from '@/lib/startupSession';
 
 const AuthBridge = window.Capacitor?.Plugins?.AuthBridge;
@@ -54,6 +56,7 @@ interface OtpVerifyState {
 
 export default function OtpVerify() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const { toast } = useToast();
   const { clearRejectedLoginSession } = useAuth();
@@ -257,13 +260,15 @@ export default function OtpVerify() {
         saveApplicant(data.user.id,applicant);
         const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
         if (!await samePayoutSession(data.user.id)) return;
-        if (result.error || !['draft','completed'].includes(result.state ?? '')) {
-          // A bank-optional policy permits the explicit normal-registration choice,
-          // not a silent fallback or a successful draft claim.
-          const policy=await readRegistrationBankPolicy();
-          if (!policy || policy.bankRequired || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
-        }
+        if (!otpMountedRef.current || !scope.current()) return;
+        if (result.error !== 'onboarding_not_installed' && (result.error || !['draft','completed'].includes(result.state ?? ''))) throw new Error(onboardingErrorText(result.error));
+        const operational = await readWorkerOperationalState(data.user.id);
+        if (!otpMountedRef.current || !scope.current()) return;
+        if (operational.kind !== 'confirmed' || operational.state.status === 'unavailable') throw new Error(ONBOARDING_UNAVAILABLE);
+        queryClient.setQueryData(['worker-operational-state', data.user.id], operational.state);
+        if (operational.state.status === 'reauthentication_required') throw new Error(operational.state.registration_restricted ? REGISTRATION_ERROR_TEXT.worker_reregistration_restricted : REGISTRATION_ERROR_TEXT.reauthentication_required);
         if (Capacitor.isNativePlatform() && AuthBridge && data.session?.access_token) await AuthBridge.saveToken({token:data.session.access_token});
+        if (!otpMountedRef.current || !scope.current()) return;
         signupConsumedRef.current=true;
         try {sessionStorage.removeItem(OTP_STATE_KEY);} catch { /* unavailable */ }
         navigate('/bank-onboarding',{replace:true});
@@ -286,6 +291,7 @@ export default function OtpVerify() {
           return;
         }
       }
+      queryClient.removeQueries({queryKey:['worker-operational-state',data.user.id]});
       // React Router may schedule the navigation; loading=false must not consume this code twice.
       signupConsumedRef.current = true;
 
@@ -326,7 +332,7 @@ export default function OtpVerify() {
     } catch (error: unknown) {
       toast({
         title: t('auth.error', 'Error'),
-        description: errorMessage(error, t('auth.error', 'Error')),
+        description: displayText(errorMessage(error, t('auth.error', 'Error'))),
         variant: "destructive"
       });
       setOtp("");
@@ -334,7 +340,7 @@ export default function OtpVerify() {
       verifyInFlightRef.current = false;
       setLoading(false);
     }
-  }, [state, otp, toast, t, navigate, rejectSignIn]);
+  }, [state, otp, toast, t, navigate, rejectSignIn, queryClient]);
 
   // Auto-verify only after the current callback and loading state are known.
   useEffect(() => {

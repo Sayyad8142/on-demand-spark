@@ -709,12 +709,9 @@ object BackendSync {
         val epoch = NativeAccountLifetime.capture()
         val prefs = ctx.applicationContext
             .getSharedPreferences("worker_prefs", Context.MODE_PRIVATE)
-        val workerId = prefs.getString("user_id", null)
-        fun currentAccount() = NativeAccountLifetime.current(epoch, workerId, prefs.getString("user_id", null))
-        if (workerId.isNullOrBlank()) {
-            WorkerLog.add(ctx, "HEARTBEAT", "skip — no user_id stored")
-            return false
-        }
+        val accountId = prefs.getString("user_id", null)
+        fun currentAccount() = NativeAccountLifetime.current(epoch, accountId, prefs.getString("user_id", null))
+        if (accountId.isNullOrBlank()) return false
         val fcmToken = prefs.getString("last_known_fcm_token", null)
             ?: prefs.getString("pending_fcm_token", null)
 
@@ -726,6 +723,17 @@ object BackendSync {
             WorkerLog.add(ctx, "HEARTBEAT", "skip — login expired; worker must open the app to sign in again")
             return false
         }
+        // Resolve through the installed server contract; never send the Auth UUID as worker_id.
+        fun operationalWorker(auth: String): String? = try {
+            if (!currentAccount()) null else {
+                val result = postAckResponse("$SUPABASE_URL/rest/v1/rpc/get_my_worker_operational_state", auth, JSONObject())
+                if (!currentAccount() || result.code !in 200..299) null else {
+                    val state = JSONObject(result.body)
+                    OperationalHeartbeatRules.workerId(state.optInt("contract_version"), state.optString("status"), state.optString("worker_id"), state.optString("bank_requirement"), state.optBoolean("registration_restricted"))
+                }
+            }
+        } catch (_: Exception) { null }
+        val workerId = operationalWorker(jwt ?: return false) ?: return false
         val body = JSONObject().apply {
             // Live receiver still requires worker_id (returns 400 without it); always send our own id
             // until the staged identity guard is deployed. The login JWT is still sent when fresh.
@@ -790,7 +798,7 @@ object BackendSync {
             if (jwt != null && SessionRefreshRules.retryAfterAuthFailure(code, alreadyRetried = false)) {
                 val again = freshSessionJwt(ctx, forceRefresh = true)
                 if (!currentAccount()) return false
-                code = if (again != null) post(again) else code
+                code = if (again != null && operationalWorker(again) == workerId && currentAccount()) post(again) else code
                 if (code == 401 || code == 403) WorkerLog.add(ctx, "HEARTBEAT", "login refused — sign-in needed in app")
             }
             val ok = currentAccount() && code in 200..299

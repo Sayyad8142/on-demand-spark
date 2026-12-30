@@ -15,6 +15,7 @@ export type WorkerOperationalState = {
   status: Status;
   worker_id: string | null;
   bank_requirement: 'required';
+  registration_restricted?: true;
 };
 export type OperationalStateRead =
   | { kind: 'confirmed'; state: WorkerOperationalState }
@@ -45,7 +46,9 @@ export function parseWorkerOperationalState(value: unknown): WorkerOperationalSt
   if (v.status === 'current') {
     if (typeof v.worker_id !== 'string' || !UUID.test(v.worker_id)) return null;
   } else if (v.worker_id !== null) return null;
-  return { contract_version: 1, status: v.status as Status, worker_id: v.worker_id as string | null, bank_requirement: 'required' };
+  if (v.registration_restricted !== undefined && typeof v.registration_restricted !== 'boolean') return null;
+  if (v.registration_restricted === true && v.status !== 'reauthentication_required') return null;
+  return { ...(v.registration_restricted === true ? { registration_restricted: true as const } : {}), contract_version: 1, status: v.status as Status, worker_id: v.worker_id as string | null, bank_requirement: 'required' };
 }
 
 type SessionIdentity = { user: { id: string }; access_token: string };

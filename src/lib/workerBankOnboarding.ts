@@ -1,3 +1,4 @@
+import { REGISTRATION_ERROR_TEXT, REGISTRATION_ERRORS } from './bankOnboarding';
 import {boundedRead} from './requestTimeout';
 import { supabase } from '@/integrations/supabase/client';
 import { validateRequiredSignupBank, type BankInput } from './bankValidation';
@@ -14,10 +15,15 @@ export type OnboardingReply = { state: 'draft'|'completed'|'registered'; workerI
 export type OnboardingTransport = { invoke(body: OnboardingAction): Promise<unknown> };
 export type ApplicantDetails = { fullName: string; services: string[]; community: string };
 export const ONBOARDING_UNAVAILABLE = 'Could not reach Didi Now. Please try again.';
+export function onboardingErrorText(code: string | null | undefined): string {
+ return (REGISTRATION_ERRORS as readonly string[]).includes(code ?? '') ? REGISTRATION_ERROR_TEXT[code as keyof typeof REGISTRATION_ERROR_TEXT] : ONBOARDING_UNAVAILABLE;
+}
 export function parseOnboardingReply(raw: unknown): OnboardingReply {
  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
  if(o.simulated===true || o.sandbox===true || o.sandbox_bank_not_registrable===true) return {state:null,workerId:null,error:'onboarding_unavailable'};
  const err = o.error && typeof o.error === 'object' ? (o.error as Record<string, unknown>).code : null;
+ const code = typeof o.error === 'string' ? o.error : err;
+ if (typeof code === 'string') return {state:null,workerId:null,error:code};
  if (typeof err === 'string') return {state:null,workerId:null,error:err};
  if (o.onboarding_state === 'registered' && o.worker_id === undefined) return {state:'registered',workerId:null,error:null};
  if (!isVerificationId(o.worker_id) || !['draft','completed'].includes(String(o.onboarding_state)) || (o.onboarding_state === 'draft' && o.restricts_work !== true) || (o.onboarding_state === 'completed' && o.ok !== true && o.restricts_work !== false)) return {state:null,workerId:null,error:'onboarding_unavailable'};
@@ -34,7 +40,7 @@ export function makeOnboardingTransport(accountId: string): OnboardingTransport 
   if (!scope.current() || current.error || current.data.session?.user.id !== accountId || current.data.session.access_token!==session.access_token) return {error:{code:'unauthorized'}};
   if (result.error) {
    const response = result.error.context;
-   if (response instanceof Response) { try { return await response.clone().json(); } catch { /* sanitized */ } }
+   if (response instanceof Response) { if(response.status===404)return {error:{code:'onboarding_not_installed'}}; try { return await response.clone().json(); } catch { /* sanitized */ } }
    return {error:{code:'onboarding_unavailable'}};
   }
   return result.data;
@@ -105,11 +111,17 @@ export function completeVerifiedBank(bank: import('./bankVerification').Verifica
 /** Safe explicit re-entry after process death. Existing server drafts stay authoritative; ordinary
  * bank-optional registration is recoverable only with a same-session not_registered verdict. */
 export async function recoverRegistrationApplicant(accountId:string,details:ApplicantDetails,api:OnboardingTransport,
- checks={same:()=>samePayoutSession(accountId),policy:readRegistrationBankPolicy,eligibility:revalidateSignInEligibility}):Promise<boolean>{
+ checks={same:()=>samePayoutSession(accountId),policy:readRegistrationBankPolicy,eligibility:revalidateSignInEligibility},
+ operational=async(id:string)=>(await import('./workerOperationalState')).readWorkerOperationalState(id)):Promise<boolean>{
  if(!await checks.same())return false;
  let result:OnboardingReply;
  try{result=parseOnboardingReply(await boundedRead(()=>api.invoke({action:'prepare',full_name:details.fullName})));}
  catch{result={state:null,workerId:null,error:'onboarding_unavailable'};}
+ if(result.error==='onboarding_not_installed'){
+  const state=await operational(accountId);
+  if(state.kind!=='confirmed' || state.state.status!=='fresh_registration_required' || !await checks.same())return false;
+  saveApplicant(accountId,details);return true;
+ }
  if(result.error && !['onboarding_unavailable','onboarding_disabled'].includes(result.error))return false;
  if(result.error){const policy=await checks.policy();if(!policy||policy.bankRequired||await checks.eligibility()!=='not_registered')return false;}
  if(!await checks.same())return false;

@@ -148,7 +148,9 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
     return <Navigate to="/auth" replace />;
   }
 
-  if (operational.data?.status === 'reauthentication_required') return <div className="p-4"><p role="alert">{displayText('Please verify your phone number again.')}</p><Link to="/auth?reauthenticate=1">{displayText('Login')}</Link><button onClick={() => void operational.refetch()}>{displayText('Try again')}</button></div>;
+  if (!isGuestMode && (operational.isPending || operational.isFetching && !operational.data)) return <StartupSplash label="Checking..." />;
+  if (!isGuestMode && operational.isError) return <div className="p-4"><p role="alert">{displayText('Could not reach Didi Now. Please try again.')}</p><Button onClick={() => void operational.refetch()}>{displayText('Try again')}</Button></div>;
+  if (operational.data?.status === 'reauthentication_required') return <div className="mx-auto max-w-md space-y-4 p-4"><p role="alert">{displayText(operational.data.registration_restricted ? 'Registration with this number is temporarily restricted. Please contact your Didi Now manager.' : 'Please verify your phone number again.')}</p>{!operational.data.registration_restricted && <Button asChild><Link to="/auth?reauthenticate=1&registration=1">{displayText('Login')}</Link></Button>}<Button asChild className="min-h-12 bg-[#16A34A] text-white hover:bg-[#15803D]"><a href="tel:8008180018">{displayText('Call manager')}</a></Button><Button variant="outline" onClick={() => void operational.refetch()}>{displayText('Try again')}</Button></div>;
   // Existing verified new applicants retain the supported onboarding route; reset-only
   // creation stays gated by the Admin registration/phone-uniqueness contract.
   if (!operational.isFetching && operational.data?.status === 'fresh_registration_required' && window.location.pathname !== '/bank-onboarding') return <Navigate to="/auth?reauthenticate=1&registration=1" replace />;

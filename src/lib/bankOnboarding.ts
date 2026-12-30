@@ -1,5 +1,7 @@
 import { readMyPayoutV2Status, type PayoutV2Status } from "@/lib/payoutV2Status";
 import { duringCriticalOperation } from "@/lib/criticalOperations";
+import { captureStartupScope } from './startupSession';
+import { boundedRead } from './requestTimeout';
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeUpi, validOptionalUpi, readPayoutOnboardingConfig, readRegistrationBankPolicy, samePayoutSession, readSessionIdentity, type ReadSessionIdentity } from './upiOnboarding';
 
@@ -38,7 +40,7 @@ export function peekSignupBank(phone?: string) { if (phone && pendingBankPhone &
 export const REGISTRATION_ERRORS = [
   "not_signed_in", "verified_phone_mismatch", "name_required", "invalid_phone", "account_holder_required",
   "invalid_account", "account_mismatch", "invalid_ifsc", "bank_name_required", "service_required",
-  "community_required", "phone_already_registered", "login_already_linked", "invalid_upi_id", "upi_collection_disabled", "upi_permission_unavailable", "reauthentication_required",
+  "community_required", "phone_already_registered", "login_already_linked", "invalid_upi_id", "upi_collection_disabled", "upi_permission_unavailable", "reauthentication_required", "worker_reregistration_restricted",
 ] as const;
 export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_details_missing" | "unknown";
 
@@ -46,6 +48,7 @@ export type RegistrationError = (typeof REGISTRATION_ERRORS)[number] | "bank_det
 export const REGISTRATION_ERROR_TEXT: Record<RegistrationError, string> = {
   not_signed_in: "Please verify your phone number again.",
   reauthentication_required: "Please verify your phone number again.",
+  worker_reregistration_restricted: "Registration with this number is temporarily restricted. Please contact your Didi Now manager.",
   verified_phone_mismatch: "This phone number does not match the verified number. Please try again.",
   name_required: "Please enter your full name.",
   invalid_phone: "Please enter a valid 10-digit mobile number.",
@@ -173,4 +176,28 @@ export function registerWorkerWithoutBank(input: Omit<RegistrationInput,'bank'|'
     if (result.ok && (result.bankDetailsProvided || result.approvalStatus!=='pending_approval' || (result.payoutReadiness as {ready?:unknown}|null)?.ready!==false)) return {ok:false,error:'unknown'};
     return result;
   });
+}
+
+/** Production manual registration: the live server alone creates a new operational UUID.
+ * Never falls back on a refused/unknown identity or initiates bank verification/payments. */
+export async function registerFreshWorker(input: RegistrationInput & {accountId:string},
+ call:LooseRpc=rpc(), read:ReadSessionIdentity=readSessionIdentity,
+ operational=async(id:string)=>(await import('./workerOperationalState')).readWorkerOperationalState(id)):Promise<RegistrationResult>{
+ const scope=captureStartupScope(input.accountId);
+ if(!scope.current())return {ok:false,error:'not_signed_in'};
+ if(validateRequiredSignupBank(input.bank))return {ok:false,error:'bank_details_missing'};
+ const start=await read();
+ if(start?.id!==input.accountId)return {ok:false,error:'not_signed_in'};
+ if(toE164India(start.phone??'')!==toE164India(input.phone))return {ok:false,error:'verified_phone_mismatch'};
+ const state=await operational(input.accountId);
+ if(state.kind!=='confirmed' || state.state.status==='unavailable')return {ok:false,error:'unknown'};
+ if(state.state.registration_restricted)return {ok:false,error:'worker_reregistration_restricted'};
+ if(state.state.status==='reauthentication_required')return {ok:false,error:'reauthentication_required'};
+ if(state.state.status!=='fresh_registration_required')return {ok:false,error:'login_already_linked'};
+ if(!await samePayoutSession(input.accountId,read))return {ok:false,error:'not_signed_in'};
+ if(!scope.current())return {ok:false,error:'not_signed_in'};
+ const result=await boundedRead(()=>registerWorkerV2(input,call,read),scope.signal);
+ if(!scope.current() || !await samePayoutSession(input.accountId,read))return {ok:false,error:'not_signed_in'};
+ if(result.ok && (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.workerId) || result.approvalStatus!=='pending_approval' || !result.bankDetailsProvided))return {ok:false,error:'unknown'};
+ return result;
 }

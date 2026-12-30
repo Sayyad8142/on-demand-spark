@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -21,12 +22,12 @@ function view(mode: "signin" | "signup" = "signin") {
     phone: "9876543210", mode,
     signUpData: { fullName: "Asha Rao", community: "phf", services: ["maid"], cuisineTags: [] },
   };
-  return render(<MemoryRouter initialEntries={[{ pathname: "/otp-verify", state }]}><Routes>
+  return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={[{ pathname: "/otp-verify", state }]}><Routes>
     <Route path="/otp-verify" element={<OtpVerify />} />
     <Route path="/auth" element={<div>Auth screen</div>} />
     <Route path="/home" element={<div>Home screen</div>} />
     <Route path="/availability" element={<div>Availability screen</div>} />
-  </Routes></MemoryRouter>);
+  </Routes></MemoryRouter></QueryClientProvider>);
 }
 function enterOtp(container: HTMLElement, otp = "123456") {
   const input = container.querySelector<HTMLInputElement>("input[inputmode='numeric']");

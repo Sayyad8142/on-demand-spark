@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -18,11 +19,11 @@ Object.defineProperty(window, "Capacitor", { configurable: true, value: { Plugin
 
 async function view() {
   const { default: OtpVerify } = await import("@/pages/OtpVerify");
-  return render(<MemoryRouter initialEntries={[{ pathname: "/otp-verify", state: { phone: "9876543210", mode: "signin" } }]}><Routes>
+  return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={[{ pathname: "/otp-verify", state: { phone: "9876543210", mode: "signin" } }]}><Routes>
     <Route path="/otp-verify" element={<OtpVerify />} />
     <Route path="/auth" element={<div>Auth screen</div>} />
     <Route path="/home" element={<div>Home screen</div>} />
-  </Routes></MemoryRouter>);
+  </Routes></MemoryRouter></QueryClientProvider>);
 }
 
 beforeEach(() => {
