@@ -7,7 +7,7 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: { checkPerm
 vi.mock('@/lib/pushToken', () => ({ getPushHealthSnapshot: h.snapshot, performPushRepair: h.repair }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { fcm_token: 'old-server-token', fcm_token_status: 'active' } }) }) }) }),
-  auth: { getSession: async () => ({ data: { session: { expires_at: Date.now() / 1000 + 600 } } }) },
+  auth: { getSession: async () => ({ data: { session: { user:{id:'worker'},expires_at: Date.now() / 1000 + 600 } } }) },
 } }));
 import { useDeviceReadiness } from '../useDeviceReadiness';
 beforeEach(() => { vi.clearAllMocks(); h.snapshot.mockResolvedValue({ tokenHealthy: false }); h.repair.mockResolvedValue({ success: false }); });
@@ -32,5 +32,9 @@ describe('Device Readiness', () => {
     h.snapshot.mockResolvedValue({ tokenHealthy: true });
     act(() => h.resume?.({ isActive: true }));
     await waitFor(() => expect(hook.result.current.checks.find(c => c.label === 'FCM Token')?.status).toBe('pass')); hook.unmount();
+  });
+  it('an identity or server outage shows unavailable checking, not a missing token',async()=>{
+    h.snapshot.mockRejectedValue(new Error('unavailable'));const hook=renderHook(()=>useDeviceReadiness('worker'));
+    await waitFor(()=>expect(hook.result.current.loading).toBe(false));expect(hook.result.current.checks.find(c=>c.label==='FCM Token')).toMatchObject({status:'warn',detail:'Could not check'});hook.unmount();
   });
 });

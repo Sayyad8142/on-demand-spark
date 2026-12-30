@@ -10,7 +10,8 @@ vi.mock('@/components/CommunityPicker',()=>({CommunityPicker:({onChange}:{onChan
 import OtpVerify from './OtpVerify';
 import Auth from './Auth';
 import {REVIEW_ACCOUNT} from '@/lib/bankVerificationReview';
-beforeEach(()=>{vi.clearAllMocks();localStorage.clear();sessionStorage.clear();vi.stubEnv('VITE_BANK_VERIFICATION_STAGING','approved');vi.stubEnv('VITE_SUPABASE_URL','https://isolated.example.test');h.session.mockResolvedValue({data:{session:{user:{id:REVIEW_ACCOUNT},access_token:'synthetic'}}});h.verify.mockResolvedValue({data:{user:{id:REVIEW_ACCOUNT},session:{access_token:'synthetic'}},error:null});h.otp.mockResolvedValue({error:null});h.invoke.mockResolvedValue({data:{worker_id:REVIEW_ACCOUNT,onboarding_state:'draft',restricts_work:true},error:null});});
+import {setStartupAccount} from '@/lib/startupSession';
+beforeEach(()=>{setStartupAccount(REVIEW_ACCOUNT);vi.clearAllMocks();localStorage.clear();sessionStorage.clear();vi.stubEnv('VITE_BANK_VERIFICATION_STAGING','approved');vi.stubEnv('VITE_SUPABASE_URL','https://isolated.example.test');h.session.mockResolvedValue({data:{session:{user:{id:REVIEW_ACCOUNT},access_token:'synthetic'}}});h.verify.mockResolvedValue({data:{user:{id:REVIEW_ACCOUNT},session:{access_token:'synthetic'}},error:null});h.otp.mockResolvedValue({error:null});h.invoke.mockResolvedValue({data:{worker_id:REVIEW_ACCOUNT,onboarding_state:'draft',restricts_work:true},error:null});});
 afterEach(()=>{cleanup();vi.unstubAllEnvs();});
 function otp(){render(<MemoryRouter initialEntries={[{pathname:'/otp-verify',state:{phone:'9876543210',mode:'onboarding',signUpData:{fullName:'Synthetic Worker',services:['maid'],community:'synthetic'}}}]}><Routes><Route path="/otp-verify" element={<OtpVerify/>}/><Route path="/bank-onboarding" element={<p>Authenticated bank choices</p>}/></Routes></MemoryRouter>);}
 describe('phone authentication before bank verification',()=>{
@@ -26,6 +27,12 @@ describe('phone authentication before bank verification',()=>{
   otp();fireEvent.change(screen.getByLabelText('Test phone OTP'),{target:{value:'123456'}});await waitFor(()=>expect(h.toast).toHaveBeenCalled());
   h.session.mockResolvedValue({data:{session:{user:{id:'other'}}}});fireEvent.click(screen.getByRole('button',{name:'Retry secure setup'}));
   await waitFor(()=>expect(h.toast).toHaveBeenCalledTimes(2));expect(h.verify).toHaveBeenCalledTimes(1);expect(h.invoke).toHaveBeenCalledTimes(1);
+ });
+ it('token replacement after failed prepare cannot reuse previous OTP evidence',async()=>{
+  h.invoke.mockResolvedValue({error:{context:new Response(JSON.stringify({error:{code:'onboarding_disabled'}}),{status:503})}});
+  otp();fireEvent.change(screen.getByLabelText('Test phone OTP'),{target:{value:'123456'}});await waitFor(()=>expect(h.toast).toHaveBeenCalled());
+  h.session.mockResolvedValue({data:{session:{user:{id:REVIEW_ACCOUNT},access_token:'replacement'}}});fireEvent.click(screen.getByRole('button',{name:'Retry secure setup'}));
+  await waitFor(()=>expect(h.toast).toHaveBeenCalledTimes(2));expect(h.verify).toHaveBeenCalledTimes(1);expect(h.invoke).toHaveBeenCalledTimes(1);expect(screen.queryByText('Authenticated bank choices')).toBeNull();
  });
  it('provider switches OFF still send OTP without unsigned bank setup',async()=>{
   vi.stubEnv('VITE_BANK_VERIFICATION_STAGING','');const view=render(<MemoryRouter><Auth/></MemoryRouter>);

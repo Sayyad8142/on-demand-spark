@@ -1,4 +1,5 @@
 /** Admin 14726705 staging v1. No provider API, beneficiary or payout operations. */
+import {captureStartupScope} from './startupSession';
 export const BANK_CONSENT_VERSION = 'rpd-consent-v1' as const;
 export const BANK_CONSENT_TEXT = 'I consent to Didi Now and RazorpayX retrieving and verifying bank details from the bank account I select in my UPI app. I will pay ₹1 for verification; Razorpay describes automatic refund, but Didi Now will not claim the refund is complete without evidence. This is bank verification, not a payout. My existing approved account remains unchanged until the replacement is verified, reviewed where required, and confirmed.';
 export const CASHFREE_SANDBOX_PROVIDER = 'cashfree_secure_id_sandbox' as const;
@@ -86,8 +87,11 @@ export function makeAuthenticatedBankTransport(accountId: string): BankVerificat
  const call = async (body?: VerificationAction) => {
   if (body ? (!cashfreeSandboxEnabled() && (manualBankReleaseEnabled() || !bankVerificationStagingEnabled())) : (manualBankReleaseEnabled() || !bankVerificationStagingEnabled())) return { error: { code: 'feature_disabled' } };
   const { supabase } = await import('@/integrations/supabase/client');
+  const scope=captureStartupScope(accountId);
   const start = await supabase.auth.getSession();
-  if (start.data.session?.user.id !== accountId) return { error: { code: 'unauthorized' } };
+  const session=start.data.session;
+  if (!scope.current() || start.error || session?.user.id !== accountId || !session.access_token) return { error: { code: 'unauthorized' } };
+  const stillSameSession=async()=>{const current=await supabase.auth.getSession();return scope.current() && !current.error && current.data.session?.user.id===accountId && current.data.session.access_token===session.access_token;};
   if(body && !selected){
    if(body.action!=='current')return {error:{code:'verification_unavailable'}};
    selected=cashfreeSandboxEnabled()?CASHFREE_SANDBOX_PROVIDER:'razorpayx';
@@ -95,16 +99,16 @@ export function makeAuthenticatedBankTransport(accountId: string): BankVerificat
   if(body?.provider && (body.provider!==selected || !cashfreeSandboxEnabled()))return {error:{code:'provider_binding_mismatch'}};
   // Read-only discovery; never switch provider after creation, a session or an uncertain result.
   const requestBody=body && selected===CASHFREE_SANDBOX_PROVIDER?{...body,provider:CASHFREE_SANDBOX_PROVIDER}:body;
-  let result = body ? await supabase.functions.invoke('worker-bank-verification', { body:requestBody, headers: { Authorization: `Bearer ${start.data.session.access_token}` } }) : await (supabase.rpc as unknown as (name:string)=>PromiseLike<{data:unknown;error:{context?:unknown}|null}>)('get_my_payout_readiness');
+  let result = body ? await supabase.functions.invoke('worker-bank-verification', { body:requestBody, headers: { Authorization: `Bearer ${session.access_token}` } }) : await (supabase.rpc.bind(supabase) as unknown as (name:string)=>PromiseLike<{data:unknown;error:{context?:unknown}|null}>)('get_my_payout_readiness');
   const capability=object(result.data);
   if(body?.action==='current' && !body.provider && selected===CASHFREE_SANDBOX_PROVIDER && !result.error && capability?.session===null && capability?.provider===CASHFREE_SANDBOX_PROVIDER && capability?.verification_contract==='rpd-onboarding-ready-v1' && capability?.verification_ready===false && bankVerificationStagingEnabled() && !manualBankReleaseEnabled()){
    // Only a definitive empty/unavailable current permits read-only discovery of the other service.
    // No fallback on error, unknown creation or an existing provider-bound session.
-   if((await supabase.auth.getSession()).data.session?.user.id!==accountId)return {error:{code:'unauthorized'}};
+   if(!await stillSameSession())return {error:{code:'unauthorized'}};
    selected='razorpayx';
    result=await supabase.functions.invoke('worker-bank-verification',{body:{action:'current'},headers:{Authorization:`Bearer ${start.data.session.access_token}`}});
   }
-  if ((await supabase.auth.getSession()).data.session?.user.id !== accountId) return { error: { code: 'unauthorized' } };
+  if (!await stillSameSession()) return { error: { code: 'unauthorized' } };
   if (result.error) {
    // Supabase FunctionsHttpError holds the documented JSON error in its Response.
    const response = result.error.context;

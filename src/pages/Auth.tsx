@@ -39,7 +39,9 @@ const PASSBOOK_MAX_SIZE = 8 * 1024 * 1024;
 export default function Auth() {
   useWorkerLanguage();
   const navigate = useNavigate();
-  const reauthenticating = new URLSearchParams(useLocation().search).get('reauthenticate') === '1';
+  const authParams = new URLSearchParams(useLocation().search);
+  const reauthenticating = authParams.get('reauthenticate') === '1';
+  const registrationRequested = reauthenticating && authParams.get('registration') === '1';
   const {
     toast
   } = useToast();
@@ -52,7 +54,7 @@ export default function Auth() {
     i18n
   } = useTranslation();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("signin");
+  const [activeTab, setActiveTab] = useState(registrationRequested ? "signup" : "signin");
   const [communities, setCommunities] = useState<Array<{
     name: string;
     value: string;
@@ -118,7 +120,7 @@ export default function Auth() {
       }
 
       const draft = JSON.parse(savedDraft);
-      if (draft.activeTab === "signin" || draft.activeTab === "signup") setActiveTab(draft.activeTab);
+      if (!registrationRequested && (draft.activeTab === "signin" || draft.activeTab === "signup")) setActiveTab(draft.activeTab);
       if (typeof draft.signInPhone === "string") setSignInPhone(draft.signInPhone);
       if (["not_registered", "restricted", "recovery_required", "unavailable"].includes(draft.signInIssue)) setSignInIssue(draft.signInIssue);
       if (typeof draft.signUpFullName === "string") setSignUpFullName(draft.signUpFullName);
@@ -131,7 +133,7 @@ export default function Auth() {
     } finally {
       setDraftRestored(true);
     }
-  }, []);
+  }, [registrationRequested]);
 
   useEffect(() => {
     if (!draftRestored) return;

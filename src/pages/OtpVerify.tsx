@@ -70,6 +70,7 @@ export default function OtpVerify() {
   const verifyInFlightRef = useRef(false);
   const signupConsumedRef = useRef(false);
   const verifiedOnboardingUser = useRef<string|null>(null);
+  const verifiedOnboardingSession = useRef<{token:string;current:()=>boolean}|null>(null);
   const cancelPendingResend = useCallback(() => {
     resendAttemptRef.current += 1;
     resendAbortRef.current?.abort();
@@ -238,7 +239,7 @@ export default function OtpVerify() {
       // A failed draft prepare can be retried without reusing an already-consumed SMS code.
       const existing = state.mode !== 'signin' && verifiedOnboardingUser.current
         ? await supabase.auth.getSession() : null;
-      if (existing && existing.data.session?.user.id !== verifiedOnboardingUser.current) throw new Error(ONBOARDING_UNAVAILABLE);
+      if (existing && (existing.error || existing.data.session?.user.id !== verifiedOnboardingUser.current || !verifiedOnboardingSession.current?.current() || existing.data.session?.access_token!==verifiedOnboardingSession.current.token)) throw new Error(ONBOARDING_UNAVAILABLE);
       const { data, error } = existing
         ? {data:{user:existing.data.session?.user,session:existing.data.session},error:existing.error}
         : await supabase.auth.verifyOtp({phone,token:otp,type:'sms'});
@@ -250,6 +251,8 @@ export default function OtpVerify() {
       if (state.mode === 'onboarding' || state.mode === 'signup') {
         if (!state.signUpData || !await samePayoutSession(data.user.id)) throw new Error(ONBOARDING_UNAVAILABLE);
         verifiedOnboardingUser.current=data.user.id;
+        if (!data.session?.access_token) throw new Error(ONBOARDING_UNAVAILABLE);
+        verifiedOnboardingSession.current={token:data.session.access_token,current:scope.current};
         const applicant={fullName:state.signUpData.fullName,services:state.signUpData.services,community:state.signUpData.community};
         saveApplicant(data.user.id,applicant);
         const result=await new WorkerBankOnboarding(makeOnboardingTransport(data.user.id)).call({action:'prepare',full_name:applicant.fullName});
@@ -440,13 +443,13 @@ export default function OtpVerify() {
                 pattern="[0-9]*"
                 containerClassName="gap-2"
               >
-                <InputOTPGroup className="gap-2">
-                  <InputOTPSlot index={0} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
-                  <InputOTPSlot index={1} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
-                  <InputOTPSlot index={2} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
-                  <InputOTPSlot index={3} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
-                  <InputOTPSlot index={4} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
-                  <InputOTPSlot index={5} className="w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                <InputOTPGroup className="gap-1 sm:gap-2">
+                  <InputOTPSlot index={0} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                  <InputOTPSlot index={1} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                  <InputOTPSlot index={2} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                  <InputOTPSlot index={3} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                  <InputOTPSlot index={4} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
+                  <InputOTPSlot index={5} className="w-9 sm:w-12 h-14 text-xl font-bold border-2 rounded-lg" />
                 </InputOTPGroup>
               </InputOTP>
 

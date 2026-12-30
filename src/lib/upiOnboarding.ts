@@ -8,7 +8,7 @@ export const UPI_COLLECTION_UNAVAILABLE = 'UPI registration is unavailable right
 export const UPI_INVALID = 'Please enter a valid UPI ID.';
 export type PayoutOnboardingConfig = { collect_worker_upi: boolean; bank_required: false; execution_enabled: false; message: string };
 export type PayoutRpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
-export const payoutRpc: PayoutRpc = (name, args) => (supabase.rpc as unknown as PayoutRpc)(name, args);
+export const payoutRpc: PayoutRpc = (name, args) => (supabase.rpc.bind(supabase) as unknown as PayoutRpc)(name, args);
 export const normalizeUpi = (value: string) => value.trim().toLowerCase();
 export const validOptionalUpi = (value: string) => !normalizeUpi(value) || /^[a-z0-9][a-z0-9._-]{1,127}@[a-z0-9][a-z0-9.-]{1,63}$/.test(normalizeUpi(value));
 export function parsePayoutOnboardingConfig(raw: unknown): PayoutOnboardingConfig | null {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,9 +15,11 @@ export interface ReadinessCheck {
 export function useDeviceReadiness(userId: string | undefined) {
   const [checks, setChecks] = useState<ReadinessCheck[]>([]);
   const [loading, setLoading] = useState(true);
+  const latest=useRef(0);
 
   const runChecks = useCallback(async () => {
     if (!userId) return;
+    const attempt=++latest.current;
     setLoading(true);
     const results: ReadinessCheck[] = [];
 
@@ -46,18 +48,13 @@ export function useDeviceReadiness(userId: string | undefined) {
 
     // 2. FCM token available
     try {
-      const nativeHealth = Capacitor.isNativePlatform() ? await getPushHealthSnapshot(userId) : null;
-      const { data: worker } = await supabase
-        .from("workers")
-        .select("fcm_token, fcm_token_status")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const health = await getPushHealthSnapshot(userId);
 
-      if (nativeHealth && !nativeHealth.tokenHealthy) {
-        results.push({ label: "FCM Token", status: "fail", detail: "Booking alerts need to be refreshed", actionable: true });
-      } else if (worker?.fcm_token && worker.fcm_token_status !== "invalid") {
+      if (health.tokenHealthy) {
         results.push({ label: "FCM Token", status: "pass", detail: "Active token registered" });
-      } else if (worker?.fcm_token_status === "invalid") {
+      } else if (Capacitor.isNativePlatform()) {
+        results.push({ label: "FCM Token", status: "fail", detail: "Booking alerts need to be refreshed", actionable: true });
+      } else if (health.backendStatus === "invalid") {
         results.push({ label: "FCM Token", status: "fail", detail: "Token marked invalid — restart app to refresh", actionable: true });
       } else {
         results.push({ label: "FCM Token", status: "fail", detail: "No token — push notifications will not work", actionable: true });
@@ -88,7 +85,7 @@ export function useDeviceReadiness(userId: string | undefined) {
     // 5. Session validity
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
+      if (session?.user.id===userId) {
         const expiresAt = (session.expires_at || 0) * 1000;
         const isValid = expiresAt > Date.now();
         results.push({
@@ -103,14 +100,13 @@ export function useDeviceReadiness(userId: string | undefined) {
       results.push({ label: "Auth Session", status: "warn", detail: "Could not check" });
     }
 
-    setChecks(results);
-    setLoading(false);
+    if (latest.current===attempt) {setChecks(results);setLoading(false);}
   }, [userId]);
 
   useEffect(() => {
     runChecks();
     const sub = Capacitor.isNativePlatform() ? App.addListener("appStateChange", ({ isActive }) => { if (isActive) void runChecks(); }) : null;
-    return () => { void sub?.then(handle => handle.remove()); };
+    return () => { latest.current+=1; void sub?.then(handle => handle.remove()); };
   }, [runChecks]);
 
   const repair = async () => {

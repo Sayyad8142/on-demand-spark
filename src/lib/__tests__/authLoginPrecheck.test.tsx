@@ -13,8 +13,8 @@ vi.mock("@/components/CommunityPicker", () => ({ CommunityPicker: ({ onChange }:
 vi.mock('@/hooks/usePayoutOnboardingConfig', () => ({ usePayoutOnboardingConfig: () => ({ data: { collect_worker_upi: false, bank_required: false, execution_enabled: false, message: 'RazorpayX service renewal pending' } }) }));
 import Auth from "@/pages/Auth";
 
-function view() {
-  return render(<MemoryRouter initialEntries={["/"]}><Routes>
+function view(entry="/") {
+  return render(<MemoryRouter initialEntries={[entry]}><Routes>
     <Route path="/" element={<Auth />} />
     <Route path="/otp-verify" element={<div>OTP verification screen</div>} />
     <Route path="/home" element={<div>Home screen</div>} />
@@ -215,5 +215,11 @@ describe("sign-in validates account before OTP", () => {
     await waitFor(() => expect(screen.getByText("Home screen")).toBeInTheDocument());
     expect(h.rpc).not.toHaveBeenCalled();
     expect(h.otp).not.toHaveBeenCalled();
+  });
+  it('confirmed fresh-registration entry stays on signup despite an existing session and saved login tab',async()=>{
+    h.user={id:'existing-user'};localStorage.setItem('didi-worker-auth-draft-v1',JSON.stringify({activeTab:'signin'}));
+    view('/?reauthenticate=1&registration=1');
+    await waitFor(()=>expect(screen.getByRole('tab',{name:/Create new account/})).toHaveAttribute('data-state','active'));
+    expect(screen.queryByText('Home screen')).toBeNull();expect(h.otp).not.toHaveBeenCalled();expect(h.rpc).not.toHaveBeenCalled();
   });
 });

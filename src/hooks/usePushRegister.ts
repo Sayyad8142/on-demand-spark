@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import { getPushService } from '@/services/push';
 import { syncTokenToBackend, getPushHealthSnapshot } from '@/lib/pushToken';
+import { captureStartupLifetime } from '@/lib/startupSession';
 
 export function usePushRegister() {
   const [registeredToken, setRegisteredToken] = useState<string | null>(null);
@@ -68,45 +69,18 @@ export function usePushRegister() {
   }> => {
     setRegisteredToken(null);
     setLastSyncTime(null);
+    const scope=captureStartupLifetime();
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         return { isRegistered: false, token: null };
       }
-      if (Capacitor.isNativePlatform()) {
-        const health = await getPushHealthSnapshot(user.id);
-        if (!health.isHealthy) return { isRegistered: false, token: null };
-        setRegisteredToken(health.localToken);
-        return { isRegistered: true, token: health.localToken };
-      }
-
-      // Check workers table first (primary source)
-      const { data: workerData, error: workerError } = await supabase
-        .from('workers')
-        .select('fcm_token, updated_at')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (!workerError && workerData?.fcm_token) {
-        setRegisteredToken(workerData.fcm_token);
-        setLastSyncTime(new Date(workerData.updated_at));
-        return { isRegistered: true, token: workerData.fcm_token };
-      }
-
-      // Fallback to fcm_tokens table
-      const { data, error } = await supabase
-        .from('fcm_tokens')
-        .select('token, updated_at')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (error || !data) {
-        return { isRegistered: false, token: null };
-      }
-
-      setRegisteredToken(data.token);
-      setLastSyncTime(new Date(data.updated_at));
-      return { isRegistered: true, token: data.token };
+      const health = await getPushHealthSnapshot(user.id);
+      if (!scope.current() || !health.isHealthy) return { isRegistered: false, token: null };
+      const token=Capacitor.isNativePlatform()?health.localToken:health.backendToken;
+      if(!token)return {isRegistered:false,token:null};
+      setRegisteredToken(token);
+      return {isRegistered:true,token};
     } catch (error) {
       console.error('Error checking registration status:', error);
       return { isRegistered: false, token: null };

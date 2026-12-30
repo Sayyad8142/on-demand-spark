@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   permission: vi.fn(), register: vi.fn(), listeners: new Map<string, (v: unknown) => void>(),
-  remove: vi.fn(), user: vi.fn(), from: vi.fn(),
+  remove: vi.fn(), user: vi.fn(), from: vi.fn(), ownId:vi.fn(),
 }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
@@ -10,9 +10,10 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
 } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: h.user }, from: h.from } }));
 vi.mock('@/lib/installedVersion', () => ({ getInstalledVersionSync: () => ({ version: 'test' }) }));
+vi.mock('@/lib/ownWorker',()=>({ownWorkerId:h.ownId}));
 import { ensurePushPermission, syncTokenToBackend, waitForNativeFcmToken } from '../pushToken';
 import { setStartupAccount, invalidateStartupAccount } from '../startupSession';
-beforeEach(() => { setStartupAccount('current'); vi.clearAllMocks(); h.listeners.clear(); h.permission.mockResolvedValue({ receive: 'granted' }); });
+beforeEach(() => { setStartupAccount('current'); vi.clearAllMocks(); h.listeners.clear(); h.permission.mockResolvedValue({ receive: 'granted' }); h.ownId.mockResolvedValue('own-worker'); });
 describe('Android push registration', () => {
   it('permission-check errors are not reported as denied permission', async () => {
     h.permission.mockRejectedValue(new Error('bridge unavailable'));
@@ -55,6 +56,7 @@ describe('Android push registration', () => {
     h.user.mockResolvedValue({ data: { user: { id: 'current' } }, error: null });
     const m = workerMock(); expect(await syncTokenToBackend('device-token', 'current', 'test')).toBe(true);
     expect(m.eq).toHaveBeenCalledWith('user_id', 'current'); expect(m.eq).toHaveBeenCalledWith('fcm_token', 'old');
+    expect(m.eq).toHaveBeenCalledWith('id','own-worker');
     expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ fcm_token: 'device-token', fcm_token_status: 'active', fcm_token_platform: 'android' }));
     for (const field of ['last_app_opened_at', 'last_verified_app_open_at', 'notification_health', 'no_ack_count', 'availability_state', 'is_available']) expect(m.update.mock.calls[0][0]).not.toHaveProperty(field);
   });
@@ -76,6 +78,14 @@ describe('Android push registration', () => {
     const p = syncTokenToBackend('device-token','current','test'); await vi.waitFor(() => expect(h.user).toHaveBeenCalled());
     invalidateStartupAccount(); setStartupAccount('next'); finish({ data: { user: { id: 'current' } }, error: null });
     expect(await p).toBe(false); expect(h.from).not.toHaveBeenCalled();
+  });
+  it('fresh-registration identity cannot register a token against an archived row',async()=>{
+    h.user.mockResolvedValue({data:{user:{id:'current'}},error:null});h.ownId.mockResolvedValue(null);
+    expect(await syncTokenToBackend('device-token','current','test')).toBe(false);expect(h.from).not.toHaveBeenCalled();
+  });
+  it('an identity outage cannot register a token or query an old profile',async()=>{
+    h.user.mockResolvedValue({data:{user:{id:'current'}},error:null});h.ownId.mockRejectedValue(new Error('unavailable'));
+    expect(await syncTokenToBackend('device-token','current','test')).toBe(false);expect(h.from).not.toHaveBeenCalled();
   });
 });
 it('concurrent push health readers share one backend read and all receive permission results', async () => {

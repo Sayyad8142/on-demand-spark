@@ -4,6 +4,7 @@ import { validateRequiredSignupBank, type BankInput } from './bankValidation';
 import { boundedBankRead, isVerificationId } from './bankVerification';
 import {revalidateSignInEligibility} from './loginEligibility';
 import {readRegistrationBankPolicy,samePayoutSession} from './upiOnboarding';
+import {captureStartupScope} from './startupSession';
 
 /** Admin 76f90eb1: authenticated drafts and server-owned encrypted manual candidates. */
 export type OnboardingBank = BankInput & { bankName: string };
@@ -24,10 +25,13 @@ export function parseOnboardingReply(raw: unknown): OnboardingReply {
 }
 export function makeOnboardingTransport(accountId: string): OnboardingTransport {
  return { async invoke(body) {
-  const start = await supabase.auth.getSession();
-  if (start.data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
-  const result = await boundedRead(signal=>supabase.functions.invoke('worker-bank-onboarding',{body,signal,headers:{Authorization:`Bearer ${start.data.session.access_token}`}}));
-  if ((await supabase.auth.getSession()).data.session?.user.id !== accountId) return {error:{code:'unauthorized'}};
+  const scope=captureStartupScope(accountId);
+  const start = await boundedRead(()=>supabase.auth.getSession(),scope.signal);
+  const session=start.data.session;
+  if (!scope.current() || start.error || session?.user.id !== accountId || !session.access_token) return {error:{code:'unauthorized'}};
+  const result = await boundedRead(signal=>supabase.functions.invoke('worker-bank-onboarding',{body,signal,headers:{Authorization:`Bearer ${session.access_token}`}}),scope.signal);
+  const current=await boundedRead(()=>supabase.auth.getSession(),scope.signal);
+  if (!scope.current() || current.error || current.data.session?.user.id !== accountId || current.data.session.access_token!==session.access_token) return {error:{code:'unauthorized'}};
   if (result.error) {
    const response = result.error.context;
    if (response instanceof Response) { try { return await response.clone().json(); } catch { /* sanitized */ } }
@@ -38,13 +42,17 @@ export function makeOnboardingTransport(accountId: string): OnboardingTransport 
 }
 /** Single-flight completion. On uncertainty replay the same complete; never register_worker_v2. */
 export class WorkerBankOnboarding {
- private inFlight: Promise<OnboardingReply> | null = null;
+ private inFlight: {key:string;request:Promise<OnboardingReply>} | null = null;
  constructor(private api: OnboardingTransport, private bankOptional = false) {}
  call(body: OnboardingAction): Promise<OnboardingReply> {
   if (body.action === 'complete' && ((!!body.session_id===!!body.manual_candidate_id && !(this.bankOptional && !body.session_id && !body.manual_candidate_id)) || (body.session_id && !isVerificationId(body.session_id)) || (body.manual_candidate_id && !isVerificationId(body.manual_candidate_id)))) return Promise.resolve({state:null,workerId:null,error:'bank_details_required'});
-  if (this.inFlight) return this.inFlight;
-  this.inFlight = (async()=>{try{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && !parsed.error && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;}catch{return {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply;}})().finally(()=>{this.inFlight=null;});
-  return this.inFlight;
+  const key=JSON.stringify(body);
+  // Never let a current/prepare answer satisfy a different operation. A conflicting
+  // tap is refused, not queued automatically: the worker may retry after it settles.
+  if (this.inFlight) return this.inFlight.key===key ? this.inFlight.request : Promise.resolve({state:null,workerId:null,error:'onboarding_in_progress'});
+  const request = (async()=>{try{const raw=await boundedBankRead(this.api.invoke(body));const parsed=parseOnboardingReply(raw);return body.action==='complete' && !parsed.error && (raw as {ok?:unknown}|null)?.ok!==true ? {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply : parsed;}catch{return {state:null,workerId:null,error:'onboarding_unavailable'} as OnboardingReply;}})().finally(()=>{if(this.inFlight?.request===request)this.inFlight=null;});
+  this.inFlight={key,request};
+  return request;
  }
 }
 /** An existing draft must complete atomically, never call the insertion RPC. */

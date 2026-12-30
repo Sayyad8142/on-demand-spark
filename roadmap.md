@@ -1,4 +1,10 @@
-# Worker operational-state integration
+# Final Worker application programme
+
+- [ ] Verify latest Admin contracts and current live revision; keep reset and bank-verification activation gated where server enforcement is missing.
+- [ ] Correct fresh-registration routing, exact-session bank responses and remaining notification ownership readers, with isolated regression tests.
+- [ ] Run full web regression, production compilation, security checks, mobile/language checks and available native checks.
+- [ ] Deliver one consolidated machine-readable Admin dependency manifest, Windows signed-build procedure, release evidence and rollback instructions outside source.
+- [ ] Publish verified compatible changes if publication access is available; otherwise record the exact external publication step.
 
 - [x] Verify installed v1 API, authenticated-only execution, all three stated migrations and empty archive marker; preserve advisory-only semantics.
 - [x] Integrate strict session/token/lifetime-fenced identity, current profile, active snapshots, compatible routing and worker-only cache/ACK cleanup. Remove verified legacy fallbacks without changing shared Auth, payments or operational recovery intervals.

@@ -4,6 +4,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { supabase } from '@/integrations/supabase/client';
 import { evaluatePushHealth } from '@/lib/pushHealth';
 import { captureStartupScope } from '@/lib/startupSession';
+import { ownWorkerId } from '@/lib/ownWorker';
 import { boundedRead } from '@/lib/requestTimeout';
 import { DEVICE_REGISTRATION_V2_ENABLED, FCM_TOKEN_SYNCHRONIZED, nativeInstallationId } from '@/lib/connectivityRegistration';
 
@@ -178,9 +179,11 @@ export function syncTokenToBackend(token: string, userId: string, reason: string
       }
       // Compatibility path: compare-and-swap avoids overwriting a registration changed
       // while this request was pending. Cross-device lease fencing requires Admin v2.
+      const workerId=await ownWorkerId(userId);
+      if (!workerId || !scope.current()) return false;
       const read = await boundedRead(signal => supabase.from('workers')
-        .select('id,fcm_token,fcm_token_status,fcm_token_updated_at').eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
-      if (!scope.current() || read.error || !read.data) return false;
+        .select('id,fcm_token,fcm_token_status,fcm_token_updated_at').eq('id',workerId).eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
+      if (!scope.current() || read.error || !read.data || read.data.id!==workerId) return false;
       const baseline = read.data;
       if (baseline.fcm_token === token && baseline.fcm_token_status === 'active') return true;
       // getToken can return Firebase's cached, permanently retired token; do not revive it.
@@ -192,7 +195,7 @@ export function syncTokenToBackend(token: string, userId: string, reason: string
         fcm_token_platform: Capacitor.isNativePlatform() ? 'android' : 'web',
         ...(getInstalledVersionSync().source !== 'unknown' ? { app_version: getInstalledVersionSync().version } : {}),
         updated_at: now,
-      }).eq('user_id', userId);
+      }).eq('id',workerId).eq('user_id', userId);
       write = baseline.fcm_token === null ? write.is('fcm_token', null) : write.eq('fcm_token', baseline.fcm_token);
       write = baseline.fcm_token_updated_at === null ? write.is('fcm_token_updated_at', null) : write.eq('fcm_token_updated_at', baseline.fcm_token_updated_at);
       if (!scope.current()) return false;
@@ -200,7 +203,7 @@ export function syncTokenToBackend(token: string, userId: string, reason: string
       if (!scope.current() || saved.error || saved.data?.length !== 1) return false;
       // Never repopulate a legacy account mapping after logout / a newer write.
       const check = await boundedRead(signal => supabase.from('workers').select('fcm_token')
-        .eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
+        .eq('id',workerId).eq('user_id', userId).abortSignal(signal).maybeSingle(), scope.signal);
       if (!scope.current() || check.error || check.data?.fcm_token !== token) return false;
       await boundedRead(signal => supabase.from('fcm_tokens').upsert({ user_id: userId, token, updated_at: now }, { onConflict: 'user_id' }).abortSignal(signal), scope.signal);
       if (!scope.current()) return false;
@@ -230,18 +233,20 @@ export async function getCurrentNativeFcmToken(): Promise<string | null> {
   return getPendingNativeFcmToken();
 }
 
-const healthFlights = new Map<string, { promise: Promise<PushHealthSnapshot>; listeners: Set<(granted: boolean) => void>; permission?: boolean }>();
+const healthFlights = new Map<string, { promise: Promise<PushHealthSnapshot>; listeners: Set<(granted: boolean) => void>; permission?: boolean; current:()=>boolean }>();
 /** Share concurrent reads only, never cache readiness or skip a fresh OS check after Settings. */
 export function getPushHealthSnapshot(userId: string, onPermission?: (granted: boolean) => void): Promise<PushHealthSnapshot> {
   const existing = healthFlights.get(userId);
-  if (existing) {
+  if (existing?.current()) {
     if (onPermission) { existing.listeners.add(onPermission); if (existing.permission !== undefined) onPermission(existing.permission); }
     return existing.promise;
   }
   const listeners = new Set<(granted: boolean) => void>();
   if (onPermission) listeners.add(onPermission);
-  const entry: { promise: Promise<PushHealthSnapshot>; listeners: typeof listeners; permission?: boolean } = {
-    listeners, promise: Promise.resolve().then(() => readPushHealthSnapshot(userId, granted => {
+  const scope=captureStartupScope(userId);
+  const entry: { promise: Promise<PushHealthSnapshot>; listeners: typeof listeners; permission?: boolean; current:()=>boolean } = {
+    listeners, current:scope.current, promise: Promise.resolve().then(() => readPushHealthSnapshot(userId, granted => {
+      if (!scope.current()) return;
       entry.permission = granted; entry.listeners.forEach(listener => listener(granted));
     })).finally(() => { if (healthFlights.get(userId) === entry) healthFlights.delete(userId); }),
   };
@@ -249,14 +254,17 @@ export function getPushHealthSnapshot(userId: string, onPermission?: (granted: b
   return entry.promise;
 }
 async function readPushHealthSnapshot(userId: string, onPermission?: (granted: boolean) => void): Promise<PushHealthSnapshot> {
+  const scope=captureStartupScope(userId);
   const permissionGranted = await ensurePushPermission('health-check', { requestIfMissing: false });
   onPermission?.(permissionGranted);
   const localToken = await getCurrentNativeFcmToken();
 
   if (navigator.onLine === false) throw new Error("Notification registration status unavailable");
+  const workerId=await ownWorkerId(userId);
+  if (!workerId || !scope.current()) throw new Error('Notification registration status unavailable');
   const { data: worker, error } = await boundedRead(signal => supabase
-    .from('workers').select('fcm_token, fcm_token_status').eq('user_id', userId).abortSignal(signal).maybeSingle());
-  if (error) throw new Error('Notification registration status unavailable');
+    .from('workers').select('fcm_token, fcm_token_status').eq('id',workerId).eq('user_id', userId).abortSignal(signal).maybeSingle(),scope.signal);
+  if (error || !worker || !scope.current()) throw new Error('Notification registration status unavailable');
 
   const backendToken = worker?.fcm_token ?? null;
   const backendStatus = worker?.fcm_token_status ?? null;

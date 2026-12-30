@@ -151,7 +151,7 @@ function ProtectedRoute({ children, showNav = false }: { children: React.ReactNo
   if (operational.data?.status === 'reauthentication_required') return <div className="p-4"><p role="alert">{displayText('Please verify your phone number again.')}</p><Link to="/auth?reauthenticate=1">{displayText('Login')}</Link><button onClick={() => void operational.refetch()}>{displayText('Try again')}</button></div>;
   // Existing verified new applicants retain the supported onboarding route; reset-only
   // creation stays gated by the Admin registration/phone-uniqueness contract.
-  if (!operational.isFetching && operational.data?.status === 'fresh_registration_required' && window.location.pathname !== '/bank-onboarding') return <Navigate to="/auth" replace />;
+  if (!operational.isFetching && operational.data?.status === 'fresh_registration_required' && window.location.pathname !== '/bank-onboarding') return <Navigate to="/auth?reauthenticate=1&registration=1" replace />;
 
   return (
     <>
