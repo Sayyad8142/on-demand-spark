@@ -1,9 +1,11 @@
 {
-  "source_revision": "7d48fdcb6c0a802bec7b04a66064398e47a3d375",
+  "source_revision": "c6342a0b03fb198b84345b4db470d40a3d8ba68d",
   "operational_state_contract": 1,
-  "release_scope": "post_otp_registration_recovery_with_server_verified_fresh_eligibility",
+  "release_scope": "bulkpe_registration_choice_with_unavailable_fallback_and_preserved_fresh_otp",
   "operational_reset_activation": false,
   "observed_archived_workers": 52,
   "reused_number_registration_released": true,
-  "reused_number_authority": "server_verified_fresh_otp"
+  "reused_number_authority": "server_verified_fresh_otp",
+  "bulkpe_registration_enabled": false,
+  "bulkpe_registration_blocker": "worker_verification_service_and_applicant_contract_not_installed"
 }
