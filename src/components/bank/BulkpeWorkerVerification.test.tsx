@@ -2,6 +2,7 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 import {act,cleanup,render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {onlineManager,QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import i18n from '@/i18n/config';
+import {SignupBankSetup} from './SignupBankSetup';
 import {BulkpeWorkerVerification} from './BulkpeWorkerVerification';
 import {BULKPE_CONSENT,BULKPE_CONSENT_VERSION,BULKPE_CONTRACT,type BulkpeApi} from '@/lib/bulkpeWorker';
 const mocks=vi.hoisted(()=>({register:vi.fn(),launch:vi.fn().mockResolvedValue('opened'),refresh:vi.fn().mockResolvedValue(undefined)}));
@@ -36,10 +37,10 @@ describe('applicant registration from a confirmed candidate',()=>{
   let state:unknown=initial;const api=vi.fn(async body=>{if(body.action==='create')state=request;if(body.action==='confirm')state=confirmed;if(body.action==='register')return {ok:true,worker_id:request.request_id};return state;});
   mocks.register.mockImplementation(async(_input,submit)=>{await submit({full_name:'Fresh Worker',phone:'+919876543210',service_types:['maid'],community:'c1'});return {ok:true,workerId:request.request_id};});
   const done=openRegistration(api);
-  const start=await screen.findByRole('button',{name:'Verify Bank Account — ₹1'});expect(mocks.register).not.toHaveBeenCalled();
+  const start=await screen.findByRole('button',{name:'Verify with ₹1'});expect(mocks.register).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(start);
   await screen.findByTestId('bulkpe-masked-bank');expect(mocks.register).not.toHaveBeenCalled();expect(done).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Confirm these bank details'}));
+  fireEvent.click(screen.getByRole('button',{name:'Confirm & Continue'}));
   await waitFor(()=>expect(done).toHaveBeenCalledOnce());
   expect(api.mock.calls.filter(([b])=>b.action==='create')).toHaveLength(1);expect(api.mock.calls.filter(([b])=>b.action==='register')).toHaveLength(1);
   expect(mocks.register.mock.calls[0][0]).toEqual({accountId:'synthetic-applicant',fullName:'Fresh Worker',services:['maid'],community:'c1'});expect(mocks.refresh).not.toHaveBeenCalled();
@@ -51,7 +52,20 @@ describe('applicant registration from a confirmed candidate',()=>{
   await screen.findByText('Bank verified. Could not complete registration. Try again; do not pay again.');expect(done).not.toHaveBeenCalled();expect(mocks.register).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button',{name:'Try again'}));await waitFor(()=>expect(done).toHaveBeenCalledOnce());expect(mocks.register).toHaveBeenCalledTimes(2);expect(api.mock.calls.every(([b])=>b.action==='current')).toBe(true);
  });
- it.each([['verification_failed','Bank verification could not be completed. Do not pay again.'],['creation_unknown','Verification request is uncertain. Refresh status; do not pay again.']])('%s is shown honestly and never registers',async(state,text)=>{const api=vi.fn().mockResolvedValue({...request,state,confirmation_required:false,masked_account:null,masked_name:null,masked_ifsc:null});const done=openRegistration(api);await screen.findByText(text);expect(screen.queryByRole('button',{name:'Verify Bank Account — ₹1'})).toBeNull();expect(mocks.register).not.toHaveBeenCalled();expect(done).not.toHaveBeenCalled();});
- it('server refusals are named, not shown as a pending verification',async()=>{const api=vi.fn(async body=>{if(body.action==='create')throw Error('provider_funding_or_credentials_unavailable');return initial;});openRegistration(api);fireEvent.click(await screen.findByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Verify Bank Account — ₹1'}));expect(await screen.findByRole('alert')).toHaveTextContent('Instant verification is temporarily unavailable. No payment was requested. You can continue with passbook scan or manual entry.');expect(mocks.register).not.toHaveBeenCalled();});
- it('server says creation is unavailable: no consent control and fallbacks are named',async()=>{openRegistration(vi.fn().mockResolvedValue({...initial,can_create:false}));await screen.findByText('Instant verification is temporarily unavailable. No payment was requested.');expect(screen.queryByRole('checkbox')).toBeNull();expect(screen.getByText('You can continue with passbook scan or manual entry.')).toBeInTheDocument();});
+ it.each([['verification_failed','Bank verification could not be completed. Do not pay again.'],['creation_unknown','Checking your verification. Do not pay again.']])('%s is shown honestly and never registers',async(state,text)=>{const api=vi.fn().mockResolvedValue({...request,state,confirmation_required:false,masked_account:null,masked_name:null,masked_ifsc:null});const done=openRegistration(api);await screen.findByText(text);expect(screen.queryByRole('button',{name:'Verify with ₹1'})).toBeNull();expect(mocks.register).not.toHaveBeenCalled();expect(done).not.toHaveBeenCalled();});
+ it('server refusals are named, not shown as a pending verification',async()=>{const api=vi.fn(async body=>{if(body.action==='create')throw Error('provider_funding_or_credentials_unavailable');return initial;});openRegistration(api);fireEvent.click(await screen.findByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Verify with ₹1'}));expect(await screen.findByRole('alert')).toHaveTextContent('Instant verification is temporarily unavailable. No payment was requested.');expect(mocks.register).not.toHaveBeenCalled();});
+ it('server says creation is unavailable: no consent control and fallbacks are named',async()=>{openRegistration(vi.fn().mockResolvedValue({...initial,can_create:false}));await screen.findByText('Instant verification is temporarily unavailable. No payment was requested.');expect(screen.queryByRole('checkbox')).toBeNull();});
+ it('closing and reopening the registration sheet keeps the one-request protection after an uncertain create',async()=>{
+  const api=vi.fn(async body=>body.action==='create'?{...initial,state:'creation_unknown',request_id:request.request_id}:initial);
+  const cache=new QueryClient({defaultOptions:{queries:{retry:false}}});
+  render(<QueryClientProvider client={cache}><SignupBankSetup embedded required instantAvailable instant={<BulkpeWorkerVerification accountId="synthetic-applicant" api={api} registration={{applicant,onCompleted:vi.fn()}}/>} scan={null} fields={null}/></QueryClientProvider>);
+  fireEvent.click(screen.getByTestId('bank-option-bulkpe'));
+  fireEvent.click(await screen.findByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Verify with ₹1'}));
+  await screen.findByText('Checking your verification. Do not pay again.');
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByTestId('bank-option-bulkpe'));
+  await screen.findByRole('dialog');expect(screen.queryByRole('button',{name:'Verify with ₹1'})).toBeNull();
+  expect(api.mock.calls.filter(([body])=>body.action==='create')).toHaveLength(1);
+ });
+
 });

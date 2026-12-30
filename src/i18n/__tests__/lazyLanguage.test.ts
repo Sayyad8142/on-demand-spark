@@ -3,9 +3,17 @@ import { act, render, screen } from "@testing-library/react";
 import { useTranslation } from "react-i18next";
 import { createElement } from "react";
 
+function resetLanguageModules() {
+  vi.resetModules();
+  vi.doMock("i18next", async original => {
+    const actual = await original<typeof import("i18next")>();
+    return { ...actual, default: actual.createInstance() };
+  });
+}
+
 describe("languages load on demand", () => {
   it("English is ready at once; Hindi and Telugu texts arrive when selected and stay loaded", async () => {
-    vi.resetModules();
+    resetLanguageModules();
     localStorage.setItem("language", "en");
     const { default: i18n, ensureWorkerLanguage } = await import("@/i18n/config");
     expect(i18n.t("nav.home")).toBe("Home");
@@ -27,7 +35,7 @@ describe("languages load on demand", () => {
   });
 
   it("a saved Hindi choice is restored with its texts before the first screen", async () => {
-    vi.resetModules();
+    resetLanguageModules();
     localStorage.setItem("language", "hi");
     const { default: i18n, restoreWorkerLanguage } = await import("@/i18n/config");
     expect(i18n.language).toBe("hi");
@@ -37,7 +45,7 @@ describe("languages load on demand", () => {
   });
 
   it("rerenders subscribed screens after restoring a saved lazy language", async () => {
-    vi.resetModules();
+    resetLanguageModules();
     localStorage.setItem("language", "hi");
     const { default: i18n, restoreWorkerLanguage } = await import("@/i18n/config");
     function Probe() {
@@ -52,7 +60,7 @@ describe("languages load on demand", () => {
   });
 
   it("texts registered by other modules for a language survive its later loading", async () => {
-    vi.resetModules();
+    resetLanguageModules();
     localStorage.setItem("language", "en");
     const { default: i18n } = await import("@/i18n/config");
     i18n.addResourceBundle("hi", "translation", { worker: { Late_Test_Key: "पहले से" } }, true, true);
@@ -60,4 +68,16 @@ describe("languages load on demand", () => {
     expect(i18n.t("worker.Late_Test_Key")).toBe("पहले से");
     expect(i18n.t("nav.home")).toBe("होम");
   });
+  it("restores selected bank-screen language when startup left only partial resources", async () => {
+    resetLanguageModules(); localStorage.setItem("language", "hi");
+    const { default: i18n, restoreWorkerLanguage } = await import("@/i18n/config");
+    await restoreWorkerLanguage();
+    i18n.removeResourceBundle("hi", "translation");
+    i18n.addResourceBundle("hi", "translation", { worker: { Startup_Only: "पहले से" } }, true, true);
+    await restoreWorkerLanguage();
+    expect(i18n.language).toBe("hi");
+    expect(i18n.t("worker.Instant_Verification")).toBe("तुरंत जाँच");
+    expect(i18n.t("worker.Startup_Only")).toBe("पहले से");
+  });
+
 });

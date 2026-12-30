@@ -8,10 +8,10 @@ import type { BankFormValues } from "@/lib/bankFormScan";
 
 import { PASSBOOK_KEYS } from "@/lib/passbookConfidence";
 
-export function PassbookScanCard({ onDetected, onScanningChange, disabled = false, scanner = scanPassbook }: {
+export function PassbookScanCard({ onDetected, onScanningChange, disabled = false, scanner = scanPassbook, compact = false, autoStart = false }: {
   onDetected: (fields: PassbookFields) => BankFormValues | void;
   onScanningChange: (scanning: boolean) => void;
-  disabled?: boolean; scanner?: typeof scanPassbook;
+  disabled?: boolean; scanner?: typeof scanPassbook; compact?: boolean; autoStart?: boolean;
 }) {
   useWorkerLanguage();
   const camera = useRef<HTMLInputElement>(null);
@@ -82,9 +82,12 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
     if (file) void scan(source, file);
   };
 
+  const started = useRef(false);
+  useEffect(() => { if (!autoStart) started.current = false; if (autoStart && !started.current && !disabled) { started.current = true; choose("gallery"); } }, [autoStart, disabled]);
+
   return (
-    <section className="min-w-0 space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3" aria-busy={scanning} aria-labelledby="passbook-scan-heading">
-      <div className="flex items-center gap-2">
+    <section className={compact ? "min-w-0 space-y-2" : "min-w-0 space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3"} aria-busy={scanning} aria-labelledby="passbook-scan-heading">
+      {!compact && <><div className="flex items-center gap-2">
         <ScanLine className="h-4 w-4 shrink-0 text-muted-foreground" />
         <h2 id="passbook-scan-heading" className="text-sm font-semibold">{displayText("Scan passbook or cheque")}</h2>
       </div>
@@ -96,7 +99,8 @@ export function PassbookScanCard({ onDetected, onScanningChange, disabled = fals
         <Button type="button" variant="outline" className="h-12 min-w-0 gap-2 rounded-lg border-border/70 bg-background px-2 text-sm" disabled={scanning || disabled} onClick={() => choose("gallery")} aria-label={displayText("Upload from Gallery")}>
           <ImagePlus className="h-4 w-4 shrink-0" />{displayText("Gallery")}
         </Button>
-      </div>
+      </div></>}
+      {compact && <Button type="button" variant="ghost" className="min-h-12 gap-2 rounded-[14px] px-0 text-primary" disabled={scanning || disabled} onClick={() => choose("gallery")}><ScanLine className="h-5 w-5" aria-hidden/>{displayText("Scan Passbook")}</Button>}
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label={displayText("Take Photo")} onChange={(e) => picked(e.currentTarget, "camera")} />
       <input ref={gallery} type="file" accept="image/*" className="hidden" aria-label={displayText("Upload from Gallery")} onChange={(e) => picked(e.currentTarget, "gallery")} />
       {scanning && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{displayText("Scanning your passbook. Please wait…")}</p>}

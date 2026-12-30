@@ -63,14 +63,14 @@ export function BankDetailsForm({ onSubmitted, onBankChanged, initialBank, onCan
     } catch { setError(SUBMIT_BANK_ERRORS.unavailable); }
     finally { setSaving(false); submitLock.current = false; }
   };
-  return <form className={`min-w-0 space-y-3 ${setupMode ? "pb-24" : ""}`} onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
-    <div className="space-y-1"><h2 className="text-xl font-semibold tracking-tight">{displayText(setupMode ? "Add Bank Account" : "Receive your earnings")}</h2><p className="text-xs leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p></div>
-    {<PassbookScanCard onDetected={applyScan} scanner={scanDocument} onScanningChange={setScanning} disabled={saving} />}
-    <BankFields values={values} onChange={change} review={review} error={error} onDirectory={directory} disabled={saving} />
-    <BankSecurityNote />
+  return <form className="min-w-0 space-y-3" onSubmit={e => { e.preventDefault(); void submit(); }} data-testid="bank-form" autoComplete="off" noValidate>
+    <div className="space-y-1"><h2 className="text-xl font-semibold tracking-tight">{displayText(setupMode ? "Add Bank Account" : "Receive your earnings")}</h2>{!setupMode && <p className="text-xs leading-relaxed text-muted-foreground">{displayText("Add your bank account to receive payments directly.")}</p>}</div>
+    {<PassbookScanCard compact={!!setupMode} autoStart={setupMode === "scan"} onDetected={applyScan} scanner={scanDocument} onScanningChange={setScanning} disabled={saving} />}
+    <BankFields minimal={!!setupMode} showBankName={!values.bankName || !!edited.current.bankName || review.includes("bankName")} values={values} onChange={change} review={review} error={error} onDirectory={directory} disabled={saving} />
+    {!setupMode && <BankSecurityNote />}
     {error && !bankErrorField(error) && <p ref={errorNotice} role="alert" className="text-sm text-destructive">{displayText(error)}</p>}
-    <div className={setupMode ? "fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" : ""}><Button type="submit" className="mx-auto flex h-12 w-full max-w-md rounded-xl text-base font-semibold" disabled={saving || scanning || (setupMode ? !!validateBankInput(values) : false)} data-testid="bank-submit">
-      {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(setupMode ? "Save & Continue" : "Save Bank Details")}
+    <div className="pt-1"><Button type="submit" className="mx-auto flex h-12 w-full max-w-md rounded-[14px] text-base font-semibold" disabled={saving || scanning || (setupMode ? !!validateBankInput(values) : false)} data-testid="bank-submit">
+      {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{displayText("Saving...")}</> : displayText(setupMode ? "Continue" : "Save Bank Details")}
     </Button></div>
     {onCancel && <Button type="button" variant="ghost" className="h-12 w-full rounded-xl" disabled={saving || scanning} onClick={onCancel}>{displayText("Cancel")}</Button>}
   </form>;

@@ -62,7 +62,9 @@ const loading = new Map<string, Promise<boolean>>();
  * Returns false when the file could not be read; the app then keeps showing English and retries later.
  */
 export function ensureWorkerLanguage(code: string | undefined | null): Promise<boolean> {
-  if (!code || ready.has(code) || !(code in files)) return Promise.resolve(true);
+  // Startup modules may replace a partially initialized resource store. A loaded-file
+  // hint is not enough unless the base language texts still exist.
+  if (!code || !(code in files) || ready.has(code) && i18n.getResource(code, 'translation', 'nav.home')) return Promise.resolve(true);
   const running = loading.get(code);
   if (running) return running;
   const lang = code as Lazy;

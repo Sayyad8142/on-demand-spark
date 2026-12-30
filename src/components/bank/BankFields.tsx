@@ -20,9 +20,9 @@ export function focusBankError(error: string, signup = false) {
   if (element) { element.focus({ preventScroll: true }); element.scrollIntoView?.({ block: "center", behavior: "auto" }); }
 }
 
-export function BankFields({ values, onChange, review, error, signup = false, onDirectory, disabled = false }: {
+export function BankFields({ values, onChange, review, error, signup = false, onDirectory, disabled = false, minimal = false, showBankName = false }: {
   values: BankFormValues; onChange: (key: BankFormKey, value: string) => void;
-  review: readonly PassbookKey[]; error: string | null; signup?: boolean; onDirectory: (entry: IfscEntry) => void; disabled?: boolean;
+  review: readonly PassbookKey[]; error: string | null; signup?: boolean; onDirectory: (entry: IfscEntry) => void; disabled?: boolean; minimal?: boolean; showBankName?: boolean;
 }) {
   const [visible, setVisible] = useState({ account: true, confirmation: true });
   const [touched, setTouched] = useState<Partial<Record<BankFormKey, boolean>>>({});
@@ -39,7 +39,7 @@ export function BankFields({ values, onChange, review, error, signup = false, on
   const mismatch = !!values.confirmation && values.confirmation !== values.account;
   const invalidIfsc = (!!values.ifsc || touched.ifsc) && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(values.ifsc);
   return <div className="min-w-0 space-y-3">
-    {(Object.keys(labels) as BankFormKey[]).map(key => {
+    {(Object.keys(labels) as BankFormKey[]).filter(key => !minimal || !["bankName", "branch"].includes(key) || (key === "bankName" && (bankErrorField(error) === "bankName" || showBankName && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(values.ifsc)))).map(key => {
       const id = ids[key];
       const fieldError = key === "confirmation" && mismatch ? "Account numbers do not match." :
         key === "ifsc" && invalidIfsc ? "Please enter a valid IFSC code." :
@@ -51,13 +51,13 @@ export function BankFields({ values, onChange, review, error, signup = false, on
       const invalid = !!fieldError || (key === "account" && mismatch);
       return <div key={key} className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <Label htmlFor={id} className="text-xs font-medium text-foreground">{displayText((signup ? signupLabels : labels)[key])}</Label>
-          {key === "confirmation" && <Button type="button" variant="ghost" disabled={!validAccount || disabled} className="h-7 gap-1 px-1 text-[11px] text-primary" onClick={() => onChange("confirmation", values.account)}><Copy className="h-3 w-3" aria-hidden />{displayText("Copy from above")}</Button>}
+          <Label htmlFor={id} className="text-sm font-medium text-foreground">{displayText((signup ? signupLabels : labels)[key])}</Label>
+          {key === "confirmation" && <Button type="button" variant="ghost" disabled={!validAccount || disabled} className="min-h-12 gap-1 px-1 text-xs text-primary" onClick={() => onChange("confirmation", values.account)}><Copy className="h-3 w-3" aria-hidden />{displayText("Copy from above")}</Button>}
           {uncertain && <span id={`${id}-review`} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><AlertCircle aria-hidden className="h-3 w-3 text-warning" />{displayText(values[key] ? "Please verify" : "Not detected. Please enter manually.")}</span>}
         </div>
         <div className="relative">
           <Input id={id} disabled={disabled} data-scan-review={uncertain || undefined} type={numeric && !visible[key] ? "password" : "text"}
-            className={`h-11 min-w-0 rounded-xl bg-muted/25 px-3 text-base shadow-none scroll-mt-24 ${numeric ? "pr-12" : ""} ${key === "ifsc" ? "uppercase" : ""} ${invalid ? "border-destructive focus-visible:ring-destructive" : "border-border/70"}`}
+            className={`h-12 min-w-0 rounded-[14px] bg-background px-3 text-base shadow-none scroll-mt-24 ${numeric ? "pr-12" : ""} ${key === "ifsc" ? "uppercase" : ""} ${invalid ? "border-destructive focus-visible:ring-destructive" : "border-border/70"}`}
             value={values[key]} inputMode={numeric ? "numeric" : "text"} pattern={numeric ? "[0-9]*" : undefined}
             maxLength={numeric ? 36 : key === "ifsc" ? 11 : key === "bankName" ? 60 : 100} autoComplete="off" spellCheck={false}
             aria-invalid={invalid} aria-describedby={[fieldError ? `${id}-error` : "", uncertain ? `${id}-review` : "", key === "confirmation" && matched ? `${id}-match` : ""].filter(Boolean).join(" ") || undefined}

@@ -55,10 +55,10 @@ export function SignupBankOnboarding({accountId,applicant,onboardingApi,verifica
  if (query.isPending) return <p role="status">{displayText('Checking...')}</p>;
  if (query.data?.error || !query.data) return <section className="space-y-3"><p role="status">{displayText(onboardingErrorText(query.data?.error))}</p><Button type="button" onClick={()=>void query.refetch()}>{displayText('Check status')}</Button></section>;
  return <div className="space-y-3" data-testid="signup-bank-onboarding">
-  {step===2 ? <><p className="text-right text-xs text-muted-foreground">{displayText('Step 2 of 3')}</p>
-   <SignupBankSetup required disabled={finish.isPending || bankBusy} onMode={setMode} scan={null} fields={mode==='scan'||mode==='manual'?form(mode):null}/>
+  {step===2 ? <>
+   <SignupBankSetup embedded required disabled={finish.isPending || bankBusy} onMode={setMode} scan={null} fields={mode==='scan'||mode==='manual'?form(mode):null}/>
 
-  </> : step===3 ? <section className="space-y-3 rounded-3xl border bg-card p-4 shadow-sm"><h2 className="text-xl font-bold">{displayText('Registration')}</h2><p>{applicant.fullName}</p>{manual && <p>{manual.holder} · {manual.masked}</p>}
+  </> : step===3 ? <section className="space-y-3 rounded-[14px] border bg-card p-4"><h2 className="text-xl font-bold">{displayText('Registration')}</h2>{manual && <p>{manual.holder} · {manual.masked}</p>}
    <div className="grid grid-cols-2 gap-3"><Button type="button" variant="outline" disabled={finish.isPending} onClick={()=>setStep(2)}>{displayText('Back')}</Button><Button type="button" className="h-auto min-h-11 whitespace-normal px-2 py-2 text-xs" disabled={finish.isPending || !manual} onClick={()=>finish.mutate()}>{displayText(finish.isPending?'Checking...':'Complete registration')}</Button></div>
   </section> : <p role="status">{displayText(simulated?'Simulated registration complete':'Registration completed')}</p>}
   {(message || finish.isError) && <p role="status" className="text-sm">{displayText(message??ONBOARDING_UNAVAILABLE)}</p>}
