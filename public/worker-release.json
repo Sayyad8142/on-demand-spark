@@ -1,12 +1,15 @@
 {
-  "source_revision": "b348d85c40d734105b89171269b45a3b2df7a72a",
+  "source_revision": "d2187a0a99423e0569860b38eed799f4906b9cd2",
   "operational_state_contract": 1,
-  "release_scope": "minimal_worker_bank_onboarding_shared_form_and_secure_instant_verification_sheet",
+  "release_scope": "genuine_bank_ownership_status_and_minimal_account_details",
   "operational_reset_activation": false,
   "observed_archived_workers": 52,
   "reused_number_registration_released": true,
   "reused_number_authority": "server_verified_fresh_otp",
   "bulkpe_registration_enabled": true,
   "bulkpe_availability_authority": "worker_bank_verification_current",
-  "bank_onboarding_design": "minimal-v1"
+  "bank_onboarding_design": "minimal-v1",
+  "bank_account_design": "minimal-single-card-v1",
+  "bank_verification_authority": "own_bank_status_and_worker_rpd_payment_evidence",
+  "bank_verification_regression_tests": 182
 }
