@@ -61,6 +61,8 @@ object BankRegisteredNotifier {
                 .build()
             nm.notify("bank_registered", key.hashCode(), notification)
             WorkerLog.add(ctx, "PAYOUT", "bank registration shown")
+        } catch (e: SecurityException) {
+            WorkerLog.add(ctx, "PAYOUT", "bank registration permission denied")
         } catch (e: Exception) {
             WorkerLog.add(ctx, "PAYOUT", "bank registration show failed: ${e.javaClass.simpleName}")
         }

@@ -92,6 +92,7 @@ object PayoutSuccessNotifier {
             nm.notify("payout", payoutId.hashCode(), n)
             WorkerLog.add(ctx, "PAYOUT", "shown")
             return true
+        } catch (e: SecurityException) { WorkerLog.add(ctx, "PAYOUT", "notification permission denied"); return false
         } catch (e: Exception) { WorkerLog.add(ctx, "PAYOUT", "show failed: ${e.javaClass.simpleName}"); return false }
     }
 

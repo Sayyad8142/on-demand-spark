@@ -21,6 +21,7 @@ import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 /** Reuses production layout/media only. All actions are local to PracticeSession. */
 class PracticeAlertView(private val ctx: Context, private val id: String, private val close: () -> Unit) {
@@ -100,7 +101,7 @@ class PracticeAlertActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val filter = android.content.IntentFilter(ACTION_CLOSE)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(closer, filter, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(closer, filter)
+        ContextCompat.registerReceiver(this, closer, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         stopService(Intent(this, PracticeAlertService::class.java))
         val id = intent.getStringExtra("practice_id") ?: ""
         if (!PracticeSession.matches(this, id)) { finish(); return }

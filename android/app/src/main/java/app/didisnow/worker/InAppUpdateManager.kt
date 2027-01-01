@@ -3,6 +3,7 @@ package app.didisnow.worker
 import android.app.Activity
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.pm.PackageInfoCompat
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -24,6 +25,10 @@ class InAppUpdateManager(private val activity: Activity) {
     companion object {
         private const val TAG = "InAppUpdate"
         const val REQUEST_CODE = 17341
+        @JvmStatic
+        fun installedVersionCode(activity: Activity): Long = try {
+            PackageInfoCompat.getLongVersionCode(activity.packageManager.getPackageInfo(activity.packageName, 0))
+        } catch (_: Throwable) { -1L }
     }
 
     private val appUpdateManager: AppUpdateManager by lazy {
@@ -72,9 +77,7 @@ class InAppUpdateManager(private val activity: Activity) {
     }
 
     private fun handleUpdateInfo(info: AppUpdateInfo, firstCheck: Boolean) {
-        val versionCode = try {
-            activity.packageManager.getPackageInfo(activity.packageName, 0).longVersionCode
-        } catch (_: Throwable) { -1L }
+        val versionCode = installedVersionCode(activity)
 
         val available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
         val immediateAllowed = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)

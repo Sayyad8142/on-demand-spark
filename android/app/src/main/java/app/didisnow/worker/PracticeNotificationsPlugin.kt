@@ -109,7 +109,7 @@ object PracticeSession {
         }
         return JSObject().put("enabled", reason.isEmpty()).put("reason", reason)
             .put("postNotificationsGranted", post).put("appEnabled", app).put("channelExists", exists)
-            .put("channelEnabled", enabled).put("channelImportance", channel?.importance ?: -1)
+            .put("channelEnabled", enabled).put("channelImportance", if (Build.VERSION.SDK_INT >= 26) channel?.importance ?: -1 else -1)
     }
     fun notificationSettingsIntent(ctx: Context): Intent =
         if (notificationState(ctx).optString("reason") == "channel_blocked")

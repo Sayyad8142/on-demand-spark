@@ -173,13 +173,13 @@ object StartOtpAlarmEngine {
         if (phase < 3) arm(c, StartOtpAlarmRules.nextAt(b.optLong("acceptedMs"), now)-now) else cancelTimer(c)
         if (StartOtpAlarmRules.shouldPlay(b.optLong("acceptedMs"), now, prefs(c).getString("played", "") == marker)) {
             if (StartOtpAlarmService.active?.isPlaying(b.optString("id"), phase == 3) == true) return
-                try {
-                    if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) { playbackFailed(c); return }
-                    // A watchdog retries a refused/killed start; only real playback marks a clip played.
-                    arm(c, 30000)
-                    val intent = Intent(c, StartOtpAlarmService::class.java).putExtra("booking", b.optString("id")).putExtra("loop", phase == 3).putExtra("marker", marker)
-                    if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(intent) else c.startService(intent)
-                } catch (_: Exception) { playbackFailed(c) }
+            try {
+                if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) { playbackFailed(c); return }
+                // A watchdog retries a refused/killed start; only real playback marks a clip played.
+                arm(c, 30000)
+                val intent = Intent(c, StartOtpAlarmService::class.java).putExtra("booking", b.optString("id")).putExtra("loop", phase == 3).putExtra("marker", marker)
+                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(intent) else c.startService(intent)
+            } catch (_: Exception) { playbackFailed(c) }
         }
     }
     @Synchronized fun playbackAllowed(c: Context, id: String, marker: String): Boolean {
@@ -227,7 +227,7 @@ object StartOtpAlarmEngine {
             .setContentTitle("Start OTP Pending").setContentText("Enter OTP to stop reminder.")
             .setContentIntent(open).setOngoing(true).addAction(0, "Silence 5 minutes", pause).build()
     }
-    fun fallback(c: Context) { try { NotificationManagerCompat.from(c).notify(NOTIFICATION, notification(c)) } catch (_: Exception) {} }
+    fun fallback(c: Context) { try { NotificationManagerCompat.from(c).notify(NOTIFICATION, notification(c)) } catch (_: SecurityException) {} catch (_: Exception) {} }
     fun boot(c: Context) {
         // elapsedRealtime is from another boot; never use it to restore stale eligibility.
         prefs(c).edit().remove("server").remove("elapsed").apply()

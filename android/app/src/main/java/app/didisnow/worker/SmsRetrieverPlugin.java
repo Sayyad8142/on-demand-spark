@@ -8,6 +8,7 @@ import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -107,11 +108,7 @@ public class SmsRetrieverPlugin extends Plugin {
             };
 
             IntentFilter filter = new IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                activity.registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                activity.registerReceiver(smsReceiver, filter);
-            }
+            registerSmsReceiver(activity, smsReceiver, filter);
 
             JSObject ret = new JSObject();
             ret.put("status", "started");
@@ -122,6 +119,12 @@ public class SmsRetrieverPlugin extends Plugin {
         });
     }
     
+    static void registerSmsReceiver(Context context, BroadcastReceiver receiver, IntentFilter filter) {
+        // Play services must reach this receiver; its signature permission excludes other apps.
+        ContextCompat.registerReceiver(context, receiver, filter, SmsRetriever.SEND_PERMISSION,
+            null, ContextCompat.RECEIVER_EXPORTED);
+    }
+
     static String extractOtp(String message) {
         // Try to find 6-digit OTP in the message
         Pattern pattern = Pattern.compile("\\b(\\d{6})\\b");
