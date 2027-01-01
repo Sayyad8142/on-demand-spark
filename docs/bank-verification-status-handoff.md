@@ -11,3 +11,7 @@ Retry: the deployed contract still permits creation only in not_started with can
 Availability: production fresh-worker trigger rejects ON with BANK_VERIFICATION_REQUIRED if bank_details_verified / bank_verified_at are missing; Worker handles that refusal. Admin approval is separately re-read at tap time. Older general bank gates remain OFF by historical policy and were not enabled globally.
 
 Android: capacitor.config.ts bundles local dist and has no remote server URL. OTA_DELIVERY_ENABLED is false. Publishing web changes does not update installed APK assets. A signed Android release containing these changes is required; none was built in this task.
+
+## Release verification
+
+Published Worker source d2187a0a; uncached custom-domain marker matches. 182 affected tests in 16 files passed. Browser checks exercised the actual published app on 390×844 and 1280×1800 in en/hi/te with isolated responses: one bank card, failed payment, masked suffix, full IFSC and no payment writes. Local browser additionally exercised green ownership confirmation, pending state, secure editing and unticked consent with accessible full disclosures. Independent review found lost signup Continue navigation; it was restored and the regression passed. No production mutation, payment, provider change, worker reset or Android rebuild. Two pre-existing critical shared-data findings remain unresolved (flats and app_config); no security findings were ignored.
