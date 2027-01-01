@@ -32,6 +32,8 @@ export interface BankDetails {
   bankName: string | null;
   /** Added only from the authenticated V2 status reader, never legacy verification. */
   payoutEligible?: boolean;
+  /** Explicit own-bank ownership result; never Cashfree readiness or account retrieval. */
+  ownershipVerified?: boolean;
   registrationError?: string | null;
   manualApprovalRequired?: boolean;
   /** Server says the worker may ask Admin to verify a shared family account. Missing = not offered. */
@@ -66,6 +68,7 @@ export function parseBankDetails(raw: unknown): BankDetails | null {
     status,
     setup,
     canEdit: o.can_edit,
+    ownershipVerified: o.bank_verified === true && status === 'verified' && !!text(o.verified_at),
     submissionSafe:o.bank_submission_contract==='worker-bank-submission-v1' && o.beneficiary_creation_on_save===false && o.ownership_verification_on_save===false,
     failureReason: text(o.failure_reason, 300),
     accountHolderName: text(o.account_holder_name),

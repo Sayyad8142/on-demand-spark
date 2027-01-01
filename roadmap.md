@@ -1,6 +1,7 @@
-# Minimal bank onboarding
+# Bank verification and account screen
 
-- [x] Simplify bank choices, shared form, instant sheet and bottom manager call; preserve all existing security and registration behavior.
-- [x] Verify mobile/desktop, three languages, recovery and 362 affected and safety regressions without payments. Full optional suite stopped; only affected-suite success claimed.
-- [x] Published and verified partner.didisnow.com revision b348d85c: mobile/desktop, en/hi/te, all choices, no extra request after reload/sheet dismissal, masked confirmation; isolated server responses only.
-- [ ] First genuine ₹1 verification remains pending separate owner authorization; do not initiate it.
+- [x] Align Worker status with authenticated bank/payment evidence; retain secure confirmation and duplicate protection.
+- [x] Simplify one bank card, secure edit, accessible payment consent and bottom Call Manager in en/hi/te.
+- [x] Check mandatory bank/Admin ON guards and Android update delivery.
+- [ ] Publish and verify actual release without payments. Regression: 182 tests / 16 files pass; browser mobile/desktop en/hi/te pass.
+- [ ] Admin-owned display correction: remove verified/Ready Now for the recorded ₹0 request; waits on Admin project correction.

@@ -19,6 +19,8 @@ const schema=z.object({
  masked_account:z.string().regex(/^\*{8}\d{4}$/).nullable().optional(),masked_name:z.string().regex(/^.\*{3}$/u).nullable().optional(),masked_ifsc:z.string().regex(/^[A-Z]{4}\*{7}$/).nullable().optional(),
  confirmation_required:z.boolean().optional(),confirmed_at:z.string().datetime({offset:true}).nullable().optional(),
  charge:money,gst:money,credit_amount:money,
+ payment_status:z.enum(['success','not_confirmed','unknown']).optional(),
+ verified_at:z.string().datetime({offset:true}).nullable().optional(),
  registered_worker_id:z.string().uuid().nullable().optional(),
 });
 export type BulkpeView=z.infer<typeof schema>;
@@ -36,6 +38,8 @@ export function parseBulkpeView(raw:unknown):BulkpeView|null{
  if(['verified_candidate','confirmed'].includes(v.state)&&(!v.masked_account||!v.masked_name||!v.masked_ifsc))return null;
  if(v.state==='verified_candidate'&&v.confirmation_required!==true)return null;
  if(v.state==='confirmed'&&(!v.confirmed_at||v.confirmation_required!==false))return null;
+ // Account retrieval (including provider SUCCESS with zero credit) is not ownership proof.
+ if(['verified_candidate','confirmed'].includes(v.state)&&(v.credit_amount!==1||v.payment_status!=='success'||!v.verified_at))return {...v,state:'verification_failed',confirmation_required:false,payment_link:null};
  return v;
 }
 export function bulkpePaymentLink(v:BulkpeView|null,now=Date.now()):string|null{

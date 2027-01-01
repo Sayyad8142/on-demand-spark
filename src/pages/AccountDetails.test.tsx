@@ -1,0 +1,20 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import i18n from '@/i18n/config';
+import AccountDetails from './AccountDetails';
+const mocks=vi.hoisted(()=>({bank:{status:'pending',setup:'saved',ownershipVerified:false,canEdit:true,submissionSafe:true,accountHolderName:'Asha Rao',accountNumberMasked:'XXXX1234',ifsc:'HDFC0001234',bankName:'HDFC Bank'},view:null as unknown}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'synthetic-worker'}})}));
+vi.mock('@/hooks/useBankDetails',()=>({useBankDetails:()=>({bank:mocks.bank,loading:false,unavailable:false,refetch:vi.fn()})}));
+vi.mock('@/components/bank/BankDetailsForm',()=>({BankDetailsForm:()=> <p>Secure shared edit form</p>}));
+vi.mock('@/components/bank/BulkpeWorkerVerification',async()=>{const {useEffect}=await import('react');return {BulkpeWorkerVerification:({onView}:{onView:(v:unknown)=>void})=>{useEffect(()=>onView(mocks.view),[onView]);return <p>Secure verification consent</p>;}};});
+vi.mock('@/lib/payoutRefresh',()=>({refreshPayoutReads:async()=>{}}));
+const open=()=>render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AccountDetails/></MemoryRouter></QueryClientProvider>);
+afterEach(async()=>{cleanup();mocks.bank.ownershipVerified=false;mocks.bank.status='pending';mocks.view=null;await i18n.changeLanguage('en');});
+describe('minimal bank account screen',()=>{
+ it('one bank card preserves complete IFSC, masks account and opens the existing edit process',async()=>{open();expect(screen.getAllByTestId('bank-status')).toHaveLength(1);expect(screen.getByText('HDFC Bank')).toBeVisible();expect(screen.getByText('HDFC0001234')).toBeVisible();expect(screen.getByTestId('bank-masked')).toHaveTextContent('•••• 1234');expect(screen.getByText('Verification Pending')).toBeVisible();expect(screen.getByRole('link',{name:'Call Manager'})).toHaveAttribute('href','tel:8008180018');expect(screen.queryByText('Provider charges')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Edit Bank Details'}));expect(screen.getByText('Secure shared edit form')).toBeVisible();});
+ it('failed payment overrides retrieved details and exposes no retry payment control',async()=>{mocks.view={state:'verification_failed',enabled:true,can_create:false,credit_amount:0,payment_status:'not_confirmed'};open();expect(await screen.findByText('Verification Failed')).toBeVisible();expect(screen.getByText('Payment not confirmed.')).toBeVisible();expect(screen.queryByRole('button',{name:'Retry Verification'})).toBeNull();expect(screen.queryByRole('button',{name:'Verify Bank Account'})).toBeNull();});
+ it('explicit authenticated ownership confirmation shows green verified state',()=>{mocks.bank.status='verified';mocks.bank.ownershipVerified=true;open();expect(screen.getByText('Bank Verified')).toBeVisible();});
+ it.each([['hi','जाँच बाकी है'],['te','ధృవీకరణ పెండింగ్‌లో ఉంది']])('short status is translated in %s',async(lang,label)=>{await i18n.changeLanguage(lang);open();expect(screen.getByText(label)).toBeVisible();});
+});

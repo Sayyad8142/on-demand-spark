@@ -1,5 +1,18 @@
 export const bulkpeWorkerMessages = {
   "en": {
+    "Bank_Verified": "Bank Verified",
+    "Verification_Pending": "Verification Pending",
+    "Verification_Failed": "Verification Failed",
+    "Payment_or_verification_was_not_confirmed_Do_not_pay_again": "Payment or verification was not confirmed. Do not pay again.",
+    "Your_bank_account_ownership_is_confirmed": "Your bank account ownership is confirmed.",
+    "Your_bank_account_is_not_verified_yet": "Your bank account is not verified yet.",
+    "Payment_confirmed": "Payment confirmed.",
+    "Payment_not_confirmed": "Payment not confirmed.",
+    "Your_bank_details_have_been_saved": "Your bank details have been saved.",
+    "Edit_Bank_Details": "Edit Bank Details",
+    "Check_Verification": "Check Verification",
+    "Bank_changes_are_not_available_Please_call_manager": "Bank changes are not available. Please call manager.",
+
     "Checking_your_verification_Do_not_pay_again": "Checking your verification. Do not pay again.",
     "Choose_any_one_option": "Choose any one option.",
     "Instant_Verification": "Instant Verification",
@@ -63,6 +76,19 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "Refresh verification status"
   },
   "hi": {
+    "Bank_Verified": "बैंक खाता सत्यापित",
+    "Verification_Pending": "जाँच बाकी है",
+    "Verification_Failed": "जाँच सफल नहीं हुई",
+    "Payment_or_verification_was_not_confirmed_Do_not_pay_again": "भुगतान या खाते की जाँच की पुष्टि नहीं हुई। दोबारा भुगतान न करें।",
+    "Your_bank_account_ownership_is_confirmed": "आपके बैंक खाते के मालिक होने की पुष्टि हो गई है।",
+    "Your_bank_account_is_not_verified_yet": "आपके बैंक खाते की जाँच अभी बाकी है।",
+    "Payment_confirmed": "भुगतान की पुष्टि हो गई।",
+    "Payment_not_confirmed": "भुगतान की पुष्टि नहीं हुई।",
+    "Your_bank_details_have_been_saved": "आपके बैंक विवरण सहेज दिए गए हैं।",
+    "Edit_Bank_Details": "बैंक विवरण बदलें",
+    "Check_Verification": "जाँच की स्थिति देखें",
+    "Bank_changes_are_not_available_Please_call_manager": "अभी बैंक विवरण नहीं बदल सकते। मैनेजर को कॉल करें।",
+
     "Checking_your_verification_Do_not_pay_again": "जाँच की स्थिति देख रहे हैं। दोबारा भुगतान न करें।",
     "Choose_any_one_option": "कोई एक तरीका चुनें।",
     "Instant_Verification": "तुरंत जाँच",
@@ -126,6 +152,19 @@ export const bulkpeWorkerMessages = {
     "Refresh_verification_status": "जाँच की स्थिति दोबारा देखें"
   },
   "te": {
+    "Bank_Verified": "బ్యాంక్ ఖాతా ధృవీకరించబడింది",
+    "Verification_Pending": "ధృవీకరణ పెండింగ్‌లో ఉంది",
+    "Verification_Failed": "ధృవీకరణ విఫలమైంది",
+    "Payment_or_verification_was_not_confirmed_Do_not_pay_again": "చెల్లింపు లేదా ధృవీకరణ నిర్ధారణ కాలేదు. మళ్లీ చెల్లించవద్దు.",
+    "Your_bank_account_ownership_is_confirmed": "మీ బ్యాంక్ ఖాతా యాజమాన్యం నిర్ధారించబడింది.",
+    "Your_bank_account_is_not_verified_yet": "మీ బ్యాంక్ ఖాతా ఇంకా ధృవీకరించబడలేదు.",
+    "Payment_confirmed": "చెల్లింపు నిర్ధారించబడింది.",
+    "Payment_not_confirmed": "చెల్లింపు నిర్ధారణ కాలేదు.",
+    "Your_bank_details_have_been_saved": "మీ బ్యాంక్ వివరాలు సేవ్ చేయబడ్డాయి.",
+    "Edit_Bank_Details": "బ్యాంక్ వివరాలు మార్చండి",
+    "Check_Verification": "ధృవీకరణ స్థితి చూడండి",
+    "Bank_changes_are_not_available_Please_call_manager": "ప్రస్తుతం బ్యాంక్ వివరాలు మార్చలేరు. మేనేజర్‌కు కాల్ చేయండి.",
+
     "Checking_your_verification_Do_not_pay_again": "మీ ధృవీకరణ స్థితిని తనిఖీ చేస్తున్నాము. మళ్లీ చెల్లించవద్దు.",
     "Choose_any_one_option": "ఏదైనా ఒకటి ఎంచుకోండి.",
     "Instant_Verification": "తక్షణ ధృవీకరణ",

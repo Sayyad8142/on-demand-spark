@@ -216,9 +216,9 @@ export function AvailabilityToggle({
     setTimeout(() => setPressed(false), 200);
     setLoading(true);
 
-    // Optimistic UI — flip instantly so the worker sees OFF/ON immediately.
+    // OFF may display immediately; ON is shown only after the server accepts all mandatory gates.
     const prevValue = isAvailable;
-    setIsAvailable(newValue);
+    if (!newValue) setIsAvailable(false);
 
     try {
       // Secure path: call the authenticated Edge Function
@@ -233,6 +233,7 @@ export function AvailabilityToggle({
       }
       if (error) throw error;
       if (!data.ok) throw new Error(data.error || "Failed to update availability");
+      setIsAvailable(newValue);
       
       toast({
         title: newValue ? t("home.nowAvailable") : t("home.nowUnavailable"),

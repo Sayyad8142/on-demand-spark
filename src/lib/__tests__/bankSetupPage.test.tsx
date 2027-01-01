@@ -31,7 +31,7 @@ describe("existing-worker minimal bank setup", () => {
   it("editing leaves masked saved digits blank and Cancel restores the bank summary", () => {
     h.bank = bank; open();
     expect(screen.getByTestId("bank-status")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Edit Bank Account Details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Bank Details" }));
     expect(screen.getByLabelText("Bank account number")).toHaveValue("");
     expect(screen.getByLabelText("Confirm account number")).toHaveValue("");
     expect(screen.queryByTestId("bank-status")).not.toBeInTheDocument();
@@ -40,20 +40,19 @@ describe("existing-worker minimal bank setup", () => {
   });
   it("never opens editing when the server disallows it", () => {
     h.bank = { ...bank, canEdit: false }; open();
-    expect(screen.getByRole("button", { name: "Edit Bank Account Details" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit Bank Details" })).toBeDisabled();
     expect(screen.queryByTestId("bank-form")).not.toBeInTheDocument();
   });
-  it('keeps manual and passbook alternatives alongside the inactive verification option',()=>{
+  it('keeps passbook scanning inside the same secure edit form',()=>{
     h.bank=bank;open();
-    expect(screen.getByTestId('bulkpe-worker-verification')).toBeInTheDocument();
-    expect(screen.getByRole('button',{name:'Scan Bank Passbook'})).toBeEnabled();
-    expect(screen.getByRole('button',{name:'Enter Bank Details Manually'})).toBeEnabled();
-    expect(screen.queryByRole('button',{name:'Verify Bank Account — ₹1'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Edit Bank Details'}));
+    expect(screen.getByTestId('bank-form')).toBeInTheDocument();
+    expect(screen.getByText('Scan passbook or cheque')).toBeInTheDocument();
+    expect(screen.getByLabelText('Bank account number')).toHaveValue('');
   });
   it('does not bypass the secure-bank capability when verification is unavailable',()=>{
     h.bank={...bank,submissionSafe:false};open();
-    expect(screen.getByRole('button',{name:'Enter Bank Details Manually'})).toBeDisabled();
-    expect(screen.getByRole('button',{name:'Scan Bank Passbook'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Edit Bank Details'})).toBeDisabled();
     expect(screen.queryByTestId('bank-form')).not.toBeInTheDocument();
   });
 });
