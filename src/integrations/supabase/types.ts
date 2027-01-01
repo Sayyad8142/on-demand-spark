@@ -13291,6 +13291,10 @@ export type Database = {
         Args: { p_worker_id: string }
         Returns: Json
       }
+      admin_reveal_worker_bank_account: {
+        Args: { p_worker: string }
+        Returns: string
+      }
       admin_reverse_late_start_penalty: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: undefined
@@ -13990,6 +13994,7 @@ export type Database = {
         Args: { p_community: string }
         Returns: Json
       }
+      admin_worker_bank_evidence: { Args: { p_worker: string }; Returns: Json }
       admin_worker_health_buckets: {
         Args: Record<PropertyKey, never>
         Returns: Json
