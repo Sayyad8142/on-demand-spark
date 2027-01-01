@@ -13995,6 +13995,368 @@ export type Database = {
         Returns: Json
       }
       admin_worker_bank_evidence: { Args: { p_worker: string }; Returns: Json }
+      admin_worker_display: {
+        Args: { p_worker?: string }
+        Returns: {
+          acceptance_rate_7d: number | null
+          account_holder_name: string | null
+          admin_fault_7d: number
+          admin_override_rating: number | null
+          app_platform: string | null
+          app_standby_bucket: string | null
+          app_state: string | null
+          app_version: string | null
+          approval_rejection_reason: string | null
+          approval_reviewed_at: string | null
+          approval_reviewed_by: string | null
+          approval_status: string
+          archived_provider_snapshot: Json | null
+          auto_pause_notified_at: string | null
+          auto_paused_at: string | null
+          auto_paused_reason: string | null
+          auto_paused_restored_at: string | null
+          auto_paused_source: string | null
+          availability_last_changed_at: string | null
+          availability_last_reason: string | null
+          availability_last_source: string | null
+          availability_requires_approval: boolean
+          availability_state: string
+          bank_account_number: string | null
+          bank_details_source: string | null
+          bank_details_verified: boolean
+          bank_name: string | null
+          bank_verification_notes: string | null
+          bank_verification_status: string
+          bank_verified_at: string | null
+          battery_hint_shown_at: string | null
+          battery_optimization_disabled: boolean | null
+          battery_optimization_status: string | null
+          battery_optimized: boolean | null
+          blocked_at: string | null
+          blocked_by: string | null
+          blocked_reason: string | null
+          blocked_until: string | null
+          build_number: string | null
+          cashfree_beneficiary_address: string | null
+          cashfree_beneficiary_email: string | null
+          cashfree_beneficiary_id: string | null
+          cashfree_beneficiary_instrument: string | null
+          cashfree_beneficiary_last_attempt_at: string | null
+          cashfree_beneficiary_last_error: string | null
+          cashfree_beneficiary_next_retry_at: string | null
+          cashfree_beneficiary_retry_count: number
+          cashfree_beneficiary_status: string
+          cashfree_beneficiary_synced_at: string | null
+          cashfree_review_flagged_at: string | null
+          cashfree_review_reason: string | null
+          cashfree_review_related_worker_id: string | null
+          cashfree_shared_bank_approved_at: string | null
+          cashfree_shared_bank_approved_by: string | null
+          communities: string[] | null
+          community: string | null
+          consecutive_delivery_failures: number
+          cook_cuisine_tags: string[]
+          created_at: string
+          daily_duty_started_at: string | null
+          daily_streak_count: number
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
+          device_info: Json | null
+          device_manufacturer: string | null
+          dispatch_cooldown_until: string | null
+          fcm_last_fail_at: string | null
+          fcm_last_fail_reason: string | null
+          fcm_last_send_at: string | null
+          fcm_token: string | null
+          fcm_token_platform: string | null
+          fcm_token_status: string
+          fcm_token_updated_at: string | null
+          first_booking_completed_at: string | null
+          full_name: string
+          id: string
+          ifsc_code: string | null
+          in_geofence: boolean | null
+          is_active: boolean
+          is_available: boolean | null
+          is_blocked: boolean
+          is_busy: boolean | null
+          is_core_worker: boolean
+          last_7_days_completed_bookings: number
+          last_7_days_online_hours: number
+          last_acknowledged_booking_at: string | null
+          last_active_at: string | null
+          last_app_opened_at: string | null
+          last_booking_completed_at: string | null
+          last_boot_android_version: string | null
+          last_boot_at: string | null
+          last_boot_oem: string | null
+          last_device_ack_at: string | null
+          last_fcm_success_at: string | null
+          last_fcm_token_refresh_at: string | null
+          last_heartbeat_at: string | null
+          last_keepalive_ack_at: string | null
+          last_keepalive_sent_at: string | null
+          last_lat: number | null
+          last_lng: number | null
+          last_notification_received_at: string | null
+          last_offer_at: string | null
+          last_popup_ack_at: string | null
+          last_push_error_at: string | null
+          last_push_error_code: string | null
+          last_push_success_at: string | null
+          last_reconnect_reminder_at: string | null
+          last_seen_at: string | null
+          last_streak_date: string | null
+          last_verified_app_open_at: string | null
+          location_enabled: boolean | null
+          no_ack_count: number | null
+          not_reached_7d: number
+          notification_health: string
+          notification_health_score: number
+          notification_health_updated_at: string | null
+          notification_permission: string | null
+          notification_permission_granted: boolean | null
+          notification_repair_failures: number
+          operational_archived_at: string | null
+          overlay_permission: string | null
+          overlay_permission_granted: boolean | null
+          overlay_permission_updated_at: string | null
+          passbook_url: string | null
+          payout_address: string | null
+          payout_email: string | null
+          payout_last_error: string | null
+          payout_provider_preference: string | null
+          payout_ready: boolean
+          payout_verified_at: string | null
+          pending_permanent_delete_at: string | null
+          permissions_onboarded_at: string | null
+          phone: string
+          photo_url: string | null
+          preferred_language: string | null
+          preferred_payout_method: string | null
+          priority_score: number
+          priority_score_updated_at: string | null
+          push_block_reason: string | null
+          push_deprioritized_until: string | null
+          push_health_status: string
+          rating: number | null
+          rating_bucket: string
+          razorpay_bank_fund_account_id: string | null
+          razorpay_contact_id: string | null
+          razorpay_fund_account_id: string | null
+          razorpay_vpa_fund_account_id: string | null
+          reachability_score: number | null
+          reachability_status: string | null
+          reconnect_paused_by_admin: boolean
+          reconnect_paused_by_worker: boolean
+          reliability_score: number
+          respect_availability: boolean | null
+          score_reason: string | null
+          selected_community_id: string | null
+          service_types: string[]
+          stale_device: boolean
+          stale_since: string | null
+          timezone: string | null
+          total_bookings_completed: number
+          total_earnings: number | null
+          total_ratings: number | null
+          total_requests_7d: number
+          updated_at: string
+          upi_id: string | null
+          upi_qr_payload: string | null
+          upi_qr_uploaded_at: string | null
+          upi_qr_url: string | null
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "workers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_worker_financial_display: {
+        Args: { p_ids?: string[] }
+        Returns: {
+          acceptance_rate_7d: number | null
+          account_holder_name: string | null
+          admin_fault_7d: number
+          admin_override_rating: number | null
+          app_platform: string | null
+          app_standby_bucket: string | null
+          app_state: string | null
+          app_version: string | null
+          approval_rejection_reason: string | null
+          approval_reviewed_at: string | null
+          approval_reviewed_by: string | null
+          approval_status: string
+          archived_provider_snapshot: Json | null
+          auto_pause_notified_at: string | null
+          auto_paused_at: string | null
+          auto_paused_reason: string | null
+          auto_paused_restored_at: string | null
+          auto_paused_source: string | null
+          availability_last_changed_at: string | null
+          availability_last_reason: string | null
+          availability_last_source: string | null
+          availability_requires_approval: boolean
+          availability_state: string
+          bank_account_number: string | null
+          bank_details_source: string | null
+          bank_details_verified: boolean
+          bank_name: string | null
+          bank_verification_notes: string | null
+          bank_verification_status: string
+          bank_verified_at: string | null
+          battery_hint_shown_at: string | null
+          battery_optimization_disabled: boolean | null
+          battery_optimization_status: string | null
+          battery_optimized: boolean | null
+          blocked_at: string | null
+          blocked_by: string | null
+          blocked_reason: string | null
+          blocked_until: string | null
+          build_number: string | null
+          cashfree_beneficiary_address: string | null
+          cashfree_beneficiary_email: string | null
+          cashfree_beneficiary_id: string | null
+          cashfree_beneficiary_instrument: string | null
+          cashfree_beneficiary_last_attempt_at: string | null
+          cashfree_beneficiary_last_error: string | null
+          cashfree_beneficiary_next_retry_at: string | null
+          cashfree_beneficiary_retry_count: number
+          cashfree_beneficiary_status: string
+          cashfree_beneficiary_synced_at: string | null
+          cashfree_review_flagged_at: string | null
+          cashfree_review_reason: string | null
+          cashfree_review_related_worker_id: string | null
+          cashfree_shared_bank_approved_at: string | null
+          cashfree_shared_bank_approved_by: string | null
+          communities: string[] | null
+          community: string | null
+          consecutive_delivery_failures: number
+          cook_cuisine_tags: string[]
+          created_at: string
+          daily_duty_started_at: string | null
+          daily_streak_count: number
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
+          device_info: Json | null
+          device_manufacturer: string | null
+          dispatch_cooldown_until: string | null
+          fcm_last_fail_at: string | null
+          fcm_last_fail_reason: string | null
+          fcm_last_send_at: string | null
+          fcm_token: string | null
+          fcm_token_platform: string | null
+          fcm_token_status: string
+          fcm_token_updated_at: string | null
+          first_booking_completed_at: string | null
+          full_name: string
+          id: string
+          ifsc_code: string | null
+          in_geofence: boolean | null
+          is_active: boolean
+          is_available: boolean | null
+          is_blocked: boolean
+          is_busy: boolean | null
+          is_core_worker: boolean
+          last_7_days_completed_bookings: number
+          last_7_days_online_hours: number
+          last_acknowledged_booking_at: string | null
+          last_active_at: string | null
+          last_app_opened_at: string | null
+          last_booking_completed_at: string | null
+          last_boot_android_version: string | null
+          last_boot_at: string | null
+          last_boot_oem: string | null
+          last_device_ack_at: string | null
+          last_fcm_success_at: string | null
+          last_fcm_token_refresh_at: string | null
+          last_heartbeat_at: string | null
+          last_keepalive_ack_at: string | null
+          last_keepalive_sent_at: string | null
+          last_lat: number | null
+          last_lng: number | null
+          last_notification_received_at: string | null
+          last_offer_at: string | null
+          last_popup_ack_at: string | null
+          last_push_error_at: string | null
+          last_push_error_code: string | null
+          last_push_success_at: string | null
+          last_reconnect_reminder_at: string | null
+          last_seen_at: string | null
+          last_streak_date: string | null
+          last_verified_app_open_at: string | null
+          location_enabled: boolean | null
+          no_ack_count: number | null
+          not_reached_7d: number
+          notification_health: string
+          notification_health_score: number
+          notification_health_updated_at: string | null
+          notification_permission: string | null
+          notification_permission_granted: boolean | null
+          notification_repair_failures: number
+          operational_archived_at: string | null
+          overlay_permission: string | null
+          overlay_permission_granted: boolean | null
+          overlay_permission_updated_at: string | null
+          passbook_url: string | null
+          payout_address: string | null
+          payout_email: string | null
+          payout_last_error: string | null
+          payout_provider_preference: string | null
+          payout_ready: boolean
+          payout_verified_at: string | null
+          pending_permanent_delete_at: string | null
+          permissions_onboarded_at: string | null
+          phone: string
+          photo_url: string | null
+          preferred_language: string | null
+          preferred_payout_method: string | null
+          priority_score: number
+          priority_score_updated_at: string | null
+          push_block_reason: string | null
+          push_deprioritized_until: string | null
+          push_health_status: string
+          rating: number | null
+          rating_bucket: string
+          razorpay_bank_fund_account_id: string | null
+          razorpay_contact_id: string | null
+          razorpay_fund_account_id: string | null
+          razorpay_vpa_fund_account_id: string | null
+          reachability_score: number | null
+          reachability_status: string | null
+          reconnect_paused_by_admin: boolean
+          reconnect_paused_by_worker: boolean
+          reliability_score: number
+          respect_availability: boolean | null
+          score_reason: string | null
+          selected_community_id: string | null
+          service_types: string[]
+          stale_device: boolean
+          stale_since: string | null
+          timezone: string | null
+          total_bookings_completed: number
+          total_earnings: number | null
+          total_ratings: number | null
+          total_requests_7d: number
+          updated_at: string
+          upi_id: string | null
+          upi_qr_payload: string | null
+          upi_qr_uploaded_at: string | null
+          upi_qr_url: string | null
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "workers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       admin_worker_health_buckets: {
         Args: Record<PropertyKey, never>
         Returns: Json
